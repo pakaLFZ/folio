@@ -4,9 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DeckStore } from "../src/deckstore.js";
 import { layoutAdd, layoutRemove, layoutRename, setValue } from "../src/layoutedits.js";
-import { editJsonText } from "../src/packfile.js";
 import { planMerge } from "../src/packmerge.js";
-import { applyPackChange, openPack, packDirOf } from "../src/packops.js";
+import { applyPackChange, editJsonText, openPack, packDirOf, writePack } from "../src/packedit.js";
 
 const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
 
@@ -29,7 +28,7 @@ async function workspace() {
     layouts: { dots: { description: "Dots.", background: "navy", slots: { title: { role: "title", box }, "fig:a": { role: "figure", box: [25.7, 100, 900, 400], hook: "dots" } }, decorations: [{ image: "images/nus-mark-black.svg", box: [849.3, 15, 84.6, 38.3] }] } },
   }, null, 2));
   const deck = DeckStore.create(join(root, "decks", "talk"), "Talk", "nus-icl@2");
-  await deck.newSlide("note-figure", { title: "A", note: "Some text" }, "test");
+  await deck.newSlide("note-figure", { title: "A", note: "Some text", "set-id": "ID 1234abcd" }, "test");
   return { root, templates, deck, nus: () => openPack(join(templates, "nus-icl")), other: () => openPack(other) };
 }
 
@@ -119,13 +118,24 @@ describe("folio pack edit", () => {
 
   it("refuses a slot role change that empties a filled slot's kind", async () => {
     const w = await workspace();
-    expect(() => applyPackChange(w.nus(), setValue(w.nus(), 'layouts.note-figure.slots.note.role="figure"'), [w.deck])).toThrow(/note of layout note-figure holds content/);
+    expect(() => applyPackChange(w.nus(), setValue(w.nus(), 'layouts.note-figure.slots.set-id.role="figure"'), [w.deck])).toThrow(/set-id of layout note-figure holds content/);
   });
 
   it("finds packs by name or folder and names the fix when there is none", async () => {
     const w = await workspace();
     expect(packDirOf(w.templates, "nus-icl")).toBe(join(w.templates, "nus-icl"));
     expect(() => packDirOf(w.templates, "missing")).toThrow(/folio pack import <file.pptx> --name missing/);
+  });
+});
+
+describe("writePack", () => {
+  it("takes the pack's lock and plans each change from the file on disk, so two writers both land", async () => {
+    const w = await workspace();
+    const dir = join(w.templates, "nus-icl");
+    await Promise.all(["one", "two"].map((name) => writePack(dir, [w.deck], (handle) => layoutAdd(handle, name, { layout: "blank" }))));
+    const json = JSON.parse(text(dir));
+    expect([json.layouts.one, json.layouts.two].every(Boolean)).toBe(true);
+    expect(json.version).toBe(2);
   });
 });
 

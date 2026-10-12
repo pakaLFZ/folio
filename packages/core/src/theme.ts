@@ -4,12 +4,13 @@
  * The role fixes font, size, line height and colour once, in the pack. Nothing
  * here ever changes a size to make text fit; the line limit is what is checked.
  */
+import type { RefinedSlot, ResolvedLayout } from "./overrides.js";
 import { isTextRole, type Layout, type Pack, type Role, type Slot, type TextStyle } from "./pack.js";
 
 /** A text slot after its role has been resolved: style, box and line limit. */
 export interface ResolvedTextSlot {
   name: string;
-  slot: Slot;
+  slot: RefinedSlot;
   style: TextStyle;
   lineLimit: number;
 }
@@ -43,14 +44,16 @@ export function lineLimitOf(slot: Slot, style: TextStyle, heightPt: number = slo
  * Resolve every text slot of a layout.
  *
  * @param pack - the pack the layout belongs to.
- * @param layout - one of `pack.layouts`.
- * @returns the text slots in declaration order with style and line limit; figure
+ * @param layout - one of `pack.layouts`, or one with a slide's overrides laid over it.
+ * @returns the text slots in declaration order with style and line limit (a
+ *   slot's `text` override laid over its role style); figure
  *   and table slots are skipped. Used by the renderer, by `check` and by `catalog.prompt()`.
  */
-export function textSlots(pack: Pack, layout: Layout): ResolvedTextSlot[] {
+export function textSlots(pack: Pack, layout: ResolvedLayout): ResolvedTextSlot[] {
   const out: ResolvedTextSlot[] = [];
   for (const [name, slot] of Object.entries(layout.slots)) {
-    const style = isTextRole(slot.role) ? pack.roles[slot.style ?? slot.role] : undefined;
+    const role = isTextRole(slot.role) ? pack.roles[slot.style ?? slot.role] : undefined;
+    const style = role && slot.text ? { ...role, ...slot.text } : role;
     if (style) out.push({ name, slot, style, lineLimit: lineLimitOf(slot, style) });
   }
   return out;

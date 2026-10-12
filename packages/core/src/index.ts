@@ -1,4 +1,7 @@
 export * from "./pack.js";
+export * from "./overrides.js";
+export * from "./overridepaths.js";
+export * from "./promote.js";
 export * from "./theme.js";
 export * from "./tables.js";
 export * from "./flow.js";
@@ -16,6 +19,7 @@ export * from "./patch.js";
 export * from "./deck.js";
 export * from "./stream.js";
 export * from "./hooks.js";
+export * from "./provenance.js";
 export * from "./queue.js";
 export * from "./comments.js";
 export * from "./inbox.js";

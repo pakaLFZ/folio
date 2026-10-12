@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { findWorkspace, pdfTarget, printDeck, writeFreshPdf, type DeckStore } from "@folio/server";
+import { findWorkspace, pdfTarget, printDeck, reprintIfRedrawn, writeFreshPdf, type DeckStore, type Measured } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { startHeadless } from "./headless.js";
 import { findServer } from "./queuecmds.js";
@@ -51,7 +51,13 @@ export async function pdfCommand(args: string[]): Promise<number> {
       return held.services!.hooks.idle(store.token, waitMs);
     });
     const pack = headless.app.workspace.packOf(store);
-    const { pdf, measured, warnings } = await printDeck(headless.app, store, headless.browser, headless.base, values.slides?.split(","), waitMs);
+    const print = () => printDeck(headless.app, store, headless.browser, headless.base, values.slides?.split(","), waitMs);
+    const remeasure = async (measured: Measured) => {
+      const base = server ?? headless.base;
+      for (const [slide, m] of Object.entries(measured)) await fetch(`${base}/${store.token}/measure`, { method: "POST", body: JSON.stringify({ slide, rev: m.rev, slots: m.slots }) });
+      await waitForFigures(server, store.token, waitMs, () => held.services!.hooks.idle(store.token, waitMs));
+    };
+    const { pdf, measured, warnings } = await reprintIfRedrawn(store, await print(), remeasure, print);
     const beside = pdfTarget(store.dir);
     const out = values.out ? writeOut(resolve(values.out), pdf) : writeFreshPdf(beside.dir, beside.stem, pdf);
     const stale = pending.length ? `figures still drawing when the PDF was made (last good figures used): ${pending.join(", ")}\n` : "";

@@ -26,6 +26,11 @@
   its own background; a slide's own `background` prop overrides it; there is
   no pack-wide default.
 - Tables and the `below` flow are their own topic, `tables.md`.
+- Per-slide overrides of anything a layout gives a slide are their own topic,
+  `overrides.md`, as is turning them into a new layout or into the slide's
+  own layout ("Design mechanism so that slide overwrite can be turned to a
+  new slide template", user, 2026-10-13). Such a change keeps the pack's
+  version, so exact pins such as `nus-icl@2` stay valid.
 - Importing a pptx, merging packs, scripted edits, export as a zip or a
   pptx, the version rule and the conversion guide are their own topic,
   `pack-tools.md`.
@@ -204,9 +209,14 @@
 
 - A second, pack-wide background fallback (`defaultBackground`) beside the
   layouts' own. *(user, 2026-10-13)*
-- A per-slide box move, resize, font or size. Geometry belongs to the
+- ~~A per-slide box move, resize, font or size. Geometry belongs to the
   template; changing it changes every slide that uses it. A per-slide override
-  recreates the "many standards" problem the user rejected on 2026-10-09.
+  recreates the "many standards" problem the user rejected on 2026-10-09.~~
+  *Superseded (user, 2026-10-13: "Slide template can allow overwrite thus
+  freeform as long as typescript accept it"): a slide may override any value
+  of its layout, validated by the layout's own types (`overrides.md`). The
+  "many standards" concern stays as a rule: an override is explicit and
+  visible, never silent.*
 - Theme values compiled into folio (no built-in canvas, font or colour).
 - Deck-specific code in a pack. ~~A pptx importer before the user says so~~
   *(asked for 2026-10-13; `pack-tools.md`)*.

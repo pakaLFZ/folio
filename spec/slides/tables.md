@@ -100,8 +100,13 @@
 
 - One layout per row count.
 - Scaling rows, or the font, to fit the box.
-- Free-form per-slide table styling (colours, fonts, padding on the slide):
-  a slide only picks another named style the template defines.
+- ~~Free-form per-slide table styling (colours, fonts, padding on the slide):
+  a slide only picks another named style the template defines.~~
+  *Superseded (user, 2026-10-13: "Slide template can allow overwrite thus
+  freeform as long as typescript accept it"): a slide's `overrides` may lay
+  any table style field over the named style (`overrides.md`); the table
+  value itself still takes only `tableStyle`, and every override is explicit
+  and visible, never silent.*
 - A second, pack-wide background fallback.
 - A table drawn as a picture (text in the PDF must stay selectable).
 

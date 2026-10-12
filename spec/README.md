@@ -31,6 +31,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | `slides/` | `packs.md` | Portable template packs: theme, layouts, slots, roles, aliases, export and import; the Slide tab's template manager |
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
 | | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
+| | `overrides.md` | A slide overriding any value its template gives it, validated by the template's own types |
 | | `pack-tools.md` | Import a pptx as a draft pack, merge, scripted edits, export as a zip or a pptx, the version rule, `folio pack guide` |
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
 | | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
@@ -40,6 +41,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | `hooks/` | `hooks.md` | A template's script that fills any slot (text, figure, table) from what the slot receives |
 | | `queue.md` | The hook queue: derived, isolated, fair, paused, rolled out |
 | | `python.md` | Python in a TypeScript package: runtimes, `folio_hook`, warm workers, `folio_client` |
+| | `provenance.md` | Every hook figure traced (`folio trace`, the PDF entry, "Made by"), called without a deck (`folio hook run`, `folio_hook.call`), redrawn at every box size |
 | `comments/` | `region-comments.md` | A region, a sketch and a message on a slide; screenshots and components |
 | | `attachments.md` | Files uploaded with any message |
 | | `board.md` | The inbox as a task board: Queue, In progress, Review, Held, Done |

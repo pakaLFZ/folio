@@ -24,8 +24,11 @@ export interface SlotState {
 
 export type SlideHookState = Record<string, SlotState>;
 
+/** Where hook outputs are cached: a deck, or a workspace for direct calls (`dir` is the folder inputs resolve against). */
+export type HookCache = Pick<DeckStore, "dir" | "stateDir">;
+
 /** Folder of a deck's hook files. */
-export function hooksDir(store: DeckStore): string {
+export function hooksDir(store: HookCache): string {
   return join(store.stateDir, "hooks");
 }
 
@@ -35,7 +38,7 @@ export function hooksDir(store: DeckStore): string {
  * @param key - the cache key.
  * @param ext - `png` or `svg`.
  */
-export function figurePath(store: DeckStore, key: string, ext = "png"): string {
+export function figurePath(store: HookCache, key: string, ext = "png"): string {
   return join(hooksDir(store), `${key}.${ext}`);
 }
 
@@ -45,10 +48,10 @@ export const OUTPUT_EXT = "out.json";
 /**
  * Whether an output for a key is in the cache.
  *
- * @returns the extension found (`png`, `svg` or `out.json`), or null.
+ * @returns the extension found (`png`, `svg`, `pdf` or `out.json`), or null.
  */
-export function cachedExt(store: DeckStore, key: string): string | null {
-  for (const ext of ["png", "svg", OUTPUT_EXT]) if (existsSync(figurePath(store, key, ext))) return ext;
+export function cachedExt(store: HookCache, key: string): string | null {
+  for (const ext of ["png", "svg", "pdf", OUTPUT_EXT]) if (existsSync(figurePath(store, key, ext))) return ext;
   return null;
 }
 
@@ -57,7 +60,7 @@ export function cachedExt(store: DeckStore, key: string): string | null {
  *
  * @returns `{input, output}`, or null for a figure or a missing key.
  */
-export function readOutput(store: DeckStore, key: string | null): { input: unknown; output: unknown } | null {
+export function readOutput(store: HookCache, key: string | null): { input: unknown; output: unknown } | null {
   return key ? readJson<{ input: unknown; output: unknown } | null>(figurePath(store, key, OUTPUT_EXT), null) : null;
 }
 
@@ -106,13 +109,15 @@ export function logHook(store: DeckStore, record: Record<string, unknown>): void
 /**
  * What the browser needs of a slot's state.
  *
- * @returns phase, the last good key and its extension, and for a text or
- *   table hook the last good output with the input it was made from, and
- *   whether it is for the slot's current input.
+ * @returns phase, the last good key and its extension, a figure's box in pt
+ *   (from its trace, so it is drawn at the size it was made for), and for a
+ *   text or table hook the last good output with the input it was made from,
+ *   and whether it is for the slot's current input.
  */
 export function slotView(store: DeckStore, state: SlotState) {
   const ext = state.goodKey ? cachedExt(store, state.goodKey) : null;
-  return { phase: state.phase, goodKey: state.goodKey, ext, ...(ext === OUTPUT_EXT ? { output: readOutput(store, state.goodKey), current: state.goodKey === state.key } : {}) };
+  const box = ext && ext !== OUTPUT_EXT ? readJson<{ box?: { w: number; h: number } } | null>(join(hooksDir(store), `${state.goodKey}.json`), null)?.box : undefined;
+  return { phase: state.phase, goodKey: state.goodKey, ext, ...(box ? { box: { w: box.w, h: box.h } } : {}), ...(ext === OUTPUT_EXT ? { output: readOutput(store, state.goodKey), current: state.goodKey === state.key } : {}) };
 }
 
 /**

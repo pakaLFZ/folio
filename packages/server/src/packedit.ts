@@ -1,16 +1,78 @@
 /**
- * One write to a pack folder, as `folio pack merge` and `folio pack edit` make
- * it: the result is validated in memory, the workspace's decks are checked
- * against it, the version follows the rule of `packchange.ts`, and only then
- * are files copied, `pack.json` edited in place and decks re-pinned.
+ * The one way folio writes a pack's `pack.json`, used by promote, merge, edit
+ * and import.
+ *
+ * - Text edits are made in place (jsonc-parser): a member is replaced where it
+ *   stands or added at the end of its object, in the file's own line endings
+ *   and indent, so a CRLF file stays CRLF and `720.0` elsewhere stays `720.0`.
+ * - A write (`writePack`) holds the pack's lock, opens the pack inside it,
+ *   validates the result as `folio pack check` would, refuses a change that
+ *   stops a slide of the workspace rendering, sets the version by the rule of
+ *   `packchange.ts` (adding keeps it, removing bumps it), writes atomically
+ *   and re-pins the decks that were on the old version.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { applyEdits, findNodeAtLocation, modify, parseTree, type FormattingOptions, type JSONPath } from "jsonc-parser";
 import { hookSlotProblems, loadPack, namesRemoved, parsePackRef, slideBreaks, type HookDef, type Pack, type SlideRef } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
-import { atomicWrite, dayOf } from "./fsutil.js";
-import { editJsonText, newJsonText, type PackEdit } from "./packfile.js";
+import { atomicWrite, dayOf, withLock } from "./fsutil.js";
 import { loadPackDir } from "./workspace.js";
+
+export type PackEdit =
+  | { op: "set"; path: JSONPath; value: unknown }
+  | { op: "remove"; path: JSONPath }
+  | { op: "rename"; path: JSONPath; to: string };
+
+/** The file's line ending and indent, as jsonc-parser formatting options. */
+export function formatOf(text: string): FormattingOptions {
+  const indent = /\n([ \t]+)\S/.exec(text)?.[1] ?? "  ";
+  return { eol: text.includes("\r\n") ? "\r\n" : "\n", insertSpaces: !indent.startsWith("\t"), tabSize: indent.startsWith("\t") ? 1 : indent.length };
+}
+
+/** Rename the member at `path` to `to`, keeping its position and value text. */
+function renameMember(text: string, path: JSONPath, to: string): string {
+  const value = findNodeAtLocation(parseTree(text)!, path);
+  const key = value?.parent?.children?.[0];
+  if (!value || !key || value.parent?.type !== "property") throw new Error(`${path.join(".")} is not in pack.json`);
+  return text.slice(0, key.offset) + JSON.stringify(to) + text.slice(key.offset + key.length);
+}
+
+/**
+ * Apply edits to the text of a JSON file in its own style.
+ *
+ * @param text - the whole file.
+ * @param edits - set (replace or add at the end of its object), remove, or rename a member.
+ * @returns the new text.
+ */
+export function editJsonText(text: string, edits: PackEdit[]): string {
+  const formattingOptions = formatOf(text);
+  let out = text;
+  for (const edit of edits) {
+    if (edit.op === "rename") out = renameMember(out, edit.path, edit.to);
+    else out = applyEdits(out, modify(out, edit.path, edit.op === "set" ? edit.value : undefined, { formattingOptions }));
+  }
+  return out;
+}
+
+/**
+ * Format a new JSON file the way folio stores files.
+ *
+ * @returns two-space JSON with a trailing newline.
+ */
+export function newJsonText(value: unknown): string {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+/**
+ * Set one member of an object in JSON text, in the file's own style.
+ *
+ * @param parent - the key path of the object (`["layouts"]`); a missing object is added.
+ * @returns the new text.
+ */
+export function setJsonMember(text: string, parent: string[], key: string, value: unknown): string {
+  return editJsonText(text, [{ op: "set", path: [...parent, key], value }]);
+}
 
 export interface PackHandle {
   dir: string;
@@ -151,4 +213,18 @@ export function applyPackChange(handle: PackHandle, change: PackChange, decks: D
     ? [`version ${before} -> ${after.version}: removed ${named.join(", ")}`, ...repin(decks, after.name, before, after.version)]
     : [`version ${after.version} kept: nothing a slide names was removed`];
   return [...change.lines, ...version];
+}
+
+/**
+ * Make one change to a pack under its lock: open it inside the lock, plan the
+ * change from what is on disk, then validate, check and write it.
+ *
+ * @param plan - builds the change from the freshly opened pack.
+ * @returns the lines `applyPackChange` returns.
+ */
+export async function writePack(dir: string, decks: DeckStore[], plan: (handle: PackHandle) => PackChange): Promise<string[]> {
+  return withLock(join(dirname(dir), ".locks", basename(dir)), () => {
+    const handle = openPack(dir);
+    return applyPackChange(handle, plan(handle), decks);
+  });
 }

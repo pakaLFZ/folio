@@ -22,6 +22,17 @@ export class StreamCore {
   constructor(private readonly root: string, private readonly sink: Sink) {}
 
   /**
+   * Start from a cursor taken when a page read its slides, so events published
+   * before the stream connects are replayed. A cursor already further along
+   * for a deck is kept.
+   *
+   * @param cursor - an `epoch!token:seq` cursor, or undefined.
+   */
+  seed(cursor: string | undefined): void {
+    if (cursor) this.cursor = this.cursor ? mergeCursor(this.cursor, cursor) : cursor;
+  }
+
+  /**
    * Add or remove interest in decks; `*` means every deck (the inbox).
    *
    * @param decks - deck tokens or `*`.

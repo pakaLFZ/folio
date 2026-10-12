@@ -51,7 +51,8 @@ def save_figure(fig: Any, request: Request) -> str:
     """Write a matplotlib figure at exactly the box size.
 
     The figure is resized to the box, saved without ``bbox_inches="tight"``
-    (which would change the size), and written atomically.
+    (which would change the size), and written atomically. SVG ids use a fixed
+    salt and folio sets ``SOURCE_DATE_EPOCH``, so equal requests give equal bytes.
 
     Args:
         fig: a matplotlib Figure.
@@ -62,7 +63,10 @@ def save_figure(fig: Any, request: Request) -> str:
     """
     fig.set_size_inches(*request.size_inches)
     tmp = f"{request.out}.part"
-    fig.savefig(tmp, dpi=request.dpi, format=request.format)
+    import matplotlib
+
+    with matplotlib.rc_context({"svg.hashsalt": "folio"}):
+        fig.savefig(tmp, dpi=request.dpi, format=request.format)
     os.replace(tmp, request.out)
     return request.out
 

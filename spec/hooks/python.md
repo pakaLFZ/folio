@@ -33,6 +33,9 @@
   `Deck.open`, `new_slide`, `Slide.set` / `patch` (a stale revision raises
   `RevisionConflict`), `warnings`, `prompt`, `comments`, `reply` with files,
   `follow`, `claim_next`.
+- `folio_hook.call("pack/hook", inputs, size=(w, h), unit=..., out=...)`
+  calls a hook without a deck through `folio hook run`, the deck's own key,
+  cache and runner (`provenance.md`).
 - `folio run-hook <deck>/<slide>/<slot>` runs one hook in the foreground with
   its whole output, for debugging a plot script.
 

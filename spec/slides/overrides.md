@@ -1,0 +1,214 @@
+# Slides: per-slide overrides of the template
+
+## Demand
+
+- "Slide template can allow overwrite thus freeform as long as typescript
+  accept it" *(user, 2026-10-13)*
+- "top prioritiy is customized overwrite > slide's own style"
+  *(user, 2026-10-13)*, said of backgrounds and read here for every value a
+  template gives a slide.
+- "Design mechanism so that slide overwrite can be turned to a new slide
+  template" *(user, 2026-10-13)*
+- Reading, stated to the user: a slide may override anything its template
+  defines for it, as long as the result is still a valid value of the same
+  TypeScript type the template uses and passes the same schema. The slide's
+  override wins over the layout's value.
+- This supersedes two older lines: `packs.md`'s Never line against a
+  per-slide box move, resize, font or size, and `tables.md`'s Never line
+  against free-form per-slide table styling. The concern behind them, that
+  per-slide changes recreate "many standards" (2026-10-09), is kept as a
+  rule on how overrides look: explicit and visible, never silent.
+
+## Behaviour
+
+### The shape
+
+- A slide's root props may carry `overrides`, beside `background`:
+
+  ```json
+  {"root": "s", "elements": {"s": {"type": "note-figure", "props": {
+    "title": "Results", "note": "...",
+    "overrides": {
+      "background": "smoke",
+      "slots": {
+        "note": {"box": [25, 120, 420, 380], "lines": 18, "text": {"size": 16, "color": "#7a0019"}},
+        "table:a": {"tableStyle": "minimal", "table": {"headerFill": "#003d7c", "rule": {"width": 1}}}
+      }
+    }
+  }, "children": []}}}
+  ```
+
+- Its type is derived from the template's own types (core `overrides.ts`):
+  - `slots.<name>`: `DeepPartial<Slot>`, every field a slot declares (`box`,
+    `role`, `lines`, `enforce`, `hook`, `style`, `placeholder`, `tableStyle`,
+    `below`, ...), plus `text`, a `Partial<TextStyle>` laid over the slot's
+    role style (`font`, `size`, `weight`, `italic`, `lineHeight`, `align`,
+    `transform`, `color`, `wrap`, `anchor`), and `table`, a
+    `DeepPartial<TableStyle>` laid over the table's named style.
+  - `background`: one of the theme's background names.
+  - `decorations`: the layout's decorations list, whole.
+- The zod schema is derived from the same zod schemas `pack.json` is
+  validated with (defaults removed, every field optional, unknown keys
+  refused), so what TypeScript accepts as an override and what the runtime
+  accepts agree; a sibling change to the slot schema reaches overrides
+  without code here.
+
+### How it is applied
+
+- Deep merge over the layout: objects merge key by key; arrays (`box`,
+  `decorations`, a per-column `align`) and scalars replace; `null` replaces.
+  The merged layout is parsed again by the pack's layout schema and checked
+  by the pack's reference checks (backgrounds, table styles, `below` slots
+  and cycles), so an override cannot make a layout the pack would refuse.
+- Precedence: override > the slide's `background` prop > the layout. For a
+  table: the override's `table` fields > the style named by the slide's
+  value `tableStyle` > the slot's `tableStyle` (an override of `tableStyle`
+  replaces the slot's).
+- Everything downstream reads the merged layout (core `slideLayout`): the
+  renderer, the live view's and the print page's measurement, the overflow
+  warnings (line limits from the overridden box and size), `folio check`,
+  `folio pdf`, flow (`below`), hooked figures (box size and hook), rail
+  thumbnails, comment snapshots.
+
+### Refusals
+
+- An invalid override is refused naming its JSON path and what was expected:
+  - `overrides.slots.note.box.2: Too small: expected number to be >0`;
+  - `overrides.slots.notes: "notes" is not a slot of layout note-figure
+    (slots: title, subtitle, note, ...)`;
+  - `overrides.background: "navy" is not one of the theme's backgrounds
+    (known: plain, smoke, khaki, black)`;
+  - `overrides.slots.title.text: only a text slot takes text style fields`;
+  - `overrides.slots.note.colour: unknown key; ...` for any key the type
+    does not have.
+- Writes through `folio override`, the HTTP overrides route and any
+  `PATCH` that changes `overrides` are refused (422, CLI exit 2) when the
+  result is invalid; nothing is written.
+- A slide file edited by hand with an invalid override renders with its
+  template (no part of the bad override is applied) and carries one
+  `FOLIO-SPEC-001` per problem at `/elements/s/props/overrides/...`.
+
+### Agents
+
+- `folio override <deck>/<slide>` prints the slide's overrides, one
+  `path = value` line each (`--json` for the object).
+- `folio override <deck>/<slide> slots.note.box='[25,120,420,380]'
+  background=smoke [--clear slots.note.text] [--clear-all]` sets and clears
+  in one revision-checked write. A value is JSON; a value that is not JSON
+  is a string. Paths are dotted, slot names keep their colon
+  (`slots.table:a.table.headerFill=#003d7c`).
+- HTTP: `GET /<deck>/slides/<id>/overrides` gives `{overrides, entries:
+  [{path, value}], problems}`; `POST` with `{"set": {path: value},
+  "clear": [path], "clearAll": bool}` and an optional `If-Match`.
+- `folio_client`: `Slide.overrides`, `Slide.set_overrides({path: value})`,
+  `Slide.clear_overrides([path] | None)`.
+- `folio prompt` says overrides exist, their shape, that they win over the
+  template, and asks agents to prefer the template unless a slide truly
+  needs a change.
+
+### From overrides to a template
+
+- **Save as new template.** A slide's layout with its overrides laid over it
+  is written as a new layout of the deck's pack, `templates/<pack>/pack.json`,
+  under a name the caller gives: kebab-case and not taken, else refused
+  naming the clash (`layout "title" already exists in pack nus-icl (layouts:
+  ...); choose another name`, `"Note Figure" is not a layout name: use
+  kebab-case, ...`). An optional description replaces the default one (the
+  base layout's, plus "Made from a slide's overrides of <layout>.").
+  - A `text` override becomes a new role style of the pack, named
+    `<layout>-<slot>` (with `-2`, `-3` if taken), the base role style with
+    the fields laid over it; the slot names it in `style`. A `table` override
+    becomes a new named table style the slot names in `tableStyle`. So every
+    look stays defined once in the pack.
+  - The slide is then moved onto the new layout with its overrides removed
+    (and its `background` prop removed when an override background was
+    saved, since the prop would otherwise win), so it renders exactly as
+    before; `--keep-slide` leaves the slide as it was.
+- **Apply to template.** The overrides are laid into the slide's own layout,
+  which changes every slide of that layout in every deck of the workspace
+  that uses the pack. It needs an explicit confirmation: `--all-slides` in
+  the CLI, `"allSlides": true` over HTTP, a confirm popover in the editor
+  that says how many slides change. Without it the refusal names the count
+  and the slides. The slide's own overrides are then removed.
+- A table override cannot be promoted while the slide's table value picks
+  its own `tableStyle` (the pick would win over the new style); the refusal
+  says to remove one of them.
+- The pack file is edited in its own style: line endings (nus-icl v2 is
+  CRLF), indent and trailing newline kept, and every byte outside the
+  members written left as it was. The result is validated as `folio pack
+  check` would, and checked to read back as the intended pack, before it is
+  written atomically under a lock (`templates/.locks/<pack>`). Only the
+  pack's own `pack.json` under the workspace's `templates/` is written.
+- **Versions.** The pack keeps its version. A deck pins `name@version`
+  exactly (`nus-icl@2`), and both promotions keep every existing layout name
+  and slot, so no pin needs to change; a version bump is kept for changes
+  that break slides (a layout or slot removed or renamed).
+- The server reloads its packs and tells every deck of that pack (`pack`
+  event); the editor fetches the pack again, so the new layout appears in
+  the template manager at once.
+- Agents: `folio slide promote <deck> <slide> --as NAME [--description D]
+  [--keep-slide]`, `folio slide promote <deck> <slide> --into-layout
+  --all-slides`; HTTP `POST /<deck>/slides/<id>/promote` with `{"as",
+  "description", "keepSlide"}` or `{"intoLayout": true, "allSlides": true}`;
+  `GET /<deck>/slides/<id>/overrides` also gives `layoutSlides`, the slides
+  that use the layout; `folio_client` `Slide.promote(name, ...)`.
+
+### Editor
+
+- The Slide tab shows an **Overrides** section only when the slide has
+  overrides: its header reads "N overrides"; under it one row per override
+  path (mono, the value muted, truncated), each with a small "Reset to
+  template" icon button (Lucide `RotateCcw`, tooltip "Reset to template"),
+  and one "Reset all to template" text button. Resetting writes one patch.
+- Under them, "Save as new template..." opens a small popover with a name
+  field and "Save layout"; a refusal shows in the popover. "Apply to
+  template..." opens a popover saying "Layout <name> changes on N slides in
+  this workspace." with Cancel and "Apply to N slides".
+- No drag-to-resize or other override UI on the slide for now.
+
+## Never
+
+- Silent overrides: an override that changes a slide without showing in the
+  Slide tab, in `folio override` and in `folio show`.
+- Overrides that bypass validation: a value TypeScript would refuse, an
+  unknown key dropped quietly, a merged layout the pack would refuse.
+- Concatenating arrays when merging (a box is replaced, never appended to).
+- Applying the valid part of an invalid override set.
+- A pack-wide or deck-wide override: overrides are per slide; a change for
+  every slide belongs in the template.
+- Silently editing a shared layout: applying a slide's overrides to its
+  layout always names how many slides change and waits for a confirmation.
+- Writing outside the pack's folder, or a pack file that would not load.
+- Rewriting the whole pack file (its CRLF, indent or number spelling) for a
+  promotion.
+
+## Status
+
+- No on-slide editing of overrides (drag, resize, font controls).
+
+## Where it lives
+
+`packages/core/src/overrides.ts` (types, schema, merge, `slideLayout`,
+problems), `overridepaths.ts` (path edits), `promote.ts` (pack edits), `theme.ts` (`textSlots` reads `text`), `tables.ts`
+(`tableStyleOf` reads `table`), `catalog.ts` (prompt), `slidecheck.ts`;
+`packages/server/src/routes-overrides.ts`, `promote.ts`, `packedit.ts`,
+`checks.ts`;
+`packages/cli/src/overridecmd.ts`; `packages/web/src/slide/LayoutView.tsx`,
+`packages/web/src/editor/OverridesSection.tsx`, `PromoteActions.tsx`;
+`python/folio_client/client.py`.
+
+## Checks
+
+`packages/core/test/overrides.test.ts` (deep merge, arrays replace,
+refusals by path, precedence over the layout background and the table
+style, line limit and overflow from the overridden box, path edits,
+table overrides baked into named styles, promote refusals);
+`packages/server/test/promote.test.ts` (pack file edited in its own CRLF
+style, a new layout the slide renders identically on, name clashes refused
+with nothing written, apply refused without confirmation and then changing
+every slide);
+`e2e/overrides.mjs` (a box override set through the API moves the slot in
+the page, the overflow warning recomputes, "Reset to template" clears it, an
+invalid override is refused by path; "Save as new template..." adds a layout
+the template manager shows at once and the slide keeps its geometry;
+"Apply to template..." says how many slides change).

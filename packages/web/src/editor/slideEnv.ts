@@ -2,7 +2,7 @@
  * Build the environment a slide renders with, from the deck state.
  */
 import type { Pack } from "@folio/core";
-import { textSlots } from "@folio/core";
+import { slideLayout, textSlots } from "@folio/core";
 import { at } from "../boot";
 import type { FigureState, SlideEnv, SlideMode } from "../slide/env";
 import type { DeckState, DeckStore } from "./deckState";
@@ -27,12 +27,12 @@ export function deckFileUrl(token: string, path: string): string {
 }
 
 /**
- * The line limit of each text slot of a slide's layout.
+ * The line limit of each text slot of a slide's layout, with its overrides.
  *
  * @returns limits by slot name; empty when the layout is unknown.
  */
-export function limitsOf(pack: Pack, layout: string | null): Record<string, number> {
-  const l = layout ? pack.layouts[layout] : undefined;
+export function limitsOf(pack: Pack, layout: string | null, props: Record<string, unknown> = {}): Record<string, number> {
+  const l = layout ? slideLayout(pack, layout, props) : undefined;
   return l ? Object.fromEntries(textSlots(pack, l).map((t) => [t.name, t.lineLimit])) : {};
 }
 
@@ -49,13 +49,14 @@ export function limitsOf(pack: Pack, layout: string | null): Record<string, numb
  */
 export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: string, mode: SlideMode, figure: FigureResolver): SlideEnv {
   const record = state.slides[id];
-  const layout = record?.spec ? (record.spec.elements[record.spec.root]?.type ?? null) : null;
+  const root = record?.spec ? record.spec.elements[record.spec.root] : undefined;
+  const layout = root?.type ?? null;
   return {
     pack,
     slideId: id,
     mode,
     overflow: state.overflow[id] ?? {},
-    limits: limitsOf(pack, layout),
+    limits: limitsOf(pack, layout, root?.props),
     selectedSlot: mode === "edit" ? state.selectedSlot : null,
     figure: (slot, value) => figure(id, slot, value),
     fileUrl: (path) => deckFileUrl(state.token, path),

@@ -259,19 +259,19 @@ pointing to `folio pack guide`.
 (`parts.ts`, `tablexml.ts`, `write.ts` for `--pptx`);
 `packages/cli/src/packtoolcmds.ts` (the commands), `packcmds.ts` (dispatch);
 `packages/core/src/packchange.ts` (what a slide names, slide breakage, the
-version rule); `packages/server/src/packfile.ts` (in-place edits of JSON
-text), `packops.ts` (validate, protect decks, version, write, re-pin),
-`packmerge.ts`, `layoutedits.ts`; `docs/pack-guide.md`. The importer is
-TypeScript (fflate, fast-xml-parser) so it needs no Python runtime; edits
-use jsonc-parser. A sibling's "promote overrides to a layout" writes
-`pack.json` through its own `packages/server/src/packedit.ts`; the two
-helpers are to be unified at merge.
+version rule); `packages/server/src/packedit.ts`, the one pack writer that
+promote (`overrides.md`), merge, edit and import all use: in-place JSON
+text edits (jsonc-parser; `setJsonMember` for promote) and `writePack`
+(the pack's lock, open inside it, validate, protect decks, version rule,
+atomic write, re-pin); `packmerge.ts`, `layoutedits.ts`;
+`docs/pack-guide.md`. The importer is TypeScript (fflate, fast-xml-parser)
+so it needs no Python runtime.
 
 ## Checks
 
 `packages/core/test/packchange.test.ts` (version kept on additions and value
 changes, bumped on removal, rename and role change; slide breakage found by
-deck and slide), `packages/server/test/packops.test.ts` (merge refuses
+deck and slide), `packages/server/test/packops.test.ts` (two writers under the lock both land; merge refuses
 clashes by name and with `--rename`, copies styles, backgrounds, table
 styles, hooks and images, keeps `<dst>`'s version; edit add, rename, remove
 archiving, set; remove refused while a deck uses the layout, naming the

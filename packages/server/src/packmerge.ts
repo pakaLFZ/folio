@@ -8,8 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { isTextRole, type Pack } from "@folio/core";
-import type { PackEdit } from "./packfile.js";
-import type { PackChange, PackHandle } from "./packops.js";
+import type { PackChange, PackEdit, PackHandle } from "./packedit.js";
 
 const KINDS = ["roles", "backgrounds", "tables", "hooks"] as const;
 type Kind = (typeof KINDS)[number];

@@ -5,6 +5,7 @@
 import { defineCatalog, type PromptContext } from "@json-render/core";
 import { z } from "zod";
 import type { HookDef } from "./hookdef.js";
+import { slideOverridesSchema } from "./overrides.js";
 import type { Layout, Pack, Slot, Usage } from "./pack.js";
 import { defineSlideSchema, figureValueSchema } from "./schema.js";
 import { tableRowsThatFit, tableValueSchema } from "./tables.js";
@@ -22,7 +23,7 @@ interface PromptExtras {
  * @param pack - the pack, for its background names.
  * @param layout - the layout whose slots become props.
  * @returns a strict object: every slot is nullable text, a figure value or a
- *   table value, plus `background`. Unknown keys are rejected so a misspelt slot is caught.
+ *   table value, plus `background` and `overrides`. Unknown keys are rejected so a misspelt slot is caught.
  */
 export function layoutPropsSchema(pack: Pack, layout: Layout) {
   const shape: Record<string, z.ZodType> = {};
@@ -31,6 +32,7 @@ export function layoutPropsSchema(pack: Pack, layout: Layout) {
   }
   const backgrounds = Object.keys(pack.backgrounds) as [string, ...string[]];
   shape.background = z.enum(backgrounds).nullable();
+  shape.overrides = slideOverridesSchema.nullable();
   return z.object(shape).partial().strict();
 }
 
@@ -123,6 +125,14 @@ export const ASKING_THE_USER = [
   "- `folio answers <deck> <id> --wait` blocks until the user submits and prints the answers as JSON; `folio ask --withdraw <id>` withdraws a question that no longer matters.",
 ];
 
+/** How agents are told about per-slide overrides. */
+const OVERRIDE_LINES = [
+  "Overrides: a slide may override any value its layout gives it in the prop `overrides`, and an override wins over the template:",
+  '  {"background": NAME, "decorations": [...], "slots": {SLOT: {"box": [x, y, w, h], "lines": N, "role": ..., "below": {...}, "text": {"size": 16, "color": "#7a0019", ...}, "table": {"headerFill": "#003d7c", ...}}}}',
+  "  Every field is the layout's own (`folio pack schema`); `text` holds role style fields, `table` table style fields. Arrays such as a box are replaced whole. An invalid override is refused naming its path.",
+  "  Prefer the template: override only when a slide truly needs a change, and set them with `folio override <deck>/<slide> PATH=JSON`.",
+];
+
 /**
  * Generate the agent instructions for a pack's catalog.
  *
@@ -139,6 +149,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
+    ...OVERRIDE_LINES,
     "",
     "## Layouts",
   ];

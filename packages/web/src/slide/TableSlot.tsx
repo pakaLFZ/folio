@@ -8,7 +8,7 @@
  * or after it fails; the measurement is of what is drawn.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { columnAlign, fontFamilyOf, hookedTableOf, placeholderOf, tableDataSchema, tableStyleOf, type Box, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
+import { columnAlign, fontFamilyOf, hookedTableOf, placeholderOf, tableDataSchema, tableStyleOf, type Box, type RefinedSlot, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
 import { markupToHtml } from "./markupDom";
@@ -24,7 +24,7 @@ type Loaded = { data: TableData | null; error: string | null; loading: boolean }
  * @param props.ink - the background's ink, for cells the style gives no ink.
  * @param props.onReach - told the table's height when another slot sits below it.
  */
-export function TableSlot({ name, slot, box, value, ink, onReach }: { name: string; slot: Slot; box: Box; value: unknown; ink: string; onReach?: (pt: number) => void }) {
+export function TableSlot({ name, slot, box, value, ink, onReach }: { name: string; slot: RefinedSlot; box: Box; value: unknown; ink: string; onReach?: (pt: number) => void }) {
   const env = useSlideEnv();
   const tableRef = useRef<HTMLTableElement>(null);
   const [x, y, w, h] = box;
@@ -141,7 +141,7 @@ function useTableData(value: unknown, fileUrl: ((path: string) => string) | unde
 }
 
 /** An empty or unreadable table in the editor: one row's height, dashed, with the placeholder or the problem. */
-function EmptyTable({ name, slot, style, message }: { name: string; slot: Slot; style: TableStyle; message: string | null }) {
+function EmptyTable({ name, slot, style, message }: { name: string; slot: RefinedSlot; style: TableStyle; message: string | null }) {
   const pitch = style.size * style.lineHeight;
   return (
     <div data-placeholder={placeholderOf(name, slot)} style={{ height: `${pitch + style.cellPad[0] + style.cellPad[2]}pt`, boxSizing: "border-box", border: "1px dashed color-mix(in srgb, currentColor 22%, transparent)", display: "flex", alignItems: "center", padding: `0 ${style.cellPad[3]}pt`, overflow: "hidden", pointerEvents: "none", userSelect: "none", fontSize: `${style.size}pt`, whiteSpace: "nowrap", opacity: message ? 1 : 0.4, color: message ? "var(--color-danger)" : undefined }}>

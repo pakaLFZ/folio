@@ -29,6 +29,8 @@ export interface HookSummary {
 export interface Boot {
   view: "landing" | "deck" | "inbox";
   root: string;
+  /** The stream cursor taken before the page's slides were read; the stream starts from it. */
+  cursor?: string;
   user?: string;
   deck?: { token: string; title: string; template: string; slides: ManifestEntry[] };
   pack?: Pack | null;

@@ -4,10 +4,11 @@
  */
 import { readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { packJsonSchema, slideRoot, slideSpecSchema, type MeasuredSlot, type PatchOp } from "@folio/core";
+import { overrideWriteProblem, packJsonSchema, slideRoot, slideSpecSchema, type MeasuredSlot, type PatchOp } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
+import { overrideRoutes } from "./routes-overrides.js";
 
 /**
  * Who is writing, from the request.
@@ -26,7 +27,7 @@ export function workerOf(req: IncomingMessage): string {
  * @param req - the request.
  * @returns the `If-Match` value without quotes, or null when absent.
  */
-function ifMatch(req: IncomingMessage): string | null {
+export function ifMatch(req: IncomingMessage): string | null {
   const value = req.headers["if-match"];
   return value ? value.replace(/^W\//, "").replace(/"/g, "") : null;
 }
@@ -65,7 +66,8 @@ export function deckRoutes(router: Router, app: FolioApp): void {
     if (!store) return;
     const ops = await readBody<PatchOp[]>(req);
     if (!Array.isArray(ops)) return sendProblem(res, 400, "Bad patch", "The body must be a JSON Patch array.");
-    const result = await store.patchSlide(p.id!, ops, ifMatch(req), workerOf(req));
+    const pack = app.workspace.packOf(store)?.pack;
+    const result = await store.patchSlide(p.id!, ops, ifMatch(req), workerOf(req), pack && ((before, after) => overrideWriteProblem(pack, before, after)));
     if (!result.ok) return sendProblem(res, result.status, result.status === 409 ? "Revision conflict" : "Patch refused", result.reason, { current: result.current });
     app.slideTouched(store, p.id!);
     sendJson(res, 200, { id: p.id, rev: result.rev, spec: result.spec }, { etag: `"${result.rev}"` });
@@ -82,6 +84,7 @@ export function deckRoutes(router: Router, app: FolioApp): void {
     sendJson(res, 201, made);
   });
   slideActionRoutes(router, app);
+  overrideRoutes(router, app);
   warningRoutes(router, app);
   fileRoutes(router, app);
 }
@@ -200,6 +203,7 @@ function warningRoutes(router: Router, app: FolioApp): void {
     if (!store) return;
     const body = await readBody<{ slide: string; rev: string; slots: MeasuredSlot[] }>(req);
     app.publishWarnings(store, body.slide, { rev: body.rev, slots: body.slots });
+    app.notify(store.token, "measured", { slide: body.slide });
     sendJson(res, 202, { ok: true });
   });
   router.on("POST", "/:deck/ack", async (req, res, p) => {

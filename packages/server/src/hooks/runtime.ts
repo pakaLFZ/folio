@@ -28,12 +28,13 @@ export function resolveRuntime(hook: HookDef, runtimes: Record<string, string>):
 /**
  * The environment a hook runs with.
  *
- * @returns the parent environment with folio's Python folder on PYTHONPATH and
- *   a non-interactive matplotlib backend.
+ * @returns the parent environment with folio's Python folder on PYTHONPATH, a
+ *   non-interactive matplotlib backend, and `SOURCE_DATE_EPOCH=0` so a figure's
+ *   bytes do not depend on when it was drawn.
  */
 export function hookEnv(): NodeJS.ProcessEnv {
   const path = [FOLIO_PYTHON, process.env.PYTHONPATH].filter(Boolean).join(delimiter);
-  return { ...process.env, PYTHONPATH: path, MPLBACKEND: "Agg", PYTHONDONTWRITEBYTECODE: "1" };
+  return { ...process.env, PYTHONPATH: path, MPLBACKEND: "Agg", PYTHONDONTWRITEBYTECODE: "1", SOURCE_DATE_EPOCH: "0" };
 }
 
 const checked = new Map<string, string | null>();

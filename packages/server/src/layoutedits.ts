@@ -5,7 +5,7 @@
  */
 import { packSchema } from "@folio/core";
 import type { JSONPath } from "jsonc-parser";
-import type { PackChange, PackHandle } from "./packops.js";
+import type { PackChange, PackHandle } from "./packedit.js";
 
 const LAYOUT_NAME = /^[a-z0-9][a-z0-9-]*$/;
 

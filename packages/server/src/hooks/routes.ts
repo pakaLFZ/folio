@@ -7,6 +7,7 @@ import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpk
 import { deckOr404 } from "../routes-deck.js";
 import type { HookService } from "./service.js";
 import { deckHookState, hooksDir, slotView, type SlotState } from "./state.js";
+import { slotTrace } from "./trace.js";
 
 /**
  * Register the hook routes.
@@ -26,6 +27,10 @@ export function hookRoutes(router: Router, app: FolioApp, hooks: HookService | n
   router.on("GET", "/:deck/hookfig/:file", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (store && !(/^[0-9a-f]{16}\.(png|svg)$/.test(p.file!) && sendFile(res, hooksDir(store), p.file!, true))) sendProblem(res, 404, "No such figure", p.file!);
+  });
+  router.on("GET", "/:deck/trace/:slide/:slot", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store) sendJson(res, 200, slotTrace(store, p.slide!, p.slot!));
   });
   router.on("POST", "/:deck/presence", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);

@@ -100,9 +100,11 @@ export class DeckStore {
    * @param ops - RFC 6902 operations.
    * @param ifRev - the revision the patch was made against; null skips the check.
    * @param worker - who writes, for the log.
+   * @param refuse - optional: the reason the patched slide must not be written
+   *   (invalid overrides), or null to write it.
    * @returns the new revision, or 404/409/422 with the reason and current record.
    */
-  async patchSlide(id: string, ops: PatchOp[], ifRev: string | null, worker: string): Promise<WriteResult> {
+  async patchSlide(id: string, ops: PatchOp[], ifRev: string | null, worker: string, refuse?: (before: SlideSpec, after: SlideSpec) => string | null): Promise<WriteResult> {
     return withLock(join(this.stateDir, "locks", id), () => {
       const current = this.readSlide(id);
       if (!current) return { ok: false, status: 404, reason: `slide ${id} does not exist` };
@@ -110,6 +112,8 @@ export class DeckStore {
       if (!current.spec) return { ok: false, status: 422, reason: `slide ${id} is not a valid slide: ${current.error}`, current };
       const patched = applySlidePatch(current.spec, ops);
       if (!patched.ok) return { ok: false, status: 422, reason: patched.reason, current };
+      const refused = refuse?.(current.spec, patched.spec);
+      if (refused) return { ok: false, status: 422, reason: refused, current };
       return this.writeSlideUnlocked(id, patched.spec, worker, { op: "patch", ops, from: current.rev });
     });
   }

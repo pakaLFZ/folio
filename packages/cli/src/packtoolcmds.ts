@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { zipSync } from "fflate";
 import {
-  applyPackChange, findWorkspace, layoutAdd, layoutRemove, layoutRename, loadConfig, loadPackDir, openPack, packDirOf, planMerge, setValue, Workspace, type PackChange,
+  findWorkspace, layoutAdd, layoutRemove, layoutRename, loadConfig, loadPackDir, openPack, packDirOf, planMerge, setValue, Workspace, writePack, type PackChange,
 } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { importPptx } from "./pptx/importpptx.js";
@@ -50,14 +50,14 @@ function renames(list: string[] | undefined): Record<string, string> {
 }
 
 /** `folio pack merge <src> <dst> [--layouts a,b] [--rename a=b]...` */
-export function mergeCommand(args: string[]): number {
+export async function mergeCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { layouts: { type: "string" }, rename: { type: "string", multiple: true } } });
   const [, src, dst] = positionals;
   if (!src || !dst) throw new Error("usage: folio pack merge <src> <dst> [--layouts a,b] [--rename a=b] [--rename <kind>.<name>=<new>]");
   const ws = workspace();
-  const target = openPack(packDirOf(ws.config.templatesDir, dst));
-  const change = planMerge(openPack(packDirOf(ws.config.templatesDir, src)), target, { layouts: values.layouts?.split(",").map((s) => s.trim()).filter(Boolean), rename: renames(values.rename) });
-  say(applyPackChange(target, change, [...ws.decks.values()]));
+  const source = openPack(packDirOf(ws.config.templatesDir, src));
+  const options = { layouts: values.layouts?.split(",").map((s) => s.trim()).filter(Boolean), rename: renames(values.rename) };
+  say(await writePack(packDirOf(ws.config.templatesDir, dst), [...ws.decks.values()], (target) => planMerge(source, target, options)));
   return 0;
 }
 
@@ -78,13 +78,12 @@ function editChange(handle: ReturnType<typeof openPack>, words: string[], values
 }
 
 /** `folio pack edit <pack> ...` */
-export function editCommand(args: string[]): number {
+export async function editCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { from: { type: "string" }, json: { type: "string" } } });
   const [, pack, ...words] = positionals;
   if (!pack || !words.length) throw new Error(EDIT_USAGE);
   const ws = workspace();
-  const handle = openPack(packDirOf(ws.config.templatesDir, pack));
-  say(applyPackChange(handle, editChange(handle, words, values), [...ws.decks.values()]));
+  say(await writePack(packDirOf(ws.config.templatesDir, pack), [...ws.decks.values()], (handle) => editChange(handle, words, values)));
   return 0;
 }
 

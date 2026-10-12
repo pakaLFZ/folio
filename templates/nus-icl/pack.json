@@ -203,7 +203,8 @@
      ],
      "style": "cover-title",
      "lines": 2,
-     "placeholder": "TALK TITLE\n(QUALIFIER)"
+     "placeholder": "TALK TITLE\n(QUALIFIER)",
+     "hook": "chem-subscripts"
     },
     "author": {
      "role": "body",
@@ -300,7 +301,8 @@
      ],
      "style": "cover-title",
      "lines": 2,
-     "placeholder": "SECTION"
+     "placeholder": "SECTION",
+     "hook": "chem-subscripts"
     }
    },
    "decorations": [
@@ -385,7 +387,8 @@
       144.0
      ],
      "style": "closing-title",
-     "placeholder": "Thank you"
+     "placeholder": "Thank you",
+     "hook": "chem-subscripts"
     },
     "contact": {
      "role": "body",
@@ -481,7 +484,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -492,7 +496,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence stating the main finding"
+     "placeholder": "One sentence stating the main finding",
+     "hook": "chem-subscripts"
     },
     "note": {
      "role": "note",
@@ -502,7 +507,8 @@
       439.6,
       400.0
      ],
-     "placeholder": "The question, why it matters, what was found and what it means, in plain words and the passive voice."
+     "placeholder": "The question, why it matters, what was found and what it means, in plain words and the passive voice.",
+     "hook": "chem-subscripts"
     },
     "label:a": {
      "role": "label",
@@ -513,7 +519,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) What the figure plots"
+     "placeholder": "(a) What the figure plots",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -547,7 +554,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -568,7 +576,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -579,7 +588,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what was done"
+     "placeholder": "One sentence on what was done",
+     "hook": "chem-subscripts"
     },
     "note": {
      "role": "note",
@@ -589,7 +599,8 @@
       330.0,
       383.2
      ],
-     "placeholder": "What was moved, how, and from where to where, in the passive voice."
+     "placeholder": "What was moved, how, and from where to where, in the passive voice.",
+     "hook": "chem-subscripts"
     },
     "label:a": {
      "role": "label",
@@ -600,7 +611,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) Example"
+     "placeholder": "(a) Example",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -633,7 +645,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -654,7 +667,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -665,7 +679,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the three figures show"
+     "placeholder": "One sentence on what the three figures show",
+     "hook": "chem-subscripts"
     },
     "fig:k": {
      "role": "figure",
@@ -687,7 +702,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) Case"
+     "placeholder": "(a) Case",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -709,7 +725,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(b) Case"
+     "placeholder": "(b) Case",
+     "hook": "chem-subscripts"
     },
     "fig:b": {
      "role": "figure",
@@ -731,7 +748,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(c) Case"
+     "placeholder": "(c) Case",
+     "hook": "chem-subscripts"
     },
     "fig:c": {
      "role": "figure",
@@ -765,7 +783,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -786,7 +805,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -797,7 +817,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what moves, with the total CO2 count"
+     "placeholder": "One sentence on what moves, with the total CO2 count",
+     "hook": "chem-subscripts"
     },
     "label:a": {
      "role": "label",
@@ -808,7 +829,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) Energy profile"
+     "placeholder": "(a) Energy profile",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -852,7 +874,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(b) Normalized path = 0.00"
+     "placeholder": "(b) Normalized path = 0.00",
+     "hook": "chem-subscripts"
     },
     "fig:b": {
      "role": "figure",
@@ -873,7 +896,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(c) Normalized path = 0.00"
+     "placeholder": "(c) Normalized path = 0.00",
+     "hook": "chem-subscripts"
     },
     "fig:c": {
      "role": "figure",
@@ -894,7 +918,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(d) Normalized path = 0.00"
+     "placeholder": "(d) Normalized path = 0.00",
+     "hook": "chem-subscripts"
     },
     "fig:d": {
      "role": "figure",
@@ -927,7 +952,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -948,7 +974,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -959,7 +986,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on the trend, with the total CO2 count"
+     "placeholder": "One sentence on the trend, with the total CO2 count",
+     "hook": "chem-subscripts"
     },
     "label:a": {
      "role": "label",
@@ -970,7 +998,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) Energy barrier against a count"
+     "placeholder": "(a) Energy barrier against a count",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -992,7 +1021,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(b) Energy barrier of each band"
+     "placeholder": "(b) Energy barrier of each band",
+     "hook": "chem-subscripts"
     },
     "table:b": {
      "role": "table",
@@ -1017,7 +1047,8 @@
       "slot": "table:b",
       "gap": 12
      },
-     "placeholder": "What causes the trend, in the passive voice."
+     "placeholder": "What causes the trend, in the passive voice.",
+     "hook": "chem-subscripts"
     },
     "set-id": {
      "role": "label",
@@ -1040,7 +1071,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1061,7 +1093,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1072,7 +1105,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on the trend, with the total CO2 count"
+     "placeholder": "One sentence on the trend, with the total CO2 count",
+     "hook": "chem-subscripts"
     },
     "label:a": {
      "role": "label",
@@ -1083,7 +1117,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) Energy barrier against a count"
+     "placeholder": "(a) Energy barrier against a count",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -1104,7 +1139,8 @@
       433.3,
       150.0
      ],
-     "placeholder": "What causes the trend, in the passive voice."
+     "placeholder": "What causes the trend, in the passive voice.",
+     "hook": "chem-subscripts"
     },
     "table-label:b": {
      "role": "label",
@@ -1115,7 +1151,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(b) Energy barrier of each band"
+     "placeholder": "(b) Energy barrier of each band",
+     "hook": "chem-subscripts"
     },
     "table:b": {
      "role": "table",
@@ -1149,7 +1186,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1170,7 +1208,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1181,7 +1220,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "label:a": {
      "role": "label",
@@ -1192,7 +1232,8 @@
       23.0
      ],
      "lines": 1,
-     "placeholder": "(a) Energy barrier against a count"
+     "placeholder": "(a) Energy barrier against a count",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -1213,7 +1254,8 @@
       444.4,
       330.0
      ],
-     "placeholder": "What the plot shows and why, in the passive voice."
+     "placeholder": "What the plot shows and why, in the passive voice.",
+     "hook": "chem-subscripts"
     },
     "set-id": {
      "role": "label",
@@ -1236,7 +1278,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1257,7 +1300,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1268,7 +1312,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the table lists, with the total CO2 count"
+     "placeholder": "One sentence on what the table lists, with the total CO2 count",
+     "hook": "chem-subscripts"
     },
     "table-label:a": {
      "role": "label",
@@ -1279,7 +1324,8 @@
       20.0
      ],
      "lines": 1,
-     "placeholder": "(a) Energy barrier of each band"
+     "placeholder": "(a) Energy barrier of each band",
+     "hook": "chem-subscripts"
     },
     "table:a": {
      "role": "table",
@@ -1304,7 +1350,8 @@
       "slot": "table:a",
       "gap": 12
      },
-     "placeholder": "A note on the table."
+     "placeholder": "A note on the table.",
+     "hook": "chem-subscripts"
     },
     "set-id": {
      "role": "label",
@@ -1327,7 +1374,8 @@
       24.0
      ],
      "lines": 1,
-     "placeholder": "One-line caption: the view, the marks and the conditions"
+     "placeholder": "One-line caption: the view, the marks and the conditions",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1348,7 +1396,8 @@
       145.5
      ],
      "style": "cover-title",
-     "placeholder": "TALK TITLE"
+     "placeholder": "TALK TITLE",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1359,7 +1408,8 @@
       104.1
      ],
      "style": "cover-subtitle",
-     "placeholder": "Subtitle"
+     "placeholder": "Subtitle",
+     "hook": "chem-subscripts"
     },
     "author": {
      "role": "body",
@@ -1455,7 +1505,8 @@
       145.5
      ],
      "style": "cover-title",
-     "placeholder": "SECTION"
+     "placeholder": "SECTION",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1466,7 +1517,8 @@
       104.1
      ],
      "style": "cover-subtitle",
-     "placeholder": "Subtitle"
+     "placeholder": "Subtitle",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1487,7 +1539,8 @@
       244.2
      ],
      "style": "agenda-title",
-     "placeholder": "AGENDA"
+     "placeholder": "AGENDA",
+     "hook": "chem-subscripts"
     },
     "body": {
      "role": "body",
@@ -1497,7 +1550,8 @@
       454.9,
       244.3
      ],
-     "placeholder": "One item per line"
+     "placeholder": "One item per line",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1518,7 +1572,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1529,7 +1584,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "set-id": {
      "role": "label",
@@ -1562,7 +1618,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1573,7 +1630,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "body": {
      "role": "body",
@@ -1583,7 +1641,8 @@
       908.7,
       383.2
      ],
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1604,7 +1663,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1615,7 +1675,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "body:a": {
      "role": "body",
@@ -1625,7 +1686,8 @@
       439.6,
       383.2
      ],
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "body:b": {
      "role": "body",
@@ -1635,7 +1697,8 @@
       439.6,
       383.2
      ],
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1656,7 +1719,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1667,7 +1731,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "body:a": {
      "role": "body",
@@ -1678,7 +1743,8 @@
       383.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "body:b": {
      "role": "body",
@@ -1689,7 +1755,8 @@
       383.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "body:c": {
      "role": "body",
@@ -1700,7 +1767,8 @@
       383.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1721,7 +1789,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1732,7 +1801,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -1753,7 +1823,8 @@
       223.0
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:b": {
      "role": "figure",
@@ -1774,7 +1845,8 @@
       223.0
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:c": {
      "role": "figure",
@@ -1795,7 +1867,8 @@
       223.0
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1816,7 +1889,8 @@
       467.2
      ],
      "style": "large-text",
-     "placeholder": "ONE STATEMENT"
+     "placeholder": "ONE STATEMENT",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -1837,7 +1911,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1848,7 +1923,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "body": {
      "role": "body",
@@ -1859,7 +1935,8 @@
       383.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -1890,7 +1967,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1901,7 +1979,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "body": {
      "role": "body",
@@ -1912,7 +1991,8 @@
       383.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -1973,7 +2053,8 @@
       29.8
      ],
      "lines": 1,
-     "placeholder": "Title of the slide"
+     "placeholder": "Title of the slide",
+     "hook": "chem-subscripts"
     },
     "subtitle": {
      "role": "subtitle",
@@ -1984,7 +2065,8 @@
       29.3
      ],
      "lines": 1,
-     "placeholder": "One sentence on what the page shows"
+     "placeholder": "One sentence on what the page shows",
+     "hook": "chem-subscripts"
     },
     "body": {
      "role": "body",
@@ -1995,7 +2077,8 @@
       383.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -2106,7 +2189,8 @@
       467.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -2128,7 +2212,8 @@
      ],
      "style": "footnote",
      "lines": 1,
-     "placeholder": "Source"
+     "placeholder": "Source",
+     "hook": "chem-subscripts"
     }
    }
   },
@@ -2149,7 +2234,8 @@
       467.2
      ],
      "style": "body-18",
-     "placeholder": "Text"
+     "placeholder": "Text",
+     "hook": "chem-subscripts"
     },
     "fig:a": {
      "role": "figure",
@@ -2171,7 +2257,8 @@
      ],
      "style": "footnote",
      "lines": 1,
-     "placeholder": "Source"
+     "placeholder": "Source",
+     "hook": "chem-subscripts"
     }
    }
   },

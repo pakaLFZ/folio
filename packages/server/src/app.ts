@@ -59,6 +59,17 @@ export class FolioApp {
   }
 
   /**
+   * Tell in-process listeners only (the queue), not the browsers.
+   *
+   * @param token - the deck token.
+   * @param type - the event type, e.g. `measured`.
+   * @param data - the payload.
+   */
+  notify(token: string, type: string, data: unknown): void {
+    for (const l of this.listeners) l(token, type, data);
+  }
+
+  /**
    * A deck's manifest, created on first use.
    *
    * @param store - the deck.

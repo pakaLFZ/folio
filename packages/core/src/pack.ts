@@ -19,7 +19,7 @@ export const roleSchema = z.enum([...TEXT_ROLES, "figure", "table"]);
 export const isTextRole = (role: Role): boolean => (TEXT_ROLES as readonly string[]).includes(role);
 export type Role = z.infer<typeof roleSchema>;
 
-const textStyleSchema = z.object({
+export const textStyleSchema = z.object({
   font: z.string().nullable().default(null),
   size: z.number().positive(),
   weight: z.number().int().min(100).max(900).default(400),
@@ -82,7 +82,7 @@ const belowSchema = z.strictObject({
   gap: z.number().default(0),
 }).describe('{"slot": "<slot in this layout>", "gap": <pt>}: the top follows that slot\'s rendered bottom plus the gap; the box bottom stays fixed.');
 
-const slotSchema = z.object({
+export const slotSchema = z.object({
   role: roleSchema,
   box: boxSchema,
   lines: z.number().int().positive().nullable().default(null),
@@ -102,7 +102,7 @@ const slotSchema = z.object({
 });
 export type Slot = z.infer<typeof slotSchema>;
 
-const decorationSchema = z.object({
+export const decorationSchema = z.object({
   image: z.string().nullable().default(null),
   text: z.string().nullable().default(null),
   style: z.string().nullable().default(null),
@@ -128,7 +128,7 @@ export type Usage = z.infer<typeof usageSchema>;
 
 const BACKGROUND_NEEDED = 'every layout names its background: add "background": "<name>" with one of the theme\'s backgrounds';
 
-const layoutSchema = z.object({
+export const layoutSchema = z.object({
   description: z.string(),
   background: z.string({ error: (issue) => (issue.input === undefined ? `is missing; ${BACKGROUND_NEEDED}` : `must be a string; ${BACKGROUND_NEEDED}`) }),
   usage: usageSchema.nullable().default(null),
