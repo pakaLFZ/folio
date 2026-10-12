@@ -1,7 +1,8 @@
 /**
  * "Clear all" at the right end of a column header, and the popover that asks
  * before it clears. The popover is one compact row of two icon buttons: an X
- * that cancels and a check that confirms, each named by its `Tip`. Nothing is
+ * that cancels and a check that confirms, each named by its `Tip`; Escape
+ * cancels even while the focused X shows its tooltip. Nothing is
  * deleted: drafts move to the drafts archive, task cards are resolved into
  * Done, and Done cards leave the board while staying archived and searchable.
  * One request clears exactly the cards shown.
@@ -58,16 +59,16 @@ export function ClearColumn({ view, title, rows }: { view: InboxView; title: str
         <button type="button" className="-my-1 ml-auto h-6 rounded-chip px-1.5 text-[11px] font-normal text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink data-[state=open]:bg-whisper data-[state=open]:text-ink">Clear all</button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} aria-label={`Clear ${title}`} className="glass z-[30] rounded-menu p-1 outline-none">
+        <Popover.Content align="end" sideOffset={6} aria-label={`Clear ${title}`} onKeyDownCapture={(e) => e.key === "Escape" && onOpen(false)} className="glass z-[30] rounded-menu p-1 outline-none">
           {refused ? <p role="alert" className="mb-1 max-w-56 px-1 text-[12px] leading-snug text-danger">{refused}</p> : null}
           <div className="flex items-center gap-1">
-            <Popover.Close asChild>
-              <Tip label="Cancel">
+            <Tip label="Cancel">
+              <Popover.Close asChild>
                 <button type="button" aria-label="Cancel" className="flex size-6 items-center justify-center rounded-chip text-ink-muted transition-colors duration-[120ms] hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
                   <X aria-hidden />
                 </button>
-              </Tip>
-            </Popover.Close>
+              </Popover.Close>
+            </Tip>
             <Tip label={confirmLabel}>
               <button type="button" aria-label={confirmLabel} disabled={busy} onClick={confirm} className="flex size-6 items-center justify-center rounded-chip bg-ink text-on-ink transition-colors duration-[120ms] hover:bg-ink-strong-hover disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5">
                 <Check aria-hidden />
