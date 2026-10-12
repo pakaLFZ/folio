@@ -7,44 +7,65 @@
  */
 import { z } from "zod";
 
+const BOX_EXAMPLE = "[40, 40, 880, 460]";
+
 /** A box `[x, y, w, h]` in canvas units, origin at the top left. */
-export const boxSchema = z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]);
+export const boxSchema = z.tuple(
+  [z.number(), z.number(), z.number().positive(), z.number().positive()],
+  { error: (issue) => (issue.input === undefined ? `is missing; a box is [x, y, w, h] in pt, e.g. ${BOX_EXAMPLE}` : `must be [x, y, w, h] in pt, e.g. ${BOX_EXAMPLE}`) },
+);
 export type Box = z.infer<typeof boxSchema>;
 
 /** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook; `table` holds rows of cells. */
 export const TEXT_ROLES = ["title", "subtitle", "body", "label", "caption", "note"] as const;
-export const roleSchema = z.enum([...TEXT_ROLES, "figure", "table"]);
+const ROLE_KINDS = [...TEXT_ROLES, "figure", "table"] as const;
+export const roleSchema = z.enum(ROLE_KINDS, {
+  error: (issue) => (issue.input === undefined ? `is missing; roles are: ${ROLE_KINDS.join(", ")}` : `"${String(issue.input)}" is not a role; roles are: ${ROLE_KINDS.join(", ")}`),
+});
 
 /** Whether a role is a text role, styled by `roles` and measured in lines. */
 export const isTextRole = (role: Role): boolean => (TEXT_ROLES as readonly string[]).includes(role);
 export type Role = z.infer<typeof roleSchema>;
 
-export const textStyleSchema = z.object({
-  font: z.string().nullable().default(null),
-  size: z.number().positive(),
-  weight: z.number().int().min(100).max(900).default(400),
-  italic: z.boolean().default(false),
-  lineHeight: z.number().positive(),
-  align: z.enum(["left", "center", "right", "justify"]).default("left"),
-  transform: z.enum(["none", "uppercase"]).default("none"),
-  color: z.string().nullable().default(null),
-  wrap: z.boolean().default(true),
-  anchor: z.enum(["top", "middle", "bottom"]).default("top"),
-});
+const ROLE_STYLE_EXAMPLE = '{"size": 26, "lineHeight": 1.2, "weight": 700}';
+
+export const textStyleSchema = z.object(
+  {
+    font: z.string().nullable().default(null),
+    size: z.number().positive(),
+    weight: z.number().int().min(100).max(900).default(400),
+    italic: z.boolean().default(false),
+    lineHeight: z.number().positive(),
+    align: z.enum(["left", "center", "right", "justify"]).default("left"),
+    transform: z.enum(["none", "uppercase"]).default("none"),
+    color: z.string().nullable().default(null),
+    wrap: z.boolean().default(true),
+    anchor: z.enum(["top", "middle", "bottom"]).default("top"),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a role style is ${ROLE_STYLE_EXAMPLE}` : `must be an object; a role style is ${ROLE_STYLE_EXAMPLE}`) },
+);
 export type TextStyle = z.infer<typeof textStyleSchema>;
 
-const fontSchema = z.object({
-  family: z.string(),
-  file: z.string(),
-  weight: z.number().int().default(400),
-  style: z.enum(["normal", "italic"]).default("normal"),
-});
+const fontSchema = z.object(
+  {
+    family: z.string(),
+    file: z.string(),
+    weight: z.number().int().default(400),
+    style: z.enum(["normal", "italic"]).default("normal"),
+  },
+  { error: (issue) => (issue.input === undefined ? 'is missing; a font entry is {"family": "Inter", "file": "fonts/inter-bold.ttf", "weight": 700}' : 'must be an object: {"family": "Inter", "file": "fonts/inter-bold.ttf", "weight": 700}') },
+);
 
-const backgroundSchema = z.object({
-  fill: z.string(),
-  ink: z.string(),
-  image: z.string().nullable().default(null),
-});
+const BACKGROUND_EXAMPLE = '{"fill": "#ffffff", "ink": "#111111"}';
+
+const backgroundSchema = z.object(
+  {
+    fill: z.string(),
+    ink: z.string(),
+    image: z.string().nullable().default(null),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a background is ${BACKGROUND_EXAMPLE}` : `must be an object; a background is ${BACKGROUND_EXAMPLE}`) },
+);
 
 const ALIGN = z.enum(["left", "center", "right"]);
 
@@ -52,28 +73,38 @@ const ALIGN = z.enum(["left", "center", "right"]);
  * A named table style. Tables take every look from here, never from the slide:
  * a slide may only pick another named style of the same pack.
  */
-export const tableStyleSchema = z.object({
-  description: z.string().nullable().default(null),
-  font: z.string().nullable().default(null),
-  size: z.number().positive(),
-  lineHeight: z.number().positive(),
-  align: z.union([ALIGN, z.array(ALIGN).min(1)]).default("left").describe("One alignment for every column, or one per column (missing columns are left)."),
-  header: z.boolean().default(true),
-  headerWeight: z.number().int().min(100).max(900).default(700),
-  headerFill: z.string().nullable().default(null),
-  headerInk: z.string().nullable().default(null),
-  fill: z.string().nullable().default(null).describe("Body cell fill; null leaves the slide background."),
-  ink: z.string().nullable().default(null).describe("Body cell ink; null follows the background's ink."),
-  bandFill: z.string().nullable().default(null).describe("Fill of every other body row, starting with the first."),
-  cellPad: z.tuple([z.number().min(0), z.number().min(0), z.number().min(0), z.number().min(0)]).describe("[top, right, bottom, left] in pt."),
-  rule: z.object({
-    color: z.string(),
-    width: z.number().min(0),
-    outer: z.boolean().default(true),
-    rows: z.boolean().default(true),
-    columns: z.boolean().default(false),
-  }),
-});
+const TABLE_STYLE_EXAMPLE = '{"size": 14, "lineHeight": 1.2, "cellPad": [4, 8, 4, 8], "rule": {"color": "#cccccc", "width": 0.5}}';
+
+export const tableStyleSchema = z.object(
+  {
+    description: z.string().nullable().default(null),
+    font: z.string().nullable().default(null),
+    size: z.number().positive(),
+    lineHeight: z.number().positive(),
+    align: z.union([ALIGN, z.array(ALIGN).min(1)]).default("left").describe("One alignment for every column, or one per column (missing columns are left)."),
+    header: z.boolean().default(true),
+    headerWeight: z.number().int().min(100).max(900).default(700),
+    headerFill: z.string().nullable().default(null),
+    headerInk: z.string().nullable().default(null),
+    fill: z.string().nullable().default(null).describe("Body cell fill; null leaves the slide background."),
+    ink: z.string().nullable().default(null).describe("Body cell ink; null follows the background's ink."),
+    bandFill: z.string().nullable().default(null).describe("Fill of every other body row, starting with the first."),
+    cellPad: z
+      .tuple([z.number().min(0), z.number().min(0), z.number().min(0), z.number().min(0)], { error: (issue) => (issue.input === undefined ? "is missing; cellPad is [top, right, bottom, left] in pt, e.g. [4, 8, 4, 8]" : "must be [top, right, bottom, left] in pt, e.g. [4, 8, 4, 8]") })
+      .describe("[top, right, bottom, left] in pt."),
+    rule: z.object(
+      {
+        color: z.string(),
+        width: z.number().min(0),
+        outer: z.boolean().default(true),
+        rows: z.boolean().default(true),
+        columns: z.boolean().default(false),
+      },
+      { error: (issue) => (issue.input === undefined ? 'is missing; write "rule": {"color": "#cccccc", "width": 0.5}' : 'must be an object: {"color": "#cccccc", "width": 0.5}') },
+    ),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a table style is ${TABLE_STYLE_EXAMPLE}` : `must be an object; a table style is ${TABLE_STYLE_EXAMPLE}`) },
+);
 export type TableStyle = z.infer<typeof tableStyleSchema>;
 
 /** Place a slot under another slot's rendered bottom; its own box bottom stays fixed. */
@@ -82,33 +113,41 @@ const belowSchema = z.strictObject({
   gap: z.number().default(0),
 }).describe('{"slot": "<slot in this layout>", "gap": <pt>}: the top follows that slot\'s rendered bottom plus the gap; the box bottom stays fixed.');
 
-export const slotSchema = z.object({
-  role: roleSchema,
-  box: boxSchema,
-  lines: z.number().int().positive().nullable().default(null),
-  enforce: z.boolean().default(false),
-  hook: z.string().nullable().default(null),
-  style: z.string().nullable().default(null),
-  description: z.string().nullable().default(null),
-  placeholder: z
-    .string({ error: "placeholder must be a string: the sample text the editor shows in the empty slot" })
-    .trim()
-    .min(1, { error: "placeholder is empty: write the sample text, or remove the field to show the role's default" })
-    .max(200, { error: "placeholder is longer than 200 characters: shorten it to a hint of what belongs in the slot" })
-    .nullable()
-    .default(null),
-  tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
-  below: belowSchema.nullable().default(null),
-});
+const SLOT_EXAMPLE = '{"role": "body", "box": [40, 40, 880, 460]}';
+
+export const slotSchema = z.object(
+  {
+    role: roleSchema,
+    box: boxSchema,
+    lines: z.number().int().positive().nullable().default(null),
+    enforce: z.boolean().default(false),
+    hook: z.string().nullable().default(null),
+    style: z.string().nullable().default(null),
+    description: z.string().nullable().default(null),
+    placeholder: z
+      .string({ error: "placeholder must be a string: the sample text the editor shows in the empty slot" })
+      .trim()
+      .min(1, { error: "placeholder is empty: write the sample text, or remove the field to show the role's default" })
+      .max(200, { error: "placeholder is longer than 200 characters: shorten it to a hint of what belongs in the slot" })
+      .nullable()
+      .default(null),
+    tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
+    below: belowSchema.nullable().default(null),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a slot is ${SLOT_EXAMPLE}` : `must be an object; a slot is ${SLOT_EXAMPLE}`) },
+);
 export type Slot = z.infer<typeof slotSchema>;
 
-export const decorationSchema = z.object({
-  image: z.string().nullable().default(null),
-  text: z.string().nullable().default(null),
-  style: z.string().nullable().default(null),
-  box: boxSchema,
-  backgrounds: z.array(z.string()).nullable().default(null),
-});
+export const decorationSchema = z.object(
+  {
+    image: z.string().nullable().default(null),
+    text: z.string().nullable().default(null),
+    style: z.string().nullable().default(null),
+    box: boxSchema,
+    backgrounds: z.array(z.string()).nullable().default(null),
+  },
+  { error: (issue) => (issue.input === undefined ? 'is missing; a decoration is {"image": "images/mark.svg", "box": [40, 40, 120, 120]}' : 'must be an object: {"image": "images/mark.svg", "box": [40, 40, 120, 120]}') },
+);
 
 const USAGE_SHAPE = '{"when": "...", "how": "..."}';
 
@@ -128,14 +167,20 @@ export type Usage = z.infer<typeof usageSchema>;
 
 const BACKGROUND_NEEDED = 'every layout names its background: add "background": "<name>" with one of the theme\'s backgrounds';
 
-export const layoutSchema = z.object({
-  description: z.string(),
-  background: z.string({ error: (issue) => (issue.input === undefined ? `is missing; ${BACKGROUND_NEEDED}` : `must be a string; ${BACKGROUND_NEEDED}`) }),
-  usage: usageSchema.nullable().default(null),
-  slots: z.record(z.string(), slotSchema),
-  decorations: z.array(decorationSchema).default([]),
-  aliases: z.record(z.string(), z.string()).default({}),
-});
+const SLOTS_EXAMPLE = '{"body": {"role": "body", "box": [40, 40, 880, 460]}}';
+const LAYOUT_EXAMPLE = `{"description": "...", "background": "plain", "slots": ${SLOTS_EXAMPLE}}`;
+
+export const layoutSchema = z.object(
+  {
+    description: z.string(),
+    background: z.string({ error: (issue) => (issue.input === undefined ? `is missing; ${BACKGROUND_NEEDED}` : `must be a string; ${BACKGROUND_NEEDED}`) }),
+    usage: usageSchema.nullable().default(null),
+    slots: z.record(z.string(), slotSchema, { error: (issue) => (issue.input === undefined ? `is missing; write "slots": ${SLOTS_EXAMPLE}` : `must be an object of slots; write "slots": ${SLOTS_EXAMPLE}`) }),
+    decorations: z.array(decorationSchema).default([]),
+    aliases: z.record(z.string(), z.string()).default({}),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a layout is ${LAYOUT_EXAMPLE}` : `must be an object; a layout is ${LAYOUT_EXAMPLE}`) },
+);
 export type Layout = z.infer<typeof layoutSchema>;
 
 const rulesSchema = z.object({
@@ -143,23 +188,32 @@ const rulesSchema = z.object({
   guidance: z.array(z.string()).default([]),
 });
 
+const CANVAS_EXAMPLE = '{"w": 960, "h": 540, "unit": "pt"}';
+const ROLES_EXAMPLE = `"roles": {"title": ${ROLE_STYLE_EXAMPLE}}`;
+const BACKGROUNDS_EXAMPLE = `"backgrounds": {"plain": ${BACKGROUND_EXAMPLE}}`;
+const LAYOUTS_EXAMPLE = `"layouts": {"title": ${LAYOUT_EXAMPLE}}`;
+const NAME_RULE = "is not a pack name: lower-case letters, digits and hyphens only, e.g. \"dark\" or \"nus-icl\"";
+
 /** The full `pack.json` document. */
 export const packSchema = z.object({
-  name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
-  version: z.number().int().positive(),
+  name: z.string({ error: (issue) => (issue.input === undefined ? `is missing; ${NAME_RULE}` : NAME_RULE) }).regex(/^[a-z0-9][a-z0-9-]*$/, { error: NAME_RULE }),
+  version: z.number({ error: (issue) => (issue.input === undefined ? 'is missing; write "version": 1' : 'must be a positive integer, e.g. "version": 1') }).int().positive({ error: 'must be a positive integer, e.g. "version": 1' }),
   description: z.string().default(""),
   usage: usageSchema.nullable().default(null),
-  canvas: z.object({ w: z.number().positive(), h: z.number().positive(), unit: z.literal("pt") }),
+  canvas: z.object(
+    { w: z.number().positive(), h: z.number().positive(), unit: z.literal("pt") },
+    { error: (issue) => (issue.input === undefined ? `is missing; write "canvas": ${CANVAS_EXAMPLE}` : `must be an object; write "canvas": ${CANVAS_EXAMPLE}`) },
+  ),
   fontFallback: z.string().default("sans-serif"),
   fonts: z.array(fontSchema).default([]),
-  roles: z.record(z.string(), textStyleSchema),
-  backgrounds: z.record(z.string(), backgroundSchema),
+  roles: z.record(z.string(), textStyleSchema, { error: (issue) => (issue.input === undefined ? `is missing; write ${ROLES_EXAMPLE}` : `must be an object of role styles; write ${ROLES_EXAMPLE}`) }),
+  backgrounds: z.record(z.string(), backgroundSchema, { error: (issue) => (issue.input === undefined ? `is missing; write ${BACKGROUNDS_EXAMPLE}` : `must be an object of backgrounds; write ${BACKGROUNDS_EXAMPLE}`) }),
   tables: z.record(z.string(), tableStyleSchema).default({}),
   defaultBackground: z
     .never({ error: 'is no longer read: there is no pack-wide background. Remove it and give every layout "background": "<name>"' })
     .describe('Removed: each layout names its own "background".')
     .optional(),
-  layouts: z.record(z.string(), layoutSchema),
+  layouts: z.record(z.string(), layoutSchema, { error: (issue) => (issue.input === undefined ? `is missing; write ${LAYOUTS_EXAMPLE}` : `must be an object of layouts; write ${LAYOUTS_EXAMPLE}`) }),
   rules: rulesSchema.default({ maxChars: {}, guidance: [] }),
 });
 export type Pack = z.infer<typeof packSchema>;

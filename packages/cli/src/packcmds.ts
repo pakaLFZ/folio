@@ -21,10 +21,11 @@ const SKIP = (src: string) => !/__pycache__|\/\.git(\/|$)/.test(src);
  *
  * @returns the pack's name and version; throws listing every problem.
  */
-function validate(dir: string): { name: string; version: number } {
+function validate(dir: string): { name: string; version: number; layouts: number; roles: number } {
   const result = loadPackDir(dir);
   if (!result.ok) throw new Error(`${dir} is not a valid pack:\n  ${result.problems.join("\n  ")}\nThe pack.json schema: folio pack schema`);
-  return { name: result.loaded.pack.name, version: result.loaded.pack.version };
+  const { pack } = result.loaded;
+  return { name: pack.name, version: pack.version, layouts: Object.keys(pack.layouts).length, roles: Object.keys(pack.roles).length };
 }
 
 /**
@@ -52,7 +53,7 @@ export async function packCommand(args: string[]): Promise<number> {
   if (verb === "schema") return void process.stdout.write(`${JSON.stringify(packJsonSchema(), null, 2)}\n`), 0;
   if (verb === "check") {
     const p = validate(resolve(target ?? "."));
-    process.stdout.write(`${p.name}@${p.version} is a valid pack\n`);
+    process.stdout.write(`${p.name}@${p.version} is a valid pack: ${p.layouts} layout${p.layouts === 1 ? "" : "s"}, ${p.roles} role${p.roles === 1 ? "" : "s"}\n`);
     return 0;
   }
   if (verb === "import") {
