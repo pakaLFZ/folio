@@ -175,9 +175,6 @@ function useShiftHand(): boolean {
   return held;
 }
 
-/** Movement past this many px on a right-button press marks it a drag, not a click. */
-const PAN_CLICK_PX = 4;
-
 /** A press that pans: left with Shift (unless the caret is in a text slot or field), middle, or right. */
 function pansFrom(e: PointerEvent): boolean {
   return e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey && !typingIn(document.activeElement));
@@ -190,8 +187,10 @@ function pansFrom(e: PointerEvent): boolean {
  * scene's native scroll, which has no range on an axis the slide already fits,
  * but an offset this hook owns and clamps to its own loose bound. Caught
  * before the slide sees the press, so no region, mark or text selection
- * starts. A right-button drag that actually moved suppresses the following
- * context menu; a plain right-click, unmoved, shows it as before.
+ * starts. The scene always suppresses its own `contextmenu` (Chromium on
+ * Linux and macOS fires it on the right-button press itself, before any
+ * movement, so a press-then-check would already be too late to let the drag
+ * pan).
  *
  * @returns whether a drag is under way.
  */
@@ -201,21 +200,16 @@ function useDragPan(scene: El, sheet: El, current: RefObject<number>, panRef: Re
     const el = scene.current;
     if (!el) return;
     let last: [number, number] | null = null;
-    let start: [number, number] | null = null;
-    let moved = false;
     const down = (e: PointerEvent) => {
       if (current.current < 1 || !pansFrom(e)) return;
       e.preventDefault();
       e.stopPropagation();
       el.setPointerCapture(e.pointerId);
       last = [e.clientX, e.clientY];
-      start = e.button === 2 ? last : null;
-      moved = false;
       setDragging(true);
     };
     const move = (e: PointerEvent) => {
       if (!last || !sheet.current) return;
-      if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > PAN_CLICK_PX) moved = true;
       const r = sheet.current.getBoundingClientRect();
       const next = clampPan({ x: panRef.current.x - (e.clientX - last[0]), y: panRef.current.y - (e.clientY - last[1]) }, freeSize(el), [r.width, r.height]);
       setPan(next);
@@ -223,11 +217,7 @@ function useDragPan(scene: El, sheet: El, current: RefObject<number>, panRef: Re
     };
     const up = () => ((last = null), setDragging(false));
     const swallow = (e: Event) => last && (e.preventDefault(), e.stopPropagation());
-    const context = (e: Event) => {
-      if (moved) e.preventDefault();
-      start = null;
-      moved = false;
-    };
+    const context = (e: Event) => e.preventDefault();
     const events: [string, EventListener, boolean][] = [["pointerdown", down as EventListener, true], ["mousedown", swallow, true], ["pointermove", move as EventListener, false], ["pointerup", up, false], ["pointercancel", up, false], ["contextmenu", context, false]];
     events.forEach(([type, fn, capture]) => el.addEventListener(type, fn, capture));
     return () => events.forEach(([type, fn, capture]) => el.removeEventListener(type, fn, capture));
