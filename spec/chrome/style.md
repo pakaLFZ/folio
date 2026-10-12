@@ -75,6 +75,9 @@
 - "add an export button ... add this button next to the circled position"
   *(user, 2026-10-12)*, circled on the empty spot left of the inbox icon in
   the panel header. See `spec/slides/pdf.md`.
+- "make the toast displayed on top rather than bottom as bottom is where
+  tools lives" *(user, 2026-10-12)*, of the export notice; it holds for every
+  notice.
 - "ok this is poor alignement as button shifts" *(user, 2026-10-12)*, of a
   screenshot with the panes closed: the rail toggle pill, the mode switch and
   the panel toggle pill stood at three different tops and heights instead of
@@ -278,6 +281,22 @@
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
 
+### The notice (toast)
+
+"make the toast displayed on top rather than bottom as bottom is where tools
+lives" *(user, 2026-10-12)*.
+
+- Every editor notice (saved, refused, exporting, failed) is one glass card
+  (`--radius-menu`, 13 px) centred between the open panes (`--scene-left`,
+  `--scene-right`), its top one `--gutter` below the top row
+  (`--panel-inset` + `--corner-btn`), so it never covers the mode switch, the
+  zoom chip or a pane's header. It is `role="status"`, `aria-live="polite"`.
+- It slides 8 px down and fades in over 200 ms on `--ease`; with
+  `prefers-reduced-motion` it simply appears. Only the latest notice shows;
+  a busy one stays until replaced, the rest leave after their time.
+- ~~A pill at the foot of the window, `bottom-4`, centred on the whole
+  window.~~ *Superseded (user, 2026-10-12): the foot is where the tools live.*
+
 ### Resizing the panes
 
 "left and right panel drag to change width pls" *(user, 2026-10-12)*.
@@ -429,6 +448,8 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - A well or glass background behind the mode switch. *(user, 2026-10-12)*
 - A corner button's hover or press background touching the pane's edge, or
   unbalanced space above and below the header row. *(user, 2026-10-12)*
+- A notice at the foot of the window, where the comment toolbar and the
+  tools live, or one that covers the top row. *(user, 2026-10-12)*
 - A visible grip, bar or dots on a pane's edge at rest; a toggle that moves
   or resizes when a pane is resized; a scene narrower than 320 px between
   open panes; resizing below 900 px.
@@ -438,7 +459,8 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 `packages/web/src/styles.css`, `packages/web/src/ui/`, `packages/web/PRODUCT.md`,
 the pane grips in `packages/web/src/editor/ResizeHandle.tsx` and their widths in
 `packages/web/src/editor/paneWidths.ts`,
-`theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the
+`theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the notice in
+`packages/web/src/ui/notice.tsx` (`.notice` in `styles.css`), the
 pre-paint script in `packages/web/index.html`. The top row's corner buttons,
 the mode switch and the zoom chip live in `packages/web/src/editor/chrome.tsx`;
 the panel's header icons (now a fixed row beside the panel toggle, not inside
