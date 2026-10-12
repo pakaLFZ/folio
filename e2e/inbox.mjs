@@ -57,11 +57,8 @@ for (let i = 0; i < 40; i += 1) {
   await new Promise((r) => setTimeout(r, 250));
 }
 await page.reload({ waitUntil: "load" });
-const thenTab = page.getByRole("radio", { name: "Then" });
-const hasThen = await thenTab.waitFor({ timeout: 6000 }).then(() => true, () => false);
-if (hasThen) await thenTab.click();
-const shotShown = await page.locator('main img[src*="shot-slide"]').count();
-check("a changed slide offers then and now; then shows the earlier screenshot", hasThen && shotShown === 1, `then control ${hasThen}, earlier screenshot drawn ${shotShown}`);
+const hasThen = await page.getByRole("radio", { name: "Then" }).count();
+check("a changed slide shows no Then/Now history control", hasThen === 0, `Then radios found ${hasThen}`);
 
 await page.goto(`${base}/${b}/?slide=s001`, { waitUntil: "load" });
 await page.getByRole("radio", { name: /Comment/ }).click();

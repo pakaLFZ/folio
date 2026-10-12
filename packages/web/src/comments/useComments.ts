@@ -48,8 +48,6 @@ export interface CommentsModel {
   upload: (file: File) => Promise<Upload>;
   shotUrl: (cid: string, file: string) => string;
   uploadUrl: (u: Upload) => string;
-  step: number;
-  setStep: (n: number) => void;
 }
 
 /**
@@ -61,7 +59,7 @@ export interface CommentsModel {
 export function useComments(store: DeckStore): CommentsModel {
   const token = useDeck(store).token;
   const [comments, setComments] = useCommentList(token);
-  const [focus, setFocus, step, setStep] = useFocus();
+  const [focus, setFocus] = useFocus();
   const [tool, setTool] = useState<Tool>("region");
   const { draft, setDraft, editDraft } = useDraft(store, token);
   return useMemo(() => {
@@ -91,8 +89,8 @@ export function useComments(store: DeckStore): CommentsModel {
     const upload = (file: File) => uploadFile(token, file);
     const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
     const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
-    return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl, step, setStep };
-  }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store, step, setStep]);
+    return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl };
+  }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store]);
 }
 
 /**
@@ -116,22 +114,20 @@ function useCommentList(token: string) {
 }
 
 /**
- * The comment in focus, named in the URL, and its then/now step.
+ * The comment in focus, named in the URL.
  *
- * @returns focus, its setter, the step and its setter.
+ * @returns focus and its setter.
  */
 function useFocus() {
   const [focus, setFocusState] = useState<string | null>(() => new URLSearchParams(location.search).get("comment"));
-  const [step, setStep] = useState(-1);
   const setFocus = useCallback((cid: string | null) => {
     setFocusState(cid);
-    setStep(-1);
     const url = new URL(location.href);
     if (cid) url.searchParams.set("comment", cid);
     else url.searchParams.delete("comment");
     history.replaceState(null, "", url);
   }, []);
-  return [focus, setFocus, step, setStep] as const;
+  return [focus, setFocus] as const;
 }
 
 /**
