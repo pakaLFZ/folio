@@ -105,6 +105,25 @@ check("Edit and View draw no pin, region or badge; View draws no slot outline an
 await viewThread.hover();
 await viewThread.getByRole("button", { name: "Resolve", exact: true }).click();
 await page.waitForTimeout(800);
+// New-comment input bar at the top of the Comments tab.
+const tab = page.locator("aside").filter({ has: page.getByPlaceholder("Comment on this slide") });
+check("with no comments the tab shows only the input bar, no 'No comments' text", (await tab.locator("li[data-comment]").count()) === 0 && (await tab.getByText("No comments on this slide.").count()) === 0 && (await tab.getByPlaceholder("Comment on this slide").count()) === 1, `issues ${await tab.locator("li[data-comment]").count()}`);
+await tab.getByPlaceholder("Comment on this slide").fill("Whole-slide note: check the legend colour.");
+await tab.getByRole("button", { name: "Send", exact: true }).first().click();
+const slideComment = await page.waitForFunction(() => document.querySelectorAll('aside li[data-comment]').length === 1).then(() => tab.locator("li[data-comment]").first());
+const slideCid = await slideComment.getAttribute("data-comment");
+await page.waitForTimeout(500);
+const slideFiles = readdirSync(join(deck, "comments")).filter((f) => f.endsWith(".json"));
+const slideCommentFile = JSON.parse(readFileSync(join(deck, "comments", slideFiles.find((f) => f.startsWith(slideCid))), "utf8"));
+check("the top bar's comment has no agent-drawn region: the whole slide's box", slideCommentFile.region?.[0] === 0 && slideCommentFile.region?.[1] === 0 && slideCommentFile.region?.[2] === 960 && slideCommentFile.region?.[3] === 540, JSON.stringify(slideCommentFile.region));
+const [barBox, cardBox] = [await tab.getByPlaceholder("Comment on this slide").locator("xpath=ancestor::*[@data-testid='input-bar']").boundingBox(), await slideComment.boundingBox()];
+check("the new comment appears at once and the bar lines up with the issue cards", (await tab.locator("li[data-comment]").count()) === 1 && Math.abs(barBox.x - cardBox.x) < 1 && Math.abs(barBox.x + barBox.width - (cardBox.x + cardBox.width)) < 1, `bar [${barBox.x.toFixed(1)}, ${(barBox.x + barBox.width).toFixed(1)}], card [${cardBox.x.toFixed(1)}, ${(cardBox.x + cardBox.width).toFixed(1)}]`);
+await page.getByRole("radio", { name: /View/ }).click();
+check("View mode hides the new-comment input bar", (await page.getByPlaceholder("Comment on this slide").count()) === 0, String(await page.getByPlaceholder("Comment on this slide").count()));
+await page.getByRole("radio", { name: /Comment/ }).click();
+await tab.locator(`li[data-comment="${slideCid}"]`).hover();
+await tab.locator(`li[data-comment="${slideCid}"]`).getByRole("button", { name: "Resolve", exact: true }).click();
+await page.waitForTimeout(800);
 await page.getByRole("radio", { name: /^Region/ }).click();
 await drag(page, at(100, 100), at(200, 160));
 await bubble.waitFor();

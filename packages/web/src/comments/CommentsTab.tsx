@@ -6,17 +6,20 @@
  * a chat bubble inside a hairline card; pressing it selects the issue, which
  * adds the rest of the thread and the input bar. Resolve is an icon at the
  * card's top-left, shown while the pointer or keyboard focus is in the card.
- * The comment being written lives in the bubble on the canvas. In View mode
- * the list is read-only: no input bar, no Resolve.
+ * A region comment's draft is written in the bubble on the canvas; at the top
+ * of the tab, above the list, an input bar makes a whole-slide comment (no
+ * region) straight from the list, the same create path as the bubble. In
+ * View mode the list is read-only: no input bar, no Resolve.
  */
 import { Check } from "lucide-react";
 import { executionOrder, type Pack } from "@folio/core";
 import type { DeckState, DeckStore } from "../editor/deckState";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { InputBar } from "../ui/InputBar";
 import { Tip } from "../ui/tooltip";
 import { bubbleClass, Chat, MessageItem, USER } from "./Chat";
-import type { CommentsModel, CommentView } from "./useComments";
+import type { CommentsModel, CommentView, Upload } from "./useComments";
 
 /** The card's Resolve icon, revealed by hover or focus within the card. */
 function ResolveButton({ c, model }: { c: CommentView; model: CommentsModel }) {
@@ -63,10 +66,16 @@ export function CommentsTab({ store, state, model }: { store: DeckStore; state: 
     store.set((s) => ({ ...s, mode: s.mode === "view" ? "view" : "comment" }));
     model.setFocus(model.focus === c.id ? null : c.id);
   };
-  if (!issues.length) return <p className="py-3 text-[12px] text-ink-faint">No comments on this slide.</p>;
+  const slide = state.current;
+  const onSend = (text: string, uploads: Upload[]) => (slide ? model.sendSlide(slide, text, uploads) : undefined);
   return (
-    <ul className="flex flex-col gap-2 py-2">
-      {issues.map((c) => <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
-    </ul>
+    <div className="flex flex-col gap-2 py-2">
+      {readOnly || !slide ? null : <InputBar placeholder="Comment on this slide" onSend={onSend} upload={model.upload} uploadUrl={model.uploadUrl} />}
+      {issues.length ? (
+        <ul className="flex flex-col gap-2">
+          {issues.map((c) => <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
+        </ul>
+      ) : null}
+    </div>
   );
 }
