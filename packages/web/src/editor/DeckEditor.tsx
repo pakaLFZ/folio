@@ -2,7 +2,7 @@
  * The deck editor page at `/<deck8>/`: scene, rail, panel and their corner
  * controls, wired to the live stream.
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
@@ -19,6 +19,9 @@ import { Scene } from "./Scene";
 import { useSlideKeys } from "./slideKeys";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
+import type { Zoom } from "./useZoom";
+
+const NO_ZOOM: Zoom = { zoom: 1, reset: () => {}, grabbing: null };
 
 /**
  * Create the store from the bootstrap.
@@ -85,6 +88,8 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const [tab, setTab] = useState("slide");
   const [railOpen, setRailOpen] = useRailOpen();
   const [panelOpen, setPanelOpen] = useState(wide);
+  const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
+  const onZoom = useCallback((z: Zoom) => setZoom(z), []);
   const sizing = usePaneWidths({ rail: railOpen, panel: panelOpen }, viewport);
   const fontsReady = useDeckLive(store, pack);
   useEffect(() => {
@@ -99,12 +104,12 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} onZoom={onZoom} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} thumbWidth={sizing.thumb} />
       <Panel state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
-      <ModePill store={store} state={state} railOpen={railOpen} />
+      <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
       <div className="contents" style={sceneInsetVars(inset)}>{ext.chrome}</div>
       <Notice notice={state.notice} />

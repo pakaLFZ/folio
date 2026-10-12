@@ -7,12 +7,14 @@
  * (`[editor] show_deck_list = true` in folio.toml).
  */
 import { Eye, LayoutGrid, PanelLeft, PanelRight, PencilLine } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
+import { cn } from "../ui/cn";
 import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
 import type { DeckState, DeckStore } from "./deckState";
+import type { Zoom } from "./useZoom";
 
 /**
  * Where a pane stands: in place when open, off-screen and hidden when shut,
@@ -56,7 +58,7 @@ export function useRailOpen(): [boolean, (open: boolean) => void] {
 
 /** The rail's toggle over the rail's header, after Every deck when the workspace shows it. */
 export function RailToggles({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  const material = open ? "" : "glass";
+  const material = open ? "corner-fill" : "glass";
   return (
     <div className="corner-row corner-left" data-chrome="rail-toggles">
       {showDeckList ? (
@@ -76,20 +78,58 @@ export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () =>
   return (
     <div className="corner-row corner-right" data-chrome="panel-toggle">
       <Tip label={open ? "Hide panel" : "Show panel"} side="left">
-        <Button size="corner" className={open ? "" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
+        <Button size="corner" className={open ? "corner-fill" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
       </Tip>
     </div>
   );
 }
 
-/** Edit (text and comments) and View. */
-export function ModePill({ store, state, railOpen }: { store: DeckStore; state: DeckState; railOpen: boolean }) {
+/** How long the zoom chip stays after the last zoom change, before it fades. */
+const ZOOM_LINGER_MS = 1500;
+
+/**
+ * The zoom chip: the zoom percentage, one gutter right of the mode switch, on
+ * the switch's own centre line. Mounted only while zoomed (never at fit, with
+ * no fade back to it); shown while zooming and for ZOOM_LINGER_MS after that,
+ * or while the row is hovered, then fades out over 200ms.
+ */
+function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
+  const [recent, setRecent] = useState(true);
+  useEffect(() => {
+    setRecent(true);
+    const t = setTimeout(() => setRecent(false), ZOOM_LINGER_MS);
+    return () => clearTimeout(t);
+  }, [zoom.zoom]);
+  const visible = recent || hover;
+  const percent = Math.round(zoom.zoom * 100);
   return (
-    <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined}>
-      <Segmented label="Mode" className="glass items-center p-1" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
+    <Tip label="Back to fit (0)" side="bottom">
+      <Button
+        size="sm"
+        data-chrome="zoom"
+        className={cn(
+          "num glass ml-[var(--gutter)] h-[var(--corner-btn)] px-2 text-[12px] text-ink-muted transition-opacity duration-200 motion-reduce:transition-none hover:text-ink",
+          visible ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+        onClick={zoom.reset}
+        aria-label={`Zoom ${percent}%, back to fit`}
+      >
+        {percent}%
+      </Button>
+    </Tip>
+  );
+}
+
+/** Edit (text and comments) and View, with the zoom chip beside it once zoomed. */
+export function ModePill({ store, state, railOpen, zoom }: { store: DeckStore; state: DeckState; railOpen: boolean; zoom: Zoom }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <Segmented label="Mode" className="bg-transparent p-0" itemClassName="h-[var(--corner-btn)]" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
         { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, title: "Type into text slots and comment on the slide" },
         { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, title: "Look without changing anything" },
       ]} />
+      {zoom.zoom !== 1 ? <ZoomChip zoom={zoom} hover={hover} /> : null}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 /**
- * The panel: one pane of glass on the right. Header with the inbox and the
- * theme switch, right-aligned beside the panel toggle; tabs at the foot. The
- * warning totals reach the user through the Warnings tab's count.
+ * The panel: one pane of glass on the right. The inbox and the theme switch
+ * float over its header, one row with the panel toggle, same top and height
+ * as every other corner control; tabs at the foot. The warning totals reach
+ * the user through the Warnings tab's count.
  */
 import { Inbox, Layers, MessageSquare, TriangleAlert, ListOrdered } from "lucide-react";
 import type { ReactNode } from "react";
@@ -51,34 +52,35 @@ function inboxLink(state: DeckState): string {
 export function Panel({ state, tabs, tab, onTab, unread, open, wide }: { state: DeckState; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; open: boolean; wide: boolean }) {
   const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
-    <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
-      <header className="pane-header flex items-center gap-[var(--corner-gap)] px-[var(--panel-header-pad)]">
-        <span className="flex-1" aria-hidden />
+    <>
+      <div className="corner-row corner-panel-icons" aria-hidden={!open} style={{ visibility: open ? "visible" : "hidden" }} data-chrome="panel-header-icons">
         <Tip label="Comment inbox, every deck">
-          <a href={inboxLink(state)} className="relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
+          <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
             <Inbox />
             {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread}</span> : null}
           </a>
         </Tip>
-        <ThemeSwitch />
-        {wide ? <span className="size-[var(--corner-btn)] shrink-0" aria-hidden /> : null}
-      </header>
-      <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
-        {tabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="panel-body scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
-            {t.body}
-          </TabsContent>
-        ))}
-        <TabsList className="m-2 mt-0">
+        <ThemeSwitch className="corner-fill size-[var(--corner-btn)]" />
+      </div>
+      <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
+        <div className="pane-header" aria-hidden />
+        <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
           {tabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group [&_svg]:size-3.5">
-              {t.icon}
-              <span className="hidden group-data-[state=active]:inline">{t.label}</span>
-              {t.count ? <span className="num text-[10px] text-ink-faint">{t.count}</span> : null}
-            </TabsTrigger>
+            <TabsContent key={t.value} value={t.value} className="panel-body scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
+              {t.body}
+            </TabsContent>
           ))}
-        </TabsList>
-      </Tabs>
-    </aside>
+          <TabsList className="mt-0 m-[var(--tabbar-margin)]">
+            {tabs.map((t) => (
+              <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group [&_svg]:size-3.5">
+                {t.icon}
+                <span className="hidden group-data-[state=active]:inline">{t.label}</span>
+                {t.count ? <span className="num text-[10px] text-ink-faint">{t.count}</span> : null}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </aside>
+    </>
   );
 }
