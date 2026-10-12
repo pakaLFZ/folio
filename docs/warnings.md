@@ -55,7 +55,17 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 ## FOLIO-FIG-002
 
 - Severity: note; kind: open; source: figure
-- Message: Figure <path> is a plain image that no hook made; it cannot be traced.
+- Message: Figure <path> is a plain image that no hook made; it cannot be traced. Draw it with a hook (folio hook list) or save it with folio_hook.save_traced(fig, path, script=__file__, inputs=[...]).
+
+## FOLIO-FIG-003
+
+- Severity: warning; kind: fail; source: figure
+- Message: Figure <path> was drawn at <w> x <h> pt; its box is now <bw> x <bh> pt. Run its script again, sized by folio_hook.slot_size: <command>
+
+## FOLIO-FIG-004
+
+- Severity: note; kind: open; source: figure
+- Message: Figure <path> has a trace that does not describe it: <reason>. Save it again with folio_hook.save_traced.
 
 ## FOLIO-TAB-001
 
@@ -141,6 +151,11 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 
 - Severity: note; kind: fail; source: ack
 - Message: Acknowledgement of <target> is unused; the warning is gone.
+
+## FOLIO-RND-001
+
+- Severity: error; kind: fail; source: render
+- Message: Slide <slide> did not render: <reason>. Its picture and PDF page show an error box, and nothing on it was measured. If the web app is older than its sources, run pnpm build:web.
 
 ## FOLIO-ORD-001
 

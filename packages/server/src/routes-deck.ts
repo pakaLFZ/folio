@@ -218,8 +218,8 @@ function warningRoutes(router: Router, app: FolioApp): void {
   router.on("POST", "/:deck/measure", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
-    const body = await readBody<{ slide: string; rev: string; slots: MeasuredSlot[] }>(req);
-    app.publishWarnings(store, body.slide, { rev: body.rev, slots: body.slots });
+    const body = await readBody<{ slide: string; rev: string; slots: MeasuredSlot[]; renderError?: string }>(req);
+    app.publishWarnings(store, body.slide, { rev: body.rev, slots: body.slots, ...(typeof body.renderError === "string" ? { renderError: body.renderError } : {}) });
     app.notify(store.token, "measured", { slide: body.slide });
     sendJson(res, 202, { ok: true });
   });

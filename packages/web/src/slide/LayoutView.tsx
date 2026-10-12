@@ -37,7 +37,7 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
   const onReach = useCallback((name: string, pt: number) => setReach((r) => (r[name] !== undefined && Math.abs(r[name] - pt) < 0.05 ? r : { ...r, [name]: pt })), []);
   const boxes = flowBoxes(layout, reach);
   return (
-    <div style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
+    <div data-folio-layout="" style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
       {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
       <Decorations pack={pack} layout={layout} background={bg.name} ink={bg.ink} />
       {Object.entries(layout.slots).map(([name, slot]) => {
@@ -73,7 +73,7 @@ function Decorations({ pack, layout, background, ink }: { pack: Pack; layout: Re
 /** Shown in place of a slide whose layout the pack does not have. */
 function UnknownLayout({ name }: { name: string }) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "#fff", color: "var(--color-danger)", font: "14pt var(--font-mono)" }}>
+    <div data-folio-layout="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "#fff", color: "var(--color-danger)", font: "14pt var(--font-mono)" }}>
       layout {name} is not in this pack
     </div>
   );

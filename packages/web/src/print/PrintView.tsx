@@ -7,10 +7,11 @@
  * never the selection border: corner ticks alone locate the region.
  *
  * When everything is laid out it sets `window.__FOLIO_READY__ = true` and
- * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[]}}`.
+ * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[], renderError?}}`;
+ * `renderError` says why a slide threw or drew no layout (FOLIO-RND-001).
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { FolioComment, MeasuredSlot, Pack } from "@folio/core";
+import type { FolioComment, MeasuredSlot, Pack, SlideMeasurement } from "@folio/core";
 import { api, call } from "../api";
 import { MarksLayer, RegionCorners } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
@@ -22,7 +23,7 @@ import { deckFileUrl, limitsOf, staticFigure, type FigureResolver } from "../edi
 declare global {
   interface Window {
     __FOLIO_READY__?: boolean;
-    __FOLIO_MEASURE__?: Record<string, { rev: string; slots: MeasuredSlot[] }>;
+    __FOLIO_MEASURE__?: Record<string, SlideMeasurement>;
     __FOLIO_ERROR__?: string;
   }
 }
@@ -62,7 +63,7 @@ function useShotComment(): FolioComment | null | undefined {
  *
  * @returns true once the fonts have loaded and the slides may be drawn.
  */
-function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureResolver | null, comment: FolioComment | null | undefined, measured: RefObject<Record<string, Record<string, MeasuredSlot>>>): boolean {
+function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureResolver | null, comment: FolioComment | null | undefined, measured: RefObject<Record<string, Record<string, MeasuredSlot>>>, failed: RefObject<Record<string, string>>): boolean {
   const [fonts, setFonts] = useState(false);
   useEffect(() => void installPackFonts(pack).then(() => setFonts(true)), [pack]);
   useEffect(() => {
@@ -71,12 +72,22 @@ function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureR
       requestAnimationFrame(async () => {
         await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r))))));
         await tablesLoaded();
-        window.__FOLIO_MEASURE__ = Object.fromEntries(slides.map((s) => [s.id, { rev: s.rev, slots: Object.values(measured.current[s.id] ?? {}) }]));
+        window.__FOLIO_MEASURE__ = Object.fromEntries(slides.map((s) => [s.id, measurementOf(s, measured.current[s.id] ?? {}, failed.current[s.id])]));
         window.__FOLIO_READY__ = true;
       }),
     );
-  }, [slides, fonts, figure, comment, measured]);
+  }, [slides, fonts, figure, comment, measured, failed]);
   return fonts;
+}
+
+/**
+ * One slide's published measurement, with why it did not render: the error
+ * it threw, or a slide whose root element exists but drew no layout.
+ */
+function measurementOf(s: SlideRecord, slots: Record<string, MeasuredSlot>, thrown: string | undefined): SlideMeasurement {
+  const drawn = !s.spec?.elements[s.spec.root] || !!document.querySelector(`section[data-slide="${s.id}"] [data-folio-layout]`);
+  const renderError = thrown ?? (drawn ? undefined : "the renderer drew nothing for this slide");
+  return { rev: s.rev, slots: Object.values(slots), complete: true, ...(renderError ? { renderError } : {}) };
 }
 
 /** Resolve once no table is still reading its `.table.json` file (at most 10 s), and two frames have painted. */
@@ -96,7 +107,8 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
   const slides = useAllSlides();
   const comment = useShotComment();
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
-  const fonts = usePrintReady(pack, slides, figure, comment, measured);
+  const failed = useRef<Record<string, string>>({});
+  const fonts = usePrintReady(pack, slides, figure, comment, measured, failed);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
   if (!slides || !fonts || !figure || comment === undefined) return null;
   return (
@@ -114,6 +126,7 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
           figure: (slot, value) => resolve(s.id, slot, value),
           fileUrl: (path) => deckFileUrl(boot.deck!.token, path),
           onSlotMeasured: (m) => void ((measured.current[s.id] ??= {})[m.slot] = m),
+          onRenderError: (message) => void (failed.current[s.id] ??= message),
         };
         return (
           <section key={s.id} className="folio-print-page" data-slide={s.id}>

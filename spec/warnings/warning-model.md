@@ -7,6 +7,10 @@
   similar) to be learned; every warning in folio (overflow, hooks, comments)
   follows the model recommended in `WARNINGS.md`. *(user, 2026-10-12)*
 
+- "It must be easy to learn and use for agents" *(user, 2026-10-13)*: a
+  slide that did not render is an error, never silence (FOLIO-RND-001, see
+  `spec/slides/pdf.md`).
+
 ## Behaviour
 
 - One record per warning, with LSP and SARIF names: a stable `code`
@@ -16,6 +20,10 @@
   optional `fix` with its applicability, `state`, first and last seen, an
   optional acknowledgement, and a docs anchor. Every code is in one catalog;
   `folio codes` prints it as `docs/warnings.md`.
+- FOLIO-RND-001 (error, source `render`): "Slide <slide> did not render:
+  <reason>." Raised from the print page or the live view: the layout threw,
+  nothing was drawn, or a text slot reported no measurement. Without a fresh
+  measurement the last render warning is kept, as overflow warnings are.
 - The `id` is a fingerprint of the code, deck, stable slide id, slot and
   subject, never of measured values, positions or times: a slide that moves
   keeps its warnings, and an overflow going from 9 to 10 lines is `updated`,
@@ -48,6 +56,7 @@
 - Fingerprints that include a measured value or a slide position.
 - A per-slide header line in the Warnings tab.
 - An Active / With acknowledged switch in the panel.
+- A render failure that counts as zero warnings. *(user, 2026-10-13)*
 
 ## Status
 

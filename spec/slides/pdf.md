@@ -32,6 +32,34 @@
   at same folder with overwrite protection"); chosen for the CLI too, so the
   button and `folio pdf` agree. `--out FILE` still writes exactly that file.*
 
+### A slide that does not render is an error, never a blank page
+
+- "It must be easy to learn and use for agents" and "Agent should being able
+  to view page directly as image" *(user, 2026-10-13)*. A dogfood run after a
+  merge, with the web app not rebuilt, gave blank pages from `folio shot`,
+  `folio pdf` and `folio check` and reported "0 errors, 0 warnings, 0 notes":
+  a rendering failure looked exactly like success, and an agent would trust it.
+- Every slide on the print page renders inside its own error boundary (one
+  inside json-render's, which otherwise draws nothing and only logs). A slide
+  whose layout throws, or which the renderer leaves without a drawn layout,
+  or whose layout's text slots did not all report a measurement, gets
+  **FOLIO-RND-001** (error): "Slide s003 did not render: <reason>."
+  `check`, `pdf` and `shot` report it, and the editor's Warnings tab shows it
+  (the live view posts the failure with its measurement).
+- The slide area shows a visible error box (red, the reason, and the hint to
+  run `pnpm build:web` when the web app may be stale) instead of white, so a
+  screenshot or a PDF page shows the failure too.
+- A slide whose file cannot be read stays FOLIO-SPEC-003, and an unknown layout
+  FOLIO-SPEC-002; neither is also called a render failure.
+- **Stale web build.** When the CLI (`check`, `pdf`, `shot`, `serve`) serves a
+  web build older than the sources it was built from (`packages/web/src`,
+  `index.html`, `vite.config.ts`, `packages/core/src`), it prints one line to
+  stderr: "folio: the web app in <dist> is older than its sources (<file>);
+  run pnpm build:web". The check compares file times only; it is skipped
+  silently when the sources are absent (an installed package). A missing
+  build is named the same way. `FOLIO_WEB_DIST` points the server at another
+  build (the checks use it to serve a copy).
+
 ### Export button
 
 - An icon button (lucide `FileDown`, the inbox button's size and hover, the
@@ -57,6 +85,9 @@
 - Exporting without visible feedback. *(user, 2026-10-12)*
 - A second copy of the print routine for the button: the CLI and the server
   route call one function in `packages/server/src/pdf.ts`.
+- A slide that failed to render reported as clean, or printed as a white page.
+  *(user, 2026-10-13)*
+- A stale web build served without a word.
 - A second renderer for print (react-pdf, a template engine): line breaks would
   differ from the live view.
 
@@ -65,6 +96,9 @@
 `packages/server/src/pdf.ts` (printing, the free name, the route),
 `packages/cli/src/pdf.ts`, `figures.ts` (the figure wait `folio shot` shares),
 `headless.ts`, `packages/web/src/print/PrintView.tsx`,
+the render check in `packages/core/src/rendercheck.ts`, the error box in
+`packages/web/src/slide/RenderBoundary.tsx`, the stale-build line in
+`packages/server/src/webbuild.ts`,
 the button in `packages/web/src/editor/ExportPdf.tsx`.
 
 ## Checks
@@ -74,6 +108,12 @@ view (18 lines compared); the MediaBox is 960 x 540.
 `packages/server/test/pdf.test.ts`: the free name (`<name>.pdf`, then `-1`,
 then `-2`; concurrent writers get distinct files; nothing is overwritten) and
 the export route against a temporary deck with a fake printer.
+`e2e/render-errors.mjs`: a slot component made to throw (an injected script
+in a copy of the build) gives FOLIO-RND-001 from `check`, `pdf` and `shot`
+and a red error box in the picture; an old build prints the `pnpm build:web`
+line and a fresh one does not. `packages/core/test/rendercheck.test.ts`,
+`packages/server/test/webbuild.test.ts`, the RND case in
+`packages/server/test/checks.test.ts`.
 `e2e/export-pdf.mjs`: the button, the toast text and its place (below the
 top row, centred between the panes), the file beside the deck,
 a second click writing `-1`.

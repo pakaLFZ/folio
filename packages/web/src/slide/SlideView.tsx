@@ -9,6 +9,7 @@ import type { SlideSpec } from "@folio/core";
 import { SlideEnvContext, type SlideEnv } from "./env";
 import { PX_PER_PT } from "./measure";
 import { registryOf } from "./registry";
+import { RenderBoundary } from "./RenderBoundary";
 
 /**
  * Render a slide.
@@ -28,9 +29,11 @@ export const SlideView = memo(function SlideView({ spec, env, scale, overlay, er
       <div className="folio-slide" data-slide={env.slideId} style={{ width: `${w}pt`, height: `${h}pt`, transform: `scale(${scale})` }}>
         <SlideEnvContext.Provider value={scale === env.scale ? env : { ...env, scale }}>
           {spec ? (
-            <JSONUIProvider registry={registry}>
-              <Renderer spec={spec as never} registry={registry} />
-            </JSONUIProvider>
+            <RenderBoundary resetKey={spec}>
+              <JSONUIProvider registry={registry}>
+                <Renderer spec={spec as never} registry={registry} />
+              </JSONUIProvider>
+            </RenderBoundary>
           ) : (
             <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "#fff", color: "var(--color-danger)", font: "12pt var(--font-mono)", padding: "40pt", textAlign: "center" }}>
               {error ?? "slide not loaded"}

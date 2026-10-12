@@ -6,16 +6,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { isToken, parseCursor } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckRoutes } from "./routes-deck.js";
 import { packRoutes } from "./routes-packs.js";
+import { WEB_DIST } from "./webbuild.js";
 
 export const PORT_BAND = 4;
-export const WEB_DIST = join(dirname(fileURLToPath(import.meta.url)), "../../web/dist");
 const FIRST_SLIDES = 6;
 
 export interface ServeOptions {

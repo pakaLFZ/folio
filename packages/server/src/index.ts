@@ -7,6 +7,7 @@ export * from "./manifest.js";
 export * from "./app.js";
 export * from "./httpkit.js";
 export * from "./server.js";
+export * from "./webbuild.js";
 export * from "./checks.js";
 export * from "./routes-deck.js";
 export * from "./hooks/state.js";
