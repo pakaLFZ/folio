@@ -20,7 +20,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const RESOLVE: ConfirmTip = (n, title) => `Resolve ${plural(n, "card")} from ${title}`;
 
-const WORDING: Record<InboxView, ConfirmTip> = {
+/** The columns that can be cleared: every one but Questions, which are the agents' to withdraw. */
+export type ClearableView = Exclude<InboxView, "questions">;
+
+const WORDING: Record<ClearableView, ConfirmTip> = {
   drafts: (n) => `Discard ${plural(n, "draft")}`,
   queue: RESOLVE,
   progress: RESOLVE,
@@ -30,7 +33,7 @@ const WORDING: Record<InboxView, ConfirmTip> = {
 };
 
 /** Send one clear for the cards shown in a column. */
-function clearCards(column: InboxView, rows: InboxRow[]): Promise<unknown> {
+function clearCards(column: ClearableView, rows: InboxRow[]): Promise<unknown> {
   return call("api/inbox/clear", { method: "POST", json: { column, cards: rows.map((r) => ({ deck: r.deck, id: r.id })) } });
 }
 
@@ -41,7 +44,7 @@ function clearCards(column: InboxView, rows: InboxRow[]): Promise<unknown> {
  * @param props.title - its name, as the header shows it.
  * @param props.rows - the cards the column shows; only these are cleared.
  */
-export function ClearColumn({ view, title, rows }: { view: InboxView; title: string; rows: InboxRow[] }) {
+export function ClearColumn({ view, title, rows }: { view: ClearableView; title: string; rows: InboxRow[] }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);

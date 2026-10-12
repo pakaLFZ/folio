@@ -3,7 +3,8 @@
  * slots of the visible window (and, during a drag, of the gap); the rest are
  * same-size empty cards. Click selects one slide, Ctrl/Cmd+click toggles one, Shift+click
  * selects a range; dragging moves the selection, right-click opens the slide
- * menu. A danger dot marks a slide with an active warning.
+ * menu. A danger dot marks a slide with an active warning; an ink mark at the
+ * top-left corner, a slide an open questionnaire points at.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import type { Pack } from "@folio/core";
@@ -61,7 +62,7 @@ interface ThumbMarks {
 const clickKind = (e: MouseEvent) => (e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "one");
 
 /** One thumbnail. */
-function Thumb({ store, state, pack, figure, id, index, warn, width, marks }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; index: number; warn: boolean; width: number; marks: ThumbMarks }) {
+function Thumb({ store, state, pack, figure, id, index, warn, ask, width, marks }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; index: number; warn: boolean; ask: boolean; width: number; marks: ThumbMarks }) {
   const record = state.slides[id];
   const seen = marks.drawn;
   useEffect(() => {
@@ -93,6 +94,7 @@ function Thumb({ store, state, pack, figure, id, index, warn, width, marks }: { 
       <span data-thumb className="relative block outline outline-1 outline-line" style={{ width, height: (width * pack.canvas.h) / pack.canvas.w }}>
         {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span data-empty className="block size-full bg-paper" />}
         <span className="num absolute bottom-1 left-1 rounded-chip bg-surface/90 px-1 text-[10px] leading-[14px] text-ink-muted">{index + 1}</span>
+        {ask ? <span data-asked className="absolute -left-1 -top-1 size-2 rounded-full bg-ink ring-2 ring-surface" aria-label="has an open question" /> : null}
         {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="has warnings" /> : null}
       </span>
     </button>
@@ -103,10 +105,11 @@ function Thumb({ store, state, pack, figure, id, index, warn, width, marks }: { 
  * The rail.
  *
  * @param props.warned - slide ids that carry an active warning.
+ * @param props.asked - slide ids an open questionnaire points at.
  * @param props.open - whether the rail is open; a shut rail stays mounted off-screen.
  * @param props.thumbWidth - each thumbnail's width, which follows the rail's.
  */
-export function Rail({ store, state, pack, figure, warned, open, thumbWidth }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; warned: Set<string>; open: boolean; thumbWidth: number }) {
+export function Rail({ store, state, pack, figure, warned, asked, open, thumbWidth }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; warned: Set<string>; asked?: Set<string>; open: boolean; thumbWidth: number }) {
   const list = useRef<HTMLDivElement>(null);
   const drop = useRailDrop(store, state, list);
   const view = useWindow(list, state.manifest.length);
@@ -133,7 +136,7 @@ export function Rail({ store, state, pack, figure, warned, open, thumbWidth }: {
       <RailMenu store={store} count={selected.size}>
         <div ref={list} className="rail-list relative flex-1" {...drop.listProps}>
           {state.manifest.map((entry, i) => (
-            <Thumb key={entry.id} store={store} state={state} pack={pack} figure={figure} id={entry.id} index={i} warn={warned.has(entry.id)} width={thumbWidth} marks={marksOf(entry.id, i)} />
+            <Thumb key={entry.id} store={store} state={state} pack={pack} figure={figure} id={entry.id} index={i} warn={warned.has(entry.id)} ask={!!asked?.has(entry.id)} width={thumbWidth} marks={marksOf(entry.id, i)} />
           ))}
         </div>
       </RailMenu>

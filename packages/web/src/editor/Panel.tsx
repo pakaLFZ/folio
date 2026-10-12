@@ -4,7 +4,7 @@
  * as every other corner control; tabs at the foot. The warning totals reach
  * the user through the Warnings tab's count.
  */
-import { Inbox, Layers, MessageSquare, TriangleAlert, ListOrdered } from "lucide-react";
+import { Inbox, Layers, MessageCircleQuestionMark, MessageSquare, TriangleAlert, ListOrdered } from "lucide-react";
 import type { ReactNode } from "react";
 import { at } from "../boot";
 import { cn } from "../ui/cn";
@@ -29,7 +29,7 @@ export interface PanelTab {
   body: ReactNode;
 }
 
-export const TAB_ICONS = { slide: <Layers />, warnings: <TriangleAlert />, comments: <MessageSquare />, queue: <ListOrdered /> };
+export const TAB_ICONS = { slide: <Layers />, warnings: <TriangleAlert />, comments: <MessageSquare />, queue: <ListOrdered />, questions: <MessageCircleQuestionMark /> };
 
 /**
  * The inbox address, naming the deck and slide it was opened from so the
@@ -48,10 +48,11 @@ function inboxLink(state: DeckState): string {
  * @param props.tabs - the tabs to show.
  * @param props.tab - the open tab; `onTab` switches it.
  * @param props.unread - unread inbox count for the header.
+ * @param props.questions - open questionnaires, added to the inbox badge.
  * @param props.open - whether the panel is open; a shut panel stays mounted off-screen.
  * @param props.wide - beside the scene at 900 px and up, a sheet from the bottom below.
  */
-export function Panel({ store, state, tabs, tab, onTab, unread, open, wide, onToggle }: { store: DeckStore; state: DeckState; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; open: boolean; wide: boolean; onToggle: () => void }) {
+export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, open, wide, onToggle }: { store: DeckStore; state: DeckState; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; questions?: number; open: boolean; wide: boolean; onToggle: () => void }) {
   const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
     <>
@@ -59,9 +60,9 @@ export function Panel({ store, state, tabs, tab, onTab, unread, open, wide, onTo
         <div className="contents" data-chrome="panel-header-icons" aria-hidden={!open}>
         {open ? <><ExportPdfButton store={store} />
         <Tip label="Comment inbox, every deck">
-          <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
+          <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread${questions ? `, ${questions} question${questions === 1 ? "" : "s"}` : ""}`}>
             <Inbox />
-            {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread}</span> : null}
+            {unread + questions ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread + questions}</span> : null}
           </a>
         </Tip>
         <ThemeSwitch className="corner-fill size-[var(--corner-hit)] rounded-chip" /></> : null}

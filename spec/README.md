@@ -45,6 +45,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `chat-and-following.md` | Every comment a tiny chat; following by the user and by agents |
 | | `opening-a-comment.md` | From the board to the slide: region and sketch restored, then and now, drafts |
 | | `search.md` | Searching every comment, any status, the whole chat and file names |
+| | `questions.md` | Questionnaires an agent asks the user: single, multi, text and long answers; `folio ask` and `folio answers` |
 | `warnings/` | `warning-model.md` | One record per warning, codes, baseline, acknowledgement, output formats |
 | `chrome/` | `style.md` | The editor chrome in the cavitas material; contrast; the slide is the scene |
 | | `zoom.md` | Wheel and pinch zoom about the pointer, pan, back to fit; overlays follow, measurement does not |

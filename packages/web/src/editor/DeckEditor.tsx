@@ -63,6 +63,10 @@ export interface EditorExtensions {
   warned?: Set<string>;
   overlay?: ReactNode;
   unread?: number;
+  /** Open questionnaires across the workspace, on the inbox badge. */
+  questions?: number;
+  /** Slide ids an open questionnaire points at, marked in the rail. */
+  asked?: Set<string>;
   /** Floating chrome drawn over the scene (the comment toolbar). */
   chrome?: ReactNode;
   /** A tab to switch to, as `tab` or `tab:reason`; a new value switches the panel. */
@@ -105,8 +109,8 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   return (
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} onZoom={onZoom} />
-      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} thumbWidth={sizing.thumb} />
-      <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
+      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} asked={ext.asked} open={railOpen} thumbWidth={sizing.thumb} />
+      <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} questions={ext.questions} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />

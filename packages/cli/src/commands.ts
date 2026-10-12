@@ -2,6 +2,7 @@
  * The command table and the usage text.
  */
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
+import { answersCommand, askCommand } from "./askcmds.js";
 import { checkCommand } from "./check.js";
 import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
@@ -29,6 +30,8 @@ export const COMMANDS: Record<string, Command> = {
   comments: commentsCommand,
   comment: commentCommand,
   inbox: inboxCommand,
+  ask: askCommand,
+  answers: answersCommand,
   "run-hook": runHookCommand,
 };
 
@@ -61,6 +64,9 @@ export function usage(): string {
     "  comment watch <cid>|--following [--until-reply] [--timeout S]  print new messages as JSON lines",
     "  comment answered <cid> | assign <cid> <worker> mark done for the user to review, or take a comment",
     "  inbox [--deck D] [--status open|queue|progress|review|held|done] [--json]  the board as a list",
+    "  ask <deck> [--file q.json] [--worker W]        ask the user a questionnaire (stdin without --file); prints its id",
+    "  ask --withdraw <id>                            withdraw a questionnaire that no longer matters",
+    "  answers [<deck>] <id> [--wait] [--timeout S]   the answers as JSON; --wait blocks until the user submits",
     "  queue [path] [--json]                          hook jobs running, queued, paused and failed",
     "  queue resume <hook>                            re-arm a paused hook",
     "  run-hook <deck>/<slide>/<slot>                 run one hook in the foreground, full output",
