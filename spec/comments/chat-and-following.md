@@ -19,6 +19,8 @@
   panel.
 - "can make resolve button an icon button on top left and only show when
   hover on that card and add better card border?" *(user, 2026-10-12)*
+- A blue box around the "No comments on this slide." line: "add a input bar
+  directly on top for new comment" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -51,6 +53,20 @@
   card or the card holds keyboard focus, on every card, selected or not. The
   first bubble's row keeps a 32 px left inset so the icon never covers it. In
   View mode there is no Resolve. *(user, 2026-10-12)*
+- **A new-comment input bar sits at the top of the Comments tab**, above the
+  issue list, the same width as the issue cards (same left and right edges).
+  Its placeholder is "Comment on this slide". Sending creates a comment on
+  the current slide with no region: the server already falls back to the
+  whole slide's box `[0, 0, canvas.w, canvas.h]` when a comment is created
+  with `region: null` and no marks (`CommentService.create` in
+  `packages/server/src/comments/service.ts`), so no server or core change was
+  needed — the bar only sends `region: null, marks: []`. It goes through the
+  same create path as the bubble composer (`POST /:deck/comments`, via
+  `CommentsModel.sendSlide`, which mirrors `send`), so drafts, uploads and
+  screenshots behave the same; the new comment appears in the list at once,
+  in execution order. With no comments the tab shows just the input bar: the
+  "No comments on this slide." line is gone. In View mode the bar is not
+  shown, same as the rest of the tab's write affordances.
 
 - Clicking a card on the board opens the comment as a chat panel beside the
   board (over it on a phone): bubbles in order, the user's on the right in ink,
@@ -89,6 +105,9 @@
   *(user, 2026-10-12)*
 - A full-width Resolve button under the thread; a Comments tab card with a
   grey fill and no border at rest. *(user, 2026-10-12)*
+- "No comments on this slide." once the tab has a new-comment input bar; a
+  copy of `InputBar` for the new-comment bar instead of reusing the shared
+  component. *(user, 2026-10-12)*
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -112,4 +131,7 @@ and the dot unchanged. The input bar: empty, its field is one line high
 again; it is the thread reply in the Comments tab and the board's chat; Enter
 sends and Shift+Enter does not; the bell in the board's chat panel follows
 and unfollows. `e2e/comments.mjs`: a Comments tab issue has no bell or status
-text.
+text; the tab's top input bar sends a whole-slide comment (no region) that
+appears in the list at once, lines up with the issue cards' left and right
+edges, and is absent in View mode; with no comments the tab shows only the
+input bar, no "No comments on this slide." text.

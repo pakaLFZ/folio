@@ -42,6 +42,7 @@ export interface CommentsModel {
   editDraft: (update: (d: DraftState) => DraftState) => void;
   discardDraft: () => Promise<void>;
   send: () => Promise<void>;
+  sendSlide: (slide: string, text: string, uploads: Upload[]) => Promise<void>;
   reply: (cid: string, text: string, uploads: Upload[]) => Promise<void>;
   setStatus: (cid: string, status: "open" | "resolved") => Promise<void>;
   upload: (file: File) => Promise<Upload>;
@@ -76,6 +77,11 @@ export function useComments(store: DeckStore): CommentsModel {
       setFocus(made.id);
       store.notify("Comment sent; agents see it in folio status and folio comments");
     };
+    const sendSlide = async (slide: string, text: string, uploads: Upload[]) => {
+      const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide, region: null, marks: [], text, uploads: uploads.map((u) => u.id) } });
+      setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
+      store.notify("Comment sent; agents see it in folio status and folio comments");
+    };
     const reply = async (cid: string, text: string, uploads: Upload[]) => void (await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
     const setStatus = async (cid: string, status: "open" | "resolved") => {
       await call(`${token}/comments/${cid}/status`, { method: "POST", json: { status } });
@@ -85,7 +91,7 @@ export function useComments(store: DeckStore): CommentsModel {
     const upload = (file: File) => uploadFile(token, file);
     const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
     const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
-    return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, reply, setStatus, upload, shotUrl, uploadUrl, step, setStep };
+    return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl, step, setStep };
   }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store, step, setStep]);
 }
 
