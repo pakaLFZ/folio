@@ -13,3 +13,7 @@ reference/pptx/*.pptx
 decks/.archive/
 decks/*/comments/.archive/
 decks/*/slides/.archive/
+
+# Agent worktrees and typecheck output
+.claude/worktrees/
+tsconfig.tsbuildinfo
