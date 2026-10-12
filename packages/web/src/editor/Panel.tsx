@@ -11,7 +11,7 @@ import { cn } from "../ui/cn";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { Tip } from "../ui/tooltip";
-import { paneStyle } from "./chrome";
+import { paneStyle, PanelToggle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { ExportPdfButton } from "./ExportPdf";
 
@@ -51,19 +51,22 @@ function inboxLink(state: DeckState): string {
  * @param props.open - whether the panel is open; a shut panel stays mounted off-screen.
  * @param props.wide - beside the scene at 900 px and up, a sheet from the bottom below.
  */
-export function Panel({ store, state, tabs, tab, onTab, unread, open, wide }: { store: DeckStore; state: DeckState; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; open: boolean; wide: boolean }) {
+export function Panel({ store, state, tabs, tab, onTab, unread, open, wide, onToggle }: { store: DeckStore; state: DeckState; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; open: boolean; wide: boolean; onToggle: () => void }) {
   const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
     <>
-      <div className="corner-row corner-panel-icons" aria-hidden={!open} style={{ visibility: open ? "visible" : "hidden" }} data-chrome="panel-header-icons">
-        <ExportPdfButton store={store} />
+      <div className="corner-row corner-right" data-open={open} data-chrome="panel-actions">
+        <div className="contents" data-chrome="panel-header-icons" aria-hidden={!open}>
+        {open ? <><ExportPdfButton store={store} />
         <Tip label="Comment inbox, every deck">
-          <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
+          <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
             <Inbox />
             {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread}</span> : null}
           </a>
         </Tip>
-        <ThemeSwitch className="corner-fill size-[var(--corner-btn)]" />
+        <ThemeSwitch className="corner-fill size-[var(--corner-hit)] rounded-chip" /></> : null}
+        </div>
+        <PanelToggle open={open} onToggle={onToggle} />
       </div>
       <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
         <div className="pane-header" aria-hidden />
@@ -75,7 +78,7 @@ export function Panel({ store, state, tabs, tab, onTab, unread, open, wide }: { 
           ))}
           <TabsList className="mt-0 m-[var(--tabbar-margin)]">
             {tabs.map((t) => (
-              <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group [&_svg]:size-3.5">
+              <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group">
                 {t.icon}
                 <span className="hidden group-data-[state=active]:inline">{t.label}</span>
                 {t.count ? <span className="num text-[10px] text-ink-faint">{t.count}</span> : null}

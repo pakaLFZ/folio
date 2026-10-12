@@ -18,7 +18,7 @@ export const buttonVariants = cva(
         solid: "bg-ink text-on-ink hover:bg-ink-strong-hover",
         danger: "border border-line text-danger hover:bg-whisper",
       },
-      size: { sm: "h-7 px-3", md: "h-8 px-4", icon: "size-8", iconSm: "size-7", corner: "size-[var(--corner-btn)]" },
+      size: { sm: "h-7 px-3", md: "h-8 px-4", icon: "size-8", iconSm: "size-7", corner: "size-[var(--corner-hit)] rounded-chip" },
     },
     defaultVariants: { variant: "ghost", size: "md" },
   },

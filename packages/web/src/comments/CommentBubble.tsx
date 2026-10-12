@@ -114,7 +114,8 @@ function useClickAway(ref: RefObject<HTMLElement | null>, leave: (target: Elemen
 export function CommentBubble({ model, state, pack }: { model: CommentsModel; state: DeckState; pack: Pack }) {
   const draft = state.mode === "edit" && model.draft?.slide === state.current ? model.draft : null;
   const anchor = draft ? (draft.region ?? marksBounds(draft.marks)) : null;
-  if (!draft || (!anchor && !draft.text && !draft.uploads.length)) return null;
+  const composing = model.tool === "region" || (model.tool === "cursor" && (!!draft?.marks.length || !!draft?.region || !!draft?.text || !!draft?.uploads.length));
+  if (!draft || !composing || (!anchor && !draft.text && !draft.uploads.length)) return null;
   return <Bubble model={model} draft={draft} anchor={anchor ?? [pack.canvas.w, 0, 0, 0]} canvas={pack.canvas} />;
 }
 

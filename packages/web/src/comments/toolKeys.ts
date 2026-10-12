@@ -9,7 +9,7 @@ import { useEffect, useRef } from "react";
 import type { Tool } from "./useComments";
 
 /** Each tool's key, as its tooltip names it. */
-export const TOOL_KEYS: Record<Tool, string> = { cursor: "V", region: "R", pen: "P", rect: "B", arrow: "A" };
+export const TOOL_KEYS: Record<Tool, string> = { cursor: "V", region: "R", pen: "P", rect: "B", arrow: "A", eraser: "E" };
 
 const BY_KEY = Object.fromEntries(Object.entries(TOOL_KEYS).map(([tool, key]) => [key.toLowerCase(), tool as Tool]));
 

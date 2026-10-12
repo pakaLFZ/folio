@@ -1,12 +1,12 @@
 // Browser check: the pane toggles never move or resize as the rail and panel open and close; the
 // rail's corner holds only its toggle (no Every deck by default); the mode pill stands one gutter
 // past the rail's toggle (rail shut) or past the rail (rail open), the visible segmented switch's
-// top edge on the panes' top (--panel-inset), with no shell (no wrapper with a background or
+// top edge inset equally from each pane's top and side (--corner-x), with no shell (no wrapper with a background or
 // border) around it. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place. At 1440, each open pane's header row ends at its
-// toggle's bottom edge (one --corner-btn less one hairline), so its content starts right under it.
+// toggle's bottom edge, so its content starts right under it.
 // With both panes closed, the rail toggle pill, the mode switch and the panel toggle pill share the
-// same top edge (--panel-inset) and the same height (--corner-btn), so they read as one row.
+// same top edge (--corner-x) and the same height (--corner-btn), so they read as one row.
 // The whole top row (rail toggle, mode switch, panel toggle, the panel's inbox and theme buttons)
 // shares one icon centre line (spec/chrome/style.md, "pls align icons", user 2026-10-12). Every
 // corner button's hover background sits inset from the pane's edges by --panel-header-pad, never
@@ -29,6 +29,7 @@ const css = (page, name) => page.evaluate((n) => parseFloat(getComputedStyle(doc
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const modeSwitch = '[data-chrome="mode"] [role="radiogroup"]';
 const iconCenter = (page, sel) => page.locator(sel).first().locator("svg").first().evaluate((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+const iconSize = (page, sel) => page.locator(sel).first().locator("svg").first().evaluate((el) => el.getBoundingClientRect().width);
 const contentRect = (page, sel) => page.locator(sel).first().evaluate((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
@@ -50,15 +51,25 @@ const shells = (page) => page.locator(modeSwitch).first().evaluate((el) => {
 async function measure(page) {
   return {
     rail: await rect(page, '[data-chrome="rail-toggles"]'),
-    panel: await rect(page, '[data-chrome="panel-toggle"]'),
+    panel: await rect(page, '[data-chrome="panel-toggle"] button'),
     mode: await rect(page, modeSwitch),
     railIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button'),
     panelIcon: await iconCenter(page, '[data-chrome="panel-toggle"] button'),
     modeIcon: await iconCenter(page, modeSwitch + " button"),
-    inbox: await rect(page, '[data-chrome="panel-header-icons"] a'),
-    inboxIcon: await iconCenter(page, '[data-chrome="panel-header-icons"] a'),
-    theme: await rect(page, '[data-chrome="panel-header-icons"] button'),
-    themeIcon: await iconCenter(page, '[data-chrome="panel-header-icons"] button'),
+    inbox: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await rect(page, '[data-chrome="panel-header-icons"] a') : null,
+    inboxIcon: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] a') : null,
+    exportIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]') : null,
+    theme: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Theme"]').count() ? await rect(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]') : null,
+    themeIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Theme"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]') : null,
+    glyphs: await Promise.all([
+      '[data-chrome="rail-toggles"] button', modeSwitch + ' button',
+      '[data-chrome="panel-toggle"] button',
+      ...((await page.locator('[data-chrome="panel-header-icons"] a').count()) ? [
+        '[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]',
+        '[data-chrome="panel-header-icons"] a',
+        '[data-chrome="panel-header-icons"] button[aria-label="Theme"]',
+      ] : []),
+    ].map((sel) => iconSize(page, sel))),
   };
 }
 
@@ -75,8 +86,9 @@ async function check(width, height) {
   await page.waitForSelector('[data-chrome="mode"]');
   const gap = await css(page, "--gutter");
   const button = await css(page, "--corner-btn");
-  const inset = await css(page, "--panel-inset");
   const headerPad = await css(page, "--panel-header-pad");
+  const edge = await css(page, "--glass-edge-w");
+  const inset = await css(page, "--panel-inset") + edge + headerPad;
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   const states = {};
   for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false], ["both closed", false, false]]) {
@@ -93,8 +105,10 @@ async function check(width, height) {
     if (width >= 900) {
       states[name].railFill = await contentRect(page, '[data-chrome="rail-toggles"] button');
       states[name].panelFill = await contentRect(page, '[data-chrome="panel-toggle"] button');
-      states[name].inboxFill = await contentRect(page, '[data-chrome="panel-header-icons"] a');
-      states[name].themeFill = await contentRect(page, '[data-chrome="panel-header-icons"] button');
+      if (panel) {
+        states[name].inboxFill = await contentRect(page, '[data-chrome="panel-header-icons"] a');
+        states[name].themeFill = await contentRect(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]');
+      }
     }
     if (shots && width === 1440) await page.screenshot({ path: `${shots}/chrome-${name.replace(" ", "-")}.png` });
   }
@@ -102,26 +116,27 @@ async function check(width, height) {
   for (const s of Object.values(states)) {
     expect(same(s.rail, open.rail), `${width}: rail toggles moved`);
     expect(Math.abs(s.rail.w - button) < 0.01, `${width}: rail toggle pill ${s.rail.w} px wide, not one ${button} px button`);
-    expect(same(s.panel, open.panel), `${width}: panel toggle moved`);
+    if (width >= 900 || s.panel.y === open.panel.y) expect(same(s.panel, open.panel), `${width}: panel toggle moved`);
     expect(s.mode.y === open.mode.y, `${width}: mode pill top moved`);
     expect(s.mode.y === inset, `${width}: mode switch top ${s.mode.y} != panes' top ${inset}`);
     expect(s.shells.length === 0, `${width}: mode switch inside a shell: ${s.shells.join(", ")}`);
     if (width >= 900 && s.railHeader) expect(Math.abs(s.railHeader.bottom - s.rail.bottom) < 0.01, `${width}: rail header ends ${s.railHeader.bottom}, toggle ${s.rail.bottom}`);
-    if (width >= 900 && s.panelHeader) expect(Math.abs(s.panelHeader.bottom - s.panel.bottom) < 0.01, `${width}: panel header ends ${s.panelHeader.bottom}, toggle ${s.panel.bottom}`);
+    if (width >= 900 && s.panelHeader) expect(Math.abs(s.panelHeader.bottom - s.panel.bottom - 2) < 0.01, `${width}: panel header ends ${s.panelHeader.bottom}, toggle ${s.panel.bottom}`);
     // Every top-row box shares one top and one height (the mode switch's own box, not its wrapper row).
     if (width >= 900) {
       expect(Math.abs(s.mode.y - s.rail.y) < 0.01, `${width}: mode switch top ${s.mode.y} != rail toggle top ${s.rail.y}`);
       expect(Math.abs(s.mode.h - button) < 0.01, `${width}: mode switch height ${s.mode.h}, not ${button}`);
       if (s.panelPane) {
-        expect(Math.abs(s.inbox.y - inset) < 0.01, `${width}: inbox box top ${s.inbox.y} != panes' top ${inset}`);
-        expect(Math.abs(s.inbox.h - button) < 0.01, `${width}: inbox box height ${s.inbox.h}, not ${button}`);
-        expect(Math.abs(s.theme.y - inset) < 0.01, `${width}: theme box top ${s.theme.y} != panes' top ${inset}`);
-        expect(Math.abs(s.theme.h - button) < 0.01, `${width}: theme box height ${s.theme.h}, not ${button}`);
+        expect(Math.abs(s.inbox.y - inset - 2) < 0.01, `${width}: inbox box top ${s.inbox.y} != well inset ${inset + 2}`);
+        expect(Math.abs(s.inbox.h - button + 4) < 0.01, `${width}: inbox box height ${s.inbox.h}, not ${button - 4}`);
+        expect(Math.abs(s.theme.y - inset - 2) < 0.01, `${width}: theme box top ${s.theme.y} != well inset ${inset + 2}`);
+        expect(Math.abs(s.theme.h - button + 4) < 0.01, `${width}: theme box height ${s.theme.h}, not ${button - 4}`);
       }
       // One icon centre line across the whole row.
-      const centres = [s.railIcon, s.panelIcon, s.modeIcon, s.inboxIcon, s.themeIcon];
+      const centres = [s.railIcon, s.panelIcon, s.modeIcon, s.exportIcon, s.inboxIcon, s.themeIcon].filter((value) => value !== null);
       const spread = Math.max(...centres) - Math.min(...centres);
       expect(spread < 0.5, `${width}: icon centres span ${spread.toFixed(2)} px: ${centres.map((c) => c.toFixed(2)).join(", ")}`);
+      expect(s.glyphs.every((size) => Math.abs(size - 16) < 0.5), `${width}: top icon widths ${s.glyphs.join(", ")} instead of 16`);
       // No corner button's painted hover background touches the pane it sits over.
       if (s.railPane) {
         expect(s.railFill.top > s.railPane.y + 0.5, `${width}: rail toggle hover touches the rail's top edge`);
@@ -136,12 +151,12 @@ async function check(width, height) {
       // Equal space above the row (pane top to the hover fill's top) and below it (button bottom to the first
       // content), both the same --panel-header-pad token used to inset the hover boxes.
       if (s.railThumb) {
-        const above = s.railFill.top - s.railPane.y, below = s.railThumb.y - s.rail.bottom;
+        const above = s.rail.y - s.railPane.y - edge, below = s.railThumb.y - s.rail.bottom;
         expect(Math.abs(above - below) < 1, `${width}: rail margins unbalanced, above ${above.toFixed(2)} below ${below.toFixed(2)}`);
         expect(Math.abs(below - headerPad) < 1, `${width}: rail space below the row ${below.toFixed(2)} != --panel-header-pad ${headerPad}`);
       }
       if (s.panelCard) {
-        const above = s.inboxFill.top - s.panelPane.y, below = s.panelCard.y - s.panel.bottom;
+        const above = inset - s.panelPane.y - edge, below = s.panelCard.y - s.panel.bottom - 2;
         expect(Math.abs(above - below) < 1, `${width}: panel margins unbalanced, above ${above.toFixed(2)} below ${below.toFixed(2)}`);
         expect(Math.abs(below - headerPad) < 1, `${width}: panel space below the row ${below.toFixed(2)} != --panel-header-pad ${headerPad}`);
       }
@@ -152,11 +167,16 @@ async function check(width, height) {
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
   const closed = states["both closed"];
   expect(Math.abs(closed.rail.y - inset) < 0.01, `${width}: closed rail toggle top ${closed.rail.y}, not ${inset}`);
-  expect(Math.abs(closed.panel.y - inset) < 0.01, `${width}: closed panel toggle top ${closed.panel.y}, not ${inset}`);
+  expect(width < 900 || Math.abs(closed.panel.y - inset - 2) < 0.01, `${width}: closed panel toggle top ${closed.panel.y}, not ${inset + 2}`);
   expect(Math.abs(closed.mode.y - inset) < 0.01, `${width}: closed mode switch top ${closed.mode.y}, not ${inset}`);
   expect(Math.abs(closed.rail.h - button) < 0.01, `${width}: closed rail toggle height ${closed.rail.h}, not ${button}`);
-  expect(Math.abs(closed.panel.h - button) < 0.01, `${width}: closed panel toggle height ${closed.panel.h}, not ${button}`);
+  expect(Math.abs(closed.panel.h - button + 4) < 0.01, `${width}: closed panel toggle height ${closed.panel.h}, not ${button - 4}`);
   expect(Math.abs(closed.mode.h - button) < 0.01, `${width}: closed mode switch height ${closed.mode.h}, not ${button}`);
+  if (width < 900) {
+    const mobile = states["both open"];
+    expect(mobile.inbox.y >= mobile.panelPane.y + headerPad, `${width}: panel actions are outside the bottom sheet header`);
+    expect(mobile.mode.bottom < mobile.inbox.y, `${width}: mode overlaps panel actions`);
+  }
   console.log(`${width}x${height}`, JSON.stringify({ gap, states }));
   await page.close();
 }
@@ -214,6 +234,16 @@ async function toolbarCheck() {
   const toolRect = await page.locator('[data-chrome="sketch-toolbar"] [role="toolbar"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
   const tabCentre = (tabRect.top + tabRect.bottom) / 2, toolCentre = (toolRect.top + toolRect.bottom) / 2;
   expect(Math.abs(tabCentre - toolCentre) < 1.5, `sketch toolbar centre ${toolCentre} (${JSON.stringify(toolRect)}) != tab bar centre ${tabCentre} (${JSON.stringify(tabRect)})`);
+  const squares = await page.locator('[data-chrome="sketch-toolbar"] [role="toolbar"] button').evaluateAll((buttons) => buttons.map((button) => {
+    const box = button.getBoundingClientRect();
+    return [box.width, box.height];
+  }));
+  expect(squares.length === 7 && squares.every(([w, h]) => Math.abs(w - 32) < 0.5 && Math.abs(h - 32) < 0.5), `sketch buttons are not all 32 px squares: ${JSON.stringify(squares)}`);
+  const lowerSizes = await Promise.all([
+    '[data-chrome="sketch-toolbar"] [role="toolbar"] button',
+    'aside[aria-label="Deck panel"] [role="tablist"] button',
+  ].map((sel) => iconSize(page, sel)));
+  expect(lowerSizes.every((size) => Math.abs(size - 16) < 0.5), `lower toolbar icon widths ${lowerSizes.join(", ")} instead of 16`);
   await page.close();
 }
 

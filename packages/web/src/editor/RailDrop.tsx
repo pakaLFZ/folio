@@ -34,7 +34,9 @@ function gapAt(buttons: HTMLElement[], y: number): number {
 /** Where the line for a gap sits, in the list's scrolled coordinates. */
 function lineAt(list: HTMLElement, buttons: HTMLElement[], gap: number): Line {
   const box = list.getBoundingClientRect();
-  const edge = gap < buttons.length ? buttons[gap]!.getBoundingClientRect().top : buttons[buttons.length - 1]!.getBoundingClientRect().bottom;
+  const previous = gap > 0 ? buttons[gap - 1]!.getBoundingClientRect() : null;
+  const next = gap < buttons.length ? buttons[gap]!.getBoundingClientRect() : null;
+  const edge = previous && next ? (previous.bottom + next.top) / 2 : next ? next.top : previous!.bottom;
   const thumb = (buttons[Math.min(gap, buttons.length - 1)]!.querySelector("[data-thumb]") ?? buttons[0]!).getBoundingClientRect();
   return { gap, top: edge - box.top + list.scrollTop, left: thumb.left - box.left, width: thumb.width };
 }
@@ -85,7 +87,6 @@ export function useRailDrop(store: DeckStore, state: DeckState, list: RefObject<
     autoScroll(list.current, e.clientY);
     const all = buttons();
     const gap = gapAt(all, e.clientY);
-    if (line?.gap === gap) return;
     setLine(all.length && landingOf(state, gap, moving.current) !== undefined ? lineAt(list.current, all, gap) : null);
   };
   const drop = (e: DragEvent) => {
@@ -96,7 +97,12 @@ export function useRailDrop(store: DeckStore, state: DeckState, list: RefObject<
     if (before !== undefined) void api.move(state.token, ids, before).catch((error: Error) => store.notify(`Move failed: ${error.message}`, "error"));
   };
   const leave = (e: DragEvent) => !list.current?.contains(e.relatedTarget as Node | null) && setLine(null);
-  return { dragging, line, start, end, listProps: { onDragOver: over, onDrop: drop, onDragLeave: leave } };
+  const scroll = () => {
+    if (!list.current || !line) return;
+    const all = buttons();
+    if (all.length) setLine(lineAt(list.current, all, Math.min(line.gap, all.length)));
+  };
+  return { dragging, line, start, end, listProps: { onDragOver: over, onDrop: drop, onDragLeave: leave, onScroll: scroll } };
 }
 
 /** The insertion line: 2 px of ink across the thumbnail width, with short end caps. */

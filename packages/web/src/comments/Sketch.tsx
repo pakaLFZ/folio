@@ -12,6 +12,12 @@ import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { Box, Layout, Mark, Pack } from "@folio/core";
 import type { DeckState } from "../editor/deckState";
 import { MarkShape, MarksLayer, MARK_INK } from "./marks";
+import { eraseDraft } from "./erase";
+import eraserCursor from "./eraser-cursor.svg?url";
+import selectCursor from "./select-cursor.svg?url";
+import penCursor from "./pen-cursor.svg?url";
+import rectCursor from "./rect-cursor.svg?url";
+import arrowCursor from "./arrow-cursor.svg?url";
 import type { CommentsModel } from "./useComments";
 
 /**
@@ -47,15 +53,16 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
   const layout = record?.spec ? pack.layouts[record.spec.elements[record.spec.root]?.type ?? ""] : undefined;
-  const { live, setLive, down, move, up } = usePointerSketch(svg, model, sketching, layout);
+  const { live, setLive, down, move, up } = usePointerSketch(svg, model, sketching, layout, !!draft);
+  const cursor = { cursor: "auto", region: `url("${selectCursor}") 8 8, crosshair`, pen: `url("${penCursor}") 7 25, crosshair`, rect: `url("${rectCursor}") 6 6, crosshair`, arrow: `url("${arrowCursor}") 7 25, crosshair`, eraser: `url("${eraserCursor}") 6 25, auto` }[model.tool];
   if (!active) return null;
   return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: sketching ? undefined : "none", cursor: model.tool === "region" ? "crosshair" : "cell" }}>
+    <div style={{ position: "absolute", inset: 0, pointerEvents: sketching ? undefined : "none", cursor }}>
       {focused ? <MarksLayer canvas={pack.canvas} region={focused.region} marks={focused.marks} /> : null}
       {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} marks={draft.marks} /> : null}
       <svg ref={svg} data-sketch-input={sketching || undefined} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
         {live && live.tool === "region" && live.points.length > 1 ? <rect {...rectOf(spanBox(live.points[0]!, live.points[live.points.length - 1]!))} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeDasharray="5 4" strokeWidth={1.25} vectorEffect="non-scaling-stroke" /> : null}
-        {live && live.tool !== "region" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
+        {live && live.tool !== "region" && live.tool !== "eraser" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
       </svg>
     </div>
   );
@@ -67,24 +74,26 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
  *
  * @returns the stroke in progress and the pointer handlers.
  */
-function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsModel, active: boolean, layout: Layout | undefined) {
+function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsModel, active: boolean, layout: Layout | undefined, hasDraft: boolean) {
   const [live, setLive] = useState<{ tool: string; points: [number, number][] } | null>(null);
   const down = (e: PointerEvent<SVGSVGElement>) => {
-    if (!active || !svg.current || e.button !== 0) return;
+    if (!active || !svg.current || e.button !== 0 || (model.tool === "eraser" && !hasDraft)) return;
     svg.current.setPointerCapture(e.pointerId);
     setLive({ tool: model.tool, points: [toCanvas(svg.current, e)] });
   };
   const move = (e: PointerEvent<SVGSVGElement>) => {
     if (!live || !svg.current) return;
     const p = toCanvas(svg.current, e);
-    setLive({ ...live, points: live.tool === "pen" ? [...live.points, p] : [live.points[0]!, p] });
+    setLive({ ...live, points: live.tool === "pen" || live.tool === "eraser" ? [...live.points, p] : [live.points[0]!, p] });
   };
   const up = () => {
     if (!live) return;
     const [a, b] = [live.points[0]!, live.points[live.points.length - 1]!];
     const tiny = Math.hypot(b[0] - a[0], b[1] - a[1]) < 4;
     setLive(null);
-    if (live.tool === "region") {
+    if (live.tool === "eraser") {
+      model.editDraft((d) => eraseDraft(d, live.points));
+    } else if (live.tool === "region") {
       const hit = tiny && layout ? Object.values(layout.slots).find((s) => a[0] >= s.box[0] && a[0] <= s.box[0] + s.box[2] && a[1] >= s.box[1] && a[1] <= s.box[1] + s.box[3]) : undefined;
       const region = tiny ? (hit ? hit.box : null) : spanBox(a, b);
       if (region) model.editDraft((d) => ({ ...d, region: [...region] as Box }));

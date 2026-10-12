@@ -3,7 +3,7 @@
  * folder on the server (`<name>.pdf`, or the first free `<name>-<n>.pdf`) and
  * reports progress and the result in the notice at the foot of the window.
  */
-import { FileDown } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import { Tip } from "../ui/tooltip";
@@ -28,8 +28,8 @@ export function ExportPdfButton({ store }: { store: DeckStore }) {
   };
   return (
     <Tip label="Export PDF">
-      <button type="button" onClick={run} disabled={busy} aria-busy={busy} aria-label="Export PDF" className="corner-fill flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control text-ink hover:bg-whisper disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4">
-        <FileDown />
+      <button type="button" onClick={run} disabled={busy} aria-busy={busy} aria-label="Export PDF" className="corner-fill flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip text-ink hover:bg-whisper disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4">
+        <FileText />
       </button>
     </Tip>
   );

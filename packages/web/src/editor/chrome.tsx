@@ -6,7 +6,7 @@
  * The Every deck link joins the rail toggle only when the workspace asks for it
  * (`[editor] show_deck_list = true` in folio.toml).
  */
-import { Eye, LayoutGrid, PanelLeft, PanelRight, PencilLine } from "lucide-react";
+import { Eye, LayoutGrid, PanelLeft, PanelRight, Pen } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
@@ -76,9 +76,9 @@ export function RailToggles({ open, onToggle }: { open: boolean; onToggle: () =>
 /** The panel's toggle, over the panel's header after the inbox. */
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <div className="corner-row corner-right" data-chrome="panel-toggle">
+    <div className="contents" data-chrome="panel-toggle">
       <Tip label={open ? "Hide panel" : "Show panel"} side="left">
-        <Button size="corner" className={open ? "corner-fill" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
+        <Button size="corner" className={open ? "corner-fill bg-raised shadow-[var(--control-shadow)]" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
       </Tip>
     </div>
   );
@@ -108,7 +108,7 @@ function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
         size="sm"
         data-chrome="zoom"
         className={cn(
-          "num glass ml-[var(--gutter)] h-[var(--corner-btn)] px-2 text-[12px] text-ink-muted transition-opacity duration-200 motion-reduce:transition-none hover:text-ink",
+          "num glass ml-[var(--gutter)] h-[var(--corner-btn)] rounded-pane px-2 text-[12px] text-ink-muted transition-opacity duration-200 motion-reduce:transition-none hover:text-ink",
           visible ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onClick={zoom.reset}
@@ -125,8 +125,8 @@ export function ModePill({ store, state, railOpen, zoom }: { store: DeckStore; s
   const [hover, setHover] = useState(false);
   return (
     <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <Segmented label="Mode" className="bg-transparent p-0" itemClassName="h-[var(--corner-btn)]" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
-        { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, name: "Edit", title: "Type into text slots and comment on the slide" },
+      <Segmented label="Mode" itemClassName="h-[var(--corner-hit)] rounded-chip px-3" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
+        { value: "edit", label: <><Pen /><span className="hidden md:inline">Edit</span></>, name: "Edit", title: "Type into text slots and comment on the slide" },
         { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, name: "View", title: "Look without changing anything" },
       ]} />
       {zoom.zoom !== 1 ? <ZoomChip zoom={zoom} hover={hover} /> : null}

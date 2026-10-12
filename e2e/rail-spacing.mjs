@@ -38,8 +38,8 @@ function measure() {
   return {
     glyphInk: glyph.left + glyph.width / 12,
     thumbEdges: thumbs.map((t) => t.left - 1),
-    railFirst: box(document.querySelector('nav[aria-label="Slides"] button[data-rail-slide]')).top - box(document.querySelector('[data-chrome="rail-toggles"] button')).bottom,
-    panelFirst: first.top - box(document.querySelector('[data-chrome="panel-toggle"] button')).bottom,
+    railFirst: box(document.querySelector('nav[aria-label="Slides"] button[data-rail-slide]')).top - box(document.querySelector('[data-chrome="rail-toggles"]')).bottom,
+    panelFirst: first.top - box(document.querySelector('[data-chrome="panel-actions"]')).bottom,
     panelLeft: first.left - box(panel).left - 1,
     thumbPad: length("--thumb-pad"),
     headerPad: length("--panel-header-pad"),

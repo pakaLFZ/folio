@@ -53,8 +53,11 @@ check("the bubble does not cover the selection at 1440x900", !meet(sel, moved), 
 check("the bubble is fully on screen at 1440x900", onScreen(moved, 1440, 900), JSON.stringify(moved));
 await page.screenshot({ path: join(root, "comment-bubble.png") });
 await page.getByRole("radio", { name: /^Arrow/ }).click();
-check("a click on the sketch toolbar keeps the bar open", await bubble.isVisible(), "after choosing Arrow");
+check("drawing tools hide the input bar without losing its draft", !(await bubble.isVisible()), "after choosing Arrow");
 await drag(page, at(700, 250), at(560, 330));
+await page.getByRole("radio", { name: /^Region/ }).click();
+await bubble.waitFor();
+check("selecting the region brings back the existing text", (await bubble.locator("textarea, input:not([type=file])").first().inputValue()).startsWith("The note and the plot"), "draft restored");
 const attachment = join(root, "attach-test.csv");
 writeFileSync(attachment, "x,y\n0,0\n1,0.68\n");
 await bubble.locator('input[type="file"]').setInputFiles(attachment);

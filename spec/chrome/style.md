@@ -2,6 +2,21 @@
 
 ## Demand
 
+- Of the editor's top controls: the rail and panel buttons, Edit/View switch,
+  and right-hand icon buttons need one horizontal icon centre line, equal
+  insets from the pane edges, and the same compact gray wells and selected
+  white buttons as the bottom toolbar and panel tabs. The wells use 6 px
+  corners; the panels retain their 12 px corners. Other icon buttons in the
+  editor follow the same icon sizing and centring rule. *(user, 2026-10-12/13;
+  latest screenshot supersedes the earlier pane-radius request for buttons)*
+- The rail toggle sits directly on its panel with no gray well or selected
+  fill around it. *(user, 2026-10-13)*
+- The bottom sketch toolbar's icon buttons, including its selected cursor,
+  use the same square button size as the panel header icons. *(user,
+  2026-10-13)*
+- The PDF export control uses Lucide `FileText`. *(user, 2026-10-12)*
+- The rail's insertion line marks the actual gap between thumbnails and
+  follows it while the list scrolls. *(user, 2026-10-12)*
 - Install impeccable and import cavitas's style: the editor chrome (panels,
   toolbar, comment threads) follows cavitas's design; the slide content
   follows the deck pack, not cavitas. *(user, 2026-10-12)*

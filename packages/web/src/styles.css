@@ -55,13 +55,14 @@
   --dur-fast: 120ms;
   --dur: 200ms;
   --panel-inset: 12px;
-  --panel-header-pad: 7px;
+  --panel-header-pad: 8px;
   --glass-edge-w: 1px;
   --corner-btn: 36px;
+  --corner-hit: calc(var(--corner-btn) - 4px);
   --corner-icon: 16px;
   --corner-icon-ink: calc(var(--corner-icon) / 12);
   --corner-glyph-x: calc(var(--glass-edge-w) + var(--panel-header-pad) + (var(--corner-btn) - var(--corner-icon)) / 2 + var(--corner-icon-ink));
-  --corner-gap: 5px;
+  --corner-gap: 8px;
   --corner-x: calc(var(--panel-inset) + var(--glass-edge-w) + var(--panel-header-pad));
   --gutter: var(--panel-inset);
   --tabbar-margin: 8px;
@@ -217,20 +218,24 @@
 
   .pane-header {
     flex: none;
-    height: calc(var(--corner-btn) - var(--glass-edge-w));
+    height: calc(var(--corner-btn) + var(--panel-header-pad));
   }
 
   .corner-row {
     position: fixed;
-    top: var(--panel-inset);
+    top: var(--corner-x);
     z-index: var(--z-popover);
     display: flex;
     align-items: center;
-    gap: var(--corner-gap);
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-control);
+    background: var(--color-sunken);
   }
 
   .corner-left {
     left: var(--corner-x);
+    background: transparent;
   }
 
   .corner-right {
@@ -238,25 +243,23 @@
   }
 
   /*
-   * A corner button's painted hover/press background, inset from every edge
-   * of its --corner-btn hit box by the header padding, so it never touches a
-   * pane's top or side edge; box-sizing keeps the hit box and the icon's
-   * centre exactly where they were.
+   * The whole hit box is inset equally from the pane's top and side.
+   * Its hover fill uses the same rounded corners as the pane.
    */
   .corner-fill {
-    padding: var(--panel-header-pad);
-    background-clip: content-box;
+    border-radius: var(--radius-pane);
   }
 
-  /* The panel header's inbox and theme buttons, one gutter's width of row left of the panel toggle. */
-  .corner-panel-icons {
-    right: calc(var(--corner-x) + var(--corner-btn) + var(--corner-gap));
+  @media (width < 900px) {
+    .corner-right[data-open="true"] {
+      top: calc(55vh + var(--glass-edge-w) + var(--panel-header-pad));
+    }
   }
 
   .mode-pill {
     --rail-toggles-w: var(--corner-btn);
     position: fixed;
-    top: var(--panel-inset);
+    top: var(--corner-x);
     left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
     height: var(--corner-btn);
     align-items: center;
@@ -270,7 +273,7 @@
    */
   .notice {
     position: fixed;
-    top: calc(var(--panel-inset) + var(--corner-btn) + var(--gutter));
+    top: calc(var(--corner-x) + var(--corner-btn) + var(--gutter));
     left: var(--scene-left, 0px);
     right: var(--scene-right, 0px);
     z-index: var(--z-popover);

@@ -11,7 +11,7 @@ import { useDeck, type DeckStore } from "../editor/deckState";
 import { subscribe } from "../stream/client";
 
 /** The sketch toolbar's tools: `cursor` edits text, the others draw a comment. */
-export type Tool = "cursor" | "region" | "pen" | "rect" | "arrow";
+export type Tool = "cursor" | "region" | "pen" | "rect" | "arrow" | "eraser";
 
 export interface Upload {
   id: string;

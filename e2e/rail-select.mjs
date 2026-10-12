@@ -58,6 +58,29 @@ const last = await thumbs.nth(list.length - 1).boundingBox();
 const first = await thumbs.nth(0).boundingBox();
 await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
 await page.mouse.down();
+await page.mouse.move(last.x + last.width / 2, last.y + last.height * 0.1, { steps: 12 });
+await frames(page);
+const between = await page.evaluate(() => {
+  const cards = [...document.querySelectorAll("nav [data-rail-slide]")];
+  const before = cards.at(-2).getBoundingClientRect();
+  const after = cards.at(-1).getBoundingClientRect();
+  const line = document.querySelector("[data-drop-line]")?.getBoundingClientRect();
+  return { actual: line && (line.top + line.bottom) / 2, expected: (before.bottom + after.top) / 2 };
+});
+check("insertion marker is centered between the target slides", Math.abs(between.actual - between.expected) < 0.5, JSON.stringify(between));
+// Scrolling can change geometry without changing the target gap.
+await page.locator(".rail-list").evaluate((el) => { el.style.maxHeight = "300px"; el.scrollTop = 40; });
+await frames(page);
+const scrolled = await page.evaluate(() => {
+  const cards = [...document.querySelectorAll("nav [data-rail-slide]")];
+  const before = cards.at(-2).getBoundingClientRect();
+  const after = cards.at(-1).getBoundingClientRect();
+  const line = document.querySelector("[data-drop-line]")?.getBoundingClientRect();
+  return { actual: line && (line.top + line.bottom) / 2, expected: (before.bottom + after.top) / 2 };
+});
+check("insertion marker stays in its gap after scrolling", Math.abs(scrolled.actual - scrolled.expected) < 0.5, JSON.stringify(scrolled));
+await page.locator(".rail-list").evaluate((el) => { el.style.maxHeight = ""; el.scrollTop = 0; });
+await frames(page);
 await page.mouse.move(last.x + last.width / 2, last.y + last.height * 0.9, { steps: 12 });
 await frames(page);
 const during = await page.evaluate(() => {
