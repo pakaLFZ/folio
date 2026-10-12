@@ -49,11 +49,11 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
   const edit = useSlotEditing(text, value ?? "", textRef, boxRef);
   const over = env.overflow[text.name];
   const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
+  const overflow = overflowing ? (over.lines > text.lineLimit ? "lines" : "width") : undefined;
   const outline = env.mode === "print" || env.mode === "thumb" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
   return (
-    <div ref={boxRef} className="folio-slot" data-slot={text.name} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}>
+    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}>
       <div ref={textRef} className="folio-text" style={textStyle(text, fontFamilyOf(env.pack, text.style), ink)} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
-      {overflowing && env.mode !== "print" && env.mode !== "thumb" ? <OverflowBadge lines={over!.lines} limit={text.lineLimit} wide={over!.overPt} wrap={text.style.wrap} scale={env.scale ?? 1} /> : null}
     </div>
   );
 }
@@ -145,17 +145,4 @@ function toggleScript(tag: "SUB" | "SUP"): void {
 function atLimit(el: HTMLDivElement | null, text: ResolvedTextSlot): boolean {
   if (!el) return false;
   return el.offsetHeight / (4 / 3) >= text.lineLimit * linePitch(text.style) - 0.5;
-}
-
-/** The "5/4 lines" counter drawn at the slot's top right, in the chrome's type. */
-function OverflowBadge({ lines, limit, wide, wrap, scale }: { lines: number; limit: number; wide: number; wrap: boolean; scale: number }) {
-  const label = !wrap && lines <= limit ? `+${wide.toFixed(0)} pt` : `${lines}/${limit} lines`;
-  return (
-    <span
-      className="num"
-      style={{ position: "absolute", right: 0, bottom: "100%", marginBottom: 3 / scale, font: `500 ${11 / scale}px var(--font-mono)`, color: "#fff", background: "var(--color-danger)", padding: `${1 / scale}px ${6 / scale}px`, borderRadius: 9999, pointerEvents: "none", whiteSpace: "nowrap" }}
-    >
-      {label}
-    </span>
-  );
 }

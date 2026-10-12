@@ -7,6 +7,8 @@
   follows the deck pack, not cavitas. *(user, 2026-10-12)*
 - Load the impeccable skill before any UI work; use the theme in
   `theme/cavitas`. *(user, 2026-10-12)*
+- "remove red bit": the red overflow counters and the comment pins drawn on
+  the slide in Edit mode are gone. *(user, 2026-10-12)*
 - Shadcn UI for interface chrome; mobile first, at least 200 px wide; no
   emoji anywhere (the user is on Windows). *(user, standing rules)*
 - "remove (red), move = blue. in cavitas, the left and right panel button is
@@ -47,8 +49,8 @@
   `WARNINGS.md` asks; comment pins and the user's chat bubbles are ink.
 - Text contrast is at least 4.5:1 on every surface: muted ink `#4d4d4d`, faint
   ink `#616161`.
-- Chrome drawn inside the slide (the overflow counter, a figure's state) keeps
-  11 px on screen at any zoom.
+- Chrome drawn inside the slide (a figure's state) keeps 11 px on screen at
+  any zoom. An overflowing slot shows only its thin danger outline.
 - Below 900 px the rail and panel close by default and open as sheets (the
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
@@ -59,6 +61,7 @@
 - A white canvas around a white slide (cavitas's canvas is white because the
   structure is the scene; here the slide's edge would vanish).
 - A shadow inside a pane; a second filled surface inside a filled surface.
+- An overflow badge drawn on the slide. *(user, 2026-10-12)*
 - `OpenAI Sans` bundled: it is listed first and falls back to system fonts.
 - A page counter (previous, "n / m", next) in the chrome.
 - Toggles floating outside their panes, or a toggle that moves or changes size
