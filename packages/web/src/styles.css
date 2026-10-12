@@ -60,7 +60,6 @@
   --corner-btn: 36px;
   --corner-gap: 5px;
   --corner-x: calc(var(--panel-inset) + var(--glass-edge-w) + var(--panel-header-pad));
-  --header-row: calc(2 * (var(--glass-edge-w) + var(--panel-header-pad)) + var(--corner-btn));
   --gutter: var(--panel-inset);
   --panel-pad: 12px;
   --thumb-pad: calc(var(--panel-pad) / 2);
@@ -237,11 +236,6 @@
     top: var(--panel-inset);
     left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
     z-index: var(--z-panel);
-    height: var(--header-row);
-    padding: var(--panel-header-pad);
-    border-width: var(--glass-edge-w);
-    border-radius: var(--radius-pane);
-    align-items: center;
   }
 
   .mode-pill[data-deck-list] {

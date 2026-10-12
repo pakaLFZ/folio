@@ -50,6 +50,10 @@
   2026-10-12)*, of a View-mode screenshot that still showed a comment's dashed
   region, the red overflow outlines, faint slot boundaries and the Comments
   tab with its composer.
+- Of that pill, now a 52 px glass pane with the segmented well sunk inside
+  it, circled whole: "can u remove the outer shell and let it align top
+  directly" *(user, 2026-10-12)*. The shell goes; the segmented control alone
+  stands at the panes' top edge.
 
 ## Behaviour
 
@@ -83,13 +87,14 @@
   right of whatever stands left of it: the rail toggle's pill while the rail
   is closed, the rail while it is open. One rule, the same distance as
   between every pane and the window. `--corner-gap` is only the gap between
-  buttons inside one pill. Its top edge is the panes' top edge
-  (`--panel-inset`), with the rail open and with it closed. It is a small
-  glass pane exactly one header row tall (`--header-row`: two hairlines, two
-  header paddings and one `--corner-btn`), so its top lines up with the
-  panes' tops and its centre with the toggles' centre; the segmented well
-  sits inside it at the header padding, as a toggle sits in a pane's header.
-  The toggles do not move for it. *(user, 2026-10-12)*
+  buttons inside one pill. The mode switch is the segmented control alone,
+  with no shell around it: it takes the glass material itself, with its own
+  `--radius-control`, and keeps its own natural height. Its top edge is the
+  panes' top edge (`--panel-inset`), with the rail open and with it closed.
+  The toggles do not move for it. *(user, 2026-10-12)* ~~It is a small glass
+  pane exactly one header row tall (`--header-row`), the segmented well
+  sitting inside it at the header padding.~~ *Superseded (user, 2026-10-12):
+  "can u remove the outer shell and let it align top directly".*
 - One slide in focus: the editor opens with the rail closed, so the page
   shows the current slide with the panel open beside it. The rail's toggle
   still opens it; an explicit open or close is remembered per browser
@@ -147,7 +152,7 @@ hard-coded `rounded-[..px]` is not used). The same in both themes.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-pane` | 12 px | the rail and the panel, the mode pill's glass, the board's chat panel, the board's columns, the docked comment sheet's top |
+| `--radius-pane` | 12 px | the rail and the panel, the board's chat panel, the board's columns, the docked comment sheet's top |
 | `--radius-menu` | 10 px | menus and popovers (deck select, board settings, theme), the comment bubble, chat bubbles, the notice |
 | `--radius-card` | 6 px | cards and rows: board cards, layout cards, rail thumbnails' highlight, warning and comment rows, tooltips, the landing list |
 | `--radius-control` | 6 px | every control: buttons (Duplicate, Archive, the pane toggles), inputs, the input bar, selects, menu rows, the wells of tabs and segmented controls (the mode switch, the swatch picker), floating button bars |
@@ -234,6 +239,7 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   toggle row inside the panes' headers. *(user, 2026-10-12)*
 - The deck title and the err/warn/note line in the panel header.
   *(user, 2026-10-12)*
+- A glass shell around the mode switch. *(user, 2026-10-12)*
 
 ## Where it lives
 
@@ -246,8 +252,8 @@ pre-paint script in `packages/web/index.html`.
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
 panes open, the rail closed and the panel closed, at 1440x900 and 390x844
 (no Every deck link, the rail's pill one `--corner-btn` wide, the mode pill
-one `--gutter` past the toggle or the rail, its top at `--panel-inset`, its
-height the header row and its centre the toggles' centre);
+one `--gutter` past the toggle or the rail, the visible switch's top at
+`--panel-inset`, and no wrapper with a background or border around it);
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 

@@ -85,8 +85,8 @@ export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () =>
 /** Edit, Comment and View. */
 export function ModePill({ store, state, railOpen }: { store: DeckStore; state: DeckState; railOpen: boolean }) {
   return (
-    <div className="mode-pill glass flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined}>
-      <Segmented label="Mode" className="h-full items-center" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
+    <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined}>
+      <Segmented label="Mode" className="glass items-center" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
         { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, title: "Type into any text slot" },
         { value: "comment", label: <><MessageSquarePlus /><span className="hidden md:inline">Comment</span></>, title: "Select a region or draw, then write a comment" },
         { value: "view", label: <><MousePointer2 /><span className="hidden md:inline">View</span></>, title: "Look without changing anything" },

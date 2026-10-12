@@ -1,7 +1,8 @@
 // Browser check: the pane toggles never move or resize as the rail and panel open and close; the
 // rail's corner holds only its toggle (no Every deck by default); the mode pill stands one gutter
-// past the rail's toggle (rail shut) or past the rail (rail open), its top edge on the panes' top
-// (--panel-inset) and its height the panes' header row, so its centre is the toggles' centre. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
+// past the rail's toggle (rail shut) or past the rail (rail open), the visible segmented switch's
+// top edge on the panes' top (--panel-inset), with no shell (no wrapper with a background or
+// border) around it. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
@@ -12,9 +13,22 @@ const expect = (ok, what) => ok || failures.push(what);
 const rect = (page, sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; });
 const css = (page, name) => page.evaluate((n) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)), name);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const modeSwitch = '[data-chrome="mode"] [role="group"]';
+const shells = (page) => page.locator(modeSwitch).first().evaluate((el) => {
+  const found = [];
+  for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+    const r = up.getBoundingClientRect();
+    if (r.width >= innerWidth && r.height >= innerHeight) break;
+    const s = getComputedStyle(up);
+    const painted = s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none";
+    const bordered = ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== "none");
+    if (painted || bordered) found.push(`${up.tagName.toLowerCase()}.${up.className}`);
+  }
+  return found;
+});
 
 async function measure(page) {
-  return { rail: await rect(page, '[data-chrome="rail-toggles"]'), panel: await rect(page, '[data-chrome="panel-toggle"]'), mode: await rect(page, '[data-chrome="mode"]') };
+  return { rail: await rect(page, '[data-chrome="rail-toggles"]'), panel: await rect(page, '[data-chrome="panel-toggle"]'), mode: await rect(page, modeSwitch) };
 }
 
 async function setOpen(page, name, open) {
@@ -30,13 +44,13 @@ async function check(width, height) {
   const gap = await css(page, "--gutter");
   const button = await css(page, "--corner-btn");
   const inset = await css(page, "--panel-inset");
-  const headerRow = 2 * ((await css(page, "--glass-edge-w")) + (await css(page, "--panel-header-pad"))) + button;
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   const states = {};
   for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false]]) {
     await setOpen(page, "Toggle slides", rail);
     await setOpen(page, "Toggle panel", panel);
     states[name] = await measure(page);
+    states[name].shells = await shells(page);
     if (rail) states[name].railPane = await rect(page, 'nav[aria-label="Slides"]');
     if (shots && width === 1440) await page.screenshot({ path: `${shots}/chrome-${name.replace(" ", "-")}.png` });
   }
@@ -46,9 +60,8 @@ async function check(width, height) {
     expect(Math.abs(s.rail.w - button) < 0.01, `${width}: rail toggle pill ${s.rail.w} px wide, not one ${button} px button`);
     expect(same(s.panel, open.panel), `${width}: panel toggle moved`);
     expect(s.mode.y === open.mode.y, `${width}: mode pill top moved`);
-    expect(s.mode.y === inset, `${width}: mode pill top ${s.mode.y} != panes' top ${inset}`);
-    expect(Math.abs(s.mode.h - headerRow) < 0.01, `${width}: mode pill ${s.mode.h} px tall, not the ${headerRow} px header row`);
-    expect(Math.abs(s.mode.y + s.mode.h / 2 - (s.rail.y + s.rail.h / 2)) < 0.01, `${width}: mode pill centre off the toggle row's centre`);
+    expect(s.mode.y === inset, `${width}: mode switch top ${s.mode.y} != panes' top ${inset}`);
+    expect(s.shells.length === 0, `${width}: mode switch inside a shell: ${s.shells.join(", ")}`);
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
@@ -82,5 +95,5 @@ await remembered(390, 844);
 await check(1440, 900);
 await check(390, 844);
 await browser.close();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Every deck hidden, mode pill one gutter out, rail shut by default and remembered");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Every deck hidden, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered");
 process.exit(failures.length ? 1 : 0);
