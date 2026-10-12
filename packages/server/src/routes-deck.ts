@@ -4,7 +4,7 @@
  */
 import { readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { packJsonSchema, type MeasuredSlot, type PatchOp } from "@folio/core";
+import { packJsonSchema, slideRoot, slideSpecSchema, type MeasuredSlot, type PatchOp } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
@@ -134,10 +134,42 @@ function slideActionRoutes(router: Router, app: FolioApp): void {
   router.on("POST", "/:deck/order", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
-    const body = await readBody<{ id: string; index: number }>(req);
-    const order = await store.reorder(body.id, body.index, workerOf(req));
+    const body = await readBody<{ id?: string; index?: number; ids?: string[]; before?: string | null }>(req);
+    const order = Array.isArray(body.ids) ? await store.moveSlides(body.ids, body.before ?? null, workerOf(req)) : await store.reorder(body.id!, body.index!, workerOf(req));
+    if (!order) return sendProblem(res, 409, "Landing slide gone", `Slide ${body.before} is no longer in the deck or is one of the slides being moved.`);
     app.deckTouched(store);
     sendJson(res, 200, { order });
+  });
+  slideBatchRoutes(router, app);
+}
+
+/**
+ * Pasted slides from their JSON, and archiving several slides at once; each is
+ * one deck-locked write of the order.
+ */
+function slideBatchRoutes(router: Router, app: FolioApp): void {
+  router.on("POST", "/:deck/slides/paste", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ slides?: unknown[]; after?: string | null }>(req);
+    const parsed = (Array.isArray(body?.slides) ? body.slides : []).map((s) => slideSpecSchema.safeParse(s));
+    const layouts = app.workspace.packOf(store)?.pack.layouts ?? {};
+    const specs = parsed.flatMap((r) => (r.success && layouts[slideRoot(r.data)?.layout ?? ""] ? [r.data] : []));
+    if (!parsed.length || specs.length !== parsed.length) return sendProblem(res, 422, "Cannot paste", "Every pasted slide must be a valid slide whose layout is in the deck's pack.");
+    const ids = await store.pasteSlides(specs, body.after ?? null, workerOf(req));
+    ids.forEach((id) => app.slideTouched(store, id));
+    app.deckTouched(store);
+    sendJson(res, 201, { ids });
+  });
+  router.on("POST", "/:deck/slides/archive", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ ids?: string[] }>(req);
+    if (!Array.isArray(body?.ids) || !body.ids.length) return sendProblem(res, 400, "Nothing to archive", 'The body must name the slides as {"ids": [...]}.');
+    const archived = await store.archiveSlides(body.ids, workerOf(req));
+    archived.forEach((id) => app.slideTouched(store, id));
+    app.deckTouched(store);
+    sendJson(res, 200, { archived });
   });
 }
 

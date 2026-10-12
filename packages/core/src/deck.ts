@@ -46,3 +46,39 @@ export function moveSlide(order: string[], id: string, index: number): string[] 
   const at = Math.max(0, Math.min(index, rest.length));
   return [...rest.slice(0, at), id, ...rest.slice(at)];
 }
+
+/**
+ * Move several slides together so they land just before another slide,
+ * keeping their order in the deck. The landing place is named by a slide id,
+ * not a position, so a slide another writer inserts meanwhile does not shift
+ * where the group lands.
+ *
+ * @param order - the current order.
+ * @param ids - the slides to move; ids not in `order` are ignored.
+ * @param before - the slide the group lands in front of; null for the end.
+ * @returns a new order, or null when `before` is no longer in the deck or is
+ *   itself one of the moving slides.
+ */
+export function moveSlides(order: string[], ids: string[], before: string | null): string[] | null {
+  const moving = new Set(ids);
+  const group = order.filter((id) => moving.has(id));
+  const rest = order.filter((id) => !moving.has(id));
+  const at = before === null ? rest.length : rest.indexOf(before);
+  if (at < 0) return null;
+  return [...rest.slice(0, at), ...group, ...rest.slice(at)];
+}
+
+/**
+ * Insert new slides, in the given order, right after another slide.
+ *
+ * @param order - the current order, without the new ids.
+ * @param ids - the new slide ids.
+ * @param after - the slide they follow; at the end when null or missing.
+ * @returns a new order.
+ */
+export function insertSlides(order: string[], ids: string[], after: string | null): string[] {
+  const rest = order.filter((id) => !ids.includes(id));
+  const found = after === null ? -1 : rest.indexOf(after);
+  const at = found < 0 ? rest.length : found + 1;
+  return [...rest.slice(0, at), ...ids, ...rest.slice(at)];
+}
