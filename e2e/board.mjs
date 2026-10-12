@@ -39,6 +39,20 @@ const bodyText = await page.locator("body").innerText();
 const leftover = subtitles.filter((s) => bodyText.includes(s));
 check("column headers hold only title, count and Clear all, no subtitle", headers.length === columns.length && headers.every((h, i) => h.children <= 2 && new RegExp(`^${columns[i]}\\d+(Clear all)?$`).test(h.text)) && !leftover.length, `${headers.map((h) => h.text).join(" | ")}; subtitles: ${leftover.length}`);
 
+/** A card's left and right gap to its column's own edge. */
+async function cardGaps(title) {
+  const box = await column(title).locator("ul").first().boundingBox();
+  const [cardBox] = await column(title).locator("li[data-card]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  return { left: cardBox.left - box.x, right: box.x + box.width - (cardBox.left + cardBox.width) };
+}
+const flatGaps = await cardGaps("Queue");
+check("a card's left and right gap to the column edge match, not scrolling", Math.abs(flatGaps.left - flatGaps.right) <= 1, `left ${flatGaps.left.toFixed(1)}, right ${flatGaps.right.toFixed(1)}`);
+const queueList = column("Queue").locator("ul").first();
+await queueList.evaluate((ul) => (ul.style.maxHeight = "60px"));
+const scrolledGaps = await cardGaps("Queue");
+await queueList.evaluate((ul) => (ul.style.maxHeight = ""));
+check("a card's left and right gap to the column edge still match once the list scrolls", Math.abs(scrolledGaps.left - scrolledGaps.right) <= 1, `left ${scrolledGaps.left.toFixed(1)}, right ${scrolledGaps.right.toFixed(1)}`);
+
 /** Press on a card, move past the activation distance, then to a point in steps. */
 async function lift(id) {
   await settle(page);
@@ -311,21 +325,22 @@ const clearPopover = (title) => page.getByRole("dialog", { name: `Clear ${title}
 const statusOf = (id) => comment(id).then((c) => c.status);
 await settle(page);
 const queueShown = await idsIn("Queue");
+const queueConfirmLabel = `Resolve ${queueShown.length} card${queueShown.length === 1 ? "" : "s"} from Queue`;
 await clearButton("Queue").click();
-const asks = await clearPopover("Queue").textContent();
+const asks = await clearPopover("Queue").getByRole("button", { name: queueConfirmLabel }).getAttribute("aria-label");
 await page.keyboard.press("Escape");
 const escGone = await clearPopover("Queue").waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
 await clearButton("Queue").click();
 await clearPopover("Queue").getByRole("button", { name: "Cancel" }).click();
 const cancelGone = await clearPopover("Queue").waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
 const untouched = (await Promise.all(queueShown.map(statusOf))).every((st) => st === "open");
-check("Clear all on Queue asks with the count; Esc and Cancel clear nothing", asks.includes(`Clear ${queueShown.length} card`) && escGone && cancelGone && untouched, `"${asks}", esc ${escGone}, cancel ${cancelGone}, untouched ${untouched}`);
+check("Clear all on Queue asks with the count; Esc and Cancel clear nothing", asks === queueConfirmLabel && escGone && cancelGone && untouched, `"${asks}", esc ${escGone}, cancel ${cancelGone}, untouched ${untouched}`);
 
 await clearButton("Queue").click();
 const late = await make("Arrived while the popover was open.", 655);
 let clearBodies = 0;
 page.on("request", (r) => r.url().endsWith("/api/inbox/clear") && clearBodies++);
-await clearPopover("Queue").getByRole("button", { name: "Resolve all" }).click();
+await clearPopover("Queue").getByRole("button", { name: queueConfirmLabel }).click();
 await clearPopover("Queue").waitFor({ state: "detached", timeout: 5000 });
 await until(async () => (await Promise.all(queueShown.map(statusOf))).every((st) => st === "resolved"));
 const resolvedAll = (await Promise.all(queueShown.map(statusOf))).every((st) => st === "resolved");
@@ -335,7 +350,7 @@ check("Resolve all resolves exactly the cards shown, in one request, and leaves 
 const doneShown = (await (await fetch(`${base}/api/inbox?view=done&scope=${a}`)).json()).rows.map((r) => r.id);
 await page.waitForFunction((n) => document.querySelectorAll('section[aria-label="Done"] li[data-card]').length === n, doneShown.length, { timeout: 5000 }).catch(() => {});
 await clearButton("Done").click();
-await clearPopover("Done").getByRole("button", { name: "Clear" }).click();
+await clearPopover("Done").getByRole("button", { name: `Clear ${doneShown.length} card${doneShown.length === 1 ? "" : "s"} from Done` }).click();
 await clearPopover("Done").waitFor({ state: "detached", timeout: 5000 });
 await until(async () => (await (await fetch(`${base}/api/inbox?view=all&scope=${a}`)).json()).counts.done === 0);
 const doneLeft = (await (await fetch(`${base}/api/inbox?view=all&scope=${a}`)).json()).counts.done;
@@ -346,8 +361,9 @@ const day = new Date().toISOString().slice(0, 10);
 const draftId = `dclear${Date.now().toString(36)}`;
 await fetch(`${base}/${a}/drafts/${draftId}`, { method: "PUT", body: JSON.stringify({ id: draftId, slide: "s002", slideRev: "", region: null, marks: [], text: "A draft to clear.", uploads: [] }) });
 await column("Drafts").locator(`li:has(a[href*="draft=${draftId}"])`).waitFor({ timeout: 5000 });
+const draftsShown = (await (await fetch(`${base}/${a}/drafts`)).json()).drafts.length;
 await clearButton("Drafts").click();
-await clearPopover("Drafts").getByRole("button", { name: "Discard drafts" }).click();
+await clearPopover("Drafts").getByRole("button", { name: `Discard ${draftsShown} draft${draftsShown === 1 ? "" : "s"}` }).click();
 await clearPopover("Drafts").waitFor({ state: "detached", timeout: 5000 });
 const draftsLeft = (await (await fetch(`${base}/${a}/drafts`)).json()).drafts.length;
 const draftsRoot = join(server.deckDir("example"), ".folio/drafts");

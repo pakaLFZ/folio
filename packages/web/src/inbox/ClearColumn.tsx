@@ -1,31 +1,31 @@
 /**
  * "Clear all" at the right end of a column header, and the popover that asks
- * before it clears. Nothing is deleted: drafts move to the drafts archive, task
- * cards are resolved into Done, and Done cards leave the board while staying
- * archived and searchable. One request clears exactly the cards shown.
+ * before it clears. The popover is one compact row of two icon buttons: an X
+ * that cancels and a check that confirms, each named by its `Tip`. Nothing is
+ * deleted: drafts move to the drafts archive, task cards are resolved into
+ * Done, and Done cards leave the board while staying archived and searchable.
+ * One request clears exactly the cards shown.
  */
+import { Check, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import type { InboxRow, InboxView } from "@folio/core";
 import { call } from "../api";
-import { Button } from "../ui/button";
 import { Tip } from "../ui/tooltip";
 
-interface ClearWording {
-  tip: string;
-  says: string;
-  confirm: string;
-}
+type ConfirmTip = (n: number, title: string) => string;
 
-const RESOLVE: ClearWording = { tip: "Resolve every card here; they move to Done", says: "Each comment is resolved and moves to Done, where it can be reopened.", confirm: "Resolve all" };
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-const WORDING: Record<InboxView, ClearWording> = {
-  drafts: { tip: "Discard every draft to the drafts archive", says: "The drafts move to the drafts archive, as Discard draft does. Nothing is deleted.", confirm: "Discard drafts" },
+const RESOLVE: ConfirmTip = (n, title) => `Resolve ${plural(n, "card")} from ${title}`;
+
+const WORDING: Record<InboxView, ConfirmTip> = {
+  drafts: (n) => `Discard ${plural(n, "draft")}`,
   queue: RESOLVE,
   progress: RESOLVE,
   review: RESOLVE,
   held: RESOLVE,
-  done: { tip: "Take every card off the board; they stay archived and searchable", says: "They leave the board but stay in the archive, and comment search still finds them.", confirm: "Clear" },
+  done: (n, title) => `Clear ${plural(n, "card")} from ${title}`,
 };
 
 /** Send one clear for the cards shown in a column. */
@@ -45,28 +45,34 @@ export function ClearColumn({ view, title, rows }: { view: InboxView; title: str
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [shown, setShown] = useState<InboxRow[]>([]);
-  const words = WORDING[view];
   const onOpen = (next: boolean) => (setOpen(next), setRefused(null), next && setShown(rows));
   const confirm = () => {
     setBusy(true);
     clearCards(view, shown).then(() => setOpen(false), (e: Error) => setRefused(e.message)).finally(() => setBusy(false));
   };
   const n = shown.length;
+  const confirmLabel = WORDING[view](n, title);
   return (
     <Popover.Root open={open} onOpenChange={onOpen}>
-      <Tip label={words.tip}>
-        <Popover.Trigger asChild>
-          <button type="button" className="-my-1 ml-auto h-6 rounded-chip px-1.5 text-[11px] font-normal text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink data-[state=open]:bg-whisper data-[state=open]:text-ink">Clear all</button>
-        </Popover.Trigger>
-      </Tip>
+      <Popover.Trigger asChild>
+        <button type="button" className="-my-1 ml-auto h-6 rounded-chip px-1.5 text-[11px] font-normal text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink data-[state=open]:bg-whisper data-[state=open]:text-ink">Clear all</button>
+      </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} aria-label={`Clear ${title}`} className="glass z-[30] w-64 rounded-menu p-3 outline-none">
-          <p className="text-[13px] font-medium">Clear <span className="num">{n}</span> {n === 1 ? "card" : "cards"} from {title}?</p>
-          <p className="mt-1 text-[12px] leading-snug text-ink-muted">{words.says}</p>
-          {refused ? <p role="alert" className="mt-1.5 text-[12px] leading-snug text-danger">{refused}</p> : null}
-          <div className="mt-3 flex justify-end gap-1.5">
-            <Popover.Close asChild><Button size="sm">Cancel</Button></Popover.Close>
-            <Button size="sm" variant="solid" disabled={busy} onClick={confirm}>{words.confirm}</Button>
+        <Popover.Content align="end" sideOffset={6} aria-label={`Clear ${title}`} className="glass z-[30] rounded-menu p-1 outline-none">
+          {refused ? <p role="alert" className="mb-1 max-w-56 px-1 text-[12px] leading-snug text-danger">{refused}</p> : null}
+          <div className="flex items-center gap-1">
+            <Popover.Close asChild>
+              <Tip label="Cancel">
+                <button type="button" aria-label="Cancel" className="flex size-6 items-center justify-center rounded-chip text-ink-muted transition-colors duration-[120ms] hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
+                  <X aria-hidden />
+                </button>
+              </Tip>
+            </Popover.Close>
+            <Tip label={confirmLabel}>
+              <button type="button" aria-label={confirmLabel} disabled={busy} onClick={confirm} className="flex size-6 items-center justify-center rounded-chip bg-ink text-on-ink transition-colors duration-[120ms] hover:bg-ink-strong-hover disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5">
+                <Check aria-hidden />
+              </button>
+            </Tip>
           </div>
         </Popover.Content>
       </Popover.Portal>
