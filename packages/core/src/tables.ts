@@ -5,7 +5,8 @@
  * smaller font.
  */
 import { z } from "zod";
-import type { Pack, Slot, TableStyle } from "./pack.js";
+import { deepMerge, type RefinedSlot } from "./overrides.js";
+import type { Pack, TableStyle } from "./pack.js";
 
 const SHAPE = '{"columns": ["..."], "rows": [["..."]]}';
 
@@ -44,7 +45,8 @@ export function tableValueSchema(styles: string[]) {
 export type TableValue = { columns: string[]; rows: string[][]; tableStyle?: string } | { src: string; tableStyle?: string };
 
 /**
- * The style a table is drawn with: the slide's `tableStyle` wins over the slot's.
+ * The style a table is drawn with: the slide's `tableStyle` wins over the
+ * slot's, and the slot's `table` override is laid over either.
  *
  * @param pack - the pack.
  * @param slot - the table slot.
@@ -52,10 +54,10 @@ export type TableValue = { columns: string[]; rows: string[][]; tableStyle?: str
  * @returns the style name and style; a slide naming an unknown style falls back
  *   to the slot's (the spec check reports the name).
  */
-export function tableStyleOf(pack: Pack, slot: Slot, value: unknown): { name: string; style: TableStyle } {
+export function tableStyleOf(pack: Pack, slot: RefinedSlot, value: unknown): { name: string; style: TableStyle } {
   const requested = value && typeof value === "object" ? (value as { tableStyle?: unknown }).tableStyle : undefined;
   const name = typeof requested === "string" && pack.tables[requested] ? requested : (slot.tableStyle ?? "");
-  return { name, style: pack.tables[name]! };
+  return { name, style: deepMerge(pack.tables[name]!, slot.table) };
 }
 
 /** The height of one row in pt: one line plus the top and bottom cell padding. */

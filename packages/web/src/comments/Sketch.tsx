@@ -9,7 +9,7 @@
  * them is drawn. No pins.
  */
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
-import type { Box, Layout, Mark, Pack } from "@folio/core";
+import { slideLayout, type Box, type Layout, type Mark, type Pack } from "@folio/core";
 import type { DeckState } from "../editor/deckState";
 import { MarkShape, MarksLayer, MARK_INK } from "./marks";
 import { eraseDraft } from "./erase";
@@ -52,7 +52,8 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const focused = model.comments.find((c) => c.id === model.focus && c.slide === slide);
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
-  const layout = record?.spec ? pack.layouts[record.spec.elements[record.spec.root]?.type ?? ""] : undefined;
+  const root = record?.spec ? record.spec.elements[record.spec.root] : undefined;
+  const layout = root ? slideLayout(pack, root.type, root.props) : undefined;
   const { live, setLive, down, move, up } = usePointerSketch(svg, model, sketching, layout, !!draft);
   const cursor = { cursor: "auto", region: `url("${selectCursor}") 8 8, crosshair`, pen: `url("${penCursor}") 7 25, crosshair`, rect: `url("${rectCursor}") 6 6, crosshair`, arrow: `url("${arrowCursor}") 7 25, crosshair`, eraser: `url("${eraserCursor}") 6 25, auto` }[model.tool];
   if (!active) return null;

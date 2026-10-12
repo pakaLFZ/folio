@@ -109,7 +109,7 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
           slideId: s.id,
           mode: "print",
           overflow: {},
-          limits: limitsOf(pack, layout),
+          limits: limitsOf(pack, layout, s.spec?.elements[s.spec.root]?.props),
           selectedSlot: null,
           figure: (slot, value) => resolve(s.id, slot, value),
           fileUrl: (path) => deckFileUrl(boot.deck!.token, path),

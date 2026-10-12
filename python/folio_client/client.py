@@ -80,6 +80,39 @@ class Slide:
             value["tableStyle"] = table_style
         return self.set(slot, value)
 
+    @property
+    def overrides(self) -> dict[str, Any]:
+        """The slide's overrides of its template (``{}`` when it follows the template)."""
+        return self.props.get("overrides") or {}
+
+    def _edit_overrides(self, edit: dict[str, Any]) -> "Slide":
+        reply = _call(self.deck.url(f"slides/{self.id}/overrides"), "POST", edit, {"if-match": f'"{self.rev}"', "x-folio-worker": self.deck.worker})
+        self.rev, self.spec = reply["rev"], reply["spec"]
+        return self
+
+    def set_overrides(self, values: dict[str, Any]) -> "Slide":
+        """Override template values by dotted path, e.g. ``{"slots.note.box": [25, 120, 420, 380],
+        "slots.note.text.size": 16, "background": "smoke"}``. An override wins over the template;
+        prefer the template unless this slide truly needs a change. Raises FolioError (422)
+        naming each bad path when the template's types refuse the result."""
+        return self._edit_overrides({"set": values})
+
+    def clear_overrides(self, paths: list[str] | None = None) -> "Slide":
+        """Reset the given override paths to the template, or every override when ``paths`` is None."""
+        return self._edit_overrides({"clearAll": True} if paths is None else {"clear": paths})
+
+    def promote(self, name: str | None = None, description: str | None = None, keep_slide: bool = False,
+                into_layout: bool = False, all_slides: bool = False) -> dict[str, Any]:
+        """Turn this slide's overrides into a template: a new layout ``name`` of the deck's pack
+        (the slide then uses it, unless ``keep_slide``), or, with ``into_layout`` and the explicit
+        ``all_slides`` confirmation, its own layout, which changes every slide using that layout.
+        Returns the server's outcome; the slide is reloaded."""
+        body = {"as": name, "description": description, "keepSlide": keep_slide, "intoLayout": into_layout, "allSlides": all_slides}
+        outcome = _call(self.deck.url(f"slides/{self.id}/promote"), "POST", {k: v for k, v in body.items() if v not in (None, False)},
+                        {"x-folio-worker": self.deck.worker})
+        self.reload()
+        return outcome
+
     def reload(self) -> "Slide":
         """Read the slide again."""
         fresh = self.deck.slide(self.id)

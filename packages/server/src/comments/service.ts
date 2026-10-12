@@ -5,7 +5,7 @@
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
 import {
-  clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideRoot, textSlots,
+  clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideLayout, slideRoot, textSlots,
   type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark,
 } from "@folio/core";
 import type { FolioApp } from "../app.js";
@@ -40,7 +40,7 @@ export class CommentService {
     const record = store.readSlide(slide);
     const root = record?.spec ? slideRoot(record.spec) : null;
     const pack = this.app.workspace.packOf(store)?.pack;
-    const layout = root && pack ? pack.layouts[root.layout] : undefined;
+    const layout = root && pack ? slideLayout(pack, root.layout, root.props) : undefined;
     if (!root || !layout || !pack) return [];
     const measured = new Map((this.app.warnings.measuredOf(store, slide) ?? []).map((m) => [m.slot, m]));
     const limits = new Map(textSlots(pack, layout).map((t) => [t.name, t.lineLimit]));

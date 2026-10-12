@@ -85,7 +85,7 @@ export type UseExtensions = (store: DeckStore, pack: Pack | null) => EditorExten
 export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) {
   const store = useMemo(initialStore, []);
   const state = useDeck(store);
-  const pack = boot.pack ?? null;
+  const pack = state.pack ?? boot.pack ?? null;
   const ext = useExtensions(store, pack);
   const viewport = useViewportWidth();
   const wide = viewport >= WIDE_MIN;

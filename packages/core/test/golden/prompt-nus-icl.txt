@@ -6,6 +6,10 @@ A slide is one JSON file: {"root": "s", "elements": {"s": {"type": LAYOUT, "prop
 Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.
 Inline markup in text: **bold**, X_{sub}, X^{sup}.
 Backgrounds: plain, smoke, khaki, black (prop `background`; without it a slide takes its layout's background, named under each layout).
+Overrides: a slide may override any value its layout gives it in the prop `overrides`, and an override wins over the template:
+  {"background": NAME, "decorations": [...], "slots": {SLOT: {"box": [x, y, w, h], "lines": N, "role": ..., "below": {...}, "text": {"size": 16, "color": "#7a0019", ...}, "table": {"headerFill": "#003d7c", ...}}}}
+  Every field is the layout's own (`folio pack schema`); `text` holds role style fields, `table` table style fields. Arrays such as a box are replaced whole. An invalid override is refused naming its path.
+  Prefer the template: override only when a slide truly needs a change, and set them with `folio override <deck>/<slide> PATH=JSON`.
 
 ## Layouts
 ### title

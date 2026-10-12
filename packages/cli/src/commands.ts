@@ -4,6 +4,7 @@
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { answersCommand, askCommand } from "./askcmds.js";
 import { checkCommand } from "./check.js";
+import { overrideCommand, slideCommand } from "./overridecmd.js";
 import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
@@ -19,6 +20,8 @@ export const COMMANDS: Record<string, Command> = {
   new: newCommand,
   patch: patchCommand,
   show: showCommand,
+  override: overrideCommand,
+  slide: slideCommand,
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
@@ -49,6 +52,9 @@ export function usage(): string {
     "  new <deck> --template LAYOUT [--worker W]      add a slide with the next free id",
     "  patch <deck>/<id> <patch.json|-> [--rev R]     apply an RFC 6902 patch (exit 3 on a stale rev)",
     "  show <deck>/<id>                               print a slide and its revision",
+    "  override <deck>/<id> [PATH=JSON ...] [--clear PATH] [--clear-all]  read, set or clear the slide's overrides of its template",
+    "  slide promote <deck> <id> --as NAME [--keep-slide]  save the slide's overrides as a new layout of the pack",
+    "  slide promote <deck> <id> --into-layout --all-slides  apply them to the slide's layout, for every slide using it",
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
