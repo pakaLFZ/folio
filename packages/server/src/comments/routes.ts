@@ -95,8 +95,18 @@ function commentWriteRoutes(router: Router, app: FolioApp, comments: CommentServ
   commentMetaRoutes(router, app, comments);
 }
 
-/** Following and assignment. */
+/** Following, assignment and re-taking the screenshots. */
 function commentMetaRoutes(router: Router, app: FolioApp, comments: CommentService): void {
+  router.on("POST", "/:deck/comments/:cid/reshoot", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ force?: boolean }>(req);
+    try {
+      sendJson(res, 200, await comments.reshoot(store, p.cid!, !!body?.force));
+    } catch (error) {
+      sendProblem(res, 404, "Reshoot refused", (error as Error).message);
+    }
+  });
   router.on("POST", "/:deck/comments/:cid/follow", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;

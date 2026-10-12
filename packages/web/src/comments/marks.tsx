@@ -49,3 +49,25 @@ export function MarksLayer({ canvas, region, marks, dim = false, children }: { c
     </svg>
   );
 }
+
+/**
+ * Where a comment's region is, in the whole-slide screenshot: four short, faint
+ * ink corner ticks just outside the region, never the dashed selection border.
+ * The server hides them (`.folio-shot-locator`) before the region shot.
+ *
+ * @param props.canvas - the pack canvas size, for the viewBox.
+ * @param props.region - the region box.
+ */
+export function RegionCorners({ canvas, region }: { canvas: { w: number; h: number }; region: Box }) {
+  const [x, y, w, h] = region;
+  const gap = 3;
+  const arm = Math.min(10, w / 3, h / 3);
+  const corners: [number, number, number, number][] = [[x - gap, y - gap, 1, 1], [x + w + gap, y - gap, -1, 1], [x - gap, y + h + gap, 1, -1], [x + w + gap, y + h + gap, -1, -1]];
+  return (
+    <svg className="folio-shot-locator" viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
+      {corners.map(([cx, cy, dx, dy], i) => (
+        <polyline key={i} points={`${cx},${cy + dy * arm} ${cx},${cy} ${cx + dx * arm},${cy}`} fill="none" stroke={MARK_INK} strokeOpacity={0.55} strokeWidth={1.25} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}

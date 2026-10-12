@@ -15,6 +15,9 @@
   slide in Edit mode. *(user, 2026-10-12)*
 - "when I select, automatically insert a msg bubble next to it"
   *(user, 2026-10-12)*
+- "for the selected region screenshot, auto hide the selection border in the
+  selection screenshot" *(user, 2026-10-12)*: the user circled two inbox cards
+  whose previews were all dashed border.
 
 ## Behaviour
 
@@ -43,10 +46,19 @@
   revision, region, marks, the covered slots as they were (text, figure path, or
   hook with its inputs and last run, and overflow), the thread, status,
   assignee, followers and queue rank.
-- **Screenshots** are rendered on the server through the print page with the
-  region and the sketch drawn on it: `shot-slide.png` and `shot-region.png` (at
-  2x), in `comments/<cid>/`. A reply on a slide that changed since adds a new
-  pair.
+- **Screenshots** are rendered on the server through the print page:
+  `shot-slide.png` and `shot-region.png` (at 2x), in `comments/<cid>/`. A reply
+  on a slide that changed since adds a new pair. Both carry the user's sketch
+  (pen, rectangle, arrow) and never the selection border: no dashed rectangle,
+  outline or tint. `shot-region.png` is the slide content inside the region
+  plus the sketch. `shot-slide.png` locates the region with four faint ink
+  corner ticks just outside it, hidden before the region shot is taken. The
+  editor's Comment mode still draws the selection as before.
+- **Re-taking screenshots**: `folio comment reshoot <cid> | --all [path]
+  [--force]` re-renders the pairs in the current style, through the running
+  server or headless. A pair whose slide has changed since it was taken is
+  kept and named, so an old pair never silently shows today's slide; `--force`
+  re-takes it from today's slide.
 - Open comments show as numbered ink pins at their region's corner, **only in
   Comment mode**; Edit and View draw no pins. Opening a comment from the inbox
   or the Comments tab switches to Comment mode, so its pin, region and sketch
@@ -75,13 +87,18 @@
 - Comment pins drawn on the slide in Edit or View mode. *(user, 2026-10-12)*
 - The new-comment composer only in the side panel, far from the region it is
   about; and two composers for one draft.
+- The selection border in a screenshot: the dashed region rectangle, its
+  outline or its tint in `shot-region.png` or `shot-slide.png`.
+  *(user, 2026-10-12)*
 
 ## Where it lives
 
 `packages/core/src/comments.ts`, `packages/server/src/comments/`
 (`service.ts`, `store.ts`, `shots.ts`, `routes.ts`),
 `packages/web/src/comments/` (`Sketch.tsx`, `marks.tsx`, `CommentToolbar.tsx`,
-`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`), `packages/cli/src/commentcmds.ts`,
+`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`),
+`packages/web/src/print/PrintView.tsx` (the screenshot overlay),
+`packages/cli/src/commentcmds.ts`, `reshootcmd.ts`,
 `services.ts` (the table).
 
 ## Checks
