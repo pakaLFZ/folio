@@ -1,15 +1,13 @@
 /**
- * The Slide tab: what may be changed on the current slide - the picture in a
- * selected figure slot, duplicate and archive, and a slide of any layout
- * inserted after it. The background belongs to the deck's template.
+ * The Slide tab: the picture in a selected figure slot, and the layout cards
+ * that insert a slide after the current one. Duplicate, copy, paste and
+ * archive live on the rail; the background belongs to the deck's template.
  */
-import { Copy, Archive } from "lucide-react";
 import { useEffect, useState } from "react";
 import { setSlotOp, type Pack } from "@folio/core";
-import { api, call } from "../api";
+import { call } from "../api";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { Tip } from "../ui/tooltip";
 import type { DeckState, DeckStore } from "./deckState";
 import { LayoutCards } from "./LayoutCards";
 
@@ -83,26 +81,6 @@ function FigureSection({ store, state, pack, id }: { store: DeckStore; state: De
   );
 }
 
-/** Duplicate and archive the current slide, and insert a slide of any layout after it. */
-function DeckActions({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
-  const position = state.manifest.findIndex((e) => e.id === id) + 1;
-  return (
-    <>
-      <Section title="This slide">
-        <div className="flex gap-1.5">
-          <Button variant="outline" size="sm" className="flex-1 text-[12px] [&_svg]:size-3.5" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
-          <Tip label="Archive this slide">
-            <Button variant="outline" size="iconSm" aria-label="Archive" className="text-ink-muted hover:border-danger/40 hover:bg-danger/[0.06] hover:text-danger active:bg-danger/10 [&_svg]:size-3.5" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive /></Button>
-          </Tip>
-        </div>
-      </Section>
-      <Section title="Insert" aside={position > 0 ? <span className="num text-[11px] text-ink-faint">after {position}</span> : null}>
-        <LayoutCards store={store} state={state} pack={pack} id={id} />
-      </Section>
-    </>
-  );
-}
-
 /**
  * The tab.
  *
@@ -117,7 +95,9 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
       <ConflictCard store={store} state={state} id={id} />
       {record.error ? <p className="py-2 text-[12px] text-danger">{record.error}</p> : null}
       <FigureSection store={store} state={state} pack={pack} id={id} />
-      <DeckActions store={store} state={state} pack={pack} id={id} />
+      <div className="py-2">
+        <LayoutCards store={store} state={state} pack={pack} id={id} />
+      </div>
     </div>
   );
 }

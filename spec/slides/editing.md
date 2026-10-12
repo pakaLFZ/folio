@@ -18,6 +18,10 @@
 - The "Slide" section with the background swatches (plain, smoke, khaki,
   black): "remove this as the background should be part of the deck
   template". *(user, 2026-10-12)*
+- The "This slide" label with Duplicate and Archive, the "Insert" label with
+  "after 3", and the grey usage sentence under each layout card: "remove these
+  we dont need to show details here (as well as the hover of explaination),
+  and previously I told u to remove the things on top". *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -37,34 +41,25 @@
 - Edits to other slides arrive live without interrupting typing.
 - The Slide tab also offers: the figure in a figure
   slot (pressing the figure slot on the slide opens a Figure section listing
-  the pictures already in the deck folder), Duplicate, Archive (the file
-  moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
-  new slide of any layout after this one. The rail reorders by dragging.
+  the pictures already in the deck folder), and a new slide of any layout
+  after this one. Duplicate, copy, paste and archive (the file moves to
+  `slides/.archive/<date>/`) live on the rail's right-click menu and keys,
+  not in the panel. The rail reorders by dragging.
 - **Background**: a slide's background comes from the deck's template (the
   pack), not from a control in the editor. The tab has no "Slide" section; it
-  starts with "This slide" (after the Figure section when a figure slot is
-  selected) and "Insert". A slide that already names a variant in its
+  is the layout card grid alone, starting one panel padding below the header
+  row (after the Figure section when a figure slot is selected). A slide that already names a variant in its
   `background` prop keeps rendering with it, and an agent may still set the
   prop in the slide JSON (`folio patch`); see `packs.md`.
-- **This slide**: Duplicate and Archive sit in one row under the title "This
-  slide", because both act on the current slide. Duplicate keeps its icon and
-  label and takes the row's width; Archive is a square icon-only button of the
-  same height at the row's right end, with the tooltip "Archive this slide"
-  and the accessible name "Archive". Archive is reversible, so it is quiet ink
-  at rest; danger red appears only on hover or press. This supersedes the
-  earlier two equal-width labelled buttons.
-- **Insert after N** (N is the current slide's position): one card per layout
-  in the deck's pack, two to a row at any panel width. A card is a small live
+- **Layout cards**: one card per layout in the deck's pack, two to a row at
+  any panel width, with no heading above them. A card is a small live
   preview of the layout, drawn by the renderer the rail uses at the pack's
   aspect ratio, with each text slot filled by its slot name and each figure
   slot drawn as a dashed box carrying its name; under it, the layout name in
-  small mono type. When the layout has a usage note (`packs.md`), its "when"
-  sentence sits under the name in 11 px faint sans, at most three lines, and
-  the whole note ("When ...", "How ...") is the card's tooltip, opening to the
-  left of the panel on hover or keyboard focus. A layout without a note shows
-  the name alone. A card is a button named "Insert <layout> slide";
-  pressing it (pointer or keyboard) inserts a new slide of that layout right
-  after the current slide and selects it.
+  small mono type, and nothing else: no usage sentence and no tooltip. A
+  card is a button named "Insert <layout> slide"; pressing it (pointer or
+  keyboard) inserts a new slide of that layout right after the current slide
+  and selects it.
 - The Slide tab lists no slots and prints no slide id, layout or revision. An
   overflowing slot reaches the user through its red outline on the slide, the
   danger dot on its rail thumbnail and the Warnings tab; agents read the id,
@@ -79,10 +74,13 @@
 - Deleting a slide: archive only.
 - A layout select plus a New button for inserting a slide: the layout is
   chosen by its picture, and the choice is the action.
-- Archive as an equal-width labelled button beside Duplicate: the user asked
-  for it icon-only with a tooltip.
-- Archive painted danger red at rest: it is reversible, and red is spent on
-  warnings about the slide.
+- The "This slide" section, or Duplicate and Archive buttons, in the panel:
+  these act on a slide and live on the rail's right-click menu and keys.
+- An "Insert" heading, or "after N", above the layout cards: the cards are
+  the whole tab and need no title.
+- A layout's usage note on its card, as a sentence under the name or as a
+  hover tooltip: the panel shows no details; usage notes are for agents
+  (`folio prompt`).
 - A per-slot line list in the panel (name, role, "1/22" counters): it
   repeated what the slide's outlines and the Warnings tab already say.
 - A per-slide background picker in the panel: the background belongs to the
@@ -101,7 +99,8 @@
 
 `e2e/editing.mjs` (bold and subscript saved as markup; conflict card; Keep
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
-(duplicate, archive, no background picker in the panel; a layout card shows its
-"when" sentence and its whole usage note as a tooltip; a layout card inserts one slide of its
+(duplicate and archive through the API; no "This slide" section, Insert
+heading, Duplicate or Archive button, or background picker in the panel; a
+layout card shows only its layout name and no tooltip; a layout card inserts one slide of its
 layout at the current position + 1 and selects it; the Slide tab holds no
 slot rows and no id or revision text).
