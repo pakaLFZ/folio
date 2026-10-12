@@ -89,7 +89,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? RAIL_ROOM : 0} insetRight={panelOpen && wide ? PANEL_ROOM : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} />
-      <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
+      <Panel state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
