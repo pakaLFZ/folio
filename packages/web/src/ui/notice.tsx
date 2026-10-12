@@ -1,6 +1,7 @@
 /**
- * Notice: one transient glass pill at the foot of the window, `role="status"`,
- * monochrome, no dismiss button. Only the latest message is shown. A busy
+ * Notice: one transient glass card at the top of the scene, centred between
+ * the open panes just below the top row (`.notice` in styles.css), sliding
+ * in from above. `role="status"`, monochrome, no dismiss button. Only the latest message is shown. A busy
  * notice (work under way) stays until the next one replaces it.
  */
 import { AlertTriangle, Check, LoaderCircle } from "lucide-react";
@@ -33,9 +34,9 @@ export function Notice({ notice }: { notice: NoticeMessage | null }) {
   }, [notice]);
   const Icon = notice ? ICONS[notice.tone] : Check;
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[30] flex justify-center px-4">
+    <div role="status" aria-live="polite" className="notice">
       {notice && visible ? (
-        <div className="glass flex max-w-[36rem] items-center gap-2 rounded-menu px-4 py-2 text-[13px]">
+        <div key={notice.at} className="notice-card glass flex max-w-[36rem] items-center gap-2 rounded-menu px-4 py-2 text-[13px]">
           <Icon className={notice.tone === "busy" ? "size-4 shrink-0 animate-spin motion-reduce:animate-none" : "size-4 shrink-0"} />
           <span>{notice.text}</span>
         </div>

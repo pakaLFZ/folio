@@ -1,5 +1,6 @@
 // Export button checks (spec/slides/pdf.md) against its own copy of decks/example-b:
-// the button sits left of the inbox, a click shows "Exporting PDF…" and then "Saved <name>.pdf", the file lands beside
+// the button sits left of the inbox, a click shows "Exporting PDF…" at the top of the scene (below the top row, centred
+// between the panes) and then "Saved <name>.pdf", the file lands beside
 // the deck folder, a second click writes <name>-1.pdf and leaves the first untouched.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -33,13 +34,20 @@ const exportOnce = async () => {
   await recordStatuses();
   await button.click();
   const disabled = await button.isDisabled();
+  await page.locator(".notice-card").waitFor({ timeout: 3000 }).catch(() => {});
+  const card = await page.locator(".notice-card").boundingBox();
+  const mode = await page.locator('[data-chrome="mode"]').boundingBox();
+  const panel = await page.getByRole("complementary", { name: "Deck panel" }).boundingBox();
+  placed.push(!!card && card.y >= mode.y + mode.height && card.y < 120 && Math.abs(card.x + card.width / 2 - panel.x / 2) < 2);
   await page.waitForFunction(() => /Saved|failed/.test(document.querySelector('[role="status"]')?.textContent ?? ""), null, { timeout: 180_000 });
   const busy = (await page.evaluate(() => window.statusesSeen)).find((t) => t.includes("Exporting PDF")) ?? "";
   return { busy, disabled, done: await status.textContent() };
 };
 
+const placed = [];
 const first = await exportOnce();
 check("a click shows the exporting toast and disables the button", first.busy.includes("Exporting PDF") && first.disabled, `"${first.busy}", disabled ${first.disabled}`);
+check("the toast stands at the top, below the top row, centred between the panes", placed[0], JSON.stringify(placed));
 const firstFile = `${stem}.pdf`;
 const firstMade = !before.has(firstFile);
 const expectedFirst = firstMade ? firstFile : null;

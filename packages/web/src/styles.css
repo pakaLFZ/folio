@@ -263,6 +263,40 @@
     z-index: var(--z-panel);
   }
 
+  /*
+   * The notice: top-centre of the scene (between the open panes), one gutter
+   * below the top row, so it never covers the mode switch, the zoom chip or
+   * a pane header. It slides in from above; no motion when reduced.
+   */
+  .notice {
+    position: fixed;
+    top: calc(var(--panel-inset) + var(--corner-btn) + var(--gutter));
+    left: var(--scene-left, 0px);
+    right: var(--scene-right, 0px);
+    z-index: var(--z-popover);
+    display: flex;
+    justify-content: center;
+    padding-inline: 16px;
+    pointer-events: none;
+  }
+
+  .notice-card {
+    animation: notice-in 200ms var(--ease);
+  }
+
+  @keyframes notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .notice-card {
+      animation: none;
+    }
+  }
+
   .mode-pill[data-deck-list] {
     --rail-toggles-w: calc(var(--corner-btn) * 2 + var(--corner-gap));
   }

@@ -21,7 +21,7 @@ import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
 import type { Zoom } from "./useZoom";
 
-const NO_ZOOM: Zoom = { zoom: 1, reset: () => {}, grabbing: null };
+const NO_ZOOM: Zoom = { zoom: 1, pan: { x: 0, y: 0 }, reset: () => {}, grabbing: null };
 
 /**
  * Create the store from the bootstrap.
@@ -111,8 +111,10 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
-      <div className="contents" style={sceneInsetVars(inset)}>{ext.chrome}</div>
-      <Notice notice={state.notice} />
+      <div className="contents" style={sceneInsetVars(inset)}>
+        {ext.chrome}
+        <Notice notice={state.notice} />
+      </div>
     </>
   );
 }
