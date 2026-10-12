@@ -2,7 +2,7 @@
  * Calls to the folio server. Each returns parsed JSON or throws an `ApiError`
  * carrying the RFC 9457 problem the server sent.
  */
-import type { PatchOp } from "@folio/core";
+import type { Pack, PatchOp } from "@folio/core";
 import { at, type ManifestEntry, type SlideRecord } from "./boot";
 
 export class ApiError extends Error {
@@ -42,5 +42,6 @@ export const api = {
   move: (deck: string, ids: string[], before: string | null) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { ids, before } }),
   paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
   exportPdf: (deck: string) => call<{ file: string; path: string; slides: number; warnings: number; stale: string[] }>(`${deck}/export-pdf`, { method: "POST", json: {} }),
+  packs: () => call<{ packs: Pack[] }>("api/packs"),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),
 };
