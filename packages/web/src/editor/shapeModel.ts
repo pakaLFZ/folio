@@ -31,6 +31,20 @@ export interface Shape {
   content: ShapeContent;
 }
 
+/** The fields each kind takes besides `kind`, as the shape schema allows them (core `shapes.ts`). */
+export const KIND_FIELDS: Record<ShapeKind, string[]> = {
+  rect: ["style", "fill", "stroke", "strokeWidth", "dash", "radius", "text"],
+  ellipse: ["style", "fill", "stroke", "strokeWidth", "dash", "text"],
+  arrow: ["style", "stroke", "strokeWidth", "dash", "heads", "from", "to"],
+  line: ["style", "stroke", "strokeWidth", "dash", "from", "to"],
+};
+
+/** The content with only the fields its kind takes, and none left undefined. */
+export function fitted(content: ShapeContent): ShapeContent {
+  const allowed = KIND_FIELDS[content.kind];
+  return Object.fromEntries(Object.entries(content).filter(([key, v]) => v !== undefined && (key === "kind" || allowed.includes(key)))) as ShapeContent;
+}
+
 export const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 export const MIN_DRAG_PT = 4;
 const MIN_SIDE = 1;
@@ -170,7 +184,7 @@ export function endDragged(shape: Shape, end: End, p: Pt, snap: boolean): Shape 
 /** Insert a shape: its slot and its content, in one patch. */
 export function insertOps(spec: SlideSpec, name: string, box: Box, content: ShapeContent): PatchOp[] {
   const overrides = setOverride(propsOf(spec).overrides, `slots.${name}`, { role: "shape", box });
-  return [...overridesPatch(spec, overrides), setSlotOp(spec, name, content)];
+  return [...overridesPatch(spec, overrides), setSlotOp(spec, name, fitted(content))];
 }
 
 /** Store a shape's box, and its content when that changed with it (the ends of an arrow). */
@@ -178,12 +192,12 @@ export function placeOps(spec: SlideSpec, shape: Shape): PatchOp[] {
   const overrides = setOverride(propsOf(spec).overrides, `slots.${shape.name}.box`, shape.box);
   const ops = overridesPatch(spec, overrides);
   const stored = propsOf(spec)[shape.name];
-  return JSON.stringify(stored) === JSON.stringify(shape.content) ? ops : [...ops, setSlotOp(spec, shape.name, shape.content)];
+  return JSON.stringify(stored) === JSON.stringify(shape.content) ? ops : [...ops, setSlotOp(spec, shape.name, fitted(shape.content))];
 }
 
 /** Store a shape's content. */
 export function contentOps(spec: SlideSpec, name: string, content: ShapeContent): PatchOp[] {
-  return [setSlotOp(spec, name, content)];
+  return [setSlotOp(spec, name, fitted(content))];
 }
 
 /** Remove a shape: its slot override and its prop, in one patch. */

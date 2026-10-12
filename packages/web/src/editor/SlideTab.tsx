@@ -117,7 +117,7 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
       {record.error ? <p className="py-2 text-[12px] text-danger">{record.error}</p> : null}
       <FigureSection store={store} state={state} pack={pack} id={id} />
       <TableSection state={state} pack={pack} id={id} />
-      <ShapeSection store={store} state={state} id={id} />
+      <ShapeSection store={store} state={state} pack={pack} id={id} />
       <OverridesSection store={store} state={state} id={id} />
       <TemplateManager store={store} state={state} pack={pack} id={id} />
     </div>

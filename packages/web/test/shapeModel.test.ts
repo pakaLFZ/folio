@@ -1,6 +1,6 @@
 import { applySlidePatch, type SlideSpec } from "@folio/core";
 import { describe, expect, it } from "vitest";
-import { deleteOps, drawnShape, endDragged, insertOps, moved, nextShapeName, placeOps, propsOf, resized, shapesOf, snap45, type Shape } from "../src/editor/shapeModel";
+import { contentOps, deleteOps, drawnShape, endDragged, insertOps, moved, nextShapeName, placeOps, propsOf, resized, shapesOf, snap45, type Shape } from "../src/editor/shapeModel";
 
 const slide = (props: Record<string, unknown> = {}): SlideSpec => ({ root: "s", elements: { s: { type: "canvas", props, children: [] } } }) as SlideSpec;
 
@@ -58,6 +58,13 @@ describe("writes", () => {
     const ops = placeOps(spec, moved(shape, 5, -2));
     expect(ops).toHaveLength(1);
     expect(propsOf(patched(spec, ops)).overrides).toEqual({ background: "smoke", slots: { "shape:a": { role: "shape", box: [15, 18, 30, 40] } } });
+  });
+  it("only the fields a kind takes are written", () => {
+    const spec = slide({});
+    const [op] = contentOps(spec, "shape:a", { kind: "arrow", fill: "red", text: "x", radius: 3, heads: "both", from: [0, 0], to: [10, 0], stroke: "ink" });
+    expect((op as { value: unknown }).value).toEqual({ kind: "arrow", heads: "both", from: [0, 0], to: [10, 0], stroke: "ink" });
+    const [rect] = contentOps(spec, "shape:b", { kind: "ellipse", radius: 3, heads: "end", from: [0, 0], fill: null, style: undefined });
+    expect((rect as { value: unknown }).value).toEqual({ kind: "ellipse", fill: null });
   });
   it("delete removes the slot and the prop, and the overrides when nothing is left", () => {
     const spec = slide({ title: "T", overrides: { slots: { "shape:a": { role: "shape", box: [10, 20, 30, 40] } } }, "shape:a": { kind: "rect" } });

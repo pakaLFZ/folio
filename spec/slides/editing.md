@@ -227,10 +227,18 @@
   shape: its override slot and its prop, in one write; the slide is not
   archived. Arrow keys nudge it 1 pt, Shift+arrow 10 pt, instead of moving
   between slides. Escape or a click on the empty slide deselects it.
-- **The Shape section** of the Slide tab, while a shape is selected: fill
-  (colour, or None: no paint), stroke colour, stroke width (pt), dash
-  (solid, dashed, dotted), heads for an arrow (none, end, start, both) and the text
-  inside a rectangle or ellipse. Each change is one write.
+- **The Shape section** of the Slide tab, while a shape is selected: its
+  style (one of the pack's shape styles, or the slot's), fill (rectangle and
+  ellipse), stroke colour, stroke width (pt), dash (solid, dashed, dotted),
+  heads for an arrow (none, end, start, both) and the text inside a
+  rectangle or ellipse. Each change is one write.
+  - A colour is picked from swatches: None (no paint), `ink` (the slide
+    background's ink), each of the pack's named `colors` (written by name, so
+    the pack's palette stays the one source), and a well for any hex.
+  - Only the fields the shape's kind takes are offered or written: no fill
+    or text on an arrow or line, `radius` only on a rectangle, `heads` only
+    on an arrow, `from`/`to` never on a rectangle or ellipse; the shape
+    schema refuses the rest (`shapes.md`).
 - **Writes.** Every edit is one PATCH carrying the overrides and the shape's
   prop together, against the revision the slide has. Edits are sent one at a
   time, each built from the slide as the last one left it. If a worker moved
