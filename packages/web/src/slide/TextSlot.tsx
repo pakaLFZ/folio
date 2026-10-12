@@ -22,7 +22,7 @@ const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-st
  * @param ink - the background's ink, used when the role names no colour.
  * @returns inline styles for the text element.
  */
-function textStyle(text: ResolvedTextSlot, family: string, ink: string): CSSProperties {
+export function textStyle(text: ResolvedTextSlot, family: string, ink: string): CSSProperties {
   const s = text.style;
   return {
     fontFamily: family,

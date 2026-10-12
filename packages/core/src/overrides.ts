@@ -132,8 +132,9 @@ const TEXT_SLOT_NAME = /^[a-z][a-z0-9-]*(:[a-z0-9]+)?$/;
 function addedNameProblem(name: string, role: string): string | null {
   if (role === "figure") return /^fig:[a-z0-9]+$/.test(name) ? null : `an added figure slot is named "fig:<x>", like "fig:a"; rename it`;
   if (role === "table") return null;
-  if (TEXT_SLOT_NAME.test(name) && !/^(fig|table):/.test(name)) return null;
-  return `an added ${role} slot has a lower-case name, optionally with ":<x>" (like "headline" or "label:c"); "fig:" and "table:" are kept for figures and tables; rename it`;
+  if (role === "shape") return /^shape:[a-z0-9]+$/.test(name) ? null : `an added shape slot is named "shape:<x>", like "shape:a"; rename it`;
+  if (TEXT_SLOT_NAME.test(name) && !/^(fig|table|shape):/.test(name)) return null;
+  return `an added ${role} slot has a lower-case name, optionally with ":<x>" (like "headline" or "label:c"); "fig:", "table:" and "shape:" are kept for figures, tables and shapes; rename it`;
 }
 
 /** Problems of a slot the layout lacks: it must be a full slot, named for its role. */
@@ -162,7 +163,7 @@ function slotProblems(layoutName: string, layout: Layout, merged: ResolvedLayout
     }
     const role = merged?.slots[name]?.role ?? layout.slots[name]?.role;
     if (!role) continue;
-    if (over.text && !isTextRole(role)) out.push({ path: ["slots", name, "text"], message: `only a text slot takes text style fields; slot ${name} is a ${role}` });
+    if (over.text && !isTextRole(role) && role !== "shape") out.push({ path: ["slots", name, "text"], message: `only a text or shape slot takes text style fields; slot ${name} is a ${role}` });
     if (over.table && role !== "table") out.push({ path: ["slots", name, "table"], message: `only a table slot takes table style fields; slot ${name} is a ${role}` });
   }
   return out;

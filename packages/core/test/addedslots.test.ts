@@ -30,7 +30,7 @@ describe("added slots", () => {
   });
   it("checks an added slot's references and refinements like any slot", () => {
     expect(problems({ slots: { "table:a": { role: "table", box: [0, 0, 400, 200] } } })).toEqual([expect.stringMatching(/^overrides\.slots\.table:a\.tableStyle: is missing/)]);
-    expect(problems({ slots: { "fig:a": { role: "figure", box: [0, 0, 100, 100], text: { size: 9 } } } })).toEqual(["overrides.slots.fig:a.text: only a text slot takes text style fields; slot fig:a is a figure"]);
+    expect(problems({ slots: { "fig:a": { role: "figure", box: [0, 0, 100, 100], text: { size: 9 } } } })).toEqual(["overrides.slots.fig:a.text: only a text or shape slot takes text style fields; slot fig:a is a figure"]);
     expect(problems({ slots: { headline: { ...headline, below: { slot: "nothing" } } } })).toEqual([expect.stringMatching(/^overrides\.slots\.headline\.below\.slot: "nothing" is not a slot/)]);
   });
   it("lets the slide hold content for it, and reports content for a slot that is not there", () => {

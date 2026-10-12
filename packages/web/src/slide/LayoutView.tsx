@@ -9,6 +9,7 @@ import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, reques
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
 import { FigureSlot } from "./FigureSlot";
+import { ShapeSlot } from "./ShapeSlot";
 import { TableSlot } from "./TableSlot";
 import { TextSlot } from "./TextSlot";
 
@@ -46,6 +47,7 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
         const box = boxes[name]!;
         const report = followed.has(name) ? (pt: number) => onReach(name, pt) : undefined;
         if (text) return <TextSlot key={name} text={text} box={box} value={typeof value === "string" ? value : null} ink={bg.ink} onReach={report} />;
+        if (slot.role === "shape") return <ShapeSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} />;
         if (slot.role === "table") return <TableSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} onReach={report} />;
         return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} box={box} value={value ?? null} /> : null;
       })}

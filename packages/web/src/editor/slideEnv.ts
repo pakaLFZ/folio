@@ -2,7 +2,7 @@
  * Build the environment a slide renders with, from the deck state.
  */
 import type { Pack } from "@folio/core";
-import { slideLayout, textSlots } from "@folio/core";
+import { shapeTextSlots, slideLayout, textSlots } from "@folio/core";
 import { at } from "../boot";
 import type { FigureState, SlideEnv, SlideMode } from "../slide/env";
 import type { DeckState, DeckStore } from "./deckState";
@@ -33,7 +33,7 @@ export function deckFileUrl(token: string, path: string): string {
  */
 export function limitsOf(pack: Pack, layout: string | null, props: Record<string, unknown> = {}): Record<string, number> {
   const l = layout ? slideLayout(pack, layout, props) : undefined;
-  return l ? Object.fromEntries(textSlots(pack, l).map((t) => [t.name, t.lineLimit])) : {};
+  return l ? Object.fromEntries([...textSlots(pack, l), ...shapeTextSlots(pack, l, props)].map((t) => [t.name, t.lineLimit])) : {};
 }
 
 /**

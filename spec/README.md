@@ -31,6 +31,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | `slides/` | `packs.md` | Portable template packs: theme, layouts, slots, roles, aliases, export and import; the Slide tab's template manager |
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
 | | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
+| | `shapes.md` | Shape slots: rectangles, ellipses and circles, arrows and lines; named shape styles and colours; text inside a shape; `folio shape add` |
 | | `overrides.md` | A slide overriding any value its template gives it, validated by the template's own types |
 | | `pack-tools.md` | Import a pptx as a draft pack, merge, scripted edits, export as a zip or a pptx, the version rule, `folio pack guide` |
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |

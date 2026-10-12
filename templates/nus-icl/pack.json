@@ -184,6 +184,27 @@
    }
   }
  },
+ "colors": {
+  "magenta": "#C71585",
+  "red": "#FF0000",
+  "orange": "#FF4500",
+  "green": "#006400",
+  "smoke": "#F5F5F5"
+ },
+ "shapes": {
+  "default": {
+   "description": "A plain outline in the background's ink, 1.5 pt, no fill.",
+   "fill": null,
+   "stroke": "ink",
+   "strokeWidth": 1.5
+  },
+  "accent": {
+   "description": "A red 2 pt outline, no fill: to point at or ring something on a figure.",
+   "fill": null,
+   "stroke": "red",
+   "strokeWidth": 2
+  }
+ },
  "layouts": {
   "title": {
    "description": "Main title page: the talk name large at the bottom left, the presenter at the bottom right, group and university marks at the top.",

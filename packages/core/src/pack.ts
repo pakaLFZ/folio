@@ -6,6 +6,7 @@
  * file reference is relative to the pack folder, and nothing names a project.
  */
 import { z } from "zod";
+import { colorProblem, colorsSchema, INK, isPackColor } from "./colors.js";
 
 const BOX_EXAMPLE = "[40, 40, 880, 460]";
 
@@ -16,9 +17,9 @@ export const boxSchema = z.tuple(
 );
 export type Box = z.infer<typeof boxSchema>;
 
-/** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook; `table` holds rows of cells. */
+/** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook; `table` holds rows of cells; `shape` a rectangle, ellipse, arrow or line. */
 export const TEXT_ROLES = ["title", "subtitle", "body", "label", "caption", "note"] as const;
-const ROLE_KINDS = [...TEXT_ROLES, "figure", "table"] as const;
+const ROLE_KINDS = [...TEXT_ROLES, "figure", "table", "shape"] as const;
 export const roleSchema = z.enum(ROLE_KINDS, {
   error: (issue) => (issue.input === undefined ? `is missing; roles are: ${ROLE_KINDS.join(", ")}` : `"${String(issue.input)}" is not a role; roles are: ${ROLE_KINDS.join(", ")}`),
 });
@@ -106,6 +107,32 @@ export const tableStyleSchema = z.object(
   { error: (issue) => (issue.input === undefined ? `is missing; a table style is ${TABLE_STYLE_EXAMPLE}` : `must be an object; a table style is ${TABLE_STYLE_EXAMPLE}`) },
 );
 export type TableStyle = z.infer<typeof tableStyleSchema>;
+
+/** Every field of a role style, none required: what a shape style lays over the body style of its text. */
+export const textStyleFieldsSchema = z
+  .strictObject(Object.fromEntries(Object.entries(textStyleSchema.shape).map(([key, field]) => [key, (field instanceof z.ZodDefault ? (field.unwrap() as z.ZodType) : field).optional()])) as { [K in keyof TextStyle]: z.ZodOptional<z.ZodType<TextStyle[K]>> })
+  .describe("Role style fields (font, size, weight, italic, lineHeight, align, transform, color, wrap, anchor), each optional.");
+
+const DASHES = ["solid", "dash", "dot"] as const;
+const SHAPE_STYLE_EXAMPLE = '{"fill": null, "stroke": "ink", "strokeWidth": 1.5}';
+
+/** A named shape style: the look a shape takes unless the slide gives its own fields. */
+export const shapeStyleSchema = z.object(
+  {
+    description: z.string().nullable().default(null),
+    fill: z.string().nullable().default(null).describe('A hex, "ink", a name from the pack\'s colors, or null for no fill.'),
+    stroke: z.string().nullable().default(INK).describe('A hex, "ink", a name from the pack\'s colors, or null for no outline.'),
+    strokeWidth: z.number().min(0).default(1.5).describe("pt"),
+    dash: z.enum(DASHES).default("solid"),
+    radius: z.number().min(0).default(0).describe("Corner radius of a rect, pt."),
+    text: textStyleFieldsSchema.default({}),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a shape style is ${SHAPE_STYLE_EXAMPLE}` : `must be an object; a shape style is ${SHAPE_STYLE_EXAMPLE}`) },
+);
+export type ShapeStyle = z.infer<typeof shapeStyleSchema>;
+
+/** folio's own neutral shape style, the implied `default` of a pack that names none. */
+export const NEUTRAL_SHAPE_STYLE: ShapeStyle = shapeStyleSchema.parse({});
 
 /** Place a slot under another slot's rendered bottom; its own box bottom stays fixed. */
 const belowSchema = z.strictObject({
@@ -209,6 +236,8 @@ export const packSchema = z.object({
   roles: z.record(z.string(), textStyleSchema, { error: (issue) => (issue.input === undefined ? `is missing; write ${ROLES_EXAMPLE}` : `must be an object of role styles; write ${ROLES_EXAMPLE}`) }),
   backgrounds: z.record(z.string(), backgroundSchema, { error: (issue) => (issue.input === undefined ? `is missing; write ${BACKGROUNDS_EXAMPLE}` : `must be an object of backgrounds; write ${BACKGROUNDS_EXAMPLE}`) }),
   tables: z.record(z.string(), tableStyleSchema).default({}),
+  colors: colorsSchema,
+  shapes: z.record(z.string(), shapeStyleSchema).default({}).describe('Named shape styles; "default" is implied: no fill, an ink stroke of 1.5 pt.'),
   defaultBackground: z
     .never({ error: 'is no longer read: there is no pack-wide background. Remove it and give every layout "background": "<name>"' })
     .describe('Removed: each layout names its own "background".')
@@ -264,9 +293,36 @@ export function packReferenceProblems(pack: Pack): string[] {
       const at = `layouts.${layoutName}.slots.${slotName}`;
       const styleName = slot.style ?? slot.role;
       if (isTextRole(slot.role) && !pack.roles[styleName]) problems.push(`${at}: style "${styleName}" is not in roles`);
-      problems.push(...tableSlotProblems(pack, at, slotName, slot));
+      problems.push(...tableSlotProblems(pack, at, slotName, slot), ...shapeSlotProblems(pack, at, slotName, slot));
     }
     problems.push(...belowProblems(layoutName, layout));
+  }
+  return [...problems, ...shapeStyleProblems(pack)];
+}
+
+/** The shape style names of a pack, `default` always among them. */
+export function shapeStyleNames(pack: Pick<Pack, "shapes">): string[] {
+  return [...new Set(["default", ...Object.keys(pack.shapes)])];
+}
+
+/** Problems of one shape slot: its name, its style and a hook it cannot take. */
+function shapeSlotProblems(pack: Pack, at: string, name: string, slot: Slot): string[] {
+  if (slot.role !== "shape") return [];
+  const problems: string[] = [];
+  if (!/^shape:[a-z0-9]+$/.test(name)) problems.push(`${at}: a shape slot is named "shape:<letter>", like "shape:a"; rename the slot`);
+  if (slot.hook) problems.push(`${at}.hook: a shape slot takes no hook; remove the field`);
+  if (slot.style && !shapeStyleNames(pack).includes(slot.style)) problems.push(`${at}.style: "${slot.style}" is not one of the pack's shape styles (known: ${shapeStyleNames(pack).join(", ")})`);
+  return problems;
+}
+
+/** Colours of the pack's shape styles that are not a hex, `ink` or a pack colour. */
+function shapeStyleProblems(pack: Pack): string[] {
+  const problems: string[] = [];
+  for (const [name, style] of Object.entries(pack.shapes)) {
+    for (const key of ["fill", "stroke"] as const) {
+      const value = style[key];
+      if (value !== null && !isPackColor(value, pack.colors)) problems.push(`shapes.${name}.${key}: ${colorProblem(value, pack.colors)}`);
+    }
   }
   return problems;
 }

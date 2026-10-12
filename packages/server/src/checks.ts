@@ -140,7 +140,7 @@ export class WarningService {
     const root = slideRoot(spec);
     const layout = root ? slideLayout(pack, root.layout, root.props) : undefined;
     if (!layout) return [];
-    return slideOverflowWarnings({ deck: store.token, slide: id }, pack, layout, slots, at);
+    return slideOverflowWarnings({ deck: store.token, slide: id }, pack, layout, slots, at, root!.props);
   }
 
   private figureWarnings(store: DeckStore, id: string, spec: SlideSpec, at: string): FolioWarning[] {

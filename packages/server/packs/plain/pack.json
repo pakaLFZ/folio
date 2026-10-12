@@ -127,6 +127,27 @@
       }
     }
   },
+  "colors": {
+    "grey": "#888888",
+    "light": "#F2F2F2",
+    "blue": "#1F5AA6",
+    "red": "#C0392B",
+    "green": "#2E7D32"
+  },
+  "shapes": {
+    "default": {
+      "description": "A plain outline in the background's ink, 1.5 pt, no fill.",
+      "fill": null,
+      "stroke": "ink",
+      "strokeWidth": 1.5
+    },
+    "accent": {
+      "description": "A blue 2 pt outline, no fill: to point at or ring something.",
+      "fill": null,
+      "stroke": "blue",
+      "strokeWidth": 2
+    }
+  },
   "layouts": {
     "canvas": {
       "description": "An empty page for freeform content: every element is a slot the slide adds itself.",

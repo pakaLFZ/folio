@@ -70,7 +70,7 @@ describe("refusals by path", () => {
   });
   it("refuses text style fields on a table and table fields on a text slot", () => {
     expect(problems({ slots: { "table:a": { text: { size: 20 } }, note: { table: { size: 9 } } } })).toEqual([
-      "overrides.slots.table:a.text: only a text slot takes text style fields; slot table:a is a table",
+      "overrides.slots.table:a.text: only a text or shape slot takes text style fields; slot table:a is a table",
       "overrides.slots.note.table: only a table slot takes table style fields; slot note is a note",
     ]);
   });
