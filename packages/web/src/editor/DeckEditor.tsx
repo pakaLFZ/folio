@@ -11,7 +11,7 @@ import { Notice } from "../ui/notice";
 import { ModePill, PanelToggle, RailToggles, useRailOpen } from "./chrome";
 import { DeckStore, useDeck, type EditorMode } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
-import { PANE_INSET, WIDE_MIN, thumbWidth, usePaneWidths } from "./paneWidths";
+import { PANE_INSET, WIDE_MIN, usePaneWidths } from "./paneWidths";
 import { Rail } from "./Rail";
 import { PaneGrips } from "./ResizeHandle";
 import { Scene } from "./Scene";
@@ -98,7 +98,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   return (
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} />
-      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} thumbWidth={thumbWidth(sizing.widths.rail)} />
+      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} thumbWidth={sizing.thumb} />
       <Panel state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />

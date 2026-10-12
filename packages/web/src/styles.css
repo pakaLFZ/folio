@@ -58,11 +58,17 @@
   --panel-header-pad: 7px;
   --glass-edge-w: 1px;
   --corner-btn: 36px;
+  --corner-icon: 16px;
+  --corner-icon-ink: calc(var(--corner-icon) / 12);
+  --corner-glyph-x: calc(var(--glass-edge-w) + var(--panel-header-pad) + (var(--corner-btn) - var(--corner-icon)) / 2 + var(--corner-icon-ink));
   --corner-gap: 5px;
   --corner-x: calc(var(--panel-inset) + var(--glass-edge-w) + var(--panel-header-pad));
   --gutter: var(--panel-inset);
   --panel-pad: 12px;
   --thumb-pad: calc(var(--panel-pad) / 2);
+  --section-pad: 8px;
+  --thumb-hairline: 1px;
+  --thumb-inset: round(calc(var(--corner-glyph-x) + var(--thumb-hairline)), 1px);
   --scrollbar-w: 10px;
   --panel-w: 328px;
   --rail-w: 196px;
@@ -210,7 +216,7 @@
 
   .pane-header {
     flex: none;
-    height: calc(var(--panel-header-pad) * 2 + var(--corner-btn));
+    height: calc(var(--panel-header-pad) + var(--corner-btn));
   }
 
   .corner-row {
@@ -303,7 +309,11 @@
     align-items: center;
     overflow-y: auto;
     scrollbar-gutter: stable both-edges;
-    padding: var(--panel-pad) max(0px, var(--panel-pad) - var(--scrollbar-w));
+    padding-block-end: calc(var(--panel-pad) - var(--thumb-pad));
+  }
+
+  .panel-body {
+    margin-top: calc(var(--thumb-pad) - var(--section-pad));
   }
 
   .section-title {
