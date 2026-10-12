@@ -61,7 +61,7 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
         <p className="m-auto text-ink-faint">{state.manifest.length ? "Loading slide" : "This deck has no slides yet. Agents add them with folio new."}</p>
       )}
       {grabbing ? <div data-pan-hand={grabbing} className="fixed inset-0" style={{ cursor: grabbing, zIndex: "var(--z-overlay)" }} /> : null}
-      {zoom > 1 ? <ZoomChip zoom={zoom} onReset={reset} left={insetLeft ? `calc(${insetLeft}px + var(--gutter))` : "var(--corner-x)"} bottom={`calc(${insetBottom}px + var(--corner-x))`} /> : null}
+      {zoom !== 1 ? <ZoomChip zoom={zoom} onReset={reset} left={insetLeft ? `calc(${insetLeft}px + var(--gutter))` : "var(--corner-x)"} bottom={`calc(${insetBottom}px + var(--corner-x))`} /> : null}
     </main>
   );
 }

@@ -5,7 +5,7 @@
  * CSS scale on the pt canvas, so line measurement never sees the zoom.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { clampZoom, keyZoom, wheelIntent } from "./zoom";
+import { clampZoom, keyZoom, wheelIntent, ZERO_ACCUM, STEP, type WheelAccum } from "./zoom";
 
 type El = RefObject<HTMLElement | null>;
 
@@ -81,17 +81,28 @@ function keepAnchor(el: HTMLElement | null, sheet: HTMLElement | null, anchor: R
   el.scrollTop += r.top + a.v * r.height - a.y;
 }
 
-/** The wheel over the scene: zoom about the pointer, or pan; never the page. */
+/**
+ * The wheel over the scene: zoom about the pointer, or pan; never the page.
+ * Each step is the fixed factor STEP, applied at once with no easing: a
+ * mouse notch is one step outright, a trackpad's small deltas accumulate
+ * (held in a ref, so nothing moves once the wheel stops) and spend a step
+ * every WHEEL_STEP_PX, and a pinch does the same against its own threshold.
+ */
 function useWheel(scene: El, zoomAbout: (factor: number, x: number, y: number) => void): void {
+  const acc = useRef<WheelAccum>(ZERO_ACCUM);
   useEffect(() => {
     const el = scene.current;
     if (!el) return;
     const on = (e: WheelEvent) => {
       e.preventDefault();
-      const intent = wheelIntent(e, el.clientHeight);
-      if ("zoom" in intent) return zoomAbout(intent.zoom, e.clientX, e.clientY);
-      el.scrollLeft += intent.pan[0];
-      el.scrollTop += intent.pan[1];
+      const intent = wheelIntent(e, el.clientHeight, acc.current);
+      if ("pan" in intent) {
+        el.scrollLeft += intent.pan[0];
+        el.scrollTop += intent.pan[1];
+        return;
+      }
+      acc.current = intent.acc;
+      if (intent.steps) zoomAbout(STEP ** intent.steps, e.clientX, e.clientY);
     };
     el.addEventListener("wheel", on, { passive: false });
     return () => el.removeEventListener("wheel", on);
