@@ -2,7 +2,7 @@
 // workspace with one canvas slide on the built-in plain pack: the top row's Rectangle tool draws a box by
 // dragging, the Ellipse tool with Shift pressed after the press (Shift before it pans) draws a circle (a square box) while the slide is zoomed, the Arrow
 // tool draws an arrow with its ends inside its box; a shape dragged with the Cursor moves by the drag in pt;
-// an arrow key nudges it 10 pt with Shift; its corner handle resizes it; the Shape section sets its stroke width; Delete removes one shape (override and prop) and archives no slide.
+// an arrow key nudges it 10 pt with Shift; its corner handle resizes it; the Shape section sets its stroke width and a pack colour by name, and offers an arrow no fill; Delete removes one shape (override and prop) and archives no slide.
 // Every step is asserted on the slide file on disk.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -95,6 +95,13 @@ await page.getByLabel("Stroke width in pt").fill("3");
 await page.getByLabel("Stroke width in pt").press("Enter");
 const styled = await until(() => props()["shape:a"]?.strokeWidth === 3);
 check("the Shape section writes the stroke width into the shape's prop", !!styled, JSON.stringify(props()["shape:a"]));
+await page.getByRole("button", { name: "Fill: blue", exact: true }).click();
+const named = await until(() => props()["shape:a"]?.fill === "blue");
+check("a pack colour swatch writes the colour by its name", !!named, JSON.stringify(props()["shape:a"]));
+await page.locator('[data-shape-hit="shape:c"]').click({ force: true });
+await page.getByRole("button", { name: "Stroke: red", exact: true }).click();
+const arrowStyled = await until(() => props()["shape:c"]?.stroke === "red" && props()["shape:c"]);
+check("an arrow offers no fill or text and its prop holds only arrow fields", !!arrowStyled && (await page.getByRole("group", { name: "Fill" }).count()) === 0 && !("fill" in arrowStyled) && !("text" in arrowStyled), JSON.stringify(arrowStyled));
 
 await page.locator('[data-shape-hit="shape:b"]').click({ force: true });
 await page.keyboard.press("Delete");
