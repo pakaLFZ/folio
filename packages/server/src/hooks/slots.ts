@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
-  hashParts, hookCacheKey, hookWarnings, makeWarning, slideRoot, stampOf, validateHookInputs,
+  hashParts, hookCacheKey, resolveAliases, hookWarnings, makeWarning, slideRoot, stampOf, validateHookInputs,
   type FolioWarning, type HookSlot, type SlideSpec,
 } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
@@ -68,9 +68,10 @@ export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | n
   const root = spec ? slideRoot(spec) : null;
   const layout = root && pack ? pack.pack.layouts[root.layout] : undefined;
   if (!root || !layout || !pack) return [];
+  const props = resolveAliases(root.props, layout.aliases);
   const out: FoundSlot[] = [];
   for (const [name, decl] of Object.entries(layout.slots)) {
-    const value = root.props[name] as { hook?: string; inputs?: unknown } | undefined;
+    const value = props[name] as { hook?: string; inputs?: unknown } | undefined;
     if (decl.role !== "figure" || !value || typeof value !== "object" || !value.hook) continue;
     const hook = pack.hooks[value.hook];
     if (!hook) {

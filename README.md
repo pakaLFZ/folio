@@ -1,0 +1,71 @@
+# folio
+
+An agent-first slide framework. Slides are JSON files filled into portable template packs; a browser shows every edit live, reports text that overflows its slot, draws figures from plot hooks, and carries region comments that agents read and answer. Output is PDF.
+
+Built on [json-render](https://github.com/vercel-labs/json-render) (the catalog, the flat spec, JSON Patch). Licence: Apache-2.0.
+
+## Run it
+
+```sh
+pnpm install
+pnpm build:web
+node packages/cli/bin/folio.mjs serve .          # http://localhost:4310, every deck under /<deck8>/
+```
+
+On a remote machine, forward the port once: `ssh -L 4310:localhost:4310 host`, or let VS Code Remote-SSH forward it. The server tries 4310 to 4313 and records the one it took in `.folio/server.json`.
+
+Machine-specific settings go in `folio.local.toml` (git-ignored), for example the interpreter hooks run with:
+
+```toml
+[runtimes]
+python = "/path/to/python"
+```
+
+## For agents
+
+Start with the instructions generated from the deck's pack; they list every layout, slot, line limit, character rule and hook input:
+
+```sh
+folio prompt decks/example
+```
+
+| Task | Command |
+|---|---|
+| Add a slide | `folio new decks/D --template note-figure --worker w1 [--props JSON]` |
+| Change a slide | `folio patch decks/D/s003 patch.json --rev REV --worker w1` (RFC 6902; exit 3 on a stale revision) |
+| Read a slide | `folio show decks/D/s003` |
+| Check everything | `folio check decks/D [--json|--sarif|--format github]` (exit 0; `--max-warnings N`, `--fail-on new`) |
+| See what stands | `folio status` (open comments first, then counts and warnings) |
+| Make the PDF | `folio pdf decks/D [--out F]` |
+| Take the next task | `folio comment next --worker w1` |
+| Answer a comment | `folio comment reply CID "text" [--attach FILE] [--answered] --worker w1` |
+| Wait for the user | `folio comment watch CID --worker w1 --until-reply` |
+| Hook jobs | `folio queue`, `folio queue resume HOOK`, `folio run-hook decks/D/s003/fig:a` |
+| Accept a warning | `folio ack ID --reason "..." [--until DATE]` |
+| Packs | `folio pack schema | check DIR | export DECK | import DIR` |
+
+Text never shrinks to fit. A slot that holds more lines than its limit is a warning (`FOLIO-OVF-001`); shorten the text. Every code is listed in [docs/warnings.md](docs/warnings.md).
+
+Python workers can use `folio_client` (`python/`), which speaks the same HTTP API; plot hooks use `folio_hook`.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `packages/core` | Pure logic: pack schema, catalog and prompt, warnings, overflow, hooks, queue decisions, comments, inbox, stream helpers |
+| `packages/server` | HTTP, SSE, file watchers, deck files, hook runner and queue, comments, screenshots |
+| `packages/cli` | The `folio` command |
+| `packages/web` | The editor, the print page and the inbox board (React, Tailwind, json-render) |
+| `python/` | `folio_hook` for hook scripts, `folio_client` for Python workers |
+| `templates/nus-icl` | The first pack: theme, layouts, fonts, marks, the `line-plot` hook |
+| `decks/` | Decks: `deck.json`, `slides/<id>.json`, `comments/`, `.folio/` (state) |
+| `e2e/` | Browser and CLI checks; `e2e/workspace` is the hook test workspace |
+| `PLAN.md` | The design and every requirement in the user's words |
+
+## Checks
+
+```sh
+pnpm test                       # core unit tests
+node e2e/hooks-queue.mjs        # hooks and queue, own server on 4392
+node e2e/<name>.mjs             # the rest expect a server on 4390: folio serve . --port 4390
+```

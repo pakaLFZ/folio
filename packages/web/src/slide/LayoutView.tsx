@@ -2,7 +2,7 @@
  * A layout instance: background variant, decorations, then every slot at its
  * box. This is the one component every json-render element type maps to.
  */
-import { backgroundOf, fontFamilyOf, linePitch, textSlots } from "@folio/core";
+import { backgroundOf, fontFamilyOf, linePitch, resolveAliases, textSlots } from "@folio/core";
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
 import { FigureSlot } from "./FigureSlot";
@@ -14,11 +14,12 @@ import { TextSlot } from "./TextSlot";
  * @param props.layout - the layout name (the element type).
  * @param props.props - slot contents and `background`.
  */
-export function LayoutView({ layout: layoutName, props }: { layout: string; props: Record<string, unknown> }) {
+export function LayoutView({ layout: layoutName, props: given }: { layout: string; props: Record<string, unknown> }) {
   const env = useSlideEnv();
   const pack = env.pack;
   const layout = pack.layouts[layoutName];
   if (!layout) return <UnknownLayout name={layoutName} />;
+  const props = resolveAliases(given, layout.aliases);
   const bg = backgroundOf(pack, props.background as string | null);
   const texts = new Map(textSlots(pack, layout).map((t) => [t.name, t]));
   return (

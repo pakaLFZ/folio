@@ -3,7 +3,7 @@
  */
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { checkCommand } from "./check.js";
-import { ackCommand, packCommand } from "./packcmds.js";
+import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
@@ -23,6 +23,7 @@ export const COMMANDS: Record<string, Command> = {
   pdf: pdfCommand,
   pack: packCommand,
   ack: ackCommand,
+  codes: codesCommand,
   status: statusCommand,
   queue: queueCommand,
   comments: commentsCommand,
@@ -61,6 +62,7 @@ export function usage(): string {
     "  run-hook <deck>/<slide>/<slot>                 run one hook in the foreground, full output",
     "",
     "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
+    "  codes                                          every warning code, as Markdown",
     "  pack schema | check <dir>                      the pack.json JSON Schema, or validate a pack folder",
     "  pack export <deck> [--out DIR]                 copy the pack a deck uses",
     "  pack import <dir|git-url>                      validate and install a pack",

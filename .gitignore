@@ -5,3 +5,4 @@ folio.local.toml
 __pycache__/
 *.egg-info/
 /scratch/
+packages/**/.archive/

@@ -94,3 +94,14 @@ export async function ackCommand(args: string[]): Promise<number> {
 }
 
 
+
+/** `folio codes`: the warning code catalog as Markdown, the source of docs/warnings.md. */
+export async function codesCommand(): Promise<number> {
+  const { WARNING_CODES } = await import("@folio/core");
+  const lines = ["# folio warning codes", "", "Every warning folio reports, from `packages/core/src/warnings.ts`. A warning never fails a build; `error` is a severity label only. Codes are never reused.", ""];
+  for (const [code, e] of Object.entries(WARNING_CODES)) {
+    lines.push(`## ${code}`, "", `- Severity: ${e.severity}; kind: ${e.kind}; source: ${e.source}`, `- Message: ${e.template.replace(/\{(\w+)\}/g, "<$1>")}`, "");
+  }
+  process.stdout.write(`${lines.join("\n")}`);
+  return 0;
+}

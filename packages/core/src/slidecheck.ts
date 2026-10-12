@@ -5,7 +5,7 @@
 import { layoutPropsSchema } from "./catalog.js";
 import { plainText } from "./markup.js";
 import type { Pack } from "./pack.js";
-import { slideRoot, type SlideSpec } from "./schema.js";
+import { resolveAliases, slideRoot, type SlideSpec } from "./schema.js";
 import { makeWarning, type FolioWarning } from "./warnings.js";
 
 /**
@@ -25,7 +25,8 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
   const layout = pack.layouts[root.layout];
   if (!layout) return [makeWarning("FOLIO-SPEC-002", where, { layout: root.layout, pack: pack.name }, { at })];
   const out: FolioWarning[] = [];
-  const parsed = layoutPropsSchema(pack, layout).safeParse(root.props);
+  const props = resolveAliases(root.props, layout.aliases);
+  const parsed = layoutPropsSchema(pack, layout).safeParse(props);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const jsonPath = `/elements/${spec.root}/props/${[...issue.path, ...("keys" in issue ? [(issue.keys as string[]).join(",")] : [])].join("/")}`;
@@ -34,7 +35,7 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
   }
   for (const [slotName, slot] of Object.entries(layout.slots)) {
     const limit = pack.rules.maxChars[slot.role];
-    const value = root.props[slotName];
+    const value = props[slotName];
     if (!limit || typeof value !== "string") continue;
     const chars = [...plainText(value)].length;
     if (chars > limit) out.push(makeWarning("FOLIO-TXT-001", { ...where, slot: slotName }, { slot: slotName, chars, limit }, { at }));

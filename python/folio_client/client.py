@@ -114,6 +114,37 @@ class Deck:
         """The deck's current warnings (the same records folio check prints)."""
         return _call(self.url("warnings"))["warnings"]
 
+    def comments(self, archived: bool = False) -> list[dict[str, Any]]:
+        """The deck's comments (open ones, or all with archived=True), oldest first."""
+        return _call(self.url("comments" + ("?archived=1" if archived else "")))["comments"]
+
+    def upload(self, path: str) -> str:
+        """Upload a file for a comment message; returns the upload id."""
+        import mimetypes
+        import os
+        import urllib.parse
+
+        with open(path, "rb") as f:
+            data = f.read()
+        kind = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        req = urllib.request.Request(self.url("uploads"), data=data, method="POST", headers={"content-type": kind, "x-file-name": urllib.parse.quote(os.path.basename(path))})
+        with urllib.request.urlopen(req, timeout=120) as res:
+            return json.loads(res.read().decode())["id"]
+
+    def reply(self, cid: str, text: str, files: list[str] | None = None, answered: bool = False) -> dict[str, Any]:
+        """Reply to a comment as this worker, with optional files; answered=True marks it done for review."""
+        uploads = [self.upload(p) for p in files or []]
+        return _call(self.url(f"comments/{cid}/reply"), "POST", {"text": text, "answered": answered, "uploads": uploads}, {"x-folio-worker": self.worker})
+
+    def follow(self, cid: str, follow: bool = True) -> dict[str, Any]:
+        """Follow (or stop following) a comment's chat as this worker."""
+        return _call(self.url(f"comments/{cid}/follow"), "POST", {"follow": follow}, {"x-folio-worker": self.worker})
+
+    def claim_next(self) -> dict[str, Any] | None:
+        """Claim the top card of the workspace queue for this worker; None when the queue is empty."""
+        r = _call(f"{self.base}/api/inbox/claim", "POST", {}, {"x-folio-worker": self.worker})
+        return r["comment"]
+
     def prompt(self) -> str:
         """The agent instructions generated from the deck's pack."""
         return _call(self.url("pack"))["prompt"]

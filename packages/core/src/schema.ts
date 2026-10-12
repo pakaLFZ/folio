@@ -86,3 +86,21 @@ export function defineSlideSchema(promptTemplate: PromptTemplate) {
     { promptTemplate },
   );
 }
+
+/**
+ * Slot contents with a layout's aliases applied, so a slide written for one
+ * pack renders in another whose slots have other names.
+ *
+ * @param props - the slide's props.
+ * @param aliases - `{nameInTheSlide: slotInThisLayout}` from the layout.
+ * @returns props with each aliased name moved to its slot name;
+ *   a slot the slide sets itself wins over an alias.
+ */
+export function resolveAliases(props: Record<string, unknown>, aliases: Record<string, string>): Record<string, unknown> {
+  const out = { ...props };
+  for (const [from, to] of Object.entries(aliases)) {
+    if (from in props && !(to in props)) out[to] = props[from];
+    delete out[from];
+  }
+  return out;
+}

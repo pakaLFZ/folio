@@ -1,0 +1,108 @@
+# folio warning codes
+
+Every warning folio reports, from `packages/core/src/warnings.ts`. A warning never fails a build; `error` is a severity label only. Codes are never reused.
+
+## FOLIO-OVF-001
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Slot <slot> holds <lines> lines at <pt> pt; limit is <limit>.
+
+## FOLIO-OVF-002
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Slot <slot> text runs <overPt> pt past its box width; the slot does not wrap.
+
+## FOLIO-TXT-001
+
+- Severity: warning; kind: fail; source: rule
+- Message: Slot <slot> has <chars> characters; the pack allows <limit>.
+
+## FOLIO-SPEC-001
+
+- Severity: error; kind: fail; source: spec
+- Message: Slide does not match layout <layout> at <jsonPath>: <reason>.
+
+## FOLIO-SPEC-002
+
+- Severity: error; kind: fail; source: spec
+- Message: Layout <layout> is not in pack <pack>.
+
+## FOLIO-SPEC-003
+
+- Severity: error; kind: fail; source: spec
+- Message: Slide file cannot be read: <reason>.
+
+## FOLIO-FIG-001
+
+- Severity: warning; kind: fail; source: figure
+- Message: Figure file <path> does not exist.
+
+## FOLIO-HOOK-001
+
+- Severity: error; kind: fail; source: hook
+- Message: Hook input fails schema at <jsonPath>: <reason>.
+
+## FOLIO-HOOK-002
+
+- Severity: error; kind: fail; source: hook
+- Message: Hook <hook> exited with code <exit>.
+
+## FOLIO-HOOK-003
+
+- Severity: error; kind: fail; source: hook
+- Message: Hook <hook> timed out after <seconds> s.
+
+## FOLIO-HOOK-004
+
+- Severity: warning; kind: fail; source: hook
+- Message: Hook <hook> reported: <text>.
+
+## FOLIO-HOOK-005
+
+- Severity: warning; kind: fail; source: hook
+- Message: Output is <w>x<h>; slot expects <ew>x<eh>.
+
+## FOLIO-HOOK-006
+
+- Severity: error; kind: fail; source: hook
+- Message: Runtime <runtime> is not configured; set it under [runtimes] in folio.local.toml.
+
+## FOLIO-HOOK-007
+
+- Severity: error; kind: fail; source: hook
+- Message: Hook <hook> is paused after <failures> failures in a row; run folio queue resume <hook>.
+
+## FOLIO-HOOK-008
+
+- Severity: warning; kind: fail; source: hook
+- Message: Figure is stale: hook <hook> version <version> failed its canary run.
+
+## FOLIO-HOOK-009
+
+- Severity: warning; kind: fail; source: hook
+- Message: Hook <hook> requires <requirement>, which runtime <runtime> cannot import.
+
+## FOLIO-HOOK-010
+
+- Severity: error; kind: fail; source: hook
+- Message: Hook <hook> is not in pack <pack>.
+
+## FOLIO-HOOK-011
+
+- Severity: note; kind: open; source: hook
+- Message: Figure is waiting for hook <hook> to draw it.
+
+## FOLIO-CMT-001
+
+- Severity: note; kind: open; source: comment
+- Message: Comment <thread> by <author> awaits a reply.
+
+## FOLIO-CMT-002
+
+- Severity: warning; kind: open; source: comment
+- Message: Comment <thread> is orphaned: <reason>.
+
+## FOLIO-ACK-001
+
+- Severity: note; kind: fail; source: ack
+- Message: Acknowledgement of <target> is unused; the warning is gone.
