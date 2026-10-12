@@ -56,5 +56,6 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     onSlotMeasured: mode === "thumb" ? undefined : (m) => store.measured(id, m),
     onCommit: (slot, value) => void store.commit(id, slot, value === "" ? null : value),
     onSelectSlot: (slot) => store.set((s) => ({ ...s, selectedSlot: slot })),
+    onEditing: (slot) => slot && store.beginEdit(id, slot),
   };
 }

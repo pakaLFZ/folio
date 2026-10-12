@@ -32,7 +32,8 @@ export function markupToHtml(source: string): string {
  */
 function walk(node: Node, state: Omit<Run, "text">, out: Run[]): void {
   if (node.nodeType === Node.TEXT_NODE) {
-    if (node.textContent) out.push({ ...state, text: node.textContent });
+    const text = (node.textContent ?? "").replace(/\u200b/g, "");
+    if (text) out.push({ ...state, text });
     return;
   }
   if (!(node instanceof HTMLElement)) return;

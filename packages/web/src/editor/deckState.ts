@@ -36,6 +36,7 @@ export class DeckStore {
   private state: DeckState;
   private readonly subs = new Set<() => void>();
   private readonly loading = new Set<string>();
+  private readonly editStart = new Map<string, { rev: string; value: unknown }>();
 
   constructor(initial: DeckState) {
     this.state = initial;
@@ -104,7 +105,12 @@ export class DeckStore {
 
   private applySlide(change: { id: string; rev: string; baseRev: string | null; patch: PatchOp[] | null; removed: boolean; entry: ManifestEntry | null }): void {
     if (change.removed) {
-      this.set((s) => ({ ...s, manifest: s.manifest.filter((e) => e.id !== change.id) }));
+      this.set((s) => {
+        const at = s.manifest.findIndex((e) => e.id === change.id);
+        const manifest = s.manifest.filter((e) => e.id !== change.id);
+        const current = s.current === change.id ? (manifest[Math.min(at, manifest.length - 1)]?.id ?? null) : s.current;
+        return { ...s, manifest, current };
+      });
       return;
     }
     const entry = change.entry!;
@@ -121,17 +127,31 @@ export class DeckStore {
   }
 
   /**
-   * Save one slot, against the revision the edit started from.
+   * Remember the revision and value a slot had when typing began.
+   *
+   * @param id - the slide id.
+   * @param slot - the slot being edited.
+   */
+  beginEdit(id: string, slot: string): void {
+    const record = this.state.slides[id];
+    if (record?.spec) this.editStart.set(`${id}/${slot}`, { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null });
+  }
+
+  /**
+   * Save one slot, against the revision the edit started from. If the slide
+   * moved meanwhile but this slot did not, the edit is re-applied on the newer
+   * revision; if this slot moved too, both versions are kept as a conflict.
    *
    * @param id - the slide id.
    * @param slot - the slot name.
    * @param value - the new markup, or null to clear the slot.
-   * @returns resolves once saved, or once a conflict has been recorded.
    */
   async commit(id: string, slot: string, value: string | null): Promise<void> {
     const record = this.state.slides[id];
     if (!record?.spec) return;
-    return this.patch(id, [setSlotOp(record.spec, slot, value)], record.rev, { slot, mine: value ?? "" });
+    const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null };
+    this.editStart.delete(`${id}/${slot}`);
+    return this.patch(id, [setSlotOp(record.spec, slot, value)], start.rev, { slot, mine: value ?? "", base: start.value });
   }
 
   /**
@@ -139,13 +159,15 @@ export class DeckStore {
    *
    * @param conflictInfo - what to keep when the revision has moved.
    */
-  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: string }): Promise<void> {
+  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: string; base?: unknown }): Promise<void> {
     try {
       const saved = await api.patch(this.state.token, id, ops, rev);
       this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 409 && conflictInfo) {
         const theirs = error.problem.current as SlideRecord;
+        const theirValue = theirs.spec?.elements[theirs.spec.root]?.props[conflictInfo.slot] ?? null;
+        if (theirs.spec && JSON.stringify(theirValue) === JSON.stringify(conflictInfo.base ?? null)) return this.patch(id, ops, theirs.rev);
         this.set((s) => ({ ...s, conflicts: { ...s.conflicts, [id]: { ...conflictInfo, theirs } }, slides: { ...s.slides, [id]: theirs } }));
         this.notify(`Slide ${id} was changed by someone else while you typed; choose a version.`, "error");
       } else this.notify(`Save failed: ${(error as Error).message}`, "error");
