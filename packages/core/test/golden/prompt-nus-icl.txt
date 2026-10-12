@@ -4,7 +4,7 @@ How: Open with title, put separator before each part, tell each experiment in tw
 
 A slide is one JSON file: {"root": "s", "elements": {"s": {"type": LAYOUT, "props": {SLOT: CONTENT}, "children": []}}}.
 Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.
-After writing or changing slides, look at them: `folio shot <deck> --sheet` writes one PNG per slide and sheet.png (every slide with its layout and warning count) into <deck>/.shots/; add `--marks` to see every slot's box and what overflows.
+After writing or changing slides, look at them: `folio shot <deck> --sheet` writes one PNG per slide and sheet-1.png, sheet-2.png, ... (12 slides each, labelled with layout and findings) into <deck>/.shots/; `--changed` shoots only the slides changed since the last shot, `--slides s010-s020` or `--pages 1-10` a part, and `--marks` shows every slot's box and what overflows.
 Inline markup in text: **bold**, X_{sub}, X^{sup}.
 Backgrounds: plain, smoke, khaki, black (prop `background`; without it a slide takes its layout's background, named under each layout).
 Overrides: a slide may override any value its layout gives it in the prop `overrides`, and an override wins over the template:
