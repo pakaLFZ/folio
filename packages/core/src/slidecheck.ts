@@ -30,7 +30,7 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
   if (!layout) return [makeWarning("FOLIO-SPEC-002", where, { layout: root.layout, pack: pack.name }, { at })];
   const out: FolioWarning[] = [];
   const props = resolveAliases(root.props, layout.aliases);
-  const parsed = layoutPropsSchema(pack, layout).safeParse(props);
+  const parsed = layoutPropsSchema(pack, slideLayout(pack, root.layout, props)!).safeParse(props);
   const specIssue = (path: PropertyKey[], reason: string) => {
     const jsonPath = `/elements/${spec.root}/props/${path.map(String).join("/")}`;
     out.push(makeWarning("FOLIO-SPEC-001", where, { layout: root.layout, jsonPath, reason }, { at, subject: jsonPath }));

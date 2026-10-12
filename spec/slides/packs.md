@@ -25,6 +25,12 @@
   no second global backgroundstyle" *(user, 2026-10-13)*: every layout names
   its own background; a slide's own `background` prop overrides it; there is
   no pack-wide default.
+- "Test both templates and none template" and "It must be easy to learn and
+  use for agents" *(user, 2026-10-13)*. Dogfooding found that a deck could
+  not exist without a template: `folio init-deck <dir>` without
+  `--template` was refused, so an agent that just wanted slides had to write
+  a whole pack first. Reading: folio ships one neutral pack, `plain`, and a
+  deck made without a template uses it.
 - Tables and the `below` flow are their own topic, `tables.md`.
 - Per-slide overrides of anything a layout gives a slide are their own topic,
   `overrides.md`, as is turning them into a new layout or into the slide's
@@ -161,6 +167,40 @@
   `nus-icl@2`; their cover slide lost its empty `subtitle`, which v2's
   `title` has no slot for.
 
+### The built-in `plain` pack and decks without a template
+
+- folio ships one built-in pack, `plain` (version 1), in
+  `packages/server/packs/plain/`: 16:9, 960 x 540 pt, Liberation Sans (OFL,
+  the same files as `nus-icl`), black on white (`plain`) or white on near
+  black (`dark`), one table style `default`, the roles `title`, `subtitle`,
+  `body`, `label`, `caption`, `note` (plus `cover-title` and `section-title`
+  profiles), and no house rules beyond plain guidance. It is neutral: no
+  wordmark, no logo, no project vocabulary.
+- Its layouts, each with a `usage` note and placeholders: `canvas` (no
+  slots; a freeform page built from slots added by overrides, its `how`
+  giving the command), `title`, `section`, `title-and-content`,
+  `two-columns`, `figure` (one figure and a caption), `figure-and-text`,
+  `table`.
+- **Where it lives, and how a workspace gets it.** A workspace's packs are
+  the folders of its `templates/`. A built-in pack is copied into
+  `templates/<name>/` the first time a deck asks for it, and from then on it
+  is an ordinary pack of the workspace: it travels with the workspace, can
+  be edited, merged, exported, and promoted into (`folio slide promote`
+  writes only under `templates/`, never into folio's own package). A
+  workspace that already has a `templates/plain/` keeps its own; it is never
+  overwritten.
+  - `folio init-deck <dir>` without `--template` uses `plain@1`, installs it
+    when missing, and says so: `no --template given: using the built-in pack
+    plain@1 (installed into templates/plain)`, then the usual `created ...`
+    line and the hint `folio prompt <dir>` for the layouts.
+  - `folio init-deck <dir> --template plain@1` installs it the same way.
+    Any other missing pack is refused as before, listing the installed and
+    built-in packs.
+- Rejected: resolving built-in packs from the package at run time, without
+  a copy. Promotion and `folio pack edit` write the pack's folder, which
+  would then be folio's own install; a copy keeps every pack a workspace
+  folder.
+
 ### The template manager (the Slide tab)
 
 - The Slide tab is a template manager with two collapsible sections, in this
@@ -217,7 +257,8 @@
   of its layout, validated by the layout's own types (`overrides.md`). The
   "many standards" concern stays as a rule: an override is explicit and
   visible, never silent.*
-- Theme values compiled into folio (no built-in canvas, font or colour).
+- Theme values compiled into folio (no built-in canvas, font or colour). The
+  built-in `plain` pack is a pack folder like any other, not code.
 - Deck-specific code in a pack. ~~A pptx importer before the user says so~~
   *(asked for 2026-10-13; `pack-tools.md`)*.
 - Placeholder text saved into the slide: a placeholder lives in the pack and
@@ -248,7 +289,8 @@
 (`resolveAliases`), `templates/nus-icl/`, `packages/cli/src/packcmds.ts`,
 `packages/web/src/slide/LayoutView.tsx`, `packages/server/src/routes-packs.ts`
 (`GET /api/packs`), `packages/web/src/editor/TemplateManager.tsx`,
-`LayoutCards.tsx`.
+`LayoutCards.tsx`; the built-in pack `packages/server/packs/plain/` and its
+installer `packages/server/src/builtin.ts`, used by `packages/cli/src/deckcmds.ts`.
 
 ## Checks
 
@@ -257,6 +299,9 @@ precedence), `packages/core/test/core.test.ts` (pack load, line limits, usage no
 loaded, old pack without notes valid, wrong shapes refused by path,
 placeholder field, defaults and refusals, golden `catalog.prompt()` with the
 notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`,
+`packages/server/test/builtin.test.ts` (`plain` loads as a valid pack with a
+usage note on every layout; installed once, never over a workspace's own),
+`e2e/freeform.mjs` (a deck made without `--template`),
 `packages/server/test/packs.test.ts` (`GET /api/packs` lists every loaded pack
 by name with canvas and layouts), `e2e/template-manager.mjs` (both sections
 open, headers holding only their titles; a second pack listed, the "In use"

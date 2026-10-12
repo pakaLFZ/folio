@@ -4,10 +4,10 @@
  * the server uses, so they work whether or not a server is running; a running
  * server sees the change through its file watcher.
  */
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { DeckStore, findWorkspace, loadConfig, Workspace } from "@folio/server";
+import { DEFAULT_PACK, DeckStore, findWorkspace, installBuiltinPack, loadConfig, Workspace } from "@folio/server";
 import { overrideWriteProblem, type PatchOp } from "@folio/core";
 
 /**
@@ -35,12 +35,24 @@ export function splitSlideRef(ref: string): { deck: string; slide: string } {
   return { deck: ref.slice(0, at), slide: ref.slice(at + 1) };
 }
 
-/** `folio init-deck <dir> --template PACK@V [--title T]` */
+/** The workspace a new deck folder belongs to: the nearest folio.toml above it, else the current folder. */
+function workspaceOfNewDeck(dir: string): string {
+  const found = findWorkspace(dir);
+  return existsSync(join(found, "folio.toml")) ? found : process.cwd();
+}
+
+/** `folio init-deck <dir> [--template PACK@V] [--title T]`; without a template, the built-in `plain` pack. */
 export async function initDeckCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { template: { type: "string" }, title: { type: "string" } } });
-  if (!positionals[0] || !values.template) throw new Error("usage: folio init-deck <dir> --template PACK@VERSION [--title TITLE]");
-  const store = DeckStore.create(resolve(positionals[0]), values.title ?? positionals[0], values.template);
-  process.stdout.write(`created ${store.dir}, served at /${store.token}/\n`);
+  if (!positionals[0]) throw new Error(`usage: folio init-deck <dir> [--template PACK@VERSION] [--title TITLE]; without --template the deck uses the built-in pack ${DEFAULT_PACK}`);
+  const dir = resolve(positionals[0]);
+  const template = values.template ?? DEFAULT_PACK;
+  const config = loadConfig(workspaceOfNewDeck(dir));
+  const installed = installBuiltinPack(config.templatesDir, template);
+  if (!values.template) process.stdout.write(`no --template given: using the built-in pack ${DEFAULT_PACK}${installed ? ` (installed into ${relative(process.cwd(), installed) || "."})` : ""}\n`);
+  else if (installed) process.stdout.write(`installed the built-in pack ${template} into ${relative(process.cwd(), installed)}\n`);
+  const store = DeckStore.create(dir, values.title ?? positionals[0], template);
+  process.stdout.write(`created ${store.dir}, served at /${store.token}/\nlayouts and how to fill them: folio prompt ${positionals[0]}\n`);
   return 0;
 }
 
