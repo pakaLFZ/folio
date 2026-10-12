@@ -5,7 +5,8 @@
  * print nothing but the picture is drawn; a thumbnail shows an empty slot's
  * faint placeholder so an empty slide is still recognisable.
  */
-import { fontFamilyOf, placeholderOf, type Slot } from "@folio/core";
+import { useLayoutEffect } from "react";
+import { fontFamilyOf, placeholderOf, type Box, type Slot } from "@folio/core";
 import { useSlideEnv } from "./env";
 
 const LABEL: Record<string, string> = { drawing: "drawing", failed: "hook failed", paused: "hook paused", stale: "stale", missing: "file missing" };
@@ -16,10 +17,13 @@ const LABEL: Record<string, string> = { drawing: "drawing", failed: "hook failed
  * @param props.name - the slot name, e.g. `fig:a`.
  * @param props.slot - the slot's declaration.
  * @param props.value - a deck-relative path, a hook call, or null.
+ * @param props.box - the box as laid out; a figure placed `below` another
+ *   reports its laid-out height, so a squeezed one is warned about.
  */
-export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; value: unknown }) {
+export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slot; value: unknown; box: Box }) {
   const env = useSlideEnv();
-  const [x, y, w, h] = slot.box;
+  const [x, y, w, h] = box;
+  useLayoutEffect(() => void (slot.below && env.onSlotMeasured?.({ slot: name, lines: 0, overPt: 0, boxPt: h })));
   const figure = env.figure(name, value);
   const chrome = env.mode === "edit";
   const selected = env.selectedSlot === name;
@@ -29,7 +33,7 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
       className="folio-slot"
       data-slot={name}
       onClick={() => chrome && env.onSelectSlot?.(name)}
-      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: 2 }}
+      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: 2 }}
     >
       {figure.url ? (
         <img src={figure.url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", opacity: figure.state === "drawing" ? 0.55 : 1 }} />

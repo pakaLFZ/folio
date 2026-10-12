@@ -203,7 +203,7 @@ export class DeckStore {
   /** Record a live measurement of one slot of a slide. */
   measured(id: string, m: MeasuredSlot): void {
     const before = this.state.overflow[id]?.[m.slot];
-    if (before && before.lines === m.lines && Math.abs(before.overPt - m.overPt) < 0.5) return;
+    if (before && before.lines === m.lines && Math.abs(before.overPt - m.overPt) < 0.5 && Math.abs((before.boxPt ?? 0) - (m.boxPt ?? 0)) < 0.5 && JSON.stringify(before.table) === JSON.stringify(m.table)) return;
     this.set((s) => ({ ...s, overflow: { ...s.overflow, [id]: { ...s.overflow[id], [m.slot]: m } } }));
   }
 }

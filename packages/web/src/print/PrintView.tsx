@@ -17,7 +17,7 @@ import { boot, type SlideRecord } from "../boot";
 import type { SlideEnv } from "../slide/env";
 import { installPackFonts } from "../slide/fonts";
 import { SlideView } from "../slide/SlideView";
-import { limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
+import { deckFileUrl, limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
 
 declare global {
   interface Window {
@@ -70,12 +70,20 @@ function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureR
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
         await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r))))));
+        await tablesLoaded();
         window.__FOLIO_MEASURE__ = Object.fromEntries(slides.map((s) => [s.id, { rev: s.rev, slots: Object.values(measured.current[s.id] ?? {}) }]));
         window.__FOLIO_READY__ = true;
       }),
     );
   }, [slides, fonts, figure, comment, measured]);
   return fonts;
+}
+
+/** Resolve once no table is still reading its `.table.json` file (at most 10 s), and two frames have painted. */
+async function tablesLoaded(): Promise<void> {
+  const end = performance.now() + 10000;
+  while (document.querySelector("[data-folio-loading]") && performance.now() < end) await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
 
 /**
@@ -104,6 +112,7 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
           limits: limitsOf(pack, layout),
           selectedSlot: null,
           figure: (slot, value) => resolve(s.id, slot, value),
+          fileUrl: (path) => deckFileUrl(boot.deck!.token, path),
           onSlotMeasured: (m) => void ((measured.current[s.id] ??= {})[m.slot] = m),
         };
         return (
