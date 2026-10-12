@@ -17,3 +17,4 @@ export * from "./hooks.js";
 export * from "./queue.js";
 export * from "./comments.js";
 export * from "./inbox.js";
+export * from "./search.js";

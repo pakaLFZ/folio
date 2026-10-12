@@ -20,3 +20,4 @@ export * from "./comments/service.js";
 export * from "./comments/shots.js";
 export * from "./comments/routes.js";
 export * from "./comments/attachments.js";
+export * from "./comments/search.js";
