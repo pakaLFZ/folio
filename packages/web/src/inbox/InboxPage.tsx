@@ -16,12 +16,12 @@ import { ChatPanel } from "./ChatPanel";
 import { useFollowNotifications } from "./notify";
 import { ago, filterFromUrl, rowLink, useInbox } from "./inboxData";
 
-const COLUMNS: { view: Exclude<InboxView, "drafts">; title: string; hint: string; drop: "queue" | "held" | "done" | null }[] = [
-  { view: "queue", title: "Queue", hint: "Waiting for an agent; top first", drop: "queue" },
-  { view: "progress", title: "In progress", hint: "Claimed by a worker", drop: null },
-  { view: "review", title: "Review", hint: "The agent answered; your turn", drop: null },
-  { view: "held", title: "Held", hint: "Parked; agents leave these", drop: "held" },
-  { view: "done", title: "Done", hint: "Resolved and archived", drop: "done" },
+const COLUMNS: { view: Exclude<InboxView, "drafts">; title: string; drop: "queue" | "held" | "done" | null }[] = [
+  { view: "queue", title: "Queue", drop: "queue" },
+  { view: "progress", title: "In progress", drop: null },
+  { view: "review", title: "Review", drop: null },
+  { view: "held", title: "Held", drop: "held" },
+  { view: "done", title: "Done", drop: "done" },
 ];
 const DONE_SHOWN = 30;
 
@@ -52,9 +52,8 @@ function Column({ col, rows, filter, dragged, setDragged, onDrop, onMove, onOpen
   };
   return (
     <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-whisper sm:w-auto sm:min-w-0 sm:flex-1">
-      <header className="px-3 pb-1 pt-2.5">
+      <header className="px-3 pb-0.5 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
-        <p className="text-[11px] text-ink-faint">{col.hint}</p>
       </header>
       <ul
         className={cn("scroll-stable flex min-h-24 flex-1 flex-col gap-1.5 px-2 pb-2 pt-1", accepts && "outline outline-1 -outline-offset-1 outline-line-strong rounded-[12px]")}

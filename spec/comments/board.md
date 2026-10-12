@@ -7,6 +7,10 @@
 - "can u design it so that its like an industry task trackpad, with held,
   done, queue, and queue can adjust priority with dragging. so its like
   multiple column." *(user, 2026-10-12)*
+- The five column subtitles ("Waiting for an agent; top first", "Claimed by
+  a worker", "The agent answered; your turn", "Parked; agents leave these",
+  "Resolved and archived") struck through in red: remove them.
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -18,6 +22,9 @@
   - **Held**: parked by the user; agents must not work on it, and it raises no
     "awaits a reply" note.
   - **Done**: resolved and archived (the newest 30 shown, the rest on request).
+- A column header holds only its title and its count; the empty-state line
+  inside a column ("No task waits for an agent.", "Nothing needs you.",
+  "Empty") stays.
 - A card shows the region's screenshot, deck, slide, slots, the last message
   and its author, its age, an unread dot (followed comments only), the
   assignee, and "orphaned" when its slot or slide is gone.
@@ -42,6 +49,8 @@
 - A single list sorted by date as the inbox (the first design, replaced the
   same day by the board).
 - A shared order file: the order is a rank on each comment.
+- Column subtitles: a one-line description under each column title (removed
+  2026-10-12; the column names say it).
 
 ## Where it lives
 
@@ -52,7 +61,8 @@
 
 ## Checks
 
-`e2e/board.mjs`: dragging reorders the queue; `folio comment next` claims the
+`e2e/board.mjs`: each column header holds only its title and count, and no
+former subtitle appears on the page; dragging reorders the queue; `folio comment next` claims the
 top card and it moves to In progress; a held card raises no note and agents
 skip it; dragging back releases it; dragging to Done archives it.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
