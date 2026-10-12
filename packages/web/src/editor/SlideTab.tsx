@@ -86,6 +86,20 @@ function FigureSection({ store, state, pack, id }: { store: DeckStore; state: De
   );
 }
 
+/** What made the table in the table slot selected on the slide. */
+function TableSection({ state, pack, id }: { state: DeckState; pack: Pack; id: string }) {
+  const record = state.slides[id];
+  const root = record?.spec?.elements[record.spec.root];
+  const layout = root ? slideLayout(pack, root.type, root.props) : undefined;
+  const selected = state.selectedSlot;
+  if (!selected || layout?.slots[selected]?.role !== "table") return null;
+  return (
+    <Section title="Table">
+      <FigureTrace token={state.token} slide={id} slot={selected} />
+    </Section>
+  );
+}
+
 /**
  * The tab.
  *
@@ -100,6 +114,7 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
       <ConflictCard store={store} state={state} id={id} />
       {record.error ? <p className="py-2 text-[12px] text-danger">{record.error}</p> : null}
       <FigureSection store={store} state={state} pack={pack} id={id} />
+      <TableSection state={state} pack={pack} id={id} />
       <OverridesSection store={store} state={state} id={id} />
       <TemplateManager store={store} state={state} pack={pack} id={id} />
     </div>

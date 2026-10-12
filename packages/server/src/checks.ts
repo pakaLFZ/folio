@@ -7,7 +7,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  applyAcks, diffWarnings, makeWarning, slideContentWarnings, slideLayout, slideOverflowWarnings, slideRoot, tableDataSchema,
+  applyAcks, diffWarnings, hasNumbers, makeWarning, readTableFile, slideContentWarnings, slideLayout, slideOverflowWarnings, slideRoot, tableDataSchema,
   type FolioAck, type FolioWarning, type MeasuredSlot, type SlideSpec,
 } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
@@ -134,7 +134,18 @@ export class WarningService {
     if (!root) return [];
     const pictures = Object.entries(root.props).filter((e): e is [string, string] => e[0].startsWith("fig") && typeof e[1] === "string" && !!e[1]);
     const figures = pictures.map(([slot, path]) => makeWarning(existsSync(join(store.dir, path)) ? "FOLIO-FIG-002" : "FOLIO-FIG-001", { deck: store.token, slide: id, slot }, { path }, { at }));
-    return [...figures, ...this.tableFileWarnings(store, id, root.props, at)];
+    return [...figures, ...this.tableFileWarnings(store, id, root.props, at), ...this.untracedTables(store, id, spec, at)];
+  }
+
+  /** FOLIO-TAB-002 (a note) per inline table holding numbers whose slot runs no table hook. */
+  private untracedTables(store: DeckStore, id: string, spec: SlideSpec, at: string): FolioWarning[] {
+    const root = slideRoot(spec);
+    const pack = this.workspace.packOf(store);
+    const layout = root && pack ? slideLayout(pack.pack, root.layout, root.props) : undefined;
+    return Object.entries(root?.props ?? {}).flatMap(([slot, v]) => {
+      const table = slot.startsWith("table:") && !layout?.slots[slot]?.hook ? tableDataSchema.safeParse({ columns: (v as { columns?: unknown })?.columns, rows: (v as { rows?: unknown })?.rows }) : null;
+      return table?.success && hasNumbers(table.data) ? [makeWarning("FOLIO-TAB-002", { deck: store.token, slide: id, slot }, { slot }, { at })] : [];
+    });
   }
 
   /** FOLIO-TAB-001 per table slot whose `src` file is missing, unreadable or not `{columns, rows}`. */
@@ -145,8 +156,8 @@ export class WarningService {
       if (typeof src !== "string") continue;
       const file = join(store.dir, src);
       const json = existsSync(file) ? readTableJson(file) : undefined;
-      const parsed = json === undefined ? null : tableDataSchema.safeParse(json);
-      const reason = !existsSync(file) ? "the file does not exist" : !parsed ? "it is not JSON" : parsed.success ? null : `${parsed.error.issues[0]!.path.join(".") || "(root)"}: ${parsed.error.issues[0]!.message}`;
+      const parsed = json === undefined ? null : readTableFile(json);
+      const reason = !existsSync(file) ? "the file does not exist" : !parsed ? "it is not JSON" : parsed.ok ? null : parsed.reason;
       if (reason) out.push(makeWarning("FOLIO-TAB-001", { deck: store.token, slide: id, slot }, { path: src, reason }, { at }));
     }
     return out;

@@ -39,6 +39,8 @@ export interface DeckState {
   notice: NoticeMessage | null;
   /** The deck's pack as last fetched after a pack change; absent until then (the boot pack holds). */
   pack?: Pack;
+  /** How often each `.table.json` file changed while open, so a table reads it again. */
+  files?: Record<string, number>;
 }
 
 type Updater = (s: DeckState) => DeckState;
@@ -114,6 +116,7 @@ export class DeckStore {
     if (message.type === "resync" || message.type === "pack") void this.resync();
     else if (message.type === "order") this.applyOrder(data.order as string[], data.title as string);
     else if (message.type === "slide") this.applySlide(data as never);
+    else if (message.type === "file" && String(data.path).endsWith(".table.json")) this.set((s) => ({ ...s, files: { ...s.files, [String(data.path)]: (s.files?.[String(data.path)] ?? 0) + 1 } }));
   }
 
   private applyOrder(order: string[], title: string): void {

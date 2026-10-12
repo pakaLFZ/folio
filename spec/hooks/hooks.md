@@ -141,8 +141,9 @@
   stays the only per-slide call). A per-slide call on a text slot would turn
   the stored string into an object that the editor, the markup and the
   character rule all read as text; not built until asked for.
-- A `{src}` table's hook runs again when the slide changes, not when only
-  its `.table.json` file is edited.
+- ~~A `{src}` table's hook runs again when the slide changes, not when only
+  its `.table.json` file is edited.~~ Fixed 2026-10-13: a file edit reruns it
+  (`provenance.md`).
 
 ## Where it lives
 

@@ -4,7 +4,7 @@
  * Isolation, caps, fairness, the circuit breaker and the canary rollout follow
  * section 4e of the plan; the pure decisions live in @folio/core.
  */
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { watch, type FSWatcher } from "chokidar";
 import { canonicalJson, isTransient, nextJobs, type FolioWarning, type Job, type RunRecord, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "../app.js";
@@ -69,7 +69,8 @@ export class HookService {
       const m = /\/([^/]+)\/slides\/([^/.][^/]*)\.json$/.exec(path);
       const store = m ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(dirname(path))) : undefined;
       if (store && m) this.app.slideTouched(store, m[2]!);
-      const deck = path.endsWith("/deck.json") ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(path)) : undefined;
+      const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? [...this.app.workspace.decks.values()].find((d) => path.startsWith(`${d.dir}/`)) : undefined;
+      if (deck && path.endsWith(".table.json")) this.app.emit(deck.token, "file", { path: relative(deck.dir, path) });
       if (deck) this.deckChanged(deck);
     });
     this.app.listen((token, type, data) => {
@@ -84,7 +85,7 @@ export class HookService {
     for (const store of this.app.workspace.decks.values()) for (const id of store.slideIds()) this.reconcile(store, id);
   }
 
-  /** A deck's `deck.json` changed (its pack pin, its order): reload it and reconcile every slide. */
+  /** A deck's `deck.json` (its pack pin) or a `.table.json` file changed: reload the deck and reconcile every slide. */
   private deckChanged(store: DeckStore): void {
     try {
       store.reloadDeck();

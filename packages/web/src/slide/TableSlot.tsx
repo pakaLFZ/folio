@@ -8,7 +8,7 @@
  * or after it fails; the measurement is of what is drawn.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { columnAlign, fontFamilyOf, hookedTableOf, placeholderOf, tableDataSchema, tableStyleOf, type Box, type RefinedSlot, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
+import { columnAlign, fontFamilyOf, hookedTableOf, placeholderOf, readTableFile, tableDataSchema, tableStyleOf, type Box, type RefinedSlot, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
 import { markupToHtml } from "./markupDom";
@@ -120,21 +120,20 @@ function useTableData(value: unknown, fileUrl: ((path: string) => string) | unde
   const inline = value && typeof value === "object" && "columns" in value ? tableDataSchema.safeParse({ columns: (value as TableData).columns, rows: (value as TableData).rows }) : null;
   const src = value && typeof value === "object" && "src" in value && typeof (value as { src: unknown }).src === "string" ? (value as { src: string }).src : null;
   const [file, setFile] = useState<Loaded & { src: string | null }>({ data: null, error: null, loading: false, src: null });
-  const urlOf = useRef(fileUrl);
-  urlOf.current = fileUrl;
+  const url = src && fileUrl ? fileUrl(src) : null;
   useEffect(() => {
-    if (!src || !urlOf.current) return;
+    if (!src || !url) return;
     let live = true;
-    setFile({ data: null, error: null, loading: true, src });
-    fetch(urlOf.current(src))
+    setFile((prev) => (prev.src === src && prev.data ? prev : { data: null, error: null, loading: true, src }));
+    fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${src} is missing`))))
       .then((json) => {
-        const parsed = tableDataSchema.safeParse(json);
-        if (live) setFile({ data: parsed.success ? parsed.data : null, error: parsed.success ? null : `${src}: ${parsed.error.issues[0]?.message}`, loading: false, src });
+        const read = readTableFile(json);
+        if (live) setFile({ data: read.ok ? read.table : null, error: read.ok ? null : `${src}: ${read.reason}`, loading: false, src });
       })
       .catch((e: Error) => live && setFile({ data: null, error: e.message, loading: false, src }));
     return () => void (live = false);
-  }, [src]);
+  }, [src, url]);
   if (inline) return { data: inline.success ? inline.data : null, error: inline.success ? null : (inline.error.issues[0]?.message ?? "bad table"), loading: false };
   if (src && fileUrl) return file.src === src ? file : { data: null, error: null, loading: true };
   return { data: null, error: src ? "no deck to read the table file from" : null, loading: false };

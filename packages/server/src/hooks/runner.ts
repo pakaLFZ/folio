@@ -67,7 +67,7 @@ export function verifyOutput(path: string, job: Job, hook: HookDef, format: stri
   if (format === "png") {
     const got = pngSize(bytes);
     if (!got) return { reason: "the figure is not a PNG" };
-    return Math.abs(got.w - want.w) <= 1 && Math.abs(got.h - want.h) <= 1 ? null : { size: { w: got.w, h: got.h, ew: want.w, eh: want.h } };
+    return got.w === want.w && got.h === want.h ? null : { size: { w: got.w, h: got.h, ew: want.w, eh: want.h } };
   }
   const head = bytes.subarray(0, 2048).toString("utf8");
   const w = Number(/width="([\d.]+)pt"/.exec(head)?.[1]);
@@ -100,7 +100,7 @@ export function acceptOutput(store: HookCache, job: Job, hook: LoadedHook, out: 
     if (!checked.ok) return { status: "output", detail: checked.reason };
     const file = figurePath(store, job.key, OUTPUT_EXT);
     atomicWrite(file, formatJson({ input: job.inputs, output: checked.output }));
-    writeTrace(store, job, hook, trace, file);
+    writeTrace(store, job, hook, trace, file, formatJson(checked.output));
     return null;
   }
   const problem = verifyOutput(out, job, hook, trace.format);

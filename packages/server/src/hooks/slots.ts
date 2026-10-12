@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
-  hashParts, hookWarnings, tableDataSchema, makeWarning, resolveAliases, slideLayout, slideRoot, slotHookKey, slotKind, stampOf, validateHookInputs,
+  hashParts, hookWarnings, readTableFile, tableDataSchema, makeWarning, resolveAliases, slideLayout, slideRoot, slotHookKey, slotKind, stampOf, validateHookInputs,
   type FolioWarning, type HookKind, type HookSlot, type SlideSpec, type Slot,
 } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
@@ -110,8 +110,11 @@ export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | n
  */
 function tableInput(store: DeckStore, value: unknown): unknown {
   const v = value as { src?: unknown; columns?: unknown; rows?: unknown };
-  const raw = typeof v.src === "string" ? readJson<unknown>(join(store.dir, v.src), null) : { columns: v.columns, rows: v.rows };
-  const table = tableDataSchema.safeParse(raw);
+  if (typeof v.src === "string") {
+    const file = readTableFile(readJson<unknown>(join(store.dir, v.src), null));
+    return file.ok ? file.table : undefined;
+  }
+  const table = tableDataSchema.safeParse({ columns: v.columns, rows: v.rows });
   return table.success ? table.data : undefined;
 }
 

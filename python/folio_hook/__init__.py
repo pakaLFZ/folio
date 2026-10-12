@@ -29,9 +29,14 @@ Any hook can also be called without a deck, through folio's own cache:
 
     from folio_hook import call
     call("nus-icl/line-plot", inputs, size=(120, 80), unit="mm", out="fig.png")
+
+A script that computes a table writes it with its source, so it stays traced:
+
+    write_table("decks/talk/barriers.table.json", columns, rows, script=__file__, inputs=["summary.csv"])
 """
 from .api import HookFailure, fail, read_request, run, save_figure, warn
 from .call import call
+from .tables import write_table
 from .request import Request, SlotRequest, parse_request
 
-__all__ = ["HookFailure", "Request", "SlotRequest", "call", "fail", "parse_request", "read_request", "run", "save_figure", "warn"]
+__all__ = ["HookFailure", "Request", "SlotRequest", "call", "fail", "parse_request", "read_request", "run", "save_figure", "warn", "write_table"]
