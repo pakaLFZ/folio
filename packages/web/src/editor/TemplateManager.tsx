@@ -4,7 +4,7 @@
  * group selected there. Only the deck's own pack inserts slides; choosing a
  * group never changes the deck.
  */
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
 import { api } from "../api";
@@ -59,7 +59,7 @@ function useGroups(pack: Pack): Pack[] {
 }
 
 /** A section whose body folds away under its header row. */
-function Collapsible({ title, count, open, onToggle, children }: { title: string; count: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+function Collapsible({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   const body = useId();
   return (
     <section className="py-[var(--section-pad)]">
@@ -73,7 +73,6 @@ function Collapsible({ title, count, open, onToggle, children }: { title: string
         >
           <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 text-ink-faint transition-transform duration-150 ease-[var(--ease)] motion-reduce:transition-none", open && "rotate-90")} />
           <span className="section-title flex-1 truncate">{title}</span>
-          <span className="num text-[10px] text-ink-faint">{count}</span>
         </button>
       </h3>
       <div className="grid transition-[grid-template-rows] duration-150 ease-[var(--ease)] motion-reduce:transition-none" style={{ gridTemplateRows: open ? "1fr" : "0fr" }}>
@@ -85,12 +84,9 @@ function Collapsible({ title, count, open, onToggle, children }: { title: string
   );
 }
 
-const layoutCount = (p: Pack) => Object.keys(p.layouts).length;
-
-/** One template group: its first layout, its name, how many layouts, and whether the deck uses it. */
+/** One template group: its first layout, its name, and a check when the deck uses it. */
 function GroupRow({ group, selected, inUse, onSelect }: { group: Pack; selected: boolean; inUse: boolean; onSelect: () => void }) {
   const first = Object.keys(group.layouts)[0];
-  const n = layoutCount(group);
   return (
     <button
       type="button"
@@ -99,11 +95,8 @@ function GroupRow({ group, selected, inUse, onSelect }: { group: Pack; selected:
       className={cn("grid w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-card p-1.5 text-left transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink", selected && "bg-ash hover:bg-ash")}
     >
       {first ? <LayoutPreview pack={group} layout={first} /> : <span />}
-      <span className="min-w-0">
-        <span className="block truncate text-[12px] text-ink">{group.name}</span>
-        <span className="num block text-[11px] text-ink-faint">{n} {n === 1 ? "layout" : "layouts"}</span>
-      </span>
-      {inUse ? <span className="rounded-chip border border-line px-1 text-[10px] leading-4 text-ink-muted">In use</span> : null}
+      <span className="truncate text-[12px] text-ink">{group.name}</span>
+      {inUse ? <span role="img" aria-label="In use" title="In use" className="text-ink"><Check aria-hidden className="size-3.5" /></span> : null}
     </button>
   );
 }
@@ -121,13 +114,13 @@ export function TemplateManager({ store, state, pack, id }: { store: DeckStore; 
   const group = groups.find((g) => g.name === chosen) ?? pack;
   const own = group.name === pack.name;
   return (
-    <>
-      <Collapsible title="Template bank" count={groups.length} open={open.bank} onToggle={() => toggle("bank")}>
+    <div>
+      <Collapsible title="Template bank" open={open.bank} onToggle={() => toggle("bank")}>
         <div className="-mx-1.5 space-y-0.5">
           {groups.map((g) => <GroupRow key={g.name} group={g} selected={g.name === group.name} inUse={g.name === pack.name} onSelect={() => setChosen(g.name)} />)}
         </div>
       </Collapsible>
-      <Collapsible title="Templates" count={layoutCount(group)} open={open.templates} onToggle={() => toggle("templates")}>
+      <Collapsible title="Templates" open={open.templates} onToggle={() => toggle("templates")}>
         {own ? (
           <LayoutCards store={store} state={state} pack={pack} id={id} />
         ) : (
@@ -137,6 +130,6 @@ export function TemplateManager({ store, state, pack, id }: { store: DeckStore; 
           </div>
         )}
       </Collapsible>
-    </>
+    </div>
   );
 }

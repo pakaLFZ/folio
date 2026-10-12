@@ -1,5 +1,6 @@
-// Browser check for the Slide tab's template manager: the Template bank and Templates sections open by default
-// with their counts; every pack in templates/ listed, the deck's own marked "In use"; selecting another pack
+// Browser check for the Slide tab's template manager: the Template bank and Templates sections open by default,
+// headers holding only their titles and no divider anywhere; every pack in templates/ listed by name alone,
+// the deck's own carrying the "In use" check; selecting another pack
 // shows its layouts as previews with a note and no insert button, and writes nothing; the deck's cards still
 // insert; a collapsed section folds to nothing, is inert, and stays collapsed after a reload.
 // Serves its own copy of decks/example-b, with a second pack "plain" (nus-icl renamed, one layout).
@@ -32,18 +33,22 @@ const headerState = async (title) => [await header(title).getAttribute("aria-exp
 const inserts = () => panel.getByRole("button", { name: /^Insert .* slide$/ }).count();
 const group = (name) => panel.locator("button[aria-pressed]").filter({ hasText: name });
 await page.getByRole("button", { name: "Insert title slide" }).waitFor();
-await until(async () => (await headerState("Template bank"))[1] === "Templatebank2");
+const rows = panel.locator("button[aria-pressed]");
+await until(async () => (await rows.count()) === 2);
 
 const bank = await headerState("Template bank");
 const templates = await headerState("Templates");
-check("both sections open with counts", bank.join() === "true,Templatebank2" && templates.join() === "true,Templates3", `${bank} | ${templates}`);
-const ownRow = (await group("nus-icl").innerText()).replace(/\s+/g, " ");
-check("deck's pack is in use and selected", /3 layouts/.test(ownRow) && /In use/.test(ownRow) && (await group("nus-icl").getAttribute("aria-pressed")) === "true", ownRow);
+check("both sections open, titles only", bank.join() === "true,Templatebank" && templates.join() === "true,Templates", `${bank} | ${templates}`);
+const rules = await panel.locator("section").evaluateAll((els) => els.flatMap((e) => [e, e.querySelector("h3"), e.querySelector("h3 > button")]).map((e) => ["Top", "Bottom"].map((side) => getComputedStyle(e)[`border${side}Width`]).join("/")));
+check("no divider between or under the sections", rules.length === 6 && rules.every((r) => r === "0px/0px"), rules.join(" "));
+const checks = [await group("nus-icl").getByRole("img", { name: "In use" }).count(), await group("plain").getByRole("img", { name: "In use" }).count()];
+const rowText = (await rows.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+check("deck's pack carries the In use check and is selected, rows show names only", checks.join() === "1,0" && !rowText.some((t) => /layout/.test(t)) && (await group("nus-icl").getAttribute("aria-pressed")) === "true", `checks ${checks}, rows ${JSON.stringify(rowText)}`);
 check("deck's layouts insert", (await inserts()) === 3, `insert buttons ${await inserts()}`);
 
 const before = deckJson();
 await group("plain").click();
-await until(async () => (await headerState("Templates"))[1] === "Templates1");
+await until(async () => (await panel.locator("[data-layout-preview]").count()) === 1);
 const previews = await panel.locator("[data-layout-preview]").count();
 const note = await panel.getByText("Slides in this deck use nus-icl").count();
 check("another pack shows previews only", previews === 1 && (await inserts()) === 0 && note === 1, `previews ${previews}, insert buttons ${await inserts()}, note ${note}`);

@@ -21,6 +21,10 @@
 - Of the Slide tab's layout cards: "add a tempalte manager here, e.g. add 2
   collapsable, 1 is tempalte bank (template groups), 2 is individual template
   slides" *(user, 2026-10-13)*
+- On a screenshot of the template manager, the counts at the right of both
+  section headers and the "3 layouts" line struck in red, the "In use" tag
+  circled in blue: "delete red labelled part, and change in use to a check
+  mark"; then "and get rid of the divider". *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -106,8 +110,9 @@
   order, under the Figure section when a figure slot is selected:
   1. **Template bank**: the template groups, that is every pack installed in
      the workspace's `templates/` folder, one row each: a small live preview
-     of its first layout, its name, and its layout count ("3 layouts"). The
-     deck's own pack carries "In use". Pressing a row selects that group for
+     of its first layout and its name. The deck's own pack carries a check
+     mark (Lucide `Check`, 14 px, ink, named "In use" for assistive
+     technology and as its tooltip). Pressing a row selects that group for
      the second section (the row takes the ash fill, `aria-pressed`); it
      never changes the deck's pack and writes nothing.
   2. **Templates**: the layouts of the selected group. For the deck's own
@@ -119,10 +124,10 @@
 - The selected group starts as the deck's pack. A group that disappears from
   `templates/` falls back to the deck's pack.
 - Each section has a header row: a chevron (Lucide `ChevronRight`, turned a
-  quarter down when open), the title and a count in the tab bar's count type
-  (the number of groups; the number of layouts in the selected group). The
+  quarter down when open) and the title, nothing else. The
   whole row is one button with `aria-expanded`. Both sections are open by
-  default; this browser remembers each one's state (`localStorage`
+  default; the two sections are separated by spacing alone, with no rule
+  between them or under a header. This browser remembers each one's state (`localStorage`
   `folio.templateManager`, read and written inside try/catch, so a blocked
   storage just means both open).
 - Collapsing and opening animate the height over 150 ms with the chrome's
@@ -151,6 +156,9 @@
   inserting a slide of another pack's layout: a deck names one pack, and a
   slide of a layout that pack lacks would not render. Switching a deck's
   pack is a separate decision the user has not asked for.
+- A count at the right of a section header, an "N layouts" line under a
+  pack's name, an "In use" text tag, and a divider line between the
+  sections or under a header (all removed 2026-10-13 at the user's request).
 - A template manager that hides the layout cards behind a dialog or a second
   click: the deck's own layouts stay one press from a new slide.
 
@@ -174,7 +182,8 @@ placeholder field, defaults and refusals, golden `catalog.prompt()` with the
 notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`,
 `packages/server/test/packs.test.ts` (`GET /api/packs` lists every loaded pack
 by name with canvas and layouts), `e2e/template-manager.mjs` (both sections
-open with counts; a second pack listed with "In use" on the deck's own;
+open, headers holding only their titles; a second pack listed, the "In use"
+check on the deck's own and no "layouts" text;
 selecting it shows its layouts as previews with the note and no insert
 button, and writes nothing; collapsing hides and is remembered after a
 reload; the deck's cards still insert).
