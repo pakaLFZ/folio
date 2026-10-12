@@ -1,7 +1,7 @@
 /**
- * The Slide tab: what may be changed on the current slide - the background
- * variant, the picture in a selected figure slot, duplicate and archive, and a
- * slide of any layout inserted after it.
+ * The Slide tab: what may be changed on the current slide - the picture in a
+ * selected figure slot, duplicate and archive, and a slide of any layout
+ * inserted after it. The background belongs to the deck's template.
  */
 import { Copy, Archive } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -9,7 +9,6 @@ import { setSlotOp, type Pack } from "@folio/core";
 import { api, call } from "../api";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
 import type { DeckState, DeckStore } from "./deckState";
 import { LayoutCards } from "./LayoutCards";
@@ -112,21 +111,11 @@ function DeckActions({ store, state, pack, id }: { store: DeckStore; state: Deck
 export function SlideTab({ store, state, pack }: { store: DeckStore; state: DeckState; pack: Pack }) {
   const id = state.current;
   const record = id ? state.slides[id] : undefined;
-  const root = record?.spec?.elements[record.spec.root];
   if (!id || !record) return <p className="py-4 text-ink-faint">No slide selected.</p>;
-  const background = (root?.props.background as string | null) ?? pack.defaultBackground;
   return (
     <div className="divide-y divide-line-soft">
       <ConflictCard store={store} state={state} id={id} />
-      <Section title="Slide">
-        {record.error ? <p className="text-[12px] text-danger">{record.error}</p> : null}
-        <Segmented
-          label="Background"
-          value={background}
-          options={Object.entries(pack.backgrounds).map(([name, b]) => ({ value: name, title: name, label: <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full ring-1 ring-line" style={{ background: b.fill }} />{name}</span> }))}
-          onChange={(v) => record.spec && void store.patch(id, [setSlotOp(record.spec, "background", v)], record.rev)}
-        />
-      </Section>
+      {record.error ? <p className="py-2 text-[12px] text-danger">{record.error}</p> : null}
       <FigureSection store={store} state={state} pack={pack} id={id} />
       <DeckActions store={store} state={state} pack={pack} id={id} />
     </div>

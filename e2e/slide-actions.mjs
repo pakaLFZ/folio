@@ -1,4 +1,4 @@
-// Browser check for slide actions in the panel: duplicate, switch background, archive (moved, not deleted),
+// Browser check for slide actions in the panel: duplicate, archive (moved, not deleted),
 // a layout card inserting a slide of its layout right after the current one and selecting it; the Slide tab
 // lists no slot rows and prints no slide id, layout or revision.
 // Needs a server on port 4390 serving decks/example-b.
@@ -28,10 +28,9 @@ const copy = order[1];
 check("duplicate", order.length === 3 && layoutOf(copy) === layoutOf("s001"), `order ${order.join(",")}, rail thumbnails ${await page.locator("nav button[draggable]").count()}`);
 await page.getByRole("button", { name: "Toggle slides" }).click();
 await page.locator("nav button[draggable]").nth(1).click();
-await page.getByRole("radio", { name: "black" }).click();
-await page.waitForTimeout(500);
-const background = JSON.parse(readFileSync(`${deck}/slides/${copy}.json`, "utf8")).elements.s.props.background;
-check("background", background === "black", `background of copy ${background}`);
+await page.waitForTimeout(300);
+const pickers = await page.locator(`aside[aria-label="Deck panel"] [aria-label="Background"]`).count();
+check("no background picker", pickers === 0, `background pickers in the panel ${pickers}`);
 await page.getByRole("button", { name: "Archive" }).click();
 await page.waitForTimeout(600);
 const day = new Date().toISOString().slice(0, 10);

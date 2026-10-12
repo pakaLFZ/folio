@@ -15,6 +15,9 @@
   *(user, 2026-10-12)*
 - The Archive button under "This slide": "make archive an icon only with
   tooltips". *(user, 2026-10-12)*
+- The "Slide" section with the background swatches (plain, smoke, khaki,
+  black): "remove this as the background should be part of the deck
+  template". *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -32,11 +35,17 @@
   - the same slot: the Slide tab shows both versions, "Yours" and "Now on
     disk", with Keep mine and Keep theirs.
 - Edits to other slides arrive live without interrupting typing.
-- The Slide tab also offers: the background variant, the figure in a figure
+- The Slide tab also offers: the figure in a figure
   slot (pressing the figure slot on the slide opens a Figure section listing
   the pictures already in the deck folder), Duplicate, Archive (the file
   moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
   new slide of any layout after this one. The rail reorders by dragging.
+- **Background**: a slide's background comes from the deck's template (the
+  pack), not from a control in the editor. The tab has no "Slide" section; it
+  starts with "This slide" (after the Figure section when a figure slot is
+  selected) and "Insert". A slide that already names a variant in its
+  `background` prop keeps rendering with it, and an agent may still set the
+  prop in the slide JSON (`folio patch`); see `packs.md`.
 - **This slide**: Duplicate and Archive sit in one row under the title "This
   slide", because both act on the current slide. Duplicate keeps its icon and
   label and takes the row's width; Archive is a square icon-only button of the
@@ -72,6 +81,8 @@
   warnings about the slide.
 - A per-slot line list in the panel (name, role, "1/22" counters): it
   repeated what the slide's outlines and the Warnings tab already say.
+- A per-slide background picker in the panel: the background belongs to the
+  deck's template.
 - The slide id/layout/rev text in the panel: agents' bookkeeping, read with
   `folio show`, not the researcher's.
 
@@ -86,6 +97,6 @@
 
 `e2e/editing.mjs` (bold and subscript saved as markup; conflict card; Keep
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
-(duplicate, background, archive; a layout card inserts one slide of its
+(duplicate, archive, no background picker in the panel; a layout card inserts one slide of its
 layout at the current position + 1 and selects it; the Slide tab holds no
 slot rows and no id or revision text).
