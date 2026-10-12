@@ -1,9 +1,10 @@
 /**
- * The rail's right-click menu: Copy, Paste, Duplicate and Delete for the
- * selected slides, each with its key binding at the right in mono. Delete
- * archives; the slides move to the deck's `.archive` folder.
+ * The rail's right-click menu: Cut, Copy, Paste, Duplicate and Delete for the
+ * selected slides, each with its key binding at the right in mono. Cut and
+ * Delete both archive; the slides move to the deck's `.archive` folder, and
+ * Cut also leaves them on the clipboard for Paste.
  */
-import { Archive, ClipboardPaste, Copy, CopyPlus, type LucideIcon } from "lucide-react";
+import { Archive, ClipboardPaste, Copy, CopyPlus, Scissors, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ContextMenu as M } from "radix-ui";
 import { cn } from "../ui/cn";
@@ -47,6 +48,7 @@ export function RailMenu({ store, count, children }: { store: DeckStore; count: 
           className="glass z-[30] min-w-52 origin-(--radix-context-menu-content-transform-origin) rounded-menu p-1.5 transition-[opacity,scale] duration-[120ms] ease-[cubic-bezier(0.16,1,0.3,1)] starting:scale-[0.97] starting:opacity-0 motion-reduce:transition-none"
         >
           {count > 1 ? <M.Label className="section-title px-2 pb-1 pt-0.5">{slidesLabel(count)}</M.Label> : null}
+          <Row store={store} command="cut" label="Cut" icon={Scissors} title="Copies the slides, then moves them to the deck's archive folder; nothing is erased" />
           <Row store={store} command="copy" label="Copy" icon={Copy} />
           <Row store={store} command="paste" label="Paste" icon={ClipboardPaste} disabled={!canPaste()} title="Insert the copied slides after the current slide" />
           <Row store={store} command="duplicate" label="Duplicate" icon={CopyPlus} />

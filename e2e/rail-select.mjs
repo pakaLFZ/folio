@@ -1,7 +1,7 @@
 // Browser check for the rail: Ctrl/Shift+click multi-select, Escape and Shift+Arrow, the horizontal insertion
 // line while dragging (and no highlighted thumbnail), a dragged selection landing together in order, the
-// right-click menu with its key bindings, Ctrl+D, Ctrl+C/Ctrl+V and Delete (archive). Restores the deck order
-// and archives every slide it made. Needs a server on port 4390 serving decks/example-b.
+// right-click menu with its key bindings, Ctrl+X (cut), Ctrl+D, Ctrl+C/Ctrl+V and Delete (archive). Restores
+// the deck order and archives every slide it made. Needs a server on port 4390 serving decks/example-b.
 import { chromium } from "playwright";
 import { existsSync, readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
@@ -76,7 +76,11 @@ await thumbs.nth(3).click({ button: "right" });
 const menu = page.getByRole("menu");
 const rows = await menu.getByRole("menuitem").allInnerTexts();
 check("right-click outside the selection selects that slide alone", (await selected()).join() === list[3], `selected ${await selected()}`);
-check("the menu lists Copy, Paste, Duplicate, Delete with their keys", ["Copy", "Paste", "Duplicate", "Delete"].every((w, i) => rows[i]?.startsWith(w)) && /Ctrl\+C|Cmd\+C/.test(rows[0]) && /Del/.test(rows[3]), rows.join(" | "));
+check(
+  "the menu lists Cut, Copy, Paste, Duplicate, Delete with their keys",
+  ["Cut", "Copy", "Paste", "Duplicate", "Delete"].every((w, i) => rows[i]?.startsWith(w)) && /Ctrl\+X|Cmd\+X/.test(rows[0]) && /Ctrl\+C|Cmd\+C/.test(rows[1]) && /Del/.test(rows[4]),
+  rows.join(" | "),
+);
 await menu.getByRole("menuitem", { name: /Copy/ }).click();
 await thumbs.nth(1).click();
 const beforePaste = orderOf();
@@ -85,12 +89,25 @@ await settle(beforePaste.length + 1);
 const pasted = orderOf().filter((id) => !beforePaste.includes(id));
 check("Ctrl+V pastes after the current slide as a new id", pasted.length === 1 && orderOf().indexOf(pasted[0]) === 2, `order ${orderOf().join(",")}`);
 
-const ours = [...made, ...pasted];
+const cutSource = made[1];
+await thumbs.nth(orderOf().indexOf(cutSource)).click();
+const beforeCut = orderOf();
+await page.keyboard.press(`${mod}+x`);
+await settle(beforeCut.length - 1);
+const day = new Date().toISOString().slice(0, 10);
+check("Ctrl+X archives the slide without erasing it", !orderOf().includes(cutSource) && existsSync(`${deck}/slides/.archive/${day}/${cutSource}.json`), `order ${orderOf().join(",")}`);
+await thumbs.nth(0).click();
+const beforeCutPaste = orderOf();
+await page.keyboard.press(`${mod}+v`);
+await settle(beforeCutPaste.length + 1);
+const cutPasted = orderOf().filter((id) => !beforeCutPaste.includes(id));
+check("Paste after Cut inserts the cut slide's copy with a fresh id", cutPasted.length === 1, `order ${orderOf().join(",")}`);
+
+const ours = [made[0], ...cutPasted, ...pasted];
 await thumbs.nth(orderOf().indexOf(ours[0])).click();
 for (const id of ours.slice(1)) await thumbs.nth(orderOf().indexOf(id)).click({ modifiers: [mod] });
 await page.keyboard.press("Delete");
 await settle(original.length);
-const day = new Date().toISOString().slice(0, 10);
 check("Delete archives the whole selection", orderOf().join() === original.join() && ours.every((id) => existsSync(`${deck}/slides/.archive/${day}/${id}.json`)), `order ${orderOf().join(",")}`);
 await browser.close();
 process.exit(results.every(Boolean) ? 0 : 1);
