@@ -11,7 +11,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 export type FolioSeverity = "error" | "warning" | "note";
 export type FolioState = "new" | "unchanged" | "updated" | "absent";
-export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order";
+export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render";
 
 export interface FolioLocation {
   deck: string;
@@ -86,6 +86,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-CMT-001": { severity: "note", kind: "open", source: "comment", template: "Comment {thread} by {author} awaits a reply." },
   "FOLIO-CMT-002": { severity: "warning", kind: "open", source: "comment", template: "Comment {thread} is orphaned: {reason}." },
   "FOLIO-ACK-001": { severity: "note", kind: "fail", source: "ack", template: "Acknowledgement of {target} is unused; the warning is gone." },
+  "FOLIO-RND-001": { severity: "error", kind: "fail", source: "render", template: "Slide {slide} did not render: {reason}. Its picture and PDF page show an error box, and nothing on it was measured. If the web app is older than its sources, run pnpm build:web." },
   "FOLIO-ORD-001": { severity: "note", kind: "open", source: "order", template: "This slide file is not listed in the deck's order; it still renders, appended at the end in id order. Add it with `folio slide move <deck> <id> --to N`, or remove the file with `folio slide rm <deck> <id>`." },
 };
 

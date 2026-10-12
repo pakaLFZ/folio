@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { join } from "node:path";
 import { FolioApp, atomicWrite, createFolioServer, findWorkspace, formatJson, listenOnBand, loadConfig } from "@folio/server";
+import { warnIfStale } from "./headless.js";
 import { attachServices } from "./services.js";
 
 /**
@@ -17,6 +18,7 @@ import { attachServices } from "./services.js";
 export async function serveCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { port: { type: "string" }, host: { type: "string" }, expose: { type: "boolean" } } });
   const config = loadConfig(findWorkspace(positionals[0] ?? "."));
+  warnIfStale();
   if (values.port) config.port = Number(values.port);
   if (values.expose) config.host = values.host ?? "0.0.0.0";
   else if (values.host) config.host = values.host;

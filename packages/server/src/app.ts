@@ -102,7 +102,7 @@ export class FolioApp {
    *
    * @param measured - a fresh measurement, or null to reuse the stored one.
    */
-  publishWarnings(store: DeckStore, id: string, measured: { rev: string; slots: import("@folio/core").MeasuredSlot[] } | null): void {
+  publishWarnings(store: DeckStore, id: string, measured: import("@folio/core").SlideMeasurement | null): void {
     const warnings = this.warnings.slideWarnings(store, id, measured);
     this.emit(store.token, "warnings", { slide: id, warnings });
   }

@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { makeSlideSpec } from "@folio/core";
+import { makeSlideSpec, slideLayout, textSlots } from "@folio/core";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 
@@ -43,6 +43,24 @@ describe("FOLIO-ORD-001", () => {
       const store = app.workspace.findDeck("talk")!;
       const listed = app.warnings.slideWarnings(store, "s001", null).filter((w) => w.code === "FOLIO-ORD-001");
       expect(listed).toHaveLength(0);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("FOLIO-RND-001", () => {
+  it("comes from a measurement that names a render error, stays without a fresh one, and goes with a good one", async () => {
+    const app = new FolioApp(loadConfig(workspace()));
+    try {
+      const store = app.workspace.findDeck("talk")!;
+      const rev = store.readSlide("s001")!.rev;
+      const render = (measured: Parameters<typeof app.warnings.slideWarnings>[2]) => app.warnings.slideWarnings(store, "s001", measured).filter((w) => w.code === "FOLIO-RND-001" && w.state !== "absent");
+      expect(render({ rev, slots: [], renderError: "boom", complete: true }).map((w) => w.message)).toEqual([expect.stringMatching(/^Slide s001 did not render: boom\./)]);
+      expect(render(null)).toHaveLength(1);
+      const pack = app.workspace.packOf(store)!.pack;
+      const slots = textSlots(pack, slideLayout(pack, "note-figure", {})!).map((t) => ({ slot: t.name, lines: 1, overPt: 0 }));
+      expect(render({ rev, slots, complete: true })).toEqual([]);
     } finally {
       await app.close();
     }

@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { addPdfInfo, folioTraceValue, isActive, type FolioWarning, type MeasuredSlot } from "@folio/core";
+import { addPdfInfo, folioTraceValue, isActive, type FolioWarning, type SlideMeasurement } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { sendJson, sendProblem, type Router } from "./httpkit.js";
@@ -17,7 +17,7 @@ import { deckHookState } from "./hooks/state.js";
 type Browser = import("playwright").Browser;
 type Page = import("playwright").Page;
 type PageOptions = Parameters<Browser["newPage"]>[0];
-export type Measured = Record<string, { rev: string; slots: MeasuredSlot[] }>;
+export type Measured = Record<string, SlideMeasurement>;
 
 const PX_PER_PT = 4 / 3;
 export const FIGURE_WAIT_MS = 120_000;
@@ -184,6 +184,6 @@ declare global {
   interface Window {
     __FOLIO_READY__?: boolean;
     __FOLIO_ERROR__?: string;
-    __FOLIO_MEASURE__?: Record<string, { rev: string; slots: MeasuredSlot[] }>;
+    __FOLIO_MEASURE__?: Record<string, SlideMeasurement>;
   }
 }

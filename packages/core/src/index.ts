@@ -14,6 +14,7 @@ export * from "./baseline.js";
 export * from "./report.js";
 export * from "./overflow.js";
 export * from "./slidecheck.js";
+export * from "./rendercheck.js";
 export * from "./ids.js";
 export * from "./patch.js";
 export * from "./deck.js";

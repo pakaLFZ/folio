@@ -5,7 +5,7 @@
  */
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { createFolioServer, FolioApp, loadConfig, openPrintPage, type Measured, type WorkspaceConfig } from "@folio/server";
+import { createFolioServer, FolioApp, loadConfig, openPrintPage, staleWebBuild, type Measured, type WorkspaceConfig } from "@folio/server";
 
 type Browser = import("playwright").Browser;
 type Page = import("playwright").Page;
@@ -38,6 +38,7 @@ async function chromium() {
  * @returns the app, the base URL and the browser; `close` stops all three.
  */
 export async function startHeadless(root: string, configure?: (app: FolioApp) => ((router: import("@folio/server").Router) => void) | void): Promise<Headless> {
+  warnIfStale();
   const config: WorkspaceConfig = loadConfig(root);
   const app = new FolioApp(config);
   const routes = configure?.(app) ?? undefined;
@@ -51,6 +52,12 @@ export async function startHeadless(root: string, configure?: (app: FolioApp) =>
     await new Promise((r) => server.close(r));
   };
   return { app, base, browser, close };
+}
+
+/** Say on stderr, in one line, when the web build is older than its sources. */
+export function warnIfStale(): void {
+  const stale = staleWebBuild();
+  if (stale) process.stderr.write(`${stale}\n`);
 }
 
 /**

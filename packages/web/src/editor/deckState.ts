@@ -34,6 +34,8 @@ export interface DeckState {
   /** The slides selected in the rail; see railSelection.ts. */
   selection: RailSelection;
   overflow: Record<string, Record<string, MeasuredSlot>>;
+  /** Why a slide failed to render, at the revision it failed on. */
+  renderErrors?: Record<string, { rev: string; message: string }>;
   conflicts: Record<string, Conflict>;
   connected: boolean;
   notice: NoticeMessage | null;
@@ -210,6 +212,13 @@ export class DeckStore {
       return { ...s, conflicts: rest };
     });
     if (keep === "mine" && conflict.theirs.spec) await this.patch(id, [setSlotOp(conflict.theirs.spec, conflict.slot, conflict.mine)], conflict.theirs.rev);
+  }
+
+  /** Record that a slide threw while rendering, at a revision. */
+  renderFailed(id: string, rev: string, message: string): void {
+    const before = this.state.renderErrors?.[id];
+    if (before?.rev === rev && before.message === message) return;
+    this.set((s) => ({ ...s, renderErrors: { ...s.renderErrors, [id]: { rev, message } } }));
   }
 
   /** Record a live measurement of one slot of a slide. */

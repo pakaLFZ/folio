@@ -5,6 +5,7 @@
 import { buildCatalog, type Pack } from "@folio/core";
 import { defineRegistry } from "@json-render/react";
 import { LayoutView } from "./LayoutView";
+import { RenderBoundary } from "./RenderBoundary";
 
 const cache = new Map<string, ReturnType<typeof makeRegistry>>();
 
@@ -17,7 +18,14 @@ const cache = new Map<string, ReturnType<typeof makeRegistry>>();
 function makeRegistry(pack: Pack) {
   const catalog = buildCatalog(pack);
   const components = Object.fromEntries(
-    Object.keys(pack.layouts).map((name) => [name, ({ props }: { props: Record<string, unknown> }) => <LayoutView layout={name} props={props} />]),
+    Object.keys(pack.layouts).map((name) => [
+      name,
+      ({ props }: { props: Record<string, unknown> }) => (
+        <RenderBoundary resetKey={props}>
+          <LayoutView layout={name} props={props} />
+        </RenderBoundary>
+      ),
+    ]),
   );
   return defineRegistry(catalog as never, { components } as never).registry;
 }

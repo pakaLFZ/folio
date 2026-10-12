@@ -1,7 +1,7 @@
 /**
  * Warnings in the browser: the server's list, kept live, and the live view's
- * line measurements sent back so `folio status` and `check` show what the
- * browser shows.
+ * line measurements and render failures sent back so `folio status` and
+ * `check` show what the browser shows.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FolioWarning } from "@folio/core";
@@ -46,16 +46,19 @@ export function useWarnings(store: DeckStore): WarningsModel {
   }, [token]);
   useEffect(() => {
     const timer = setTimeout(() => {
-      for (const [id, slots] of Object.entries(state.overflow)) {
+      for (const id of new Set([...Object.keys(state.overflow), ...Object.keys(state.renderErrors ?? {})])) {
         const rev = state.slides[id]?.rev;
-        const key = `${rev}:${JSON.stringify(slots)}`;
-        if (!rev || posted.current[id] === key) continue;
+        const failed = state.renderErrors?.[id];
+        const renderError = failed && failed.rev === rev ? failed.message : undefined;
+        const slots = Object.values(state.overflow[id] ?? {});
+        const key = `${rev}:${JSON.stringify(slots)}:${renderError ?? ""}`;
+        if (!rev || (!renderError && !state.overflow[id]) || posted.current[id] === key) continue;
         posted.current[id] = key;
-        void call(`${token}/measure`, { method: "POST", json: { slide: id, rev, slots: Object.values(slots) } }).catch(() => delete posted.current[id]);
+        void call(`${token}/measure`, { method: "POST", json: { slide: id, rev, slots, renderError } }).catch(() => delete posted.current[id]);
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [state.overflow, state.slides, token]);
+  }, [state.overflow, state.renderErrors, state.slides, token]);
   return useMemo(() => {
     const all = Object.values(bySlide).flat().filter(active);
     const totals = { error: 0, warning: 0, note: 0 };

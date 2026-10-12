@@ -7,8 +7,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  applyAcks, diffWarnings, hasNumbers, makeWarning, readTableFile, slideContentWarnings, slideLayout, slideOverflowWarnings, slideRoot, tableDataSchema,
-  type FolioAck, type FolioWarning, type MeasuredSlot, type SlideSpec,
+  applyAcks, diffWarnings, hasNumbers, makeWarning, readTableFile, renderWarnings, slideContentWarnings, slideLayout, slideOverflowWarnings, slideRoot, tableDataSchema,
+  type FolioAck, type FolioWarning, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec,
 } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
 import { atomicWrite, formatJson, readJson } from "./fsutil.js";
@@ -36,6 +36,15 @@ function readTableJson(file: string): unknown {
   }
 }
 
+/**
+ * FOLIO-RND-001 from a fresh measurement; without one, the last run's render
+ * warning stands, as overflow warnings do.
+ */
+function renderOf(where: { deck: string; slide: string }, spec: SlideSpec | null, pack: Pack | undefined, fresh: SlideMeasurement | null, previous: StoredSlideWarnings | null, at: string): FolioWarning[] {
+  if (!fresh) return (previous?.warnings ?? []).filter((w) => w.source === "render" && w.state !== "absent");
+  return spec && pack ? renderWarnings(where, spec, pack, fresh, at) : [];
+}
+
 export class WarningService {
   private readonly providers: WarningProvider[] = [];
 
@@ -55,11 +64,12 @@ export class WarningService {
    *
    * @param store - the deck.
    * @param id - the slide id.
-   * @param measured - a fresh measurement with the revision it was taken on, or
-   *   null to reuse the stored one when the revision still matches.
+   * @param measured - a fresh measurement with the revision it was taken on
+   *   (and the reason the slide did not render, if it did not), or null to
+   *   reuse the stored one when the revision still matches.
    * @returns the slide's warnings after the baseline diff and acks.
    */
-  slideWarnings(store: DeckStore, id: string, measured: { rev: string; slots: MeasuredSlot[] } | null): FolioWarning[] {
+  slideWarnings(store: DeckStore, id: string, measured: SlideMeasurement | null): FolioWarning[] {
     const at = new Date().toISOString();
     const record = store.readSlide(id);
     const previous = readJson<StoredSlideWarnings | null>(this.file(store, id), null);
@@ -76,6 +86,7 @@ export class WarningService {
     const slots = fresh?.slots ?? (previous?.measuredRev === record.rev ? previous.measured : null);
     if (slots && record.spec && pack) current.push(...this.overflowOf(store, id, record.spec, slots, at));
     else current.push(...(previous?.warnings ?? []).filter((w) => w.source === "overflow" && w.state !== "absent"));
+    current.push(...renderOf(where, record.spec, pack?.pack, fresh, previous, at));
     for (const provider of this.providers) current.push(...provider(store, id, record.spec, at));
     const run = applyAcks(diffWarnings(previous?.warnings ?? [], current, at), this.acksFor(store, id), at).filter((w) => w.state !== "absent" || previous?.warnings.some((p) => p.id === w.id && p.state !== "absent"));
     atomicWrite(this.file(store, id), formatJson({ rev: record.rev, measured: slots, measuredRev: slots ? record.rev : null, warnings: run } satisfies StoredSlideWarnings));
