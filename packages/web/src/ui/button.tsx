@@ -18,7 +18,7 @@ export const buttonVariants = cva(
         solid: "bg-ink text-white hover:bg-ink-strong-hover",
         danger: "border border-line text-danger hover:bg-whisper",
       },
-      size: { sm: "h-7 px-3", md: "h-8 px-4", icon: "size-8", iconSm: "size-7" },
+      size: { sm: "h-7 px-3", md: "h-8 px-4", icon: "size-8", iconSm: "size-7", corner: "size-[var(--corner-btn)]" },
     },
     defaultVariants: { variant: "ghost", size: "md" },
   },
@@ -30,7 +30,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps
  * A pill button.
  *
  * @param props.variant - ghost (default), outline, solid or danger.
- * @param props.size - sm, md, icon or iconSm.
+ * @param props.size - sm, md, icon, iconSm, or corner (the size a pane toggle floats at).
  * @param props.asChild - render the child element with the button's classes.
  */
 export function Button({ className, variant, size, asChild, ...props }: ButtonProps) {

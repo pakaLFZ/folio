@@ -8,6 +8,7 @@ import { at } from "../boot";
 import { cn } from "../ui/cn";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Tip } from "../ui/tooltip";
+import { paneStyle } from "./chrome";
 import type { DeckState } from "./deckState";
 
 export interface Totals {
@@ -43,11 +44,14 @@ function TotalsLine({ totals }: { totals: Totals }) {
  * @param props.tabs - the tabs to show.
  * @param props.tab - the open tab; `onTab` switches it.
  * @param props.unread - unread inbox count for the header.
+ * @param props.open - whether the panel is open; a shut panel stays mounted off-screen.
+ * @param props.wide - beside the scene at 900 px and up, a sheet from the bottom below.
  */
-export function Panel({ state, totals, tabs, tab, onTab, unread, className }: { state: DeckState; totals: Totals; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; className?: string }) {
+export function Panel({ state, totals, tabs, tab, onTab, unread, open, wide }: { state: DeckState; totals: Totals; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; open: boolean; wide: boolean }) {
+  const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
-    <aside aria-label="Deck panel" className={cn("glass flex flex-col overflow-hidden rounded-[24px]", className)}>
-      <header className="flex items-center gap-2 px-4 pb-1 pt-3">
+    <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
+      <header className="flex items-center gap-[var(--corner-gap)] pb-1 pl-4 pr-[var(--panel-header-pad)] pt-[var(--panel-header-pad)]">
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[13px] font-medium">{state.title}</h1>
           <div className="flex items-center gap-2">
@@ -58,11 +62,12 @@ export function Panel({ state, totals, tabs, tab, onTab, unread, className }: { 
           </div>
         </div>
         <Tip label="Comment inbox, every deck">
-          <a href={at("inbox")} className="relative flex size-8 items-center justify-center rounded-full hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
+          <a href={at("inbox")} className="relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-full hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
             <Inbox />
             {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 text-white">{unread}</span> : null}
           </a>
         </Tip>
+        {wide ? <span className="size-[var(--corner-btn)] shrink-0" aria-hidden /> : null}
       </header>
       <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
         {tabs.map((t) => (

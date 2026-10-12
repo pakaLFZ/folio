@@ -47,8 +47,13 @@
   --dur-fast: 120ms;
   --dur: 200ms;
   --panel-inset: 12px;
+  --panel-header-pad: 7px;
+  --glass-edge-w: 1px;
+  --corner-btn: 36px;
+  --corner-gap: 5px;
+  --corner-x: calc(var(--panel-inset) + var(--glass-edge-w) + var(--panel-header-pad));
   --panel-w: 328px;
-  --rail-w: 176px;
+  --rail-w: 196px;
   --z-scene: 0;
   --z-overlay: 10;
   --z-panel: 20;
@@ -145,6 +150,56 @@
   .scroll-stable {
     overflow-y: auto;
     scrollbar-gutter: stable;
+  }
+
+  /*
+   * A pane and its toggles, as in cavitas: the pane stays mounted and moves
+   * off-screen when shut; each toggle is one fixed element over the pane's
+   * header, at the corner the pane's inset, hairline and header padding add up
+   * to, so opening or closing moves and resizes nothing but the pane.
+   */
+  .pane {
+    position: fixed;
+    z-index: var(--z-panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+  }
+
+  .pane-header {
+    flex: none;
+    height: calc(var(--panel-header-pad) * 2 + var(--corner-btn));
+  }
+
+  .corner-row {
+    position: fixed;
+    top: var(--corner-x);
+    z-index: var(--z-popover);
+    display: flex;
+    align-items: center;
+    gap: var(--corner-gap);
+  }
+
+  .corner-left {
+    left: var(--corner-x);
+  }
+
+  .corner-right {
+    right: var(--corner-x);
+  }
+
+  .mode-pill {
+    position: fixed;
+    top: var(--corner-x);
+    left: calc(var(--corner-x) + var(--corner-btn) * 2 + var(--corner-gap) * 2);
+    z-index: var(--z-panel);
+    height: var(--corner-btn);
+    align-items: center;
+  }
+
+  .mode-pill[data-rail="open"] {
+    left: calc(var(--panel-inset) + var(--rail-w) + var(--corner-gap));
   }
 
   .section-title {

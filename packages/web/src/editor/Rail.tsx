@@ -9,6 +9,7 @@ import { api } from "../api";
 import { SlideView } from "../slide/SlideView";
 import { PX_PER_PT } from "../slide/measure";
 import { cn } from "../ui/cn";
+import { paneStyle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { slideEnv, type FigureResolver } from "./slideEnv";
 
@@ -67,13 +68,15 @@ function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store:
  * The rail.
  *
  * @param props.warned - slide ids that carry an active warning.
+ * @param props.open - whether the rail is open; a shut rail stays mounted off-screen.
  */
-export function Rail({ store, state, pack, figure, warned, className }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; warned: Set<string>; className?: string }) {
+export function Rail({ store, state, pack, figure, warned, open }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; warned: Set<string>; open: boolean }) {
   const onDrop = (dragged: string, index: number) => {
     if (dragged) void api.reorder(state.token, dragged, index);
   };
   return (
-    <nav aria-label="Slides" className={cn("glass flex flex-col overflow-hidden rounded-[24px]", className)}>
+    <nav aria-label="Slides" aria-hidden={!open} className="pane glass bottom-[var(--panel-inset)] left-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--rail-w)] max-[900px]:z-[25]" style={paneStyle(open, "translateX(calc(-100% - 1.5rem))")}>
+      <div className="pane-header" aria-hidden />
       <div className="scroll-stable flex-1 space-y-1 px-1.5 py-2">
         {state.manifest.map((entry, i) => (
           <Thumb key={entry.id} store={store} state={state} pack={pack} figure={figure} id={entry.id} index={i} warn={warned.has(entry.id)} onDrop={onDrop} />

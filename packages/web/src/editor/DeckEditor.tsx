@@ -1,17 +1,14 @@
 /**
- * The deck editor page at `/<deck8>/`: scene, rail, panel and the floating
- * control row, wired to the live stream.
+ * The deck editor page at `/<deck8>/`: scene, rail, panel and their corner
+ * controls, wired to the live stream.
  */
-import { ChevronLeft, ChevronRight, LayoutGrid, MousePointer2, PanelRight, PencilLine, MessageSquarePlus, Rows3 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
-import { at, boot } from "../boot";
+import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
 import { installPackFonts } from "../slide/fonts";
-import { Button } from "../ui/button";
 import { Notice } from "../ui/notice";
-import { Segmented } from "../ui/segmented";
-import { Tip } from "../ui/tooltip";
+import { ModePill, PanelToggle, RailToggles } from "./chrome";
 import { DeckStore, useDeck, type EditorMode } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
 import { Rail } from "./Rail";
@@ -32,6 +29,9 @@ function initialStore(): DeckStore {
   const current = wanted && deck.slides.some((s) => s.id === wanted) ? wanted : (deck.slides[0]?.id ?? null);
   return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, overflow: {}, conflicts: {}, connected: false, notice: null });
 }
+
+const RAIL_ROOM = 12 + 196;
+const PANEL_ROOM = 12 + 328;
 
 /** Follow the window width. */
 function useWide(): boolean {
@@ -87,10 +87,12 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? 208 : 0} insetRight={panelOpen && wide ? 340 : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
-      <TopBar store={store} state={state} railOpen={railOpen} onRail={() => setRailOpen(!railOpen)} panelOpen={panelOpen} onPanel={() => setPanelOpen(!panelOpen)} />
-      {railOpen ? <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} className={wide ? "fixed bottom-3 left-3 top-[60px] z-[20] w-[196px]" : "fixed left-0 right-0 top-[56px] z-[25] max-h-[40vh]"} /> : null}
-      {panelOpen ? <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} className={wide ? "fixed bottom-3 right-3 top-[60px] z-[20] w-[328px]" : "fixed inset-x-0 bottom-0 z-[25] h-[45vh] rounded-b-none"} /> : null}
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? RAIL_ROOM : 0} insetRight={panelOpen && wide ? PANEL_ROOM : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
+      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} />
+      <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
+      <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
+      <ModePill store={store} state={state} railOpen={railOpen} />
+      <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
       {ext.chrome}
       <Notice notice={state.notice} />
     </>
@@ -120,32 +122,6 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   }, [state.current, state.manifest, store]);
   useKeys(store);
   return fontsReady;
-}
-
-/** The floating row at the top: decks, rail, mode, slide position, panel. */
-function TopBar({ store, state, railOpen, onRail, panelOpen, onPanel }: { store: DeckStore; state: ReturnType<DeckStore["get"]>; railOpen: boolean; onRail: () => void; panelOpen: boolean; onPanel: () => void }) {
-  const index = state.manifest.findIndex((e) => e.id === state.current);
-  const go = (d: number) => store.set((s) => ({ ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, index + d))]?.id ?? s.current, selectedSlot: null }));
-  return (
-    <div className="fixed left-3 right-3 top-3 z-[20] flex items-center gap-1.5">
-      <div className="glass flex items-center gap-0.5 rounded-full p-0.5">
-        <Tip label="Every deck"><Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button></Tip>
-        <Tip label={railOpen ? "Hide slides" : "Show slides"}><Button size="icon" onClick={onRail} aria-label="Toggle slides"><Rows3 /></Button></Tip>
-      </div>
-      <Segmented label="Mode" className="glass" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
-        { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, title: "Type into any text slot" },
-        { value: "comment", label: <><MessageSquarePlus /><span className="hidden md:inline">Comment</span></>, title: "Select a region or draw, then write a comment" },
-        { value: "view", label: <><MousePointer2 /><span className="hidden md:inline">View</span></>, title: "Look without changing anything" },
-      ]} />
-      <div className="glass flex items-center gap-0.5 rounded-full p-0.5">
-        <Button size="icon" onClick={() => go(-1)} disabled={index <= 0} aria-label="Previous slide"><ChevronLeft /></Button>
-        <span className="num min-w-12 text-center text-[12px]">{index + 1} / {state.manifest.length}</span>
-        <Button size="icon" onClick={() => go(1)} disabled={index >= state.manifest.length - 1} aria-label="Next slide"><ChevronRight /></Button>
-      </div>
-      <div className="flex-1" />
-      <Tip label={panelOpen ? "Hide panel" : "Show panel"}><Button size="icon" className="glass" onClick={onPanel} aria-label="Toggle panel"><PanelRight /></Button></Tip>
-    </div>
-  );
 }
 
 /**
