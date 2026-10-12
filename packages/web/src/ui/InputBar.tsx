@@ -158,7 +158,7 @@ export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, di
     if (held.files === undefined) setFiles([]);
   };
   return (
-    <div data-testid="input-bar" className="min-w-0 space-y-1" {...drop}>
+    <div data-testid="input-bar" className="min-w-0 space-y-1" onClick={(e) => e.stopPropagation()} {...drop}>
       {files.length ? <FileChips files={files} url={uploadUrl} onRemove={(id) => setFiles(files.filter((f) => f.id !== id))} /> : null}
       {busy ? <p className="num px-2 text-[11px] text-ink-faint">Uploading {busy}</p> : null}
       {error ? <p className="px-2 text-[12px] text-danger">{error}</p> : null}
