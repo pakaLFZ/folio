@@ -33,12 +33,16 @@
   `--max-warnings N` and `--fail-on new` exit 1; 2 is for usage or faults.
 - In the browser: the slot's outline and counter, a dot on the rail, the
   error and warning total as the Warnings tab's count, and the Warnings tab
-  grouped by slide with Acknowledge (reason required).
+  grouped by slide with Acknowledge (reason required). The per-slide group
+  header line (position, id and title) was struck in red, "remove"
+  *(user, 2026-10-12)*: rows stay as they are, groups set apart by spacing
+  only.
 
 ## Never
 
 - A warning that fails a build by default.
 - Fingerprints that include a measured value or a slide position.
+- A per-slide header line in the Warnings tab.
 
 ## Status
 

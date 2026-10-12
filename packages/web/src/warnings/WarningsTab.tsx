@@ -1,12 +1,12 @@
 /**
- * The Warnings tab: the same records `folio check` prints, grouped by slide.
+ * The Warnings tab: the same records `folio check` prints, grouped by slide
+ * but without a per-slide header line; groups are set apart by spacing only.
  * A row names the slot, the code and the message; pressing it opens the slot.
  * Acknowledging needs a reason and leaves the warning visible in grey.
  */
 import { useState } from "react";
 import type { FolioWarning } from "@folio/core";
 import type { DeckState, DeckStore } from "../editor/deckState";
-import { Section } from "../editor/SlideTab";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Segmented } from "../ui/segmented";
@@ -67,9 +67,7 @@ export function WarningsTab({ store, state, model }: { store: DeckStore; state: 
       <Segmented label="Show" className="my-2" value={show} onChange={setShow} options={[{ value: "active", label: "Active" }, { value: "all", label: "With acknowledged" }]} />
       {groups.length === 0 ? <p className="py-3 text-[12px] text-ink-muted">No warnings. Text fits every slot and every figure is drawn.</p> : null}
       {groups.map(([id, ws]) => (
-        <Section key={id} title={`${order.indexOf(id) + 1}  ${id}  ${state.manifest.find((m) => m.id === id)?.title ?? ""}`}>
-          <ul className="-mx-2">{ws.map((w) => <Row key={w.id} w={w} store={store} model={model} />)}</ul>
-        </Section>
+        <ul key={id} className="-mx-2 py-2">{ws.map((w) => <Row key={w.id} w={w} store={store} model={model} />)}</ul>
       ))}
     </div>
   );
