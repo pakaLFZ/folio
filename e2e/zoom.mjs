@@ -1,7 +1,9 @@
-// Browser check for zooming the slide (spec/chrome/zoom.md): the wheel zooms about the pointer, the
-// chip shows only when zoomed, slot outlines scale with the slide, measurement does not change, Shift
-// is a grab hand and Shift-drag pans (not inside a text slot), 0 and the chip return to fit, a region drawn at 2x is stored in the same pt as
-// at fit, and the next slide opens at fit. Needs a server on port 4390 serving decks/example-b.
+// Browser check for zooming the slide (spec/chrome/zoom.md): the wheel zooms about the pointer in small,
+// fixed steps with no acceleration, the chip shows whenever the zoom is not fit (including below 100%),
+// slot outlines scale with the slide, measurement does not change, Shift is a grab hand and Shift-drag
+// pans (not inside a text slot), 0 and the chip return to fit, zooming out keeps going below fit and
+// centres the small slide, a region drawn at 2x is stored in the same pt as at fit, and the next slide
+// opens at fit. Needs a server on port 4390 serving decks/example-b.
 import { chromium } from "playwright";
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
@@ -24,7 +26,7 @@ const fit = await slideBox();
 const fitNote = await noteFacts();
 const pointer = [fit.x + fit.width * 0.3, fit.y + fit.height * 0.4];
 await page.mouse.move(...pointer);
-await page.mouse.wheel(0, -350);
+await page.mouse.wheel(0, -900);
 await settle();
 const zoomed = await slideBox();
 const k = zoomed.width / fit.width;
@@ -57,11 +59,31 @@ await chip.click();
 await settle();
 check("the chip returns to fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
 
-await page.mouse.wheel(0, -100);
+const centre = [fit.x + fit.width / 2, fit.y + fit.height / 2];
+await page.mouse.move(...centre);
+await page.mouse.wheel(0, 900);
 await settle();
-await page.mouse.wheel(0, 300);
+const shrunk = await slideBox();
+check("zooming out below fit keeps shrinking the slide", shrunk.width < fit.width, `x${(shrunk.width / fit.width).toFixed(2)}`);
+check("the chip shows a percent below 100 when zoomed out below fit", (await chip.count()) === 1 && parseInt(await chip.textContent()) < 100, (await chip.textContent())?.trim());
+check("a zoomed-out slide stays centred in the scene", Math.abs(shrunk.x + shrunk.width / 2 - centre[0]) < 2 && Math.abs(shrunk.y + shrunk.height / 2 - centre[1]) < 2, `box ${shrunk.x.toFixed(1)},${shrunk.y.toFixed(1)} ${shrunk.width.toFixed(1)}x${shrunk.height.toFixed(1)}`);
+
+await page.mouse.wheel(0, 9000);
 await settle();
-check("zooming out past fit stops at fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
+const atFloor = await slideBox();
+check("zooming out stops at a quarter of fit", Math.abs(atFloor.width / fit.width - 0.25) < 0.02, `x${(atFloor.width / fit.width).toFixed(2)}`);
+
+const beforePan = await scroll();
+await page.keyboard.down("Shift");
+await page.mouse.wheel(0, 120);
+await page.keyboard.up("Shift");
+await settle();
+const afterPan = await scroll();
+check("panning while zoomed out below fit does nothing", afterPan[0] === beforePan[0] && afterPan[1] === beforePan[1], `${beforePan} -> ${afterPan}`);
+
+await page.keyboard.press("0");
+await settle();
+check("0 returns to fit from below fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
 
 /** Drag a region over the slide fractions [a, b] and read the stored box in pt. */
 async function regionAt(a, b) {
@@ -79,9 +101,8 @@ async function regionAt(a, b) {
 }
 await page.getByRole("radio", { name: /Comment/ }).click();
 const atFit = await regionAt([0.42, 0.42], [0.58, 0.58]);
-const centre = [fit.x + fit.width / 2, fit.y + fit.height / 2];
 await page.mouse.move(...centre);
-await page.mouse.wheel(0, -350);
+await page.mouse.wheel(0, -900);
 await settle();
 const atZoom = await regionAt([0.42, 0.42], [0.58, 0.58]);
 const diff = Math.max(...atFit.map((v, i) => Math.abs(v - atZoom[i])));
