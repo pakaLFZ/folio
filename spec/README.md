@@ -46,4 +46,5 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `search.md` | Searching every comment, any status, the whole chat and file names |
 | `warnings/` | `warning-model.md` | One record per warning, codes, baseline, acknowledgement, output formats |
 | `chrome/` | `style.md` | The editor chrome in the cavitas material; contrast; the slide is the scene |
+| | `zoom.md` | Wheel and pinch zoom about the pointer, pan, back to fit; overlays follow, measurement does not |
 | `process/` | `collaboration.md` | The default way of working: marked-up screenshots, one agent per task in parallel, merge, live server, one full test run |
