@@ -86,7 +86,10 @@ const report = JSON.parse(await server.cliAsync(["check", "decks/tables", "--jso
 const codes = (slideId) => report.warnings.filter((w) => w.location.slide === slideId && w.source === "overflow").map((w) => w.code).sort().join(",");
 check("rows within the box raise nothing", codes("s001") === "" && codes("s002") === "", `s001 [${codes("s001")}] s002 [${codes("s002")}]`);
 check("a table past its box's height is warned", codes("s003").includes("FOLIO-OVF-003"), `s003 [${codes("s003")}]`);
-check("a wrapping cell is warned", codes("s004") === "FOLIO-OVF-004", `s004 [${codes("s004")}]`);
+// The long cell wraps, and the auto column widths it takes squeeze the other header ("Binding energy") onto two
+// lines as well: two real wrapping cells, one warning each.
+const wraps = report.warnings.filter((w) => w.location.slide === "s004" && w.source === "overflow").map((w) => `${w.code} ${w.args.cell ?? ""}`).sort();
+check("each wrapping cell is warned once", wraps.join() === "FOLIO-OVF-004 header, column 2,FOLIO-OVF-004 row 1, column 1", wraps.join());
 
 const out = join(root, "tables.pdf");
 await server.cliAsync(["pdf", "decks/tables", "--out", out]);
