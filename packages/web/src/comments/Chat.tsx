@@ -64,7 +64,7 @@ export function Chat({ comment, compact = false }: { comment: FolioComment; comp
           const mine = m.author === USER;
           return (
             <li key={i} title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
-              {m.text ? <p className={cn("whitespace-pre-wrap rounded-[14px] px-3 py-1.5 text-[12px] leading-snug", mine ? "rounded-br-[4px] bg-ink text-on-ink" : "rounded-bl-[4px] bg-surface outline outline-1 outline-line")}>{m.text}</p> : null}
+              {m.text ? <p className={cn("whitespace-pre-wrap rounded-menu px-3 py-1.5 text-[12px] leading-snug", mine ? "rounded-br-chip bg-ink text-on-ink" : "rounded-bl-chip bg-surface outline outline-1 outline-line")}>{m.text}</p> : null}
               <AttachmentList items={[
                 ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: file(a.file) })),
                 ...(m.shots ? [{ key: m.shots.region, name: i === 0 ? "region when written" : "region at this message", type: "image/png", bytes: 0, url: file(m.shots.region) }] : []),

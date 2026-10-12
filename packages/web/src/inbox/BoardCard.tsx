@@ -14,7 +14,7 @@ export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kin
 /** A small square action on a card. */
 function Act({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={(e) => (e.preventDefault(), e.stopPropagation(), onClick())} className="flex size-6 items-center justify-center rounded-full text-ink-muted hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
+    <button type="button" aria-label={label} title={label} onClick={(e) => (e.preventDefault(), e.stopPropagation(), onClick())} className="flex size-6 items-center justify-center rounded-control text-ink-muted hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
       {children}
     </button>
   );
@@ -33,9 +33,9 @@ function Act({ label, onClick, children }: { label: string; onClick: () => void;
 export function BoardCard({ row, filter, onMove, onOpen, dnd }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onOpen: () => void; dnd?: CardDnd }) {
   const thumb = at(`${row.deck}/comments/${row.id}/shot-region.png`);
   return (
-    <li {...dnd?.liProps} className="group relative rounded-md bg-surface outline outline-1 outline-line" data-card={row.id}>
-      <a {...dnd?.linkProps} href={rowLink(row)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-md p-2 focus-visible:outline-2">
-        <span className="mb-1.5 block h-14 overflow-hidden rounded-sm bg-paper outline outline-1 outline-line-soft">
+    <li {...dnd?.liProps} className="group relative rounded-card bg-surface outline outline-1 outline-line" data-card={row.id}>
+      <a {...dnd?.linkProps} href={rowLink(row)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-card p-2 focus-visible:outline-2">
+        <span className="mb-1.5 block h-14 overflow-hidden rounded-chip bg-paper outline outline-1 outline-line-soft">
           <img src={thumb} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
@@ -50,8 +50,8 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd }: { row: InboxRow;
         </span>
         {row.assignee || row.orphaned ? (
           <span className="mt-1.5 flex flex-wrap gap-1">
-            {row.assignee ? <span className="num rounded-full border border-line px-2 text-[10px] leading-4 text-ink-muted">{row.assignee}</span> : null}
-            {row.orphaned ? <span className="rounded-full border border-danger/40 px-2 text-[10px] leading-4 text-danger">{row.orphaned}</span> : null}
+            {row.assignee ? <span className="num rounded-chip border border-line px-2 text-[10px] leading-4 text-ink-muted">{row.assignee}</span> : null}
+            {row.orphaned ? <span className="rounded-chip border border-danger/40 px-2 text-[10px] leading-4 text-danger">{row.orphaned}</span> : null}
           </span>
         ) : null}
       </a>
@@ -64,7 +64,7 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd }: { row: InboxRow;
 function CardActions({ row, onMove }: { row: InboxRow; onMove: (m: Move) => void }) {
   const queue = row.view === "queue";
   return (
-    <div className="glass absolute right-3 top-3 flex items-center gap-0.5 rounded-full p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+    <div className="glass absolute right-3 top-3 flex items-center gap-0.5 rounded-control p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
       {queue ? <Act label="Move up the queue" onClick={() => onMove({ kind: "step", delta: -1 })}><ArrowUp /></Act> : null}
       {queue ? <Act label="Move down the queue" onClick={() => onMove({ kind: "step", delta: 1 })}><ArrowDown /></Act> : null}
       {row.view === "held" || row.view === "done" ? <Act label="Back to the queue" onClick={() => onMove({ kind: "column", column: "queue" })}><Play /></Act> : <Act label="Hold" onClick={() => onMove({ kind: "column", column: "held" })}><Pause /></Act>}

@@ -58,14 +58,14 @@ export function ThemeSwitch({ className }: { className?: string }) {
   const Current = CHOICES.find((c) => c.value === choice)!.icon;
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label="Theme" title="Theme" className={cn("flex size-8 items-center justify-center rounded-full text-ink hover:bg-whisper [&_svg]:size-4", className)}>
+      <DropdownMenu.Trigger aria-label="Theme" title="Theme" className={cn("flex size-8 items-center justify-center rounded-control text-ink hover:bg-whisper [&_svg]:size-4", className)}>
         <Current />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={6} className="z-[30] min-w-32 rounded-md border border-line bg-surface p-1 text-[12px] text-ink shadow-[var(--glass-lift)]">
+        <DropdownMenu.Content align="end" sideOffset={6} className="z-[30] min-w-32 rounded-menu border border-line bg-surface p-1 text-[12px] text-ink shadow-[var(--glass-lift)]">
           <DropdownMenu.RadioGroup value={choice} onValueChange={choose}>
             {CHOICES.map(({ value, label, icon: Icon }) => (
-              <DropdownMenu.RadioItem key={value} value={value} className="flex h-7 cursor-default items-center gap-2 rounded-full px-2.5 text-ink-muted outline-none data-[highlighted]:bg-whisper data-[state=checked]:bg-ash data-[state=checked]:text-ink [&_svg]:size-3.5">
+              <DropdownMenu.RadioItem key={value} value={value} className="flex h-7 cursor-default items-center gap-2 rounded-control px-2.5 text-ink-muted outline-none data-[highlighted]:bg-whisper data-[state=checked]:bg-ash data-[state=checked]:text-ink [&_svg]:size-3.5">
                 <Icon />
                 {label}
               </DropdownMenu.RadioItem>

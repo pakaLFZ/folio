@@ -18,7 +18,7 @@ import type { CommentsModel, CommentView } from "./useComments";
 function Thread({ c, n, model, open, onOpen }: { c: CommentView; n: number; model: CommentsModel; open: boolean; onOpen: () => void }) {
   const turn = c.status === "answered" ? "answered: yours to resolve" : commentTurn(c.thread) === "agent" ? "waiting on agent" : "your turn";
   return (
-    <li className={cn("rounded-md", open ? "bg-whisper p-2" : "hover:bg-whisper")}>
+    <li className={cn("rounded-card", open ? "bg-whisper p-2" : "hover:bg-whisper")}>
       <div className="flex items-center gap-1">
         <button className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1 text-left" onClick={onOpen}>
           <span className="num flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] text-on-ink">{n}</span>

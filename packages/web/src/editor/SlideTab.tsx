@@ -32,7 +32,7 @@ function ConflictCard({ store, state, id }: { store: DeckStore; state: DeckState
   if (!c) return null;
   const theirs = c.theirs.spec?.elements[c.theirs.spec.root]?.props[c.slot];
   return (
-    <div className="space-y-2 rounded-md border border-danger/40 p-2.5">
+    <div className="space-y-2 rounded-card border border-danger/40 p-2.5">
       <p className="text-[12px] text-danger">Slot {c.slot} was changed elsewhere while you typed.</p>
       <p className="section-title">Yours</p>
       <p className="whitespace-pre-wrap text-[12px]">{c.mine || "(empty)"}</p>
@@ -60,7 +60,7 @@ function FigurePicker({ store, state, id, slot, value }: { store: DeckStore; sta
       {files === null ? <p className="section-title">Listing pictures</p> : null}
       {files?.length === 0 ? <p className="text-[12px] text-ink-muted">No pictures in this deck folder yet.</p> : null}
       {files?.map((f) => (
-        <button key={f} onClick={() => choose(f)} className={cn("num block w-full truncate rounded-full px-2.5 py-1 text-left text-[11px] hover:bg-whisper", f === value && "bg-ash")}>
+        <button key={f} onClick={() => choose(f)} className={cn("num block w-full truncate rounded-control px-2.5 py-1 text-left text-[11px] hover:bg-whisper", f === value && "bg-ash")}>
           {f}
         </button>
       ))}

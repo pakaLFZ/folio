@@ -133,7 +133,7 @@ function Bubble({ model, draft, anchor, where, canvas }: { model: CommentsModel;
       ref={ref}
       role="dialog"
       aria-label="New comment"
-      className={cn("glass fixed z-[26] space-y-1.5 p-2", docked ? "inset-x-0 bottom-0 rounded-t-[24px] px-3 pb-3" : "rounded-[14px]", !docked && !place && "opacity-0")}
+      className={cn("glass fixed z-[26] space-y-1.5 p-2", docked ? "inset-x-0 bottom-0 rounded-t-pane px-3 pb-3" : "rounded-menu", !docked && !place && "opacity-0")}
       style={docked ? undefined : { left: place?.x ?? 0, top: place?.y ?? 0, width: BUBBLE_WIDTH }}
     >
       {place && !docked ? <Pointer place={place} /> : null}

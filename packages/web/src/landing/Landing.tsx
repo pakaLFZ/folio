@@ -35,14 +35,14 @@ export function Landing() {
         <header className="mb-6 flex items-center justify-between gap-3">
           <h1 className="text-[13px] font-medium">folio</h1>
           <span className="flex items-center gap-1">
-            <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox{unread ? <span className="num rounded-full bg-ink px-1.5 text-[10px] leading-4 text-on-ink">{unread}</span> : null}</a></Button>
+            <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox{unread ? <span className="num rounded-chip bg-ink px-1.5 text-[10px] leading-4 text-on-ink">{unread}</span> : null}</a></Button>
             <ThemeSwitch />
           </span>
         </header>
         {error ? <p className="text-danger">{error}</p> : null}
         {decks === null && !error ? <p className="text-ink-faint">Reading the workspace</p> : null}
         {decks?.length === 0 ? <p className="text-ink-muted">No decks yet. Create one with: folio init-deck decks/NAME --template PACK</p> : null}
-        <ul className="divide-y divide-line-soft rounded-md border border-line bg-surface">
+        <ul className="divide-y divide-line-soft rounded-card border border-line bg-surface">
           {decks?.map((d) => (
             <li key={d.token}>
               <a href={at(`${d.token}/`)} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3 hover:bg-whisper">

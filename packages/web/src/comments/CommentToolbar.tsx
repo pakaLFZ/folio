@@ -36,7 +36,7 @@ export function CommentToolbar({ model, state }: { model: CommentsModel; state: 
         />
       ) : null}
       {state.mode === "comment" ? (
-        <div className="glass pointer-events-auto flex items-center gap-1 rounded-full p-0.5">
+        <div className="glass pointer-events-auto flex items-center gap-1 rounded-control p-0.5">
           <Segmented<Tool>
             label="Sketch tool"
             value={model.tool}

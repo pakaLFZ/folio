@@ -74,9 +74,9 @@
 - The top bar holds, after the title: Search, the deck filter and Drafts,
   all 32 px high with one 8 px gap. Drafts open from a toggle above the
   board. The filter lives in the URL.
-- The deck filter is the chrome's `Select`: a pill naming the current deck
+- The deck filter is the chrome's `Select`: a 6 px button naming the current deck
   (or "Every deck") with a small chevron, its hairline darker while a deck is
-  set. It opens a glass menu (16 px radius, hairline edge, soft lift) with a
+  set. It opens a glass menu (10 px radius, `--radius-menu`, hairline edge, soft lift) with a
   120 ms fade and scale, none under reduced motion, at least as wide as the
   pill. Rows are 13 px, 32 px high; the chosen row has a check, the
   highlighted row a faint ink fill. "Every deck" sits apart at the top and

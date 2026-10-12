@@ -3,8 +3,9 @@
 /*
  * folio's editor chrome, in the cavitas material: an achromatic instrument laid
  * over a scene. Here the scene is the slide. Hairlines are translucent ink,
- * controls are pills, numbers are mono with tabular figures, and the only
- * chromatic colour in the chrome is danger, spent on a warning about the slide.
+ * corners come from the five radius tokens and nothing but a dot is round,
+ * numbers are mono with tabular figures, and the only chromatic colour in the
+ * chrome is danger, spent on a warning about the slide.
  * Slide content never reads these tokens; it is styled by the deck's pack.
  */
 @theme {
@@ -32,11 +33,12 @@
   --font-sans: "OpenAI Sans", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
   --font-mono: "SF Mono", "Cascadia Code", "JetBrains Mono", ui-monospace, monospace;
 
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 24px;
+  --radius-*: initial;
+  --radius-chip: 4px;
+  --radius-control: 6px;
+  --radius-card: 6px;
+  --radius-menu: 10px;
+  --radius-pane: 12px;
 }
 
 :root {
@@ -139,7 +141,7 @@
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-chip);
   }
 
   ::-webkit-scrollbar {
@@ -203,7 +205,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-pane);
   }
 
   .pane-header {

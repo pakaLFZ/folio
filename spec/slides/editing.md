@@ -35,7 +35,7 @@
   the pictures already in the deck folder), Duplicate, Archive (the file
   moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
   new slide of any layout after this one. The rail reorders by dragging.
-- **This slide**: Duplicate and Archive sit side by side as two equal pills
+- **This slide**: Duplicate and Archive sit side by side as two equal buttons
   under the title "This slide", because both act on the current slide.
   Archive is reversible, so it is quiet ink at rest; danger red appears only
   on hover or press.

@@ -49,14 +49,14 @@ function Column({ col, rows, filter, onMove, onOpen }: {
   const { rows: placed, accepts, over, setNodeRef } = useDropColumn(col.view, col.drop);
   const shown = col.view === "done" && !more ? placed.slice(0, DONE_SHOWN) : placed;
   return (
-    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-column sm:w-auto sm:min-w-0 sm:flex-1">
+    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-0 sm:flex-1">
       <header className="px-3 pb-0.5 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
       </header>
       <ul
         ref={setNodeRef}
         data-drop={accepts ? (over ? "over" : "open") : undefined}
-        className={cn("scroll-stable flex min-h-24 flex-1 flex-col gap-1.5 rounded-[12px] px-2 pb-2 pt-1 transition-colors duration-[120ms]", accepts && "outline outline-1 -outline-offset-1 outline-line-strong", over && "bg-whisper outline-ink/40")}
+        className={cn("scroll-stable flex min-h-24 flex-1 flex-col gap-1.5 rounded-pane px-2 pb-2 pt-1 transition-colors duration-[120ms]", accepts && "outline outline-1 -outline-offset-1 outline-line-strong", over && "bg-whisper outline-ink/40")}
       >
         <ColumnCards view={col.view} ids={shown.map((r) => r.id)}>
           {shown.map((r) => (
@@ -78,7 +78,7 @@ function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams })
   return (
     <ul className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
       {rows.map((r) => (
-        <li key={r.id} className="w-60 shrink-0 rounded-md bg-surface outline outline-1 outline-line">
+        <li key={r.id} className="w-60 shrink-0 rounded-card bg-surface outline outline-1 outline-line">
           <a href={rowLink(r)} className="block p-2 text-[12px]">
             <span className="flex gap-1.5 text-[11px] text-ink-faint"><span className="truncate text-ink-muted">{r.deckTitle}</span><span className="num">{r.slide}</span><span className="num ml-auto">{ago(r.updatedAt)}</span></span>
             <span className="line-clamp-2">{r.lastMessage || "(sketch only)"}</span>
@@ -103,7 +103,7 @@ function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts, set
       <h1 className="text-[13px] font-medium">Inbox</h1>
       <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
       <span className="flex-1" />
-      <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-full border border-line bg-raised px-3 text-[12px] sm:w-56" />
+      <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-control border border-line bg-raised px-3 text-[12px] sm:w-56" />
       <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />
       <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts} className="h-8 text-[12px]">Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
       {settings}

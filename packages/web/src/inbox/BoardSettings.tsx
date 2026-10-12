@@ -44,7 +44,7 @@ export function BoardSettings({ doneShown, onDoneShown }: { doneShown: boolean; 
         <Button size="icon" variant="outline" aria-label="Board settings"><SlidersHorizontal /></Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} aria-label="Board settings" className="glass z-[30] min-w-56 rounded-[12px] p-1 outline-none">
+        <Popover.Content align="end" sideOffset={6} aria-label="Board settings" className="glass z-[30] min-w-56 rounded-menu p-1 outline-none">
           <SettingsList label="Board settings" rows={rows} />
         </Popover.Content>
       </Popover.Portal>

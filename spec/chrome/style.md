@@ -29,6 +29,9 @@
   theme option." *(user, 2026-10-12)* This overrides the earlier grey canvas:
   every page (editor, inbox board, landing) sits on an almost-white page by
   default, and a theme control offers Light, Dark and System.
+- "reduce border radius" *(user, 2026-10-12)*: the chrome moves from 24 px
+  panes and fully round pills to one tighter, calmer scale of five radius
+  tokens.
 
 ## Behaviour
 
@@ -38,18 +41,19 @@
   pack's colours in every theme: `.folio-slide` sets its own ink and the
   light danger red, so nothing inherited from the chrome reaches it. Floating
   glass carries the chrome: the rail of live thumbnails on the left, the panel
-  (328 px, 12 px inset, 24 px radius, tabs at the foot) on the right, the
+  (328 px, 12 px inset, 12 px radius, tabs at the foot) on the right, the
   control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
-  cavitas: the rail's header holds Every deck and the rail toggle in one pill;
+  cavitas: the rail's header holds Every deck and the rail toggle in one row;
   the panel's header holds the panel toggle after the inbox. The toggles are
   one fixed element each, laid over the pane's header at a fixed corner
   (`--corner-x`: the inset, the pane's hairline and the header padding). A
   closed pane moves off-screen by transform and is hidden, kept mounted;
-  only the toggle stays, at the same spot and size, as a small glass pill.
+  only the toggle stays, at the same spot and size, as a small glass button
+  (6 px corners); only its corner shape is set by the radius scale.
   Opening or closing either pane moves and resizes no toggle, at any width.
 - The mode pill stands at the top, one gap (`--corner-gap`) to the right of
-  the rail toggle's pill while the rail is closed, and one gap to the right
+  the rail toggle while the rail is closed, and one gap to the right
   of the rail while it is open. Its top never changes.
 - One slide in focus: the editor opens with the rail closed, so the page
   shows the current slide with the panel open beside it. The rail's toggle
@@ -70,8 +74,8 @@
   corner, so no number column pushes it off centre. Consecutive thumbnails are
   one panel padding apart (twice the highlight padding), and the first sits as
   far from the rail's top as from its sides.
-- Achromatic: ink, greys and hairlines of translucent ink; pills for controls;
-  6 px for cards; mono tabular figures for every number and id; nothing in the
+- Achromatic: ink, greys and hairlines of translucent ink; corners from the
+  radius scale below; mono tabular figures for every number and id; nothing in the
   chrome above 13 px. The one filled button is the action that sends or leaves
   a file.
 - Danger red is spent on warnings about the slide (an overflowing slot, a
@@ -90,13 +94,35 @@
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
 
+### Corner radius
+
+One scale, five tokens in `@theme` in `styles.css` (Tailwind's own radius
+scale is reset, so `rounded-md` and the like no longer exist and a
+hard-coded `rounded-[..px]` is not used). The same in both themes.
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `--radius-pane` | 12 px | the rail and the panel, the board's chat panel, the board's columns, the docked comment sheet's top |
+| `--radius-menu` | 10 px | menus and popovers (deck select, board settings, theme), the comment bubble, chat bubbles, the notice |
+| `--radius-card` | 6 px | cards and rows: board cards, layout cards, rail thumbnails' highlight, warning and comment rows, tooltips, the landing list |
+| `--radius-control` | 6 px | every control: buttons (Duplicate, Archive, the pane toggles), inputs, the input bar, selects, menu rows, the wells of tabs and segmented controls (the mode switch, the swatch picker), floating button bars |
+| `--radius-chip` | 4 px | small chips: the items inside a well, badges and counts, attachment chips, tags, the thumbnail number, the focus ring, the figure badge on the slide |
+
+The pills are gone: the mode switch, buttons, the input bar and segmented
+controls take the same 6 px as every control, so the chrome speaks one shape.
+A segment inside a well takes the chip radius, the well's radius less its
+2 px padding, so the corners nest. Only true circles stay round: status and
+unread dots, the comment-pin number (it matches the pin on the slide), colour
+swatch dots, the switch track and thumb, and the scrollbar thumb. The slide's
+sheet has square corners.
+
 ### Theme tokens
 
 | Token | Light | Dark | Use |
 |-------|-------|------|-----|
 | `canvas` | `#fafafa` | `#181818` (cavitas dark scene) | the page behind everything |
 | `surface` | `#ffffff` | `#232325` | cards, the deck list, tooltips |
-| `raised` | `#ffffff` | `#2e2e31` | inputs, the active pill in a well |
+| `raised` | `#ffffff` | `#2e2e31` | inputs, the active segment in a well |
 | `ash` | `#f0f0f0` | `#333336` | a selected row |
 | `sunken` | `#f0f0f0` | `#111113` | the well of tabs and segmented controls |
 | `column` | ink 3.5 % | white 4 % | the board's columns |
@@ -149,6 +175,8 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - A page counter (previous, "n / m", next) in the chrome.
 - The rail open by default: the editor is for one slide at a time until the
   user asks for multi-slide management.
+- A fully round pill on a control, a 24 px pane, or a radius written as a
+  number in a component instead of a token. *(user, 2026-10-12)*
 - Toggles floating outside their panes, or a toggle that moves or changes size
   when its pane opens or closes.
 
