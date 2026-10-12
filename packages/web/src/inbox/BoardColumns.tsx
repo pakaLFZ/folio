@@ -10,6 +10,7 @@ import { cn } from "../ui/cn";
 import { BoardCard, type Move } from "./BoardCard";
 import { useDropColumn, type BoardColumn } from "./boardDnd";
 import { ColumnCards, DragCard } from "./boardDndParts";
+import { ClearColumn } from "./ClearColumn";
 
 export type Column = BoardColumn & { view: InboxView };
 
@@ -26,12 +27,13 @@ const EMPTY: Partial<Record<InboxView, string>> = { drafts: "No drafts", queue: 
 
 type CardProps = { filter: URLSearchParams; deckShown: boolean; onMove: (row: InboxRow, m: Move) => void; onOpen: (row: InboxRow) => void };
 
-/** A column's frame: its title and count over its list of cards. */
-function ColumnShell({ title, count, listRef, drop, children }: { title: string; count: number; listRef?: Ref<HTMLUListElement>; drop?: { accepts: boolean; over: boolean }; children: ReactNode }) {
+/** A column's frame: its title, count and "Clear all" over its list of cards. */
+function ColumnShell({ col, rows, listRef, drop, children }: { col: Column; rows: InboxRow[]; listRef?: Ref<HTMLUListElement>; drop?: { accepts: boolean; over: boolean }; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-0 sm:flex-1">
-      <header className="px-3 pb-0.5 pt-2.5">
-        <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{title}<span className="num text-[11px] font-normal text-ink-faint">{count}</span></h2>
+    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-0 sm:flex-1">
+      <header className="flex items-center px-3 pb-0.5 pt-2.5">
+        <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
+        {rows.length ? <ClearColumn view={col.view} title={col.title} rows={rows} /> : null}
       </header>
       <ul
         ref={listRef}
@@ -50,7 +52,7 @@ const emptyLine = (text: string) => <li className="px-1 py-3 text-[11px] text-in
 function DraftsColumn({ col, rows, filter, deckShown, onMove }: { col: Column; rows: InboxRow[] } & CardProps) {
   const newest = [...rows].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return (
-    <ColumnShell title={col.title} count={rows.length}>
+    <ColumnShell col={col} rows={rows}>
       {newest.map((r) => <BoardCard key={r.id} row={r} filter={filter} deckShown={deckShown} onMove={(m) => onMove(r, m)} onOpen={() => {}} />)}
       {newest.length ? null : emptyLine(EMPTY.drafts!)}
     </ColumnShell>
@@ -63,7 +65,7 @@ function TaskColumn({ col, rows, filter, deckShown, onMove, onOpen }: { col: Col
   const { rows: placed, accepts, over, setNodeRef } = useDropColumn(col.view, col.drop);
   const shown = col.view === "done" && !more ? placed.slice(0, DONE_SHOWN) : placed;
   return (
-    <ColumnShell title={col.title} count={rows.length} listRef={setNodeRef} drop={{ accepts, over }}>
+    <ColumnShell col={col} rows={rows} listRef={setNodeRef} drop={{ accepts, over }}>
       <ColumnCards view={col.view} ids={shown.map((r) => r.id)}>
         {shown.map((r) => (
           <DragCard key={r.id} row={r} sourceOnly={!col.drop}>

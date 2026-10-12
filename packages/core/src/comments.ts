@@ -59,6 +59,8 @@ export interface FolioComment {
   followers?: string[];
   /** Queue order: lower comes first. Missing means the creation time in ms. */
   rank?: number;
+  /** When the user cleared this resolved comment off the board; it stays archived and searchable. */
+  clearedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

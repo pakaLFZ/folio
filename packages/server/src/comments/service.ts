@@ -5,8 +5,8 @@
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
 import {
-  commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideRoot, textSlots,
-  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type Mark,
+  clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideRoot, textSlots,
+  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark,
 } from "@folio/core";
 import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
@@ -161,6 +161,7 @@ export class CommentService {
     const comment = readComment(store, cid);
     if (!comment) throw new Error(`no comment ${cid}`);
     comment.status = status;
+    delete comment.clearedAt;
     comment.updatedAt = new Date().toISOString();
     writeComment(store, comment);
     if (status === "resolved") archiveComment(store, cid);
@@ -206,6 +207,36 @@ export class CommentService {
     writeComment(store, comment);
     this.changed(store, comment);
     return comment;
+  }
+
+  /**
+   * "Clear all" on a board column, for the cards the user saw there. Done cards
+   * gain `clearedAt` and leave the board while staying archived; cards in any
+   * other column are resolved into Done. It runs synchronously, so no other
+   * comment write lands between its cards.
+   *
+   * @param column - the column the cards were shown in.
+   * @param ids - the cards shown; one that has left the column since is skipped.
+   * @param by - who asks; only the user clears.
+   * @returns the ids cleared and the ids skipped.
+   */
+  clear(store: DeckStore, column: Exclude<InboxView, "drafts">, ids: string[], by: string): { cleared: string[]; skipped: string[] } {
+    if (by !== this.user) throw new Error("only the user clears a column");
+    const out = { cleared: [] as string[], skipped: [] as string[] };
+    for (const id of ids) {
+      const comment = readComment(store, id);
+      if (!comment || !clearable(comment, column, this.user)) {
+        out.skipped.push(id);
+        continue;
+      }
+      if (column === "done") {
+        comment.clearedAt = new Date().toISOString();
+        writeComment(store, comment);
+        this.changed(store, comment);
+      } else this.setStatus(store, id, "resolved", by);
+      out.cleared.push(id);
+    }
+    return out;
   }
 
   /**

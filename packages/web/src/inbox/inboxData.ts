@@ -56,11 +56,13 @@ export function deckScope(search = location.search): string | null {
 export function useInbox(filter: string): InboxData | null {
   const [data, setData] = useState<InboxData | null>(null);
   useEffect(() => {
+    let pending: ReturnType<typeof setTimeout> | undefined;
     const load = () => void call<InboxData>(`api/inbox?${filter}`).then(setData, () => {});
+    const soon = () => (clearTimeout(pending), (pending = setTimeout(load, 60)));
     load();
-    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" ? load() : undefined));
+    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" ? soon() : undefined));
     const timer = setInterval(load, 30_000);
-    return () => (off(), clearInterval(timer));
+    return () => (off(), clearInterval(timer), clearTimeout(pending));
   }, [filter]);
   return data;
 }

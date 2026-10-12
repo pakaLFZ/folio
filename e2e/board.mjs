@@ -2,7 +2,7 @@
 // movements in steps, as a hand makes them, plus one keyboard move.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 const repo = new URL("..", import.meta.url).pathname;
 const base = "http://localhost:4390";
@@ -36,7 +36,7 @@ const headers = await page.locator("main > section > header").evaluateAll((els) 
 const subtitles = ["Waiting for an agent; top first", "Claimed by a worker", "The agent answered; your turn", "Parked; agents leave these", "Resolved and archived"];
 const bodyText = await page.locator("body").innerText();
 const leftover = subtitles.filter((s) => bodyText.includes(s));
-check("column headers hold only title and count, no subtitle", headers.length === columns.length && headers.every((h, i) => h.children === 1 && new RegExp(`^${columns[i]}\\d+$`).test(h.text)) && !leftover.length, `${headers.map((h) => h.text).join(" | ")}; subtitles: ${leftover.length}`);
+check("column headers hold only title, count and Clear all, no subtitle", headers.length === columns.length && headers.every((h, i) => h.children <= 2 && new RegExp(`^${columns[i]}\\d+(Clear all)?$`).test(h.text)) && !leftover.length, `${headers.map((h) => h.text).join(" | ")}; subtitles: ${leftover.length}`);
 
 /** Press on a card, move past the activation distance, then to a point in steps. */
 async function lift(id) {
@@ -280,6 +280,71 @@ await page.getByLabel("Search messages and slots").fill("queue");
 await backLink.click();
 await page.waitForURL((u) => u.pathname === `/${a}/`);
 check("the return button opens the deck at the slide it came from", new URL(page.url()).searchParams.get("slide") === "s002", page.url());
+
+// The action strip, tooltips and Clear all, in single deck mode on deck a.
+await page.goto(`${base}/inbox?from=${a}`, { waitUntil: "load" });
+const c1 = await make("Clear me, one.", 25);
+const c2 = await make("Clear me, two.", 340);
+await card(c2.id).waitFor();
+await card(c1.id).hover();
+const strip = await card(c1.id).evaluate((li) => {
+  const bar = li.querySelector(":scope > div");
+  const c = li.getBoundingClientRect(), s = bar.getBoundingClientRect();
+  return { right: s.right - c.right, top: s.top - c.top, radius: getComputedStyle(bar).borderTopRightRadius, card: getComputedStyle(li).borderTopRightRadius };
+});
+check("the action strip sits flush in the card's top-right corner with the card's radius", Math.abs(strip.right - 1) <= 0.5 && Math.abs(strip.top + 1) <= 0.5 && strip.radius === strip.card, JSON.stringify(strip));
+await card(c1.id).getByRole("button", { name: "Resolve" }).hover();
+const tip = await page.getByRole("tooltip").first().textContent({ timeout: 3000 }).catch(() => "");
+const titled = await page.locator("main button[title], main a[title], header button[title], header a[title]").count();
+check("a card button shows the chrome tooltip, and no board button has a native title", tip.includes("Resolve") && titled === 0, `tooltip "${tip}", titled buttons ${titled}`);
+await page.mouse.move(0, 0);
+
+const clearButton = (title) => column(title).getByRole("button", { name: "Clear all" });
+const clearPopover = (title) => page.getByRole("dialog", { name: `Clear ${title}` });
+const statusOf = (id) => comment(id).then((c) => c.status);
+await page.waitForTimeout(300);
+const queueShown = await idsIn("Queue");
+await clearButton("Queue").click();
+const asks = await clearPopover("Queue").textContent();
+await page.keyboard.press("Escape");
+const escGone = await clearPopover("Queue").waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
+await clearButton("Queue").click();
+await clearPopover("Queue").getByRole("button", { name: "Cancel" }).click();
+const cancelGone = await clearPopover("Queue").waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
+const untouched = (await Promise.all(queueShown.map(statusOf))).every((st) => st === "open");
+check("Clear all on Queue asks with the count; Esc and Cancel clear nothing", asks.includes(`Clear ${queueShown.length} card`) && escGone && cancelGone && untouched, `"${asks}", esc ${escGone}, cancel ${cancelGone}, untouched ${untouched}`);
+
+await clearButton("Queue").click();
+const late = await make("Arrived while the popover was open.", 655);
+let clearBodies = 0;
+page.on("request", (r) => r.url().endsWith("/api/inbox/clear") && clearBodies++);
+await clearPopover("Queue").getByRole("button", { name: "Resolve all" }).click();
+await clearPopover("Queue").waitFor({ state: "detached", timeout: 5000 });
+await page.waitForTimeout(500);
+const resolvedAll = (await Promise.all(queueShown.map(statusOf))).every((st) => st === "resolved");
+const lateStatus = await statusOf(late.id);
+check("Resolve all resolves exactly the cards shown, in one request, and leaves a later card", resolvedAll && lateStatus === "open" && clearBodies === 1, `${queueShown.length} resolved ${resolvedAll}, late ${lateStatus}, requests ${clearBodies}`);
+
+const doneShown = (await (await fetch(`${base}/api/inbox?view=done&scope=${a}`)).json()).rows.map((r) => r.id);
+await clearButton("Done").click();
+await clearPopover("Done").getByRole("button", { name: "Clear" }).click();
+await clearPopover("Done").waitFor({ state: "detached", timeout: 5000 });
+await page.waitForTimeout(500);
+const doneLeft = (await (await fetch(`${base}/api/inbox?view=all&scope=${a}`)).json()).counts.done;
+const found = new Set(JSON.parse(cli(["comment", "search", "--status", "resolved", "--limit", "100000", "--json"])).hits.map((h) => h.id));
+check("Clear on Done empties Done, and comment search --status resolved still finds them", doneShown.length > 0 && doneLeft === 0 && doneShown.every((id) => found.has(id)) && (await column("Done").locator("li[data-card]").count()) === 0, `${doneShown.length} cleared, Done now ${doneLeft}, found ${doneShown.filter((id) => found.has(id)).length}`);
+
+const draftId = `dclear${Date.now().toString(36)}`;
+await fetch(`${base}/${a}/drafts/${draftId}`, { method: "PUT", body: JSON.stringify({ id: draftId, slide: "s002", slideRev: "", region: null, marks: [], text: "A draft to clear.", uploads: [] }) });
+await column("Drafts").locator(`li:has(a[href*="draft=${draftId}"])`).waitFor({ timeout: 5000 });
+await clearButton("Drafts").click();
+await clearPopover("Drafts").getByRole("button", { name: "Discard drafts" }).click();
+await clearPopover("Drafts").waitFor({ state: "detached", timeout: 5000 });
+const draftsLeft = (await (await fetch(`${base}/${a}/drafts`)).json()).drafts.length;
+const draftsRoot = join(repo, "decks/example/.folio/drafts");
+const draftArchived = existsSync(draftsRoot) && readdirSync(draftsRoot).some((user) => existsSync(join(draftsRoot, user, ".archive", day, `${draftId}.json`)));
+check("Discard drafts moves every draft to the drafts archive", draftsLeft === 0 && draftArchived, `drafts left ${draftsLeft}, archived ${draftArchived}`);
+
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);
