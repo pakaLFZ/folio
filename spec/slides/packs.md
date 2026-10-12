@@ -14,7 +14,9 @@
 - For the first template, "have a taste of" the `01_co2-movement` deck: copy
   its geometry and style by hand; do not import it. A pptx importer is a later
   step and needs the user's go-ahead. *(user)* *Lifted 2026-10-13 for
-  `nus-icl` v2, below; the pptx importer itself is still not built.*
+  `nus-icl` v2, below; the importer itself was asked for the same day
+  ("Add either help or tool so thag future agent can easily convert other
+  ppt to templates", user, 2026-10-13) and is `pack-tools.md`.*
 - "folio's current nus-icl is a bad template": replace it with the real
   template of `01_co2-movement.pptx`, read from the pptx and its master. Go
   ahead. *(user, 2026-10-13, relayed)*
@@ -29,6 +31,9 @@
   own layout ("Design mechanism so that slide overwrite can be turned to a
   new slide template", user, 2026-10-13). Such a change keeps the pack's
   version, so exact pins such as `nus-icl@2` stay valid.
+- Importing a pptx, merging packs, scripted edits, export as a zip or a
+  pptx, the version rule and the conversion guide are their own topic,
+  `pack-tools.md`.
 - "edit so that for deck template there is this option of a note explain when
   and how to use the template" *(user, 2026-10-12)*
 - "empty template should have sample text, like ppt" *(user, 2026-10-12)*
@@ -130,8 +135,11 @@
     names the speaker, with the affiliation or date on a second line. ..."}`
 - `folio pack schema` prints the JSON Schema of `pack.json`; `folio pack check
   <dir>` validates a folder and names every bad path; `folio pack export
-  <deck>` copies the pack a deck uses; `folio pack import <dir|git-url>`
-  validates and installs one, moving a replaced pack to `templates/.archive/`.
+  <pack|deck>` copies a pack (or the pack a deck uses), and `--zip`/`--pptx`
+  bundle it; `folio pack import <dir|git-url>` validates and installs one,
+  moving a replaced pack to `templates/.archive/`; `folio pack import
+  <file.pptx> --name <pack>` drafts a new pack from a pptx and never
+  replaces one (`pack-tools.md`).
 - `nus-icl` is at version 2 (2026-10-13), measured from the 960 x 540 pt
   `01_co2-movement.pptx`, its master and its week-7 pages. It holds 27
   layouts, each with its own background and a usage note:
@@ -210,8 +218,8 @@
   "many standards" concern stays as a rule: an override is explicit and
   visible, never silent.*
 - Theme values compiled into folio (no built-in canvas, font or colour).
-- Deck-specific code in a pack, or a pptx importer before the user says so
-  (reading the pptx by hand for `nus-icl` v2 was allowed, 2026-10-13).
+- Deck-specific code in a pack. ~~A pptx importer before the user says so~~
+  *(asked for 2026-10-13; `pack-tools.md`)*.
 - Placeholder text saved into the slide: a placeholder lives in the pack and
   is shown by the editor; it is never slide content.
 - Placeholders in View mode or the PDF (see `editing.md`).
@@ -229,9 +237,10 @@
 
 ## Status
 
-- The pptx importer (PLAN step 10) is not built. Reading
-  `01_co2-movement.pptx` was allowed for `nus-icl` v2 only *(user,
-  2026-10-13, relayed)*; an importer still waits for the user.
+- The pptx importer (PLAN step 10) is built: `folio pack import
+  <file.pptx> --name <pack>`, with merge, edit, export and the guide
+  (`pack-tools.md`, 2026-10-13). `nus-icl` v2 itself stays the hand-made
+  pack; the importer reproduces its boxes but not its judgement calls.
 
 ## Where it lives
 

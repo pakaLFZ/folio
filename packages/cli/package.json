@@ -10,6 +10,8 @@
     "@folio/core": "workspace:*",
     "@folio/server": "workspace:*",
     "execa": "^9.6.1",
+    "fast-xml-parser": "^5.11.2",
+    "fflate": "^0.8.3",
     "playwright": "1.62.1",
     "tsx": "^4.23.15"
   }

@@ -1,7 +1,8 @@
 /**
- * `folio pack ...` and `folio ack`. A pack is one portable folder; export
- * copies the one a deck uses, import validates a folder (or a git URL) and
- * installs it. A pack that is replaced moves to `templates/.archive/`.
+ * `folio pack ...` and `folio ack`. A pack is one portable folder; import
+ * validates a folder (or a git URL) and installs it, moving a replaced pack
+ * to `templates/.archive/`. Importing a pptx, merging, editing, exporting and
+ * the guide live in `packtoolcmds.ts`.
  */
 import { cpSync, existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +11,7 @@ import { parseArgs } from "node:util";
 import { execa } from "execa";
 import { packJsonSchema } from "@folio/core";
 import { archive, findWorkspace, FolioApp, loadConfig, loadPackDir } from "@folio/server";
-import { openDeck } from "./deckcmds.js";
+import { editCommand, exportCommand, guideCommand, importPptxCommand, mergeCommand } from "./packtoolcmds.js";
 import { attachServices } from "./services.js";
 
 const SKIP = (src: string) => !/__pycache__|\/\.git(\/|$)/.test(src);
@@ -38,28 +39,24 @@ async function fetchPack(source: string): Promise<string> {
   return dir;
 }
 
-/** `folio pack schema | check <dir> | export <deck> [--out dir] | import <dir|git-url>` */
+const PACK_USAGE = "usage: folio pack guide | schema | check <dir> | import <file.pptx> --name <pack> [--from-slides] | import <dir|git-url> | merge <src> <dst> [--layouts a,b] [--rename a=b] | edit <pack> layout add|rename|remove ... | edit <pack> set <path>=<json> | export <pack|deck> [--out DIR] [--zip F] [--pptx F]";
+
+/** `folio pack guide | schema | check | import | merge | edit | export` */
 export async function packCommand(args: string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" } } });
-  const [verb, target] = positionals;
+  const [verb, target] = args;
+  if (verb === "guide") return guideCommand();
+  if (verb === "merge") return mergeCommand(args);
+  if (verb === "edit") return editCommand(args);
+  if (verb === "export") return exportCommand(args);
+  if (verb === "import" && /\.pptx$/i.test(target ?? "")) return importPptxCommand(args);
   if (verb === "schema") return void process.stdout.write(`${JSON.stringify(packJsonSchema(), null, 2)}\n`), 0;
   if (verb === "check") {
     const p = validate(resolve(target ?? "."));
     process.stdout.write(`${p.name}@${p.version} is a valid pack\n`);
     return 0;
   }
-  if (verb === "export") {
-    const { workspace, store } = openDeck(target ?? ".");
-    const loaded = workspace.packOf(store);
-    if (!loaded) throw new Error(`pack ${store.deck.template} is not installed in ${workspace.config.templatesDir}`);
-    const out = resolve(values.out ?? `${loaded.pack.name}-v${loaded.pack.version}`);
-    if (existsSync(out)) throw new Error(`${out} already exists; choose another --out`);
-    cpSync(loaded.dir, out, { recursive: true, filter: SKIP });
-    process.stdout.write(`exported ${loaded.pack.name}@${loaded.pack.version} to ${out}\n`);
-    return 0;
-  }
   if (verb === "import") {
-    if (!target) throw new Error("usage: folio pack import <folder|git-url>");
+    if (!target) throw new Error("usage: folio pack import <folder|git-url>, or folio pack import <file.pptx> --name <pack>");
     const source = await fetchPack(target);
     const p = validate(source);
     const config = loadConfig(findWorkspace("."));
@@ -69,7 +66,7 @@ export async function packCommand(args: string[]): Promise<number> {
     process.stdout.write(`installed ${p.name}@${p.version} at ${dest}; decks use it as "template": "${p.name}@${p.version}"\n`);
     return 0;
   }
-  throw new Error("usage: folio pack schema | check <dir> | export <deck> [--out DIR] | import <dir|git-url>");
+  throw new Error(PACK_USAGE);
 }
 
 /** `folio ack <warning-id> --reason "..." [--until YYYY-MM-DD] [--deck D]`: acknowledge a warning. */

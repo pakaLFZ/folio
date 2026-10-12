@@ -1,17 +1,15 @@
 /**
  * Turning a slide's overrides into a template: a new layout of the deck's pack,
- * or its own layout updated for every slide that uses it. The pack file is
- * edited in place, in its own style, under a lock, and only inside the pack's
- * own folder; the result is validated as `folio pack check` would before it is
- * written. The pack keeps its version: a layout added or changed in place
- * leaves every deck's `name@version` pin valid.
+ * or its own layout updated for every slide that uses it. The pack is written
+ * through `packedit.ts`, the one pack writer (in place, under its lock,
+ * validated, decks protected), and only inside the workspace's templates
+ * folder. The pack keeps its version: a layout added or changed in place
+ * removes nothing a slide names, so every `name@version` pin stays valid.
  */
-import { readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { applyPromoteEdits, loadPack, promotedSlidePatch, promoteOverrides, slideRoot, type PromoteTarget } from "@folio/core";
+import { relative, resolve } from "node:path";
+import { applyPromoteEdits, promotedSlidePatch, promoteOverrides, slideRoot, type PromoteTarget } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
-import { atomicWrite, withLock } from "./fsutil.js";
-import { setJsonMember } from "./packedit.js";
+import { writePack, type PackChange } from "./packedit.js";
 import type { LoadedPack, Workspace } from "./workspace.js";
 
 /** What the caller asks: a new layout `as`, or `intoLayout` confirmed by `allSlides`. */
@@ -52,23 +50,13 @@ function targetOf(workspace: Workspace, loaded: LoadedPack, layout: string, req:
   return { into: true, ...(req.description ? { description: req.description } : {}) };
 }
 
-/**
- * Write promote edits into a pack folder's `pack.json`.
- *
- * @returns null when written, else the reason nothing was written.
- */
-function writePack(workspace: Workspace, loaded: LoadedPack, edits: Parameters<typeof applyPromoteEdits>[1], raw: unknown, text: string): string | null {
-  const file = resolve(loaded.dir, "pack.json");
-  if (!file.startsWith(resolve(workspace.config.templatesDir) + "/")) return `pack ${loaded.pack.name} lives outside the workspace's templates folder; folio writes only inside it`;
-  let next = text;
-  for (const [name, style] of Object.entries(edits.roles)) next = setJsonMember(next, ["roles"], name, style);
-  for (const [name, style] of Object.entries(edits.tables)) next = setJsonMember(next, ["tables"], name, style);
-  next = setJsonMember(next, ["layouts"], edits.layout.name, edits.layout.value);
-  if (JSON.stringify(JSON.parse(next)) !== JSON.stringify(applyPromoteEdits(raw, edits))) return "the pack edit did not round-trip; nothing was written";
-  const checked = loadPack(JSON.parse(next));
-  if (!checked.ok) return `the new pack would not load: ${checked.problems.join("; ")}`;
-  atomicWrite(file, next);
-  return null;
+/** The promote edits as one change for the shared pack writer. */
+function promoteChange(edits: Parameters<typeof applyPromoteEdits>[1], layout: string): PackChange {
+  const set = (kind: string, entries: Record<string, unknown>): PackChange["edits"] => Object.entries(entries).map(([name, value]) => ({ op: "set", path: [kind, name], value }));
+  return {
+    edits: [...set("roles", edits.roles), ...set("tables", edits.tables), { op: "set", path: ["layouts", edits.layout.name], value: edits.layout.value }],
+    lines: [`promoted the overrides of ${layout} into layout ${edits.layout.name}`],
+  };
 }
 
 /**
@@ -89,13 +77,16 @@ export async function promoteSlide(workspace: Workspace, store: DeckStore, id: s
   const target = targetOf(workspace, loaded, root.layout, req);
   if (typeof target === "string") return { ok: false, status: 422, reason: target };
   const users = "into" in target ? layoutUsers(workspace, loaded.pack.name, root.layout).length : 1;
-  const failure = await withLock(join(workspace.config.templatesDir, ".locks", loaded.pack.name), () => {
-    const text = readFileSync(join(loaded.dir, "pack.json"), "utf8");
-    const raw = JSON.parse(text) as unknown;
-    const built = promoteOverrides(raw, loaded.pack, root.layout, root.props, target);
-    return built.ok ? writePack(workspace, loaded, built.edits, raw, text) : built.problems.join("\n");
-  });
-  if (failure) return { ok: false, status: 422, reason: failure };
+  if (!resolve(loaded.dir, "pack.json").startsWith(resolve(workspace.config.templatesDir) + "/")) return { ok: false, status: 422, reason: `pack ${loaded.pack.name} lives outside the workspace's templates folder; folio writes only inside it` };
+  try {
+    await writePack(loaded.dir, [...workspace.decks.values()], (handle) => {
+      const built = promoteOverrides(handle.raw, handle.pack ?? loaded.pack, root.layout, root.props, target);
+      if (!built.ok) throw new Error(built.problems.join("\n"));
+      return promoteChange(built.edits, root.layout);
+    });
+  } catch (error) {
+    return { ok: false, status: 422, reason: (error as Error).message };
+  }
   workspace.reloadPacks();
   const layout = "as" in target ? target.as : root.layout;
   if ("as" in target && req.keepSlide) return { ok: true, pack: loaded.pack.name, layout, created: true, slidesChanged: 0, slide: null };

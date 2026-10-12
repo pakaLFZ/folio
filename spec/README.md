@@ -32,6 +32,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
 | | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
 | | `overrides.md` | A slide overriding any value its template gives it, validated by the template's own types |
+| | `pack-tools.md` | Import a pptx as a draft pack, merge, scripted edits, export as a zip or a pptx, the version rule, `folio pack guide` |
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
 | | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
 | `live/` | `server-and-addresses.md` | One server per workspace, the port band, `/<deck8>/`, the bootstrap |
