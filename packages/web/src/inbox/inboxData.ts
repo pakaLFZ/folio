@@ -19,7 +19,7 @@ export const FILTER_KEYS = ["view", "deck", "role", "author", "search", "newerTh
 /**
  * The inbox filter in a URL's query.
  *
- * @returns the filter as query parameters; the default view is `needs-me`.
+ * @returns the filter as query parameters; the default view is the whole board.
  */
 export function filterFromUrl(search = location.search): URLSearchParams {
   const params = new URLSearchParams(search);
@@ -28,7 +28,7 @@ export function filterFromUrl(search = location.search): URLSearchParams {
     const v = params.get(k === "view" ? "view" : k) ?? params.get(`inbox.${k}`);
     if (v) out.set(k, v);
   }
-  if (!out.get("view")) out.set("view", "needs-me");
+  if (!out.get("view")) out.set("view", "board");
   return out;
 }
 

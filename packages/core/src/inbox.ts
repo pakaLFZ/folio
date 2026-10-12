@@ -2,9 +2,11 @@
  * The comment inbox, pure part: one index row per comment across every deck,
  * the views, unread state, and filtering.
  */
-import { commentTurn, type FolioComment } from "./comments.js";
+import { commentTurn, rankOf, type FolioComment } from "./comments.js";
 
-export type InboxView = "needs-me" | "waiting" | "answered" | "resolved" | "drafts";
+/** The board's columns, left to right, then the user's drafts. */
+export type InboxView = "queue" | "progress" | "review" | "held" | "done" | "drafts";
+export const BOARD_COLUMNS = ["queue", "progress", "review", "held", "done"] as const;
 
 export interface InboxRow {
   id: string;
@@ -20,6 +22,7 @@ export interface InboxRow {
   lastAuthor: string;
   authors: string[];
   assignee: string | null;
+  rank: number;
   updatedAt: string;
   createdAt: string;
   unread: number;
@@ -31,15 +34,17 @@ export interface InboxRow {
 export type ReadState = Record<string, number>;
 
 /**
- * Which inbox view a comment belongs to.
+ * Which board column a comment belongs to.
  *
- * @returns `resolved` once resolved, `answered` when a worker marked it done,
- *   `needs-me` when a worker replied last, `waiting` when the user did.
+ * @returns `done` once resolved, `held` when parked, `review` when a worker
+ *   replied last or marked it answered, `progress` when a worker claimed it,
+ *   `queue` otherwise.
  */
 export function viewOf(comment: FolioComment, user = "user"): InboxView {
-  if (comment.status === "resolved") return "resolved";
-  if (comment.status === "answered") return "answered";
-  return commentTurn(comment.thread, user) === "user" ? "needs-me" : "waiting";
+  if (comment.status === "resolved") return "done";
+  if (comment.status === "held") return "held";
+  if (comment.status === "answered" || commentTurn(comment.thread, user) === "user") return "review";
+  return comment.assignee ? "progress" : "queue";
 }
 
 /**
@@ -60,16 +65,27 @@ export function inboxIndex(comments: { comment: FolioComment; deckTitle: string;
         slots: c.components.map((k) => k.slot), roles: [...new Set(c.components.map((k) => k.role))],
         status: c.status, view: viewOf(c, user), turn: commentTurn(c.thread, user),
         lastMessage: last?.text ?? "", lastAuthor: last?.author ?? user,
-        authors: [...new Set(c.thread.map((m) => m.author))], assignee: c.assignee,
+        authors: [...new Set(c.thread.map((m) => m.author))], assignee: c.assignee, rank: rankOf(c),
         updatedAt: c.updatedAt, createdAt: c.createdAt, unread, orphaned,
         text: c.thread.map((m) => m.text).join("\n").toLowerCase(),
       };
     })
-    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+    .sort(boardOrder);
+}
+
+/**
+ * The order of cards: queue and in-progress cards by rank, the rest newest first.
+ *
+ * @returns a comparator result.
+ */
+export function boardOrder(a: Pick<InboxRow, "view" | "rank" | "updatedAt">, b: Pick<InboxRow, "view" | "rank" | "updatedAt">): number {
+  const ranked = (v: InboxView) => v === "queue" || v === "progress";
+  if (ranked(a.view) && ranked(b.view)) return a.rank - b.rank;
+  return a.updatedAt < b.updatedAt ? 1 : -1;
 }
 
 export interface InboxQuery {
-  view?: InboxView | "all" | "open";
+  view?: InboxView | "all" | "open" | "board";
   deck?: string;
   slide?: string;
   role?: string;
@@ -83,7 +99,7 @@ export interface InboxQuery {
  * Filter the index.
  *
  * @param rows - from `inboxIndex`.
- * @param q - the filters; `open` means every view but resolved.
+ * @param q - the filters; `open` is every column but done, `board` every column.
  * @param now - the time, for the age filters.
  * @returns the matching rows, order kept.
  */
@@ -91,7 +107,7 @@ export function filterInbox(rows: InboxRow[], q: InboxQuery, now = Date.now()): 
   const day = 86_400_000;
   const needle = q.search?.trim().toLowerCase();
   return rows.filter((r) => {
-    if (q.view === "open" ? r.view === "resolved" : q.view && q.view !== "all" && r.view !== q.view) return false;
+    if (q.view === "open" ? r.view === "done" || r.view === "drafts" : q.view === "board" ? r.view === "drafts" : q.view && q.view !== "all" && r.view !== q.view) return false;
     if ((q.deck && r.deck !== q.deck && r.deckTitle !== q.deck) || (q.slide && r.slide !== q.slide)) return false;
     if ((q.role && !r.roles.includes(q.role)) || (q.author && !r.authors.includes(q.author))) return false;
     const age = (now - Date.parse(r.updatedAt)) / day;
@@ -106,7 +122,7 @@ export function filterInbox(rows: InboxRow[], q: InboxQuery, now = Date.now()): 
  * @returns the number of rows in each view.
  */
 export function inboxCounts(rows: InboxRow[]): Record<InboxView, number> {
-  const out: Record<InboxView, number> = { "needs-me": 0, waiting: 0, answered: 0, resolved: 0, drafts: 0 };
+  const out: Record<InboxView, number> = { queue: 0, progress: 0, review: 0, held: 0, done: 0, drafts: 0 };
   for (const r of rows) out[r.view] += 1;
   return out;
 }

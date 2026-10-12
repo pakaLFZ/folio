@@ -5,7 +5,7 @@
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
 import {
-  commentTurn, intersectingSlots, makeWarning, marksBounds, slideRoot, textSlots,
+  commentTurn, intersectingSlots, rankOf, makeWarning, marksBounds, slideRoot, textSlots,
   type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type Mark,
 } from "@folio/core";
 import type { FolioApp } from "../app.js";
@@ -116,7 +116,7 @@ export class CommentService {
     const lastRev = [...comment.thread].reverse().find((m) => m.slideRev)?.slideRev ?? comment.slideRev;
     const attachments = claimUploads(store, cid, uploads);
     comment.thread.push({ author, at: new Date().toISOString(), text, slideRev: rev, ...(attachments.length ? { attachments } : {}) });
-    if (author !== this.user) comment.status = answered ? "answered" : comment.status === "resolved" ? "resolved" : "open";
+    if (author !== this.user) comment.status = answered ? "answered" : comment.status === "resolved" || comment.status === "held" ? comment.status : "open";
     else if (comment.status === "answered") comment.status = "open";
     comment.updatedAt = new Date().toISOString();
     writeComment(store, comment);
@@ -156,6 +156,51 @@ export class CommentService {
   }
 
   /**
+   * Move a card on the board: to a column, at a rank.
+   *
+   * @param column - `queue`, `held`, `review`, `done`; `progress` is entered by claiming.
+   * @param rank - the new queue rank, or undefined to keep it.
+   * @param by - who moves it; only the user may move a card to done.
+   * @returns the updated comment.
+   */
+  move(store: DeckStore, cid: string, column: "queue" | "held" | "review" | "done" | "progress", rank: number | undefined, by: string): FolioComment {
+    const before = readComment(store, cid);
+    if (!before) throw new Error(`no comment ${cid}`);
+    if (column === "done") return this.setStatus(store, cid, "resolved", by);
+    if (before.status === "resolved") this.setStatus(store, cid, "open", by);
+    const comment = readComment(store, cid)!;
+    if (column === "held") comment.status = "held";
+    if (column === "review") comment.status = "answered";
+    if (column === "queue") {
+      comment.status = "open";
+      comment.assignee = null;
+    }
+    if (column === "progress" && !comment.assignee) throw new Error("a card enters In progress when a worker claims it: folio comment next");
+    if (rank !== undefined) comment.rank = rank;
+    comment.updatedAt = new Date().toISOString();
+    writeComment(store, comment);
+    this.changed(store, comment);
+    return comment;
+  }
+
+  /**
+   * Claim the top card of the queue for a worker.
+   *
+   * @param stores - the decks to look in.
+   * @param worker - who claims it.
+   * @returns the claimed comment and its deck, or null when the queue is empty.
+   */
+  claimNext(stores: DeckStore[], worker: string): { store: DeckStore; comment: FolioComment } | null {
+    const queue = stores
+      .flatMap((store) => listComments(store).map((comment) => ({ store, comment })))
+      .filter(({ comment }) => comment.status === "open" && !comment.assignee && commentTurn(comment.thread, this.user) === "agent")
+      .sort((a, b) => rankOf(a.comment) - rankOf(b.comment));
+    const top = queue[0];
+    if (!top) return null;
+    return { store: top.store, comment: this.assign(top.store, top.comment.id, worker) };
+  }
+
+  /**
    * Why a comment no longer points at anything, if it does not.
    *
    * @returns `slide s003 was archived`, `slot fig:b no longer exists`, or null.
@@ -170,7 +215,7 @@ export class CommentService {
   }
 
   private warningsOf(store: DeckStore, slide: string, at: string): FolioWarning[] {
-    return listComments(store).filter((c) => c.slide === slide && c.status !== "resolved").flatMap((c) => {
+    return listComments(store).filter((c) => c.slide === slide && c.status !== "resolved" && c.status !== "held").flatMap((c) => {
       const out: FolioWarning[] = [];
       const location = { deck: store.token, slide, ...(c.components[0] ? { slot: c.components[0].slot } : {}) };
       if (c.status === "open" && commentTurn(c.thread, this.user) === "agent") out.push(makeWarning("FOLIO-CMT-001", location, { thread: c.id, author: c.thread[c.thread.length - 1]?.author ?? this.user }, { at, subject: c.id }));

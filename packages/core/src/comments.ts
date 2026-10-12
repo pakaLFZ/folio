@@ -41,7 +41,7 @@ export interface ComponentSnapshot {
   overflow?: { lines: number; limit: number } | null;
 }
 
-export type CommentStatus = "open" | "answered" | "resolved";
+export type CommentStatus = "open" | "answered" | "held" | "resolved";
 
 export interface FolioComment {
   id: string;
@@ -55,6 +55,8 @@ export interface FolioComment {
   thread: CommentMessage[];
   status: CommentStatus;
   assignee: string | null;
+  /** Queue order: lower comes first. Missing means the creation time in ms. */
+  rank?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -180,4 +182,27 @@ export function safeFileName(name: string): string {
  */
 export function isImageAttachment(a: Pick<Attachment, "type">): boolean {
   return /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(a.type);
+}
+
+/**
+ * A comment's queue rank.
+ *
+ * @returns the stored rank, or the creation time in ms when none is stored.
+ */
+export function rankOf(comment: Pick<FolioComment, "rank" | "createdAt">): number {
+  return comment.rank ?? Date.parse(comment.createdAt);
+}
+
+/**
+ * The rank that puts a card between two neighbours.
+ *
+ * @param before - the rank of the card above, or undefined at the top.
+ * @param after - the rank of the card below, or undefined at the bottom.
+ * @returns a number strictly between them (one step beyond an end).
+ */
+export function rankBetween(before: number | undefined, after: number | undefined): number {
+  if (before === undefined && after === undefined) return Date.now();
+  if (before === undefined) return after! - 1000;
+  if (after === undefined) return before + 1000;
+  return (before + after) / 2;
 }

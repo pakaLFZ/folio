@@ -3,6 +3,7 @@
  */
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { checkCommand } from "./check.js";
+import { ackCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
@@ -20,6 +21,8 @@ export const COMMANDS: Record<string, Command> = {
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
+  pack: packCommand,
+  ack: ackCommand,
   status: statusCommand,
   queue: queueCommand,
   comments: commentsCommand,
@@ -48,11 +51,17 @@ export function usage(): string {
     "  status [path] [--json]                         open comments, counts and stored warnings, no rendering",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
-    "  comment answered <cid> | assign <cid> <worker> mark done for the user to resolve, or take a comment",
-    "  inbox [--deck D] [--status open] [--json]      every comment across the workspace",
+    "  comment next [--worker W]                      claim the top card of the queue and print it",
+    "  comment answered <cid> | assign <cid> <worker> mark done for the user to review, or take a comment",
+    "  inbox [--deck D] [--status open|queue|progress|review|held|done] [--json]  the board as a list",
     "  queue [path] [--json]                          hook jobs running, queued, paused and failed",
     "  queue resume <hook>                            re-arm a paused hook",
     "  run-hook <deck>/<slide>/<slot>                 run one hook in the foreground, full output",
+    "",
+    "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
+    "  pack schema | check <dir>                      the pack.json JSON Schema, or validate a pack folder",
+    "  pack export <deck> [--out DIR]                 copy the pack a deck uses",
+    "  pack import <dir|git-url>                      validate and install a pack",
     "",
     "  report flags: --all (include acknowledged), --max-warnings N, --fail-on new (exit 1 when exceeded)",
     "",

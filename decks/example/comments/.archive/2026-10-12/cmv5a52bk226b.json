@@ -1,5 +1,5 @@
 {
-  "id": "cmv59wwbzfa58",
+  "id": "cmv5a52bk226b",
   "deck": "3b63b273",
   "slide": "s002",
   "slideRev": "e977eaf83efe",
@@ -7,23 +7,9 @@
     494,
     110,
     440,
-    383
+    100
   ],
-  "marks": [
-    {
-      "tool": "arrow",
-      "points": [
-        [
-          800,
-          200
-        ],
-        [
-          700,
-          260
-        ]
-      ]
-    }
-  ],
+  "marks": [],
   "components": [
     {
       "slot": "label:a",
@@ -99,23 +85,18 @@
   "thread": [
     {
       "author": "user",
-      "at": "2026-10-12T13:14:04.847Z",
-      "text": "The SC to LC curve should be the accent; is that the larger barrier?",
+      "at": "2026-10-12T13:20:25.856Z",
+      "text": "Second in the queue.",
       "slideRev": "e977eaf83efe",
       "shots": {
         "slide": "shot-slide.png",
         "region": "shot-region.png"
       }
-    },
-    {
-      "author": "w2",
-      "at": "2026-10-12T13:14:08.992Z",
-      "text": "Yes: 0.74 eV against 0.68 eV. The accent follows the larger one.",
-      "slideRev": "e977eaf83efe"
     }
   ],
-  "status": "open",
-  "assignee": null,
-  "createdAt": "2026-10-12T13:14:04.847Z",
-  "updatedAt": "2026-10-12T13:14:08.992Z"
+  "status": "resolved",
+  "assignee": "w7",
+  "createdAt": "2026-10-12T13:20:25.856Z",
+  "updatedAt": "2026-10-12T13:20:32.534Z",
+  "rank": 1791811224450
 }

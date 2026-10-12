@@ -1,124 +1,173 @@
 /**
- * The inbox at `/inbox`: every comment of every deck in one list. Views by
- * whose turn it is, filters and search, unread dots, bulk resolve, reopen and
- * assign, and the user's drafts. A row opens its slide with the region,
- * sketch and thread in place.
+ * The inbox at `/inbox`, as a task board: Queue, In progress, Review, Held and
+ * Done. Comments are the agents' tasks. Dragging orders the queue (agents take
+ * the top card) and moves cards between columns; the user's drafts open from
+ * a toggle above the board.
  */
-import { Check, LayoutGrid, RotateCcw, UserRound } from "lucide-react";
-import { useMemo, useState } from "react";
-import type { InboxRow, InboxView } from "@folio/core";
+import { LayoutGrid } from "lucide-react";
+import { useMemo, useState, type DragEvent } from "react";
+import { rankBetween, type InboxRow, type InboxView } from "@folio/core";
 import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { BoardCard, type Move } from "./BoardCard";
 import { ago, filterFromUrl, rowLink, useInbox } from "./inboxData";
 
-const VIEWS: { value: InboxView; label: string }[] = [
-  { value: "needs-me", label: "Needs me" },
-  { value: "waiting", label: "Waiting on agent" },
-  { value: "answered", label: "Answered" },
-  { value: "resolved", label: "Resolved" },
-  { value: "drafts", label: "Drafts" },
+const COLUMNS: { view: Exclude<InboxView, "drafts">; title: string; hint: string; drop: "queue" | "held" | "done" | null }[] = [
+  { view: "queue", title: "Queue", hint: "Waiting for an agent; top first", drop: "queue" },
+  { view: "progress", title: "In progress", hint: "Claimed by a worker", drop: null },
+  { view: "review", title: "Review", hint: "The agent answered; your turn", drop: null },
+  { view: "held", title: "Held", hint: "Parked; agents leave these", drop: "held" },
+  { view: "done", title: "Done", hint: "Resolved and archived", drop: "done" },
 ];
+const DONE_SHOWN = 30;
 
-/** One row. */
-function Row({ row, filter, selected, onSelect }: { row: InboxRow; filter: URLSearchParams; selected: boolean; onSelect: (on: boolean) => void }) {
-  const thumb = row.view === "drafts" ? null : at(`${row.deck}/comments/${row.id}/shot-region.png`);
+/**
+ * Send a move to the server.
+ *
+ * @param row - the card.
+ * @param column - its new column.
+ * @param rank - its new queue rank, if it changes.
+ */
+function moveCard(row: InboxRow, column: "queue" | "held" | "done", rank?: number): Promise<unknown> {
+  return call("api/inbox/move", { method: "POST", json: { deck: row.deck, id: row.id, column, ...(rank !== undefined ? { rank } : {}) } });
+}
+
+/** One column with its drop zone. */
+function Column({ col, rows, filter, dragged, setDragged, onDrop, onMove }: {
+  col: (typeof COLUMNS)[number]; rows: InboxRow[]; filter: URLSearchParams; dragged: InboxRow | null;
+  setDragged: (r: InboxRow | null) => void; onDrop: (col: (typeof COLUMNS)[number], index: number) => void; onMove: (row: InboxRow, m: Move) => void;
+}) {
+  const [insertAt, setInsertAt] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  const shown = col.view === "done" && !more ? rows.slice(0, DONE_SHOWN) : rows;
+  const accepts = !!dragged && !!col.drop && (col.view === "queue" || dragged.view !== col.view);
+  const indexAt = (e: DragEvent) => {
+    const cards = [...(e.currentTarget as HTMLElement).querySelectorAll("[data-card]")];
+    const i = cards.findIndex((c) => e.clientY < c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2);
+    return i < 0 ? cards.length : i;
+  };
   return (
-    <li className={cn("flex items-start gap-3 px-3 py-2.5 hover:bg-whisper", selected && "bg-ash")}>
-      {row.view !== "drafts" ? <input type="checkbox" aria-label={`Select ${row.id}`} checked={selected} onChange={(e) => onSelect(e.target.checked)} className="mt-1 accent-black" /> : <span className="w-[13px]" />}
-      <a href={rowLink(row, filter)} className="flex min-w-0 flex-1 gap-3">
-        <span className="hidden h-12 w-20 shrink-0 overflow-hidden rounded-sm bg-white outline outline-1 outline-line sm:block">
-          {thumb ? <img src={thumb} alt="" className="size-full object-cover" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} /> : null}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-ink-faint">
-            {row.unread ? <span className="size-1.5 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}
-            <span className="text-ink-muted">{row.deckTitle}</span>
-            <span className="num">{row.slide}</span>
-            {row.slots.length ? <span className="num">{row.slots.join(", ")}</span> : null}
-            {row.assignee ? <span>to {row.assignee}</span> : null}
-            {row.orphaned ? <span className="text-danger">orphaned: {row.orphaned}</span> : null}
-          </span>
-          <span className={cn("block truncate text-[13px]", row.unread ? "font-medium" : "")}>
-            <span className="num text-[11px] text-ink-muted">{row.lastAuthor}</span> {row.lastMessage || "(attachment)"}
-          </span>
-        </span>
-        <span className="num shrink-0 text-[11px] text-ink-faint">{ago(row.updatedAt)}</span>
-      </a>
-    </li>
+    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-whisper sm:w-auto sm:min-w-0 sm:flex-1">
+      <header className="px-3 pb-1 pt-2.5">
+        <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
+        <p className="text-[11px] text-ink-faint">{col.hint}</p>
+      </header>
+      <ul
+        className={cn("scroll-stable flex min-h-24 flex-1 flex-col gap-1.5 px-2 pb-2 pt-1", accepts && "outline outline-1 -outline-offset-1 outline-line-strong rounded-[12px]")}
+        onDragOver={(e) => accepts && (e.preventDefault(), setInsertAt(col.view === "queue" ? indexAt(e) : rows.length))}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setInsertAt(null)}
+        onDrop={(e) => (e.preventDefault(), setInsertAt(null), accepts && onDrop(col, col.view === "queue" ? indexAt(e) : rows.length))}
+      >
+        {shown.map((r, i) => (
+          <Fragment key={r.id} line={insertAt === i}>
+            <BoardCard row={r} filter={filter} dragging={dragged?.id === r.id} onDragStart={() => setDragged(r)} onMove={(m) => onMove(r, m)} />
+          </Fragment>
+        ))}
+        {insertAt === shown.length ? <li aria-hidden className="h-0.5 rounded-full bg-ink" /> : null}
+        {!rows.length ? <li className="px-1 py-3 text-[11px] text-ink-faint">{col.view === "queue" ? "No task waits for an agent." : col.view === "review" ? "Nothing needs you." : "Empty"}</li> : null}
+        {rows.length > shown.length ? <li><Button size="sm" onClick={() => setMore(true)}>Show {rows.length - shown.length} more</Button></li> : null}
+      </ul>
+    </section>
+  );
+}
+
+/** A card with the insertion line drawn above it while dragging. */
+function Fragment({ line, children }: { line: boolean; children: React.ReactNode }) {
+  return (
+    <>
+      {line ? <li aria-hidden className="h-0.5 rounded-full bg-ink" /> : null}
+      {children}
+    </>
+  );
+}
+
+/** The user's drafts, opened from the toggle. */
+function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams }) {
+  if (!rows.length) return <p className="px-1 pb-3 text-[12px] text-ink-faint">No drafts. A comment you start and leave is kept here.</p>;
+  return (
+    <ul className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
+      {rows.map((r) => (
+        <li key={r.id} className="w-60 shrink-0 rounded-md bg-surface outline outline-1 outline-line">
+          <a href={rowLink(r, filter)} className="block p-2 text-[12px]">
+            <span className="flex gap-1.5 text-[11px] text-ink-faint"><span className="truncate text-ink-muted">{r.deckTitle}</span><span className="num">{r.slide}</span><span className="num ml-auto">{ago(r.updatedAt)}</span></span>
+            <span className="line-clamp-2">{r.lastMessage || "(sketch only)"}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /** The page. */
 export function InboxPage() {
-  const [filter, setFilter] = useState(() => filterFromUrl());
-  const data = useInbox(filter.toString());
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [assignee, setAssignee] = useState("");
+  const [filter, setFilter] = useState(() => {
+    const f = filterFromUrl();
+    if (f.get("view") !== "drafts") f.set("view", "board");
+    return f;
+  });
+  const query = useMemo(() => {
+    const q = new URLSearchParams(filter);
+    q.set("view", "all");
+    return q.toString();
+  }, [filter]);
+  const data = useInbox(query);
+  const [dragged, setDragged] = useState<InboxRow | null>(null);
+  const [showDrafts, setShowDrafts] = useState(filter.get("view") === "drafts");
+  const byView = useMemo(() => {
+    const out: Record<string, InboxRow[]> = {};
+    for (const r of data?.rows ?? []) (out[r.view] ??= []).push(r);
+    return out;
+  }, [data]);
   const decks = useMemo(() => [...new Map((data?.rows ?? []).map((r) => [r.deck, r.deckTitle])).entries()], [data]);
-  const update = (k: string, v: string | null) => {
+  const update = (k: string, v: string) => {
     const next = new URLSearchParams(filter);
     if (v) next.set(k, v);
     else next.delete(k);
     setFilter(next);
-    setSelected(new Set());
     history.replaceState(null, "", `?${next}`);
   };
-  const bulk = async (action: "resolve" | "reopen" | "assign") => {
-    const items = (data?.rows ?? []).filter((r) => selected.has(r.id)).map((r) => ({ deck: r.deck, id: r.id }));
-    await call("api/inbox/bulk", { method: "POST", json: { items, action, assignee: assignee || null } });
-    setSelected(new Set());
+  const onDrop = (col: (typeof COLUMNS)[number], index: number) => {
+    const row = dragged;
+    setDragged(null);
+    if (!row || !col.drop) return;
+    const queue = (byView.queue ?? []).filter((r) => r.id !== row.id);
+    const rank = col.view === "queue" ? rankBetween(queue[index - 1]?.rank, queue[index]?.rank) : undefined;
+    void moveCard(row, col.drop, rank);
   };
-  const view = filter.get("view") as InboxView;
+  const onMove = (row: InboxRow, m: Move) => {
+    if (m.kind === "column") return void moveCard(row, m.column, m.column === "queue" ? rankBetween((byView.queue ?? []).at(-1)?.rank, undefined) : undefined);
+    const queue = byView.queue ?? [];
+    const i = queue.findIndex((r) => r.id === row.id);
+    const j = i + m.delta;
+    if (j < 0 || j >= queue.length) return;
+    const [lo, hi] = m.delta < 0 ? [queue[j - 1]?.rank, queue[j]!.rank] : [queue[j]!.rank, queue[j + 1]?.rank];
+    void moveCard(row, "queue", rankBetween(lo, hi));
+  };
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-3 py-6 sm:px-4">
-        <header className="mb-4 flex items-center gap-2">
-          <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
-          <h1 className="text-[13px] font-medium">Inbox</h1>
-          <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : ""}</span>
-        </header>
-        <nav className="mb-3 flex flex-wrap gap-1" aria-label="Views">
-          {VIEWS.map((v) => (
-            <button key={v.value} onClick={() => update("view", v.value)} className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px]", view === v.value ? "bg-ink text-white" : "border border-line hover:bg-whisper")}>
-              {v.label}
-              <span className={cn("num text-[11px]", view === v.value ? "text-white/70" : "text-ink-faint")}>{data?.counts[v.value] ?? ""}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search messages and slots" className="h-8 min-w-0 flex-1 rounded-full border border-line bg-raised px-3 text-[12px]" />
-          <select value={filter.get("deck") ?? ""} onChange={(e) => update("deck", e.target.value)} aria-label="Deck" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
-            <option value="">Every deck</option>
-            {decks.map(([token, title]) => <option key={token} value={token}>{title}</option>)}
-          </select>
-          <select value={filter.get("role") ?? ""} onChange={(e) => update("role", e.target.value)} aria-label="Slot role" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
-            <option value="">Any slot</option>
-            {["title", "subtitle", "body", "label", "caption", "note", "figure"].map((r) => <option key={r}>{r}</option>)}
-          </select>
-          <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className="h-8 w-28 rounded-full border border-line bg-raised px-3 text-[12px]" />
-          <select value={filter.get("newerThanDays") ?? ""} onChange={(e) => update("newerThanDays", e.target.value)} aria-label="Age" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
-            <option value="">Any age</option>
-            <option value="1">Last day</option>
-            <option value="7">Last week</option>
-          </select>
-        </div>
-        {selected.size ? (
-          <div className="glass sticky top-2 z-[10] mb-2 flex flex-wrap items-center gap-1.5 rounded-full px-2 py-1">
-            <span className="num px-2 text-[12px]">{selected.size} selected</span>
-            <Button size="sm" variant="outline" onClick={() => void bulk("resolve")}><Check />Resolve</Button>
-            <Button size="sm" variant="outline" onClick={() => void bulk("reopen")}><RotateCcw />Reopen</Button>
-            <input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="worker" className="h-7 w-24 rounded-full border border-line bg-raised px-3 text-[12px]" />
-            <Button size="sm" variant="outline" onClick={() => void bulk("assign")}><UserRound />Assign</Button>
-          </div>
-        ) : null}
-        {!data ? <p className="text-ink-faint">Reading every deck</p> : null}
-        {data && !data.rows.length ? <p className="text-[12px] text-ink-muted">{view === "needs-me" ? "Nothing needs you. Agent replies land here." : "No comments in this view."}</p> : null}
-        <ul className="divide-y divide-line-soft rounded-md border border-line bg-surface empty:hidden">
-          {data?.rows.map((r) => <Row key={r.id} row={r} filter={filter} selected={selected.has(r.id)} onSelect={(on) => setSelected((s) => { const n = new Set(s); if (on) n.add(r.id); else n.delete(r.id); return n; })} />)}
-        </ul>
-      </div>
+    <div className="flex h-full flex-col" onDragEnd={() => setDragged(null)}>
+      <header className="flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4">
+        <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
+        <h1 className="text-[13px] font-medium">Inbox</h1>
+        <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
+        <span className="flex-1" />
+        <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-full border border-line bg-raised px-3 text-[12px] sm:w-56" />
+        <select value={filter.get("deck") ?? ""} onChange={(e) => update("deck", e.target.value)} aria-label="Deck" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
+          <option value="">Every deck</option>
+          {decks.map(([token, title]) => <option key={token} value={token}>{title}</option>)}
+        </select>
+        <select value={filter.get("role") ?? ""} onChange={(e) => update("role", e.target.value)} aria-label="Slot role" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
+          <option value="">Any slot</option>
+          {["title", "subtitle", "body", "label", "caption", "note", "figure"].map((r) => <option key={r}>{r}</option>)}
+        </select>
+        <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className="h-8 w-24 rounded-full border border-line bg-raised px-3 text-[12px]" />
+        <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={() => setShowDrafts(!showDrafts)}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
+      </header>
+      {showDrafts ? <div className="px-3 sm:px-4"><Drafts rows={byView.drafts ?? []} filter={filter} /></div> : null}
+      <main className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 sm:snap-none sm:px-4">
+        {COLUMNS.map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={onDrop} onMove={onMove} />)}
+      </main>
     </div>
   );
 }

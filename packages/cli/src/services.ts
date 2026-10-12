@@ -3,7 +3,7 @@
  * routes, and the text they add to `check`, `status` and `pdf`.
  */
 import { join, relative } from "node:path";
-import { commentLink, commentTurn } from "@folio/core";
+import { commentLink, commentTurn, rankOf } from "@folio/core";
 import {
   CommentService, HookService, PlaywrightShots, commentRoutes, hookRoutes, listComments, shotsDir,
   type DeckStore, type FolioApp, type Router,
@@ -66,12 +66,12 @@ export function attachServices(app: FolioApp, run: boolean): Services {
  */
 export function commentPreamble(app: FolioApp, store: DeckStore): string {
   const { comments } = attachServices(app, false);
-  const open = listComments(store).filter((c) => c.status !== "resolved");
+  const open = listComments(store).filter((c) => c.status !== "resolved").sort((a, b) => rankOf(a) - rankOf(b));
   if (!open.length) return "";
   const lines = [`${open.length} open comment${open.length === 1 ? "" : "s"} on ${store.deck.title}:`];
   for (const c of open) {
     const last = c.thread[c.thread.length - 1];
-    const turn = c.status === "answered" ? "answered, user to resolve" : commentTurn(c.thread, comments.user) === "agent" ? "agent's turn" : "user's turn";
+    const turn = c.status === "held" ? "held by the user: do not work on it" : c.status === "answered" ? "answered, user to resolve" : commentTurn(c.thread, comments.user) === "agent" ? "agent's turn" : "user's turn";
     const shots = c.shots ? relative(app.config.root, join(shotsDir(store, c.id), c.shots.region)) : "screenshots pending";
     lines.push(`  ${c.id}  ${c.slide}  [${c.components.map((k) => k.slot).join(", ") || "whole slide"}]  ${turn}${c.assignee ? `  assigned ${c.assignee}` : ""}`);
     lines.push(`      ${last?.author}: ${(last?.text ?? "").replace(/\s+/g, " ").slice(0, 140)}`);

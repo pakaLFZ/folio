@@ -32,6 +32,9 @@ importers:
       '@folio/server':
         specifier: workspace:*
         version: link:../server
+      execa:
+        specifier: ^9.6.1
+        version: 9.6.1
       playwright:
         specifier: 1.62.1
         version: 1.62.1

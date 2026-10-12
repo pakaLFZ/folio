@@ -20,7 +20,7 @@ export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
   const rows = inboxIndex(all, readState(app.config.root, comments.user), comments.user);
   const drafts = [...app.workspace.decks.values()].flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
     id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
-    lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, orphaned: null, text: d.text.toLowerCase(),
+    lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, rank: 0, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, orphaned: null, text: d.text.toLowerCase(),
   })));
   return [...drafts, ...rows];
 }
@@ -110,21 +110,35 @@ function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): v
   router.on("GET", "/api/inbox", (_req, res, _p, url) => {
     const q: InboxQuery = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, /Days$/.test(k) ? Number(v) : v]));
     const rows = inboxRows(app, comments);
-    const unread = rows.reduce((n, r) => n + (r.view !== "resolved" ? r.unread : 0), 0);
+    const unread = rows.reduce((n, r) => n + (r.view !== "done" ? r.unread : 0), 0);
     sendJson(res, 200, { rows: filterInbox(rows, q), counts: inboxCounts(rows), unread });
   });
   router.on("POST", "/api/inbox/read", async (req, res) => {
     markRead(app.config.root, comments.user, (await readBody<{ seen: Record<string, number> }>(req)).seen);
     sendJson(res, 200, { ok: true });
   });
+  router.on("POST", "/api/inbox/move", async (req, res) => {
+    const body = await readBody<{ deck: string; id: string; column: "queue" | "held" | "review" | "done" | "progress"; rank?: number }>(req);
+    const store = app.workspace.decks.get(body.deck);
+    if (!store) return sendProblem(res, 404, "No such deck", body.deck);
+    try {
+      sendJson(res, 200, comments.move(store, body.id, body.column, body.rank, workerOf(req)));
+    } catch (error) {
+      sendProblem(res, 409, "Move refused", (error as Error).message);
+    }
+  });
+  router.on("POST", "/api/inbox/claim", async (req, res) => {
+    const claimed = comments.claimNext([...app.workspace.decks.values()], workerOf(req));
+    sendJson(res, 200, claimed ? { deck: claimed.store.token, comment: claimed.comment } : { deck: null, comment: null });
+  });
   router.on("POST", "/api/inbox/bulk", async (req, res) => {
-    const body = await readBody<{ items: { deck: string; id: string }[]; action: "resolve" | "reopen" | "assign"; assignee?: string | null }>(req);
+    const body = await readBody<{ items: { deck: string; id: string }[]; action: "resolve" | "reopen" | "assign" | "hold"; assignee?: string | null }>(req);
     const done: string[] = [];
     for (const item of body.items) {
       const store = app.workspace.decks.get(item.deck);
       if (!store) continue;
       if (body.action === "assign") comments.assign(store, item.id, body.assignee ?? null);
-      else comments.setStatus(store, item.id, body.action === "resolve" ? "resolved" : "open", workerOf(req));
+      else comments.move(store, item.id, body.action === "resolve" ? "done" : body.action === "hold" ? "held" : "queue", undefined, workerOf(req));
       done.push(item.id);
     }
     sendJson(res, 200, { done });

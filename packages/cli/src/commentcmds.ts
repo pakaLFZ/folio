@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { basename, extname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { commentLink, commentTurn, filterInbox, type FolioComment, type InboxQuery } from "@folio/core";
+import { commentLink, commentTurn, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
 import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { startHeadless } from "./headless.js";
@@ -45,7 +45,9 @@ export async function commentsCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" }, all: { type: "boolean" } } });
   const { store } = openDeck(positionals[0] ?? ".");
   const app = new FolioApp(loadConfig(findWorkspace(store.dir)));
-  const list = listComments(app.workspace.findDeck(store.dir)!, !!values.all).filter((c) => values.all || c.status !== "resolved");
+  const list = listComments(app.workspace.findDeck(store.dir)!, !!values.all)
+    .filter((c) => values.all || c.status !== "resolved")
+    .sort((a, b) => rankOf(a) - rankOf(b));
   printComments(app, store, list, !!values.json);
   await app.close();
   return 0;
@@ -81,7 +83,8 @@ async function commentAction(app: FolioApp, store: DeckStore, worker: string, pa
 export async function commentCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { worker: { type: "string" }, answered: { type: "boolean" }, attach: { type: "string", multiple: true } } });
   const [verb, cid, ...rest] = positionals;
-  if (!verb || !cid) throw new Error('usage: folio comment reply <cid> "text" [--answered] [--worker W] | folio comment answered <cid> | folio comment assign <cid> <worker>');
+  if (verb === "next") return claimNextCommand(values.worker ?? "agent");
+  if (!verb || !cid) throw new Error('usage: folio comment next [--worker W] | reply <cid> "text" [--answered] [--attach F] | answered <cid> | assign <cid> <worker>');
   const app = new FolioApp(loadConfig(findWorkspace(".")));
   const store = deckOfComment(app, cid);
   const worker = values.worker ?? "agent";
@@ -99,6 +102,31 @@ export async function commentCommand(args: string[]): Promise<number> {
   else throw new Error(`unknown comment action ${verb}; use reply, answered or assign`);
   const c = result as FolioComment;
   process.stdout.write(`${c.id} ${c.status}, ${c.thread.length} messages${c.assignee ? `, assigned ${c.assignee}` : ""}\n`);
+  await app.close();
+  return 0;
+}
+
+/**
+ * Claim the top card of the queue and print it.
+ *
+ * @returns 0, also when the queue is empty (it says so).
+ */
+async function claimNextCommand(worker: string): Promise<number> {
+  const app = new FolioApp(loadConfig(findWorkspace(".")));
+  const base = await findServer(app);
+  let deckToken: string | null = null;
+  let comment: FolioComment | null = null;
+  if (base) {
+    const r = (await (await fetch(`${base}/api/inbox/claim`, { method: "POST", headers: { "x-folio-worker": worker }, body: "{}" })).json()) as { deck: string | null; comment: FolioComment | null };
+    deckToken = r.deck;
+    comment = r.comment;
+  } else {
+    const claimed = attachServices(app, false).comments.claimNext([...app.workspace.decks.values()], worker);
+    deckToken = claimed?.store.token ?? null;
+    comment = claimed?.comment ?? null;
+  }
+  if (!comment || !deckToken) process.stdout.write("queue empty: no unclaimed comment awaits an agent\n");
+  else printComments(app, app.workspace.decks.get(deckToken)!, [comment], false);
   await app.close();
   return 0;
 }
@@ -145,7 +173,7 @@ async function uploadFile(base: string, store: DeckStore, path: string): Promise
   return body.id;
 }
 
-/** `folio inbox [path] [--deck D] [--status open|needs-me|waiting|answered|resolved|all] [--json]` */
+/** `folio inbox [path] [--deck D] [--status open|queue|progress|review|held|done|all] [--json]` */
 export async function inboxCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { deck: { type: "string" }, status: { type: "string" }, search: { type: "string" }, json: { type: "boolean" } } });
   const app = new FolioApp(loadConfig(findWorkspace(positionals[0] ?? ".")));
