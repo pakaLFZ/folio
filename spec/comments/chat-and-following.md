@@ -5,8 +5,30 @@
 - "can u , for each comment, make it like followable so that agent can follow
   it and user can follow it as well, like having a tiny chat inside."
   *(user, 2026-10-12)*
+- "red means remove (for simplicity) and input bar should be made a shared
+  component and it should be one line unless content is multi line"
+  *(user, 2026-10-12)*: struck through on the Comments tab were the hint line,
+  the textarea's resize grip, the word "Attach", "or paste, or drop files", a
+  thread's slot-list row and each message's author-and-time line. Following
+  stays (asked for above), so the bell moves to the thread's header row.
 
 ## Behaviour
+
+- **One input bar** (`ui/InputBar.tsx`, `data-testid="input-bar"`) is where
+  every message is typed: the new comment, a thread's reply in the Comments
+  tab, and the board's chat panel. It is a single pill row: a paperclip icon
+  button (aria-label "Attach files") on the left, the text field, and Send on
+  the right, the one filled button, disabled while the bar is empty. The field
+  is one line tall when empty, grows a line at a time as the text wraps or
+  breaks, up to six lines, then scrolls; cleared, it is one line again. Enter
+  sends, Shift+Enter breaks the line. Attached files sit as small chips above
+  the row, each with a remove button; paste and drop of files still attach.
+- A message bubble carries no visible author or time line: the side says who
+  wrote it (the user right, agents left) and hovering the bubble shows the
+  author and the time as its title.
+- A thread card in the Comments tab has one header row: its number, the first
+  message, the status ("waiting on agent", "your turn", ...) and the follow
+  bell as a small icon button. No slot-list row.
 
 - Clicking a card on the board opens the comment as a chat panel beside the
   board (over it on a phone): bubbles in order, the user's on the right in ink,
@@ -33,13 +55,23 @@
 
 ## Never
 
+- A hint line in the composer ("No region yet: drag on the slide, or click a
+  slot"), the word "Attach" beside the paperclip, or "or paste, or drop files".
+- A visible author-and-time line over each message; the time is a tooltip.
+- A resize grip on the input, or an input taller than its text when it is
+  short.
+- A second composer: every place a message is typed uses `InputBar`; no
+  component keeps its own textarea and send row.
+- The slot list ("title, subtitle, note, ...") as a row in a thread card.
+
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
   function"). Effects that scroll or post have block bodies.
 
 ## Where it lives
 
-`packages/web/src/comments/Chat.tsx`, `packages/web/src/inbox/ChatPanel.tsx`,
+`packages/web/src/ui/InputBar.tsx`, `packages/web/src/comments/Chat.tsx`,
+`Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the thread card), `packages/web/src/inbox/ChatPanel.tsx`,
 `notify.ts`, `packages/server/src/comments/service.ts` (`follow`),
 `packages/cli/src/watchcmd.ts`, `packages/core/src/comments.ts`
 (`withFollower`), `inbox.ts` (`following`).
@@ -49,4 +81,8 @@
 `e2e/chat.mjs`: an agent follows; `watch --until-reply` prints the user's
 message typed in the board's panel and exits 0; the agent's reply appears live
 on the agent's side; after unfollowing, a new message leaves the unread total
-and the dot unchanged.
+and the dot unchanged. The input bar: empty, its field is one line high
+(within 2 px); three lines make it about three lines high; cleared, one line
+again; it is the thread reply in the Comments tab and the board's chat; Enter
+sends and Shift+Enter does not; the bell in a thread card's header follows and
+unfollows.
