@@ -28,10 +28,11 @@ function fanOut(message: StreamMessage | { type: "status"; connected: boolean })
   const port = event.ports[0]!;
   const state: PortState = { decks: new Set() };
   ports.set(port, state);
-  port.onmessage = (e: MessageEvent<{ type: string; root?: string; decks?: string[] }>) => {
+  port.onmessage = (e: MessageEvent<{ type: string; root?: string; decks?: string[]; cursor?: string }>) => {
     const msg = e.data;
     if (msg.type === "init" && !core) core = new StreamCore(msg.root ?? "/", fanOut);
     if (!core) return;
+    if (msg.type === "init") core.seed(msg.cursor);
     if (msg.type === "subscribe") {
       const fresh = (msg.decks ?? []).filter((d) => !state.decks.has(d));
       fresh.forEach((d) => state.decks.add(d));

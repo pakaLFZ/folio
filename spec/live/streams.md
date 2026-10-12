@@ -22,6 +22,11 @@
   server's epoch. A reconnect resumes from `Last-Event-ID` out of a 512-event
   ring per deck; a gap or a restarted server gives `resync`. Heartbeat every
   15 s.
+- The first connection resumes too. A deck page's bootstrap carries the
+  stream cursor taken before its slides were read (`cursor`), and the stream
+  starts from it, so a slide written between the page load and the stream's
+  connection (a second or more with the SharedWorker starting) is replayed,
+  not lost.
 - A deck's browser-facing file watcher starts with its first subscriber and
   stops after a minute without one. Slide files of every deck are also watched
   by the hook service, so a worker's edit is drawn and checked with nobody
@@ -33,6 +38,9 @@
 - One EventSource per tab first: browsers allow 6 HTTP/1.1 connections per
   origin and an SSH forward cannot carry HTTP/2, so the seventh tab hangs.
 - Polling for edits.
+- A stream whose first connection starts from "now": every write in the gap
+  after the page read its slides was lost until a reload (found 2026-10-13
+  by `e2e/tables.mjs`, failing about one run in three).
 
 ## Where it lives
 

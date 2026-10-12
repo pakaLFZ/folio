@@ -49,11 +49,12 @@ function pageHtml(prefix: string, boot: Record<string, unknown>): string {
 function deckBoot(app: FolioApp, token: string): Record<string, unknown> | null {
   const store = app.workspace.decks.get(token);
   if (!store) return null;
+  const cursor = app.hub.cursorOf([token]);
   const slides = app.freshManifest(store);
   const loaded = app.workspace.packOf(store);
   const first = slides.slice(0, FIRST_SLIDES).map((s) => store.readSlide(s.id));
   const hooks = loaded ? Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs }])) : {};
-  return { view: "deck", deck: { token, title: store.deck.title, template: store.deck.template, slides }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
+  return { view: "deck", cursor, deck: { token, title: store.deck.title, template: store.deck.template, slides }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
 }
 
 /**
