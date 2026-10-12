@@ -2,7 +2,7 @@
 // centred in the rail at a constant rhythm; the selected highlight padded equally on every side;
 // each thumbnail's hairline on the rail toggle glyph's left edge (the icon's ink, 2/24 of the icon
 // in from its box); the first thumbnail's button (its highlight box) one --panel-header-pad below the rail toggle;
-// at 1440, the panel's first content (on the Slide tab the first layout card: its button's top, its preview's left)
+// at 1440, the panel's first content (on the Slide tab the Template bank header row: its button's top, its chevron's left)
 // one --panel-header-pad below its header buttons and one --panel-pad inside its edge.
 // Serves its own copy of decks/example-b. Optional: node e2e/rail-spacing.mjs OUT_DIR for screenshots.
 import { chromium } from "playwright";
@@ -33,8 +33,8 @@ function measure() {
   const glyph = box(document.querySelector('[data-chrome="rail-toggles"] button svg'));
   const panel = document.querySelector('aside[aria-label="Deck panel"]');
   const body = panel.querySelector('[role="tabpanel"][data-state="active"]');
-  const card = body.querySelector('button[aria-label^="Insert "]');
-  const first = card ? { top: box(card).top, left: box(card.firstElementChild).left } : box(leaf(body));
+  const header = body.querySelector("h3 > button[aria-expanded]");
+  const first = header ? { top: box(header).top, left: box(header.firstElementChild).left } : box(leaf(body));
   return {
     glyphInk: glyph.left + glyph.width / 12,
     thumbEdges: thumbs.map((t) => t.left - 1),

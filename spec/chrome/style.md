@@ -124,9 +124,10 @@
   below the rail's and the panel's header icons *(user, 2026-10-12)*: inside
   each pane, the space from the pane's top to the header row equals the space
   from the row to the first content below it (the rail's first thumbnail, the
-  panel's first card), both the one `--panel-header-pad` token that insets
-  the hover boxes. The rail's first thumbnail and the panel's first card
-  start at the same y.
+  panel's first content: on the Slide tab the Template bank header row,
+  2026-10-13, earlier the first layout card), both the one
+  `--panel-header-pad` token that insets the hover boxes. The rail's first
+  thumbnail and the panel's first content start at the same y.
 - "make zoom indicator auto hide (with fade animation) and move it next to
   the top view mode button group, and then make the tool row align with the
   tab row to the right" *(user, 2026-10-12)*: the zoom percentage chip moved
@@ -510,9 +511,9 @@ panel toggle, the panel's inbox and theme buttons) on one centre line; every
 corner button's hover fill inset from its pane's edges by
 `--panel-header-pad`, never touching them; the space above the header row
 (pane top to the hover fill) equalling the space below it (row bottom to the
-rail's first thumbnail or the panel's first card), both
-`--panel-header-pad`, and the rail's first thumbnail and the panel's first
-card starting at the same y; the zoom chip hidden at fit, shown on the mode
+rail's first thumbnail or the panel's first content, on the Slide tab the
+Template bank header row), both `--panel-header-pad`, and the rail's first
+thumbnail and the panel's first content starting at the same y; the zoom chip hidden at fit, shown on the mode
 switch's centre line after a wheel zoom, and gone after the linger delay;
 and the sketch toolbar's centre line matching the panel's tab bar.
 

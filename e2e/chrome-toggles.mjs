@@ -101,7 +101,7 @@ async function check(width, height) {
     if (panel) states[name].panelPane = await rect(page, 'aside[aria-label="Deck panel"]');
     if (panel) states[name].panelHeader = await rect(page, 'aside[aria-label="Deck panel"] .pane-header');
     if (rail && width >= 900) states[name].railThumb = await rect(page, 'nav[aria-label="Slides"] [data-rail-slide]');
-    if (panel && width >= 900) states[name].panelCard = await rect(page, 'aside[aria-label="Deck panel"] .panel-body button[aria-label^="Insert "]');
+    if (panel && width >= 900) states[name].panelFirst = await rect(page, 'aside[aria-label="Deck panel"] .panel-body h3 > button[aria-expanded]');
     if (width >= 900) {
       states[name].railFill = await contentRect(page, '[data-chrome="rail-toggles"] button');
       states[name].panelFill = await contentRect(page, '[data-chrome="panel-toggle"] button');
@@ -155,12 +155,12 @@ async function check(width, height) {
         expect(Math.abs(above - below) < 1, `${width}: rail margins unbalanced, above ${above.toFixed(2)} below ${below.toFixed(2)}`);
         expect(Math.abs(below - headerPad) < 1, `${width}: rail space below the row ${below.toFixed(2)} != --panel-header-pad ${headerPad}`);
       }
-      if (s.panelCard) {
-        const above = inset - s.panelPane.y - edge, below = s.panelCard.y - s.panel.bottom - 2;
+      if (s.panelFirst) {
+        const above = inset - s.panelPane.y - edge, below = s.panelFirst.y - s.panel.bottom - 2;
         expect(Math.abs(above - below) < 1, `${width}: panel margins unbalanced, above ${above.toFixed(2)} below ${below.toFixed(2)}`);
         expect(Math.abs(below - headerPad) < 1, `${width}: panel space below the row ${below.toFixed(2)} != --panel-header-pad ${headerPad}`);
       }
-      if (s.railThumb && s.panelCard) expect(Math.abs(s.railThumb.y - s.panelCard.y) < 1, `${width}: rail's first thumbnail ${s.railThumb.y} and panel's first card ${s.panelCard.y} do not start at the same y`);
+      if (s.railThumb && s.panelFirst) expect(Math.abs(s.railThumb.y - s.panelFirst.y) < 1, `${width}: rail's first thumbnail ${s.railThumb.y} and panel's first content ${s.panelFirst.y} do not start at the same y`);
     }
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
