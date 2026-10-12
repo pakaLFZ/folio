@@ -11,7 +11,9 @@ import { Notice } from "../ui/notice";
 import { ModePill, PanelToggle, RailToggles, useRailOpen } from "./chrome";
 import { DeckStore, useDeck, type EditorMode } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
+import { PANE_INSET, WIDE_MIN, thumbWidth, usePaneWidths } from "./paneWidths";
 import { Rail } from "./Rail";
+import { PaneGrips } from "./ResizeHandle";
 import { Scene } from "./Scene";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
@@ -30,18 +32,15 @@ function initialStore(): DeckStore {
   return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, overflow: {}, conflicts: {}, connected: false, notice: null });
 }
 
-const RAIL_ROOM = 12 + 196;
-const PANEL_ROOM = 12 + 328;
-
-/** Follow the window width. */
-function useWide(): boolean {
-  const [wide, setWide] = useState(() => innerWidth >= 900);
+/** Follow the window width, in px. */
+function useViewportWidth(): number {
+  const [width, setWidth] = useState(() => innerWidth);
   useEffect(() => {
-    const on = () => setWide(innerWidth >= 900);
+    const on = () => setWidth(innerWidth);
     addEventListener("resize", on);
     return () => removeEventListener("resize", on);
   }, []);
-  return wide;
+  return width;
 }
 
 /**
@@ -79,10 +78,12 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const state = useDeck(store);
   const pack = boot.pack ?? null;
   const ext = useExtensions(store, pack);
-  const wide = useWide();
+  const viewport = useViewportWidth();
+  const wide = viewport >= WIDE_MIN;
   const [tab, setTab] = useState("slide");
   const [railOpen, setRailOpen] = useRailOpen();
   const [panelOpen, setPanelOpen] = useState(wide);
+  const sizing = usePaneWidths({ rail: railOpen, panel: panelOpen }, viewport);
   const fontsReady = useDeckLive(store, pack);
   useEffect(() => {
     if (!ext.focusTab) return;
@@ -93,12 +94,13 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   if (!fontsReady) return null;
   const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
-  const inset = { left: railOpen && wide ? RAIL_ROOM : 0, right: panelOpen && wide ? PANEL_ROOM : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
+  const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} />
-      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} />
+      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} thumbWidth={thumbWidth(sizing.widths.rail)} />
       <Panel state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
+      <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />

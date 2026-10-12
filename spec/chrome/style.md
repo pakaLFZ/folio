@@ -54,6 +54,8 @@
   it, circled whole: "can u remove the outer shell and let it align top
   directly" *(user, 2026-10-12)*. The shell goes; the segmented control alone
   stands at the panes' top edge.
+- "left and right panel drag to change width pls" *(user, 2026-10-12)*: the
+  rail and the panel are each resized by dragging their inner edge.
 
 ## Behaviour
 
@@ -143,6 +145,46 @@
 - Below 900 px the panel also closes by default and open as sheets (the
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
+
+### Resizing the panes
+
+"left and right panel drag to change width pls" *(user, 2026-10-12)*.
+
+- **The grip.** Each open pane has one grip on its inner edge: the rail's
+  right edge, the panel's left edge. It is an 8 px band straddling the edge
+  (4 px inside, 4 px outside), running from the end of the top corner's curve
+  to the start of the bottom one. At rest it draws nothing; under the pointer
+  or while held it draws the edge as a 2 px line of `line-strong`, and with
+  keyboard focus as a line of `ink`. The cursor is `col-resize` over the grip
+  and, during a drag, over the whole page, where text selection is off.
+- **Live.** Dragging resizes the pane as the pointer moves, one update per
+  animation frame (pointer moves are coalesced with `requestAnimationFrame`),
+  and the slide refits between the panes on the same frame. *(Chosen
+  2026-10-12: the slide is scaled as one piece, never re-laid-out, so a live
+  refit costs one transform; a ghost line with a refit on release would make
+  the user judge the result from a preview.)* The rail's thumbnails follow
+  the rail: each is the rail's width less 46 px (150 px at the initial
+  196 px), so their insets and rhythm do not change. The comment toolbar's
+  centre (`--scene-left`, `--scene-right`) follows the same widths.
+- **Limits.** The rail is 140 to 400 px wide (initially 196); the panel 280
+  to 560 px (initially 328). Neither may leave the scene less than 320 px
+  between the open panes; a shut pane takes no room. When the window narrows,
+  the stored widths are fitted without being overwritten: the rail gives way
+  first, then the panel, never below their minimums.
+- **Reset and keyboard.** A double click on a grip returns the pane to its
+  initial width. The grip is focusable (`role="separator"`,
+  `aria-orientation="vertical"`, `aria-valuenow`, `aria-valuemin`,
+  `aria-valuemax`, labelled "Resize slides" or "Resize panel"); Left and
+  Right move the edge by 16 px, and do not change the slide.
+- **Memory.** The widths are kept per browser in `localStorage`
+  (`folio.rail-w`, `folio.panel-w`), read and written inside try/catch; with
+  nothing stored, or storage blocked, the panes open at their initial widths.
+- **What does not move.** The toggles stay at their fixed corners, the same
+  place and size at every width: a resize moves only the pane's far edge.
+  The mode switch keeps its rule, one gutter right of the open rail (or of
+  the rail toggle when the rail is shut), so it follows the rail's live width.
+- **Below 900 px** the panes are sheets at their initial widths; there are
+  no grips and nothing resizes.
 
 ### Corner radius
 
@@ -240,10 +282,15 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - The deck title and the err/warn/note line in the panel header.
   *(user, 2026-10-12)*
 - A glass shell around the mode switch. *(user, 2026-10-12)*
+- A visible grip, bar or dots on a pane's edge at rest; a toggle that moves
+  or resizes when a pane is resized; a scene narrower than 320 px between
+  open panes; resizing below 900 px.
 
 ## Where it lives
 
 `packages/web/src/styles.css`, `packages/web/src/ui/`, `packages/web/PRODUCT.md`,
+the pane grips in `packages/web/src/editor/ResizeHandle.tsx` and their widths in
+`packages/web/src/editor/paneWidths.ts`,
 `theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the
 pre-paint script in `packages/web/index.html`.
 
@@ -259,6 +306,11 @@ rail stays open across a reload, with the toggle in place.
 
 `e2e/comments.mjs` (View mode: no region and no outlined slot on the slide;
 the Comments tab lists the issue with no input bar and no Resolve).
+`e2e/pane-resize.mjs` (at 1440x900: drag each grip, live widths, the slide
+between the panes, thumbnails at the rail less 46 px, the mode switch one
+gutter past the rail, toggles unmoved, the limits and the 320 px scene,
+double-click reset, arrow keys, the widths kept across a reload; at 390x844
+no grips). `packages/web/test/paneWidths.test.ts` (limits and fitting).
 `e2e/rail-spacing.mjs` (at 1440x900 and 390x844, rail open: the three
 gutters, every thumbnail's left and right inset, the gaps between thumbnails,
 and the selected highlight's four paddings, each within 1 px);
