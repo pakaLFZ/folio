@@ -153,6 +153,14 @@ check("a plain right-click without movement leaves the context menu alone", (awa
 
 await page.getByRole("radio", { name: /^Edit text/ }).click();
 const note = page.locator('main [data-slot="note"] .folio-text');
+const noteAt = await note.boundingBox();
+await page.mouse.move(...centre);
+await page.keyboard.down("Shift");
+await page.mouse.down();
+await page.mouse.move(centre[0] * 2 - noteAt.x - noteAt.width / 2, centre[1] * 2 - noteAt.y - noteAt.height / 2, { steps: 6 });
+await page.mouse.up();
+await page.keyboard.up("Shift");
+await settle();
 await note.click();
 await page.keyboard.down("Shift");
 await settle();
