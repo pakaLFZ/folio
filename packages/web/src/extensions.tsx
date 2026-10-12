@@ -14,7 +14,6 @@ import { useWarnings } from "./warnings/useWarnings";
 import { useEffect, useState } from "react";
 import { call } from "./api";
 import { CommentsTab } from "./comments/CommentsTab";
-import { InboxWalk, inboxOrigin } from "./inbox/InboxWalk";
 import { useFollowNotifications } from "./inbox/notify";
 import { CommentToolbar } from "./comments/CommentToolbar";
 import { Sketch } from "./comments/Sketch";
@@ -36,7 +35,6 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const queue = useQueue();
   const comments = useComments(store);
   const unread = useUnread();
-  const [origin] = useState(inboxOrigin);
   useArrival(store, comments.focus);
   useFollowNotifications();
   const count = warnings.totals.error + warnings.totals.warning;
@@ -46,12 +44,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
     figure,
     unread,
     overlay: pack ? <Sketch model={comments} state={state} pack={pack} /> : null,
-    chrome: (
-      <>
-        <CommentToolbar model={comments} state={state} />
-        {origin ? <div className="pointer-events-none fixed inset-x-0 top-14 z-[20] flex justify-center px-3"><InboxWalk origin={origin} current={comments.focus ?? comments.draft?.id ?? null} /></div> : null}
-      </>
-    ),
+    chrome: <CommentToolbar model={comments} state={state} />,
     focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "comment" ? "comments:mode" : null,
     totals: warnings.totals,
     warned: warnings.warned,

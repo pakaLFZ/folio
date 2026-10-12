@@ -13,6 +13,7 @@ await page.waitForTimeout(600);
 const order = JSON.parse(readFileSync(`${deck}/deck.json`, "utf8")).order;
 const copy = order[1];
 console.log("order after duplicate:", order.join(","), "| rail thumbnails:", await page.locator("nav button[draggable]").count());
+await page.getByRole("button", { name: "Toggle slides" }).click();
 await page.locator("nav button[draggable]").nth(1).click();
 await page.getByRole("radio", { name: "black" }).click();
 await page.waitForTimeout(500);

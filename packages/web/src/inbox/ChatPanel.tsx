@@ -34,10 +34,9 @@ function useLiveComment(deck: string, id: string): FolioComment | null {
  * The panel.
  *
  * @param props.row - the card that was opened.
- * @param props.filter - the board filter, carried into the slide link.
  * @param props.onClose - closes the panel.
  */
-export function ChatPanel({ row, filter, onClose }: { row: InboxRow; filter: URLSearchParams; onClose: () => void }) {
+export function ChatPanel({ row, onClose }: { row: InboxRow; onClose: () => void }) {
   const comment = useLiveComment(row.deck, row.id);
   return (
     <aside aria-label="Comment chat" className="glass fixed inset-0 z-[25] flex flex-col sm:inset-auto sm:bottom-3 sm:right-3 sm:top-3 sm:w-[380px] sm:rounded-[24px]">
@@ -47,7 +46,7 @@ export function ChatPanel({ row, filter, onClose }: { row: InboxRow; filter: URL
           <p className="num truncate text-[11px] text-ink-faint">{row.slots.join(", ") || "whole slide"} / followed by {(comment?.followers ?? row.followers).join(", ")}</p>
         </div>
         {comment ? <FollowBell comment={comment} /> : null}
-        <Button asChild size="iconSm" aria-label="Open on its slide" title="Open on its slide"><a href={rowLink(row, filter)}><ExternalLink /></a></Button>
+        <Button asChild size="iconSm" aria-label="Open on its slide" title="Open on its slide"><a href={rowLink(row)}><ExternalLink /></a></Button>
         <Button size="iconSm" aria-label="Close" onClick={onClose}><X /></Button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col px-3 pb-3">{comment ? <Chat comment={comment} /> : <p className="text-[12px] text-ink-faint">Opening the chat</p>}</div>

@@ -25,7 +25,7 @@ export function filterFromUrl(search = location.search): URLSearchParams {
   const params = new URLSearchParams(search);
   const out = new URLSearchParams();
   for (const k of FILTER_KEYS) {
-    const v = params.get(k === "view" ? "view" : k) ?? params.get(`inbox.${k}`);
+    const v = params.get(k);
     if (v) out.set(k, v);
   }
   if (!out.get("view")) out.set("view", "board");
@@ -51,17 +51,15 @@ export function useInbox(filter: string): InboxData | null {
 }
 
 /**
- * The address that opens a row where it was made, carrying the inbox filter.
+ * The address that opens a row where it was made.
  *
  * @param row - an inbox row.
- * @param filter - the current filter, so the editor can walk the same list.
  * @returns the editor URL for a comment, or for a draft.
  */
-export function rowLink(row: InboxRow, filter: URLSearchParams): string {
+export function rowLink(row: InboxRow): string {
   const q = new URLSearchParams({ slide: row.slide });
   if (row.view === "drafts") q.set("draft", row.id);
   else q.set("comment", row.id);
-  for (const [k, v] of filter) q.set(`inbox.${k}`, v);
   return at(`${row.deck}/?${q}`);
 }
 

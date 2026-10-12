@@ -5,7 +5,7 @@
  * stands one gap past the rail's toggles, or past the rail while it is open.
  */
 import { LayoutGrid, MessageSquarePlus, MousePointer2, PanelRight, PencilLine, Rows3 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { at } from "../boot";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -20,6 +20,35 @@ import type { DeckState, DeckStore } from "./deckState";
  */
 export function paneStyle(open: boolean, away: string): CSSProperties {
   return { transform: open ? "none" : away, visibility: open ? "visible" : "hidden" };
+}
+
+const RAIL_KEY = "folio.rail";
+
+/** The rail's state as this browser last chose it; shut when nothing is stored. */
+function storedRail(): boolean {
+  try {
+    return localStorage.getItem(RAIL_KEY) === "open";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether the rail is open: one slide in focus unless this browser chose the rail.
+ *
+ * @returns the state and a setter that remembers the choice.
+ */
+export function useRailOpen(): [boolean, (open: boolean) => void] {
+  const [open, setOpen] = useState(storedRail);
+  const choose = (next: boolean) => {
+    setOpen(next);
+    try {
+      localStorage.setItem(RAIL_KEY, next ? "open" : "shut");
+    } catch {
+      return;
+    }
+  };
+  return [open, choose];
 }
 
 /** Every deck, and the rail's toggle, over the rail's header. */
