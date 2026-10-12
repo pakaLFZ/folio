@@ -25,7 +25,10 @@
   for one that went away.
 - `folio ack <id> --reason "..." [--until DATE]` acknowledges a warning
   (external, with a reason). An acknowledged warning leaves the default counts
-  but is listed with `--all` and shown grey in the browser. An ack lapses when
+  and is listed with `--all`; it disappears from the browser's Warnings tab,
+  which shows only active warnings — "this panel we only show active ones"
+  *(user, 2026-10-12)*. Reviewing or undoing an acknowledgement stays
+  available via `folio ack` and `folio check --json`. An ack lapses when
   its date passes or the warning changes; an unused ack is reported
   (`FOLIO-ACK-001`). Comments cannot be acknowledged.
 - Output: human lines with a total (errors, warnings, notes), `--json`,
@@ -36,13 +39,15 @@
   grouped by slide with Acknowledge (reason required). The per-slide group
   header line (position, id and title) was struck in red, "remove"
   *(user, 2026-10-12)*: rows stay as they are, groups set apart by spacing
-  only.
+  only. The tab has no Active / With acknowledged switch: it always shows
+  only active warnings, list starting directly under the header.
 
 ## Never
 
 - A warning that fails a build by default.
 - Fingerprints that include a measured value or a slide position.
 - A per-slide header line in the Warnings tab.
+- An Active / With acknowledged switch in the panel.
 
 ## Status
 
