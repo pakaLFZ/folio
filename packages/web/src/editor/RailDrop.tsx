@@ -115,10 +115,12 @@ export function useRailDrop(store: DeckStore, state: DeckState, list: RefObject<
     setDrag({ ...current, gap, settling: true });
     void api.move(state.token, ids, before).catch((error: Error) => (end(), store.notify(`Move failed: ${error.message}`, "error")));
   };
+  const enter = (e: DragEvent) => moving.current.length && e.preventDefault();
   const leave = (e: DragEvent) => {
-    if (list.current?.contains(e.relatedTarget as Node | null)) return;
+    const box = list.current?.getBoundingClientRect();
+    if (!box || (e.clientX > box.left && e.clientX < box.right && e.clientY > box.top && e.clientY < box.bottom)) return;
     setDrag((d) => (d && !d.settling ? { ...d, gap: homeGap(order, d.ids) } : d));
   };
   const dragEnd = () => !settling.current && end();
-  return { drag: current, settling: !!drag?.settling, slots, start, end: dragEnd, listProps: { onDragOver: over, onDrop: drop, onDragLeave: leave } };
+  return { drag: current, settling: !!drag?.settling, slots, start, end: dragEnd, listProps: { onDragEnter: enter, onDragOver: over, onDrop: drop, onDragLeave: leave } };
 }
