@@ -27,7 +27,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto(`${server.base}/${server.token("example-b")}/?slide=s001`, { waitUntil: "load" });
 const panel = page.locator('aside[aria-label="Deck panel"]');
-const header = (title) => panel.getByRole("button", { name: new RegExp(`^${title} ?\\d+$`) });
+const header = (title) => panel.locator("h3 > button[aria-expanded]").filter({ hasText: title });
 const headerState = async (title) => [await header(title).getAttribute("aria-expanded"), (await header(title).innerText()).replace(/\s+/g, "")];
 const inserts = () => panel.getByRole("button", { name: /^Insert .* slide$/ }).count();
 const group = (name) => panel.locator("button[aria-pressed]").filter({ hasText: name });
