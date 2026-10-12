@@ -15,6 +15,9 @@
   its geometry and style by hand; do not import it. A pptx importer is a later
   step and needs the user's go-ahead. *(user)*
 - Build on json-render core; learn its style. *(user)*
+- "edit so that for deck template there is this option of a note explain when
+  and how to use the template" *(user, 2026-10-12)*
+- "empty template should have sample text, like ppt" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -31,10 +34,30 @@
   height, alignment, anchor, case and colour; a named style profile (`style`)
   covers an exception such as a cover title, and is still defined once in the
   pack.
+- A slot may carry an optional `placeholder`: the sample text the editor
+  shows while the slot is empty, as PowerPoint's "Click to add title", but
+  written as a hint of what belongs there ("One sentence on what the three
+  figures show"). It is a non-empty string of at most 200 characters; a bad
+  one is refused with its path and the fix
+  (`layouts.note-figure.slots.caption.placeholder: placeholder is empty:
+  write the sample text, or remove the field to show the role's default`).
+  A pack without placeholders stays valid. A slot without one shows the
+  default of its role: title "Title", subtitle "Subtitle", body and note
+  "Text", label "Label", caption "Caption", figure "Figure"; a slot named
+  `author` shows "Author" (core `placeholderOf`). `folio prompt` prints a
+  declared placeholder after the slot (`Placeholder: "..."`) as a hint for
+  agents; defaults are not printed. How the editor shows it is in
+  `editing.md`.
+- `nus-icl` declares a placeholder for every slot of its three layouts.
 - Background variants are part of the theme (`plain`, `smoke`, `khaki`,
   `black` in `nus-icl`); a slide switches variant, never paints a fill.
   Decorations (marks, a wordmark) belong to a layout and may be limited to
   some variants.
+- The template decides the background: a slide without a `background` prop
+  renders with the pack's `defaultBackground`. The editor offers no
+  background control ("the background should be part of the deck template",
+  user, 2026-10-12); the optional per-slide `background` prop remains in the
+  slide schema for agents.
 - The pack's `rules` hold its house rules (character limits by role,
   guidance such as the passive voice); folio's core holds none.
 - A layout may declare `aliases` (`{"body": "note"}`) so a slide written for
@@ -42,12 +65,37 @@
 - The json-render catalog and `catalog.prompt()` are generated from the pack
   at load time; a new pack or layout needs no code. `folio prompt <deck>`
   prints the agent instructions.
+- **Usage note.** A layout, and the pack itself, may carry an optional
+  `usage`: `{"when": "...", "how": "..."}`. `when` is one plain sentence on
+  when to choose it; `how` (optional) says which slot holds what, line limits
+  and figure hooks. Plain sentences, no markup. Two fields rather than one
+  string, because an agent choosing a layout needs only "when", and an agent
+  filling a slide needs "how" as well. The name is `usage`, not
+  `note`, because `note` is already a role and a slot name.
+  - A pack without notes stays valid. A wrong shape is refused with the path
+    and the fix, e.g. `layouts.title.usage: must be an object {"when": "...",
+    "how": "..."}`, `layouts.title.usage.when: is empty; say in one plain
+    sentence when to choose this`, `layouts.title.usage: unknown key "note";
+    a usage note holds only "when" and "how"`.
+  - Where it shows: `folio prompt` prints `When:` and `How:` lines between a
+    layout's description and its slots, and the pack's own note under the
+    first line. Notes are for agents only: the editor shows neither a
+    layout's note nor the pack's, on its cards or as a tooltip (see
+    `editing.md`).
+  - It lives in `pack.json`, so `folio pack export` and `import`, which copy
+    the folder, carry it unchanged; `folio pack schema` describes it.
+  - Example (`nus-icl`, `title`):
+    `"usage": {"when": "The opening slide of a talk, or a break that starts a
+    new part of it.", "how": "title holds the talk or section name in at most
+    two lines; subtitle adds one qualifying phrase and may stay empty; author
+    names the speaker, with the affiliation or date on a second line. ..."}`
 - `folio pack schema` prints the JSON Schema of `pack.json`; `folio pack check
   <dir>` validates a folder and names every bad path; `folio pack export
   <deck>` copies the pack a deck uses; `folio pack import <dir|git-url>`
   validates and installs one, moving a replaced pack to `templates/.archive/`.
 - `nus-icl` holds `title`, `note-figure` and `three-figures`, copied by hand
   from the 960 x 540 pt deck; Liberation Sans (OFL) stands in for Arial.
+  Each layout and the pack carry a usage note.
 
 ## Never
 
@@ -56,6 +104,9 @@
   recreates the "many standards" problem the user rejected on 2026-10-09.
 - Theme values compiled into folio (no built-in canvas, font or colour).
 - Deck-specific code in a pack, or a pptx importer before the user says so.
+- Placeholder text saved into the slide: a placeholder lives in the pack and
+  is shown by the editor; it is never slide content.
+- Placeholders in View mode or the PDF (see `editing.md`).
 
 ## Status
 
@@ -69,5 +120,7 @@
 
 ## Checks
 
-`packages/core/test/core.test.ts` (pack load, line limits, golden
-`catalog.prompt()`), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`.
+`packages/core/test/core.test.ts` (pack load, line limits, usage note
+loaded, old pack without notes valid, wrong shapes refused by path,
+placeholder field, defaults and refusals, golden `catalog.prompt()` with the
+notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`.

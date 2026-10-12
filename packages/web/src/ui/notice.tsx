@@ -21,7 +21,7 @@ export function Notice({ notice }: { notice: { text: string; at: number; tone: "
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[30] flex justify-center px-4">
       {notice && visible ? (
-        <div className="glass flex max-w-[36rem] items-center gap-2 rounded-full px-4 py-2 text-[13px]">
+        <div className="glass flex max-w-[36rem] items-center gap-2 rounded-menu px-4 py-2 text-[13px]">
           {notice.tone === "error" ? <AlertTriangle className="size-4 shrink-0" /> : <Check className="size-4 shrink-0" />}
           <span>{notice.text}</span>
         </div>

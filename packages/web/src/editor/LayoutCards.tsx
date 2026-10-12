@@ -1,6 +1,7 @@
 /**
  * The layout cards: one live preview per layout of the deck's pack; pressing a
  * card inserts a slide of that layout after the current one and selects it.
+ * A card shows only its preview and its layout name; usage notes are for agents.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "@folio/core";
@@ -46,7 +47,7 @@ function useWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
-/** One card: the preview, then the layout name. */
+/** One card: the preview and the layout name. */
 function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: string; busy: boolean; onInsert: () => void }) {
   const { ref, width } = useWidth<HTMLSpanElement>();
   const spec = useMemo(() => makeSlideSpec(layout, sampleProps(pack, layout)), [pack, layout]);
@@ -57,7 +58,7 @@ function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: stri
       disabled={busy}
       onClick={onInsert}
       aria-label={`Insert ${layout} slide`}
-      className="group grid min-w-0 gap-1.5 rounded-md p-1.5 text-left transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40"
+      className="group grid min-w-0 content-start gap-1.5 rounded-card p-1.5 text-left transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40"
     >
       <span ref={ref} className="relative block w-full overflow-hidden bg-white outline outline-1 outline-line transition-[outline-color] duration-[120ms] group-hover:outline-line-strong" style={{ aspectRatio: `${pack.canvas.w} / ${pack.canvas.h}` }}>
         {width > 0 ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}

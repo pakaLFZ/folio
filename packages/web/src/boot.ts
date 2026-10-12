@@ -34,6 +34,8 @@ export interface Boot {
   pack?: Pack | null;
   hooks?: Record<string, HookSummary>;
   slides?: SlideRecord[];
+  editor?: { showDeckList: boolean };
+  inbox?: { onlyDeck: string | null };
 }
 
 /**

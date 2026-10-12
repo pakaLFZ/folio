@@ -56,6 +56,7 @@ export function usage(): string {
     "  comment search \"QUERY\" [--deck D] [--slide S] [--slot X] [--status S[,S]] [--author A] [--since DATE] [--limit N] [--json]",
     "                                                 search every comment, any status, the whole chat and file names",
     "  comment show <cid> [--json]                    a comment's whole chat, archived or not",
+    "  comment reshoot <cid>|--all [path] [--force]   re-take screenshots without the selection border",
     "  comment follow|unfollow <cid> [--worker W]     follow a comment's chat",
     "  comment watch <cid>|--following [--until-reply] [--timeout S]  print new messages as JSON lines",
     "  comment answered <cid> | assign <cid> <worker> mark done for the user to review, or take a comment",

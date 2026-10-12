@@ -1,5 +1,9 @@
 // Browser check for the chrome's spacing: one screen gutter on the left, right and top; thumbnails
-// centred in the rail at a constant rhythm; the selected highlight padded equally on every side.
+// centred in the rail at a constant rhythm; the selected highlight padded equally on every side;
+// each thumbnail's hairline on the rail toggle glyph's left edge (the icon's ink, 2/24 of the icon
+// in from its box); the first thumbnail one --thumb-pad below the rail toggle; at 1440, the panel's
+// first content one --thumb-pad below its header buttons and one --panel-pad inside its edge; on the Slide
+// tab that is the first layout card, its hover box at the top and its preview at the left.
 // Serves its own copy of decks/example-b. Optional: node e2e/rail-spacing.mjs OUT_DIR for screenshots.
 import { chromium } from "playwright";
 import { serve } from "./lib/server.mjs";
@@ -17,7 +21,28 @@ function measure() {
   const rail = box(document.querySelector('nav[aria-label="Slides"]'));
   const thumbs = [...document.querySelectorAll('nav[aria-label="Slides"] [data-thumb]')].map(box);
   const selected = document.querySelector('nav[aria-label="Slides"] [aria-current="page"]');
+  const length = (token) => {
+    const probe = document.createElement("div");
+    probe.style.cssText = `position:absolute;visibility:hidden;width:var(${token})`;
+    document.body.append(probe);
+    const px = probe.getBoundingClientRect().width;
+    probe.remove();
+    return px;
+  };
+  const leaf = (e) => (e.firstElementChild ? leaf(e.firstElementChild) : e);
+  const glyph = box(document.querySelector('[data-chrome="rail-toggles"] button svg'));
+  const panel = document.querySelector('aside[aria-label="Deck panel"]');
+  const body = panel.querySelector('[role="tabpanel"][data-state="active"]');
+  const card = body.querySelector('button[aria-label^="Insert "]');
+  const first = card ? { top: box(card).top, left: box(card.firstElementChild).left } : box(leaf(body));
   return {
+    glyphInk: glyph.left + glyph.width / 12,
+    thumbEdges: thumbs.map((t) => t.left - 1),
+    railFirst: thumbs[0].top - box(document.querySelector('[data-chrome="rail-toggles"] button')).bottom,
+    panelFirst: first.top - box(document.querySelector('[data-chrome="panel-toggle"] button')).bottom,
+    panelLeft: first.left - box(panel).left - 1,
+    thumbPad: length("--thumb-pad"),
+    panelPad: length("--panel-pad"),
     gutter: { left: Math.min(...glass.map((r) => r.left)), right: innerWidth - Math.max(...glass.map((r) => r.right)), top: Math.min(...glass.map((r) => r.top)) },
     insets: thumbs.map((t) => [t.left - rail.left, rail.right - t.right]),
     gaps: thumbs.slice(1).map((t, i) => t.top - thumbs[i].bottom),
@@ -44,10 +69,16 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   expect(m.gaps.every((g) => near(g, m.gaps[0])), `${w}: thumbnail gaps ${m.gaps.join(",")}`);
   expect(m.highlight.every((p) => near(p, m.highlight[0])), `${w}: highlight padding ${m.highlight.join(",")}`);
   expect(m.gaps.every((g) => near(g, m.highlight[0] * 2)), `${w}: gap ${m.gaps[0]} is not twice the highlight padding ${m.highlight[0]}`);
+  m.thumbEdges.forEach((x, i) => expect(near(x, m.glyphInk), `${w}: thumbnail ${i + 1} edge ${x}, toggle glyph ${m.glyphInk}`));
+  expect(near(m.railFirst, m.thumbPad), `${w}: first thumbnail ${m.railFirst} below the rail toggle, not ${m.thumbPad}`);
+  if (w >= 900) {
+    expect(near(m.panelFirst, m.thumbPad), `${w}: panel content ${m.panelFirst} below the header buttons, not ${m.thumbPad}`);
+    expect(near(m.panelLeft, m.panelPad), `${w}: panel content ${m.panelLeft} inside the panel, not ${m.panelPad}`);
+  }
   if (shots) await page.screenshot({ path: `${shots}/rail-spacing-after-${w}.png` });
   await page.close();
 }
 await browser.close();
 await server.stop();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS gutters, thumbnail insets, rhythm and highlight padding at 1440x900 and 390x844");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS gutters, thumbnails centred on the toggle glyph, rhythm, highlight padding and first content below the headers at 1440x900 and 390x844");
 process.exit(failures.length ? 1 : 0);

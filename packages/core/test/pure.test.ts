@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  breakerState, canonicalJson, coalesce, commentLink, commentTurn, encodeCursor, expectedPixels, filterInbox, hookCacheKey,
-  inboxIndex, intersectingSlots, marksBounds, nextJobs, parseCommentLink, parseCursor, pngSize, rankBetween, replayFrom, resolveAliases,
+  breakerState, canonicalJson, coalesce, commentLink, commentTurn, encodeCursor, executionOrder, expectedPixels, filterInbox, hookCacheKey,
+  clearable, inboxIndex, intersectingSlots, onBoard, marksBounds, nextJobs, parseCommentLink, parseCursor, pngSize, rankBetween, replayFrom, resolveAliases,
   revisionSteps, rolloutStep, validateHookInputs, viewOf, withFollower, type FolioComment, type Job, type StreamMessage,
 } from "../src/index.js";
 
-const layout = { description: "", decorations: [], aliases: {}, slots: {
-  note: { role: "note" as const, box: [25, 110, 440, 400] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null },
-  "fig:a": { role: "figure" as const, box: [495, 133, 440, 360] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null },
+const layout = { description: "", usage: null, decorations: [], aliases: {}, slots: {
+  note: { role: "note" as const, box: [25, 110, 440, 400] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null, placeholder: null },
+  "fig:a": { role: "figure" as const, box: [495, 133, 440, 360] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null, placeholder: null },
 } };
 const comment = (over: Partial<FolioComment> = {}): FolioComment => ({
   id: "c1", deck: "d", slide: "s1", slideRev: "r1", region: [0, 0, 10, 10], marks: [], components: [], shots: null,
@@ -54,6 +54,24 @@ describe("board", () => {
     const rows = inboxIndex([{ comment: comment({ id: "a", rank: 5 }), deckTitle: "D", orphaned: null }, { comment: comment({ id: "b", rank: 1, followers: ["w1"] }), deckTitle: "D", orphaned: null }], {});
     expect(rows.map((r) => r.id)).toEqual(["b", "a"]);
     expect(filterInbox(rows, { following: true }).map((r) => r.id)).toEqual(["a"]);
+  });
+  it("leaves a cleared Done card off the board and clears only cards still in the column", () => {
+    const cleared = comment({ id: "c", status: "resolved", clearedAt: "2026-10-12T00:00:00Z" });
+    const rows = inboxIndex([{ comment: cleared, deckTitle: "D", orphaned: null }, { comment: comment({ id: "d", status: "resolved" }), deckTitle: "D", orphaned: null }], {});
+    expect(rows.map((r) => r.id)).toEqual(["d"]);
+    expect(onBoard(cleared)).toBe(false);
+    expect(onBoard(comment({ clearedAt: "2026-10-12T00:00:00Z" }))).toBe(true);
+    expect(clearable(comment(), "queue")).toBe(true);
+    expect(clearable(comment({ assignee: "w1" }), "queue")).toBe(false);
+    expect(clearable(cleared, "done")).toBe(false);
+  });
+  it("lists comments in execution order: queue by rank, then the other columns", () => {
+    const later = (id: string, over: Partial<FolioComment>) => comment({ id, ...over });
+    const list = [
+      later("held", { status: "held" }), later("done", { status: "resolved" }), later("q2", { rank: 9 }),
+      later("review", { status: "answered" }), later("progress", { assignee: "w1", rank: 1 }), later("q1", { rank: 3 }),
+    ];
+    expect(executionOrder(list).map((c) => c.id)).toEqual(["q1", "q2", "progress", "review", "held", "done"]);
   });
 });
 

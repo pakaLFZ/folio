@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   applyAcks, applySlidePatch, buildCatalog, deckToken, diffWarnings, loadPack, makeSlideSpec, makeWarning,
-  nextSlideId, overflowWarnings, parseMarkup, plainText, serializeMarkup, setSlotOp, slideContentWarnings, summarize, textSlots,
+  nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slideContentWarnings, summarize, textSlots,
 } from "../src/index.js";
 
 const AT = "2026-10-12T00:00:00.000Z";
@@ -18,6 +18,64 @@ describe("pack", () => {
     bad.layouts["note-figure"].slots.note.style = "nope";
     const r = loadPack(bad);
     expect(r.ok).toBe(false);
+  });
+  it("keeps a pack with no usage note valid", () => {
+    const old = structuredClone(packJson);
+    delete old.usage;
+    for (const layout of Object.values(old.layouts) as { usage?: unknown }[]) delete layout.usage;
+    const r = loadPack(old);
+    expect(r.ok && r.pack.usage).toBe(null);
+    expect(r.ok && r.pack.layouts.title!.usage).toBe(null);
+  });
+  it("loads each layout's usage note", () => {
+    expect(pack.layouts.title!.usage!.when).toMatch(/^The opening slide of a talk/);
+    expect(Object.values(pack.layouts).every((l) => l.usage?.when && l.usage.how)).toBe(true);
+  });
+  it("refuses a usage note of the wrong shape, naming the field and the fix", () => {
+    const problems = (usage: unknown) => {
+      const bad = structuredClone(packJson);
+      bad.layouts.title.usage = usage;
+      const r = loadPack(bad);
+      return r.ok ? [] : r.problems;
+    };
+    expect(problems("use it first")).toEqual(['layouts.title.usage: must be an object {"when": "...", "how": "..."}']);
+    expect(problems({ how: "x" })[0]).toMatch(/^layouts\.title\.usage\.when: must be a string, one plain sentence saying when/);
+    expect(problems({ when: 3 })[0]).toMatch(/^layouts\.title\.usage\.when: must be a string/);
+    expect(problems({ when: "  " })[0]).toBe("layouts.title.usage.when: is empty; say in one plain sentence when to choose this");
+    expect(problems({ when: "x", how: ["a"] })[0]).toMatch(/^layouts\.title\.usage\.how: must be a string/);
+    expect(problems({ when: "x", note: "y" })[0]).toBe('layouts.title.usage: unknown key "note"; a usage note holds only "when" and "how"');
+  });
+  it("keeps a slot's placeholder and accepts a pack without any", () => {
+    expect(pack.layouts["three-figures"]!.slots.subtitle!.placeholder).toBe("One sentence on what the three figures show");
+    const old = structuredClone(packJson);
+    for (const layout of Object.values(old.layouts) as { slots: Record<string, { placeholder?: string }> }[]) {
+      for (const slot of Object.values(layout.slots)) delete slot.placeholder;
+    }
+    const r = loadPack(old);
+    expect(r.ok && r.pack.layouts.title!.slots.title!.placeholder).toBe(null);
+  });
+  it("names the field and the fix for a bad placeholder", () => {
+    const bad = structuredClone(packJson);
+    bad.layouts["note-figure"].slots.caption.placeholder = "  ";
+    bad.layouts["note-figure"].slots.note.placeholder = 7;
+    const r = loadPack(bad);
+    expect(r.ok).toBe(false);
+    const problems = r.ok ? [] : r.problems;
+    expect(problems).toContainEqual(expect.stringMatching(/^layouts\.note-figure\.slots\.caption\.placeholder: placeholder is empty: .*remove the field/));
+    expect(problems).toContainEqual(expect.stringMatching(/^layouts\.note-figure\.slots\.note\.placeholder: placeholder must be a string/));
+  });
+  it("falls back to a placeholder by role, and Author by name", () => {
+    const slots = pack.layouts.title!.slots;
+    const bare = (name: string) => ({ ...slots[name]!, placeholder: null });
+    expect(placeholderOf("title", slots.title!)).toBe("Title of the talk");
+    expect(placeholderOf("title", bare("title"))).toBe("Title");
+    expect(placeholderOf("subtitle", bare("subtitle"))).toBe("Subtitle");
+    expect(placeholderOf("author", bare("author"))).toBe("Author");
+    const figure = pack.layouts["three-figures"]!.slots["fig:a"]!;
+    expect(placeholderOf("fig:a", { ...figure, placeholder: null })).toBe("Figure");
+    expect(placeholderOf("note", { ...figure, role: "note", placeholder: null })).toBe("Text");
+    expect(placeholderOf("label:a", { ...figure, role: "label", placeholder: null })).toBe("Label");
+    expect(placeholderOf("caption", { ...figure, role: "caption", placeholder: null })).toBe("Caption");
   });
   it("derives a line limit from the box height", () => {
     const note = textSlots(pack, pack.layouts["note-figure"]!).find((t) => t.name === "note")!;
@@ -94,5 +152,13 @@ describe("catalog.prompt()", () => {
   it("matches the golden prompt", async () => {
     const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] } };
     await expect(buildCatalog(pack, hooks).prompt()).toMatchFileSnapshot("./golden/prompt-nus-icl.txt");
+  });
+  it("prints each layout's usage note between its description and its slots", () => {
+    const prompt = buildCatalog(pack).prompt();
+    const section = prompt.slice(prompt.indexOf("### note-figure"), prompt.indexOf("### three-figures")).split("\n");
+    expect(section[2]).toBe(`When: ${pack.layouts["note-figure"]!.usage!.when}`);
+    expect(section[3]).toBe(`How: ${pack.layouts["note-figure"]!.usage!.how}`);
+    expect(section[4]).toMatch(/^- `title`/);
+    expect(prompt.split("\n")[1]).toBe(`When: ${pack.usage!.when}`);
   });
 });

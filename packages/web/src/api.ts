@@ -39,4 +39,7 @@ export const api = {
   duplicate: (deck: string, id: string) => call<{ id: string; rev: string }>(`${deck}/slides/${id}/duplicate`, { method: "POST", json: {} }),
   archive: (deck: string, id: string) => call<{ archived: string }>(`${deck}/slides/${id}/archive`, { method: "POST", json: {} }),
   reorder: (deck: string, id: string, index: number) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { id, index } }),
+  move: (deck: string, ids: string[], before: string | null) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { ids, before } }),
+  paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
+  archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),
 };

@@ -1,6 +1,7 @@
-// Browser check for slide actions in the panel: duplicate, switch background, archive (moved, not deleted),
-// a layout card inserting a slide of its layout right after the current one and selecting it; the Slide tab
-// lists no slot rows and prints no slide id, layout or revision.
+// Browser check for slide actions: duplicate from the rail's right-click menu, archive with the Delete key
+// (moved, not deleted); no "This slide" section, Duplicate/Archive buttons or Insert heading in the panel; a layout
+// card showing only its preview and name, inserting a slide of its layout right after the current one and
+// selecting it; the Slide tab lists no slot rows and prints no slide id, layout or revision.
 // Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -15,25 +16,28 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto(`${server.base}/${server.token("example-b")}/?slide=s001`, { waitUntil: "load" });
-await page.getByRole("button", { name: "Duplicate" }).waitFor();
+await page.locator('aside[aria-label="Deck panel"]').waitFor();
+const openRail = async () => (await page.getByRole("button", { name: "Toggle slides" }).getAttribute("aria-expanded")) === "true" || page.getByRole("button", { name: "Toggle slides" }).click();
+await openRail();
+await page.locator("nav button[draggable]").first().waitFor();
 const shown = JSON.parse(server.cli(["show", "decks/example-b/s001"]));
 const panel = await page.locator('aside[aria-label="Deck panel"]').innerText();
 const leaks = [/\bSlots\b/, /\b\d+\/\d+\b/, /\bempty\b/, new RegExp(shown.rev.slice(0, 6))].filter((r) => r.test(panel));
 console.log("Slide tab free of slot rows and rev text:", leaks.length === 0, leaks.map(String).join(" "));
 if (leaks.length) throw new Error(`Slide tab still shows ${leaks.join(", ")}`);
-await page.getByRole("button", { name: "Duplicate" }).click();
+const panelButtons = await page.locator('aside[aria-label="Deck panel"]').getByRole("button", { name: /^(Duplicate|Archive)$/ }).count();
+check("no This slide, Insert heading or Duplicate/Archive buttons in the panel", !/^This slide$|^Insert$|after \d+/m.test(panel) && panelButtons === 0, `buttons ${panelButtons}, panel text ${JSON.stringify(panel.slice(0, 80))}`);
+await page.locator("nav button[draggable]").first().click({ button: "right" });
+await page.getByRole("menuitem", { name: /Duplicate/ }).click();
 await until(() => orderOf().length === 3);
 const order = orderOf();
 const copy = order[1];
 check("duplicate", order.length === 3 && layoutOf(copy) === layoutOf("s001"), `order ${order.join(",")}, rail thumbnails ${await page.locator("nav button[draggable]").count()}`);
-await page.getByRole("button", { name: "Toggle slides" }).click();
 await page.locator("nav button[draggable]").nth(1).click();
-await page.getByRole("radio", { name: "black" }).click();
-const backgroundOf = () => JSON.parse(readFileSync(`${deck}/slides/${copy}.json`, "utf8")).elements.s.props.background;
-await until(() => backgroundOf() === "black");
-const background = JSON.parse(readFileSync(`${deck}/slides/${copy}.json`, "utf8")).elements.s.props.background;
-check("background", background === "black", `background of copy ${background}`);
-await page.getByRole("button", { name: "Archive" }).click();
+await page.locator("nav button[draggable]").nth(1).and(page.locator('[aria-current="page"]')).waitFor();
+const pickers = await page.locator(`aside[aria-label="Deck panel"] [aria-label="Background"]`).count();
+check("no background picker", pickers === 0, `background pickers in the panel ${pickers}`);
+await page.keyboard.press("Delete");
 const day = new Date().toISOString().slice(0, 10);
 await until(() => existsSync(`${deck}/slides/.archive/${day}/${copy}.json`) && !orderOf().includes(copy));
 const archived = existsSync(`${deck}/slides/.archive/${day}/${copy}.json`);
@@ -46,6 +50,15 @@ const before = orderOf();
 const current = await selected();
 const layout = "three-figures";
 check("cards replace the select", (await page.getByRole("combobox").count()) === 0 && (await page.getByRole("button", { name: "New", exact: true }).count()) === 0, "no layout select, no New button");
+const usage = JSON.parse(readFileSync(`${server.root}/templates/nus-icl/pack.json`, "utf8")).layouts[layout].usage;
+const card = page.getByRole("button", { name: `Insert ${layout} slide` });
+const cardLabel = await card.evaluate((el) => [...el.children].filter((c) => !c.style.aspectRatio).map((c) => c.innerText).join("").trim());
+check("card shows only its preview and the layout name", cardLabel === layout && !(await card.innerText()).includes(usage.when), `label ${JSON.stringify(cardLabel)}, card text ${JSON.stringify(await card.innerText())}`);
+await card.hover();
+await page.waitForTimeout(1000);
+const tips = await page.getByRole("tooltip").count();
+check("card has no tooltip", tips === 0, `tooltips ${tips}`);
+await page.mouse.move(0, 0);
 await page.getByRole("button", { name: `Insert ${layout} slide` }).click();
 await page.waitForFunction((n) => document.querySelectorAll("nav button[draggable]").length === n, before.length + 1, { timeout: 5000 }).catch(() => {});
 const fresh = () => orderOf().find((s) => !before.includes(s));

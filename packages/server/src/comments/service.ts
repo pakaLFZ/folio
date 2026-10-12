@@ -5,8 +5,8 @@
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
 import {
-  commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideRoot, textSlots,
-  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type Mark,
+  clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideRoot, textSlots,
+  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark,
 } from "@folio/core";
 import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
@@ -90,16 +90,39 @@ export class CommentService {
    *
    * @param index - the message index; 0 also sets the comment's own shots.
    */
-  async attachShots(store: DeckStore, cid: string, index: number): Promise<void> {
+  async attachShots(store: DeckStore, cid: string, index: number): Promise<boolean> {
     const comment = readComment(store, cid);
-    if (!comment || !this.shots) return;
+    if (!comment || !this.shots) return false;
     const shots = await this.shots.capture(store, comment, index === 0 ? "" : `-${index}`).catch(() => null);
     const fresh = readComment(store, cid);
-    if (!shots || !fresh || !fresh.thread[index]) return;
+    if (!shots || !fresh || !fresh.thread[index]) return false;
     fresh.thread[index] = { ...fresh.thread[index]!, shots };
     if (index === 0) fresh.shots = shots;
     writeComment(store, fresh);
     this.changed(store, fresh);
+    return true;
+  }
+
+  /**
+   * Re-take a comment's screenshot pairs in the current style. A pair is
+   * re-taken only while the slide is still at the revision it showed, so an
+   * old pair never silently shows today's slide; `force` re-takes it anyway.
+   *
+   * @returns the message indices re-taken, and those kept with the reason.
+   */
+  async reshoot(store: DeckStore, cid: string, force = false): Promise<{ id: string; retaken: number[]; kept: { index: number; reason: string }[] }> {
+    const comment = readComment(store, cid);
+    if (!comment) throw new Error(`no comment ${cid}`);
+    const now = store.readSlide(comment.slide)?.rev ?? null;
+    const result = { id: cid, retaken: [] as number[], kept: [] as { index: number; reason: string }[] };
+    for (const [index, m] of comment.thread.entries()) {
+      if (index > 0 && !m.shots) continue;
+      const rev = index === 0 ? comment.slideRev : m.slideRev;
+      if (!force && rev !== now) result.kept.push({ index, reason: now ? `slide ${comment.slide} changed since (${rev} -> ${now})` : `slide ${comment.slide} is gone` });
+      else if (await this.attachShots(store, cid, index)) result.retaken.push(index);
+      else result.kept.push({ index, reason: this.shots ? "the screenshot failed" : "no screenshot browser" });
+    }
+    return result;
   }
 
   /**
@@ -138,6 +161,7 @@ export class CommentService {
     const comment = readComment(store, cid);
     if (!comment) throw new Error(`no comment ${cid}`);
     comment.status = status;
+    delete comment.clearedAt;
     comment.updatedAt = new Date().toISOString();
     writeComment(store, comment);
     if (status === "resolved") archiveComment(store, cid);
@@ -183,6 +207,36 @@ export class CommentService {
     writeComment(store, comment);
     this.changed(store, comment);
     return comment;
+  }
+
+  /**
+   * "Clear all" on a board column, for the cards the user saw there. Done cards
+   * gain `clearedAt` and leave the board while staying archived; cards in any
+   * other column are resolved into Done. It runs synchronously, so no other
+   * comment write lands between its cards.
+   *
+   * @param column - the column the cards were shown in.
+   * @param ids - the cards shown; one that has left the column since is skipped.
+   * @param by - who asks; only the user clears.
+   * @returns the ids cleared and the ids skipped.
+   */
+  clear(store: DeckStore, column: Exclude<InboxView, "drafts">, ids: string[], by: string): { cleared: string[]; skipped: string[] } {
+    if (by !== this.user) throw new Error("only the user clears a column");
+    const out = { cleared: [] as string[], skipped: [] as string[] };
+    for (const id of ids) {
+      const comment = readComment(store, id);
+      if (!comment || !clearable(comment, column, this.user)) {
+        out.skipped.push(id);
+        continue;
+      }
+      if (column === "done") {
+        comment.clearedAt = new Date().toISOString();
+        writeComment(store, comment);
+        this.changed(store, comment);
+      } else this.setStatus(store, id, "resolved", by);
+      out.cleared.push(id);
+    }
+    return out;
   }
 
   /**

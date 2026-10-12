@@ -1,7 +1,8 @@
 /**
  * Comment screenshots, rendered server-side by the same print page the PDF
- * uses, with the comment's region and sketch drawn on top: `shot-slide.png` is
- * the whole slide, `shot-region.png` the region at 2x. Playwright is optional;
+ * uses, with the comment's sketch drawn on top and never the selection border:
+ * `shot-slide.png` is the whole slide with faint corner ticks at the region,
+ * `shot-region.png` the region at 2x, ticks hidden. Playwright is optional;
  * without it a comment is kept without screenshots and the reason is logged.
  */
 import { mkdirSync } from "node:fs";
@@ -55,6 +56,7 @@ export class PlaywrightShots implements ShotTaker {
       mkdirSync(dir, { recursive: true });
       const names = { slide: `shot-slide${tag}.png`, region: `shot-region${tag}.png` };
       await page.screenshot({ path: join(dir, names.slide), clip: box });
+      await page.addStyleTag({ content: ".folio-shot-locator{display:none}" });
       const [x, y, w, h] = comment.region;
       const pad = 8;
       const clip = { x: box.x + Math.max(0, x * PX_PER_PT - pad), y: box.y + Math.max(0, y * PX_PER_PT - pad), width: Math.min(box.width, w * PX_PER_PT + 2 * pad), height: Math.min(box.height, h * PX_PER_PT + 2 * pad) };

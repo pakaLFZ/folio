@@ -10,7 +10,7 @@ export const TabsContent = TabsPrimitive.Content;
 
 /** The well holding the tab triggers. */
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn("flex gap-0.5 rounded-full bg-sunken p-0.5", className)} {...props} />;
+  return <TabsPrimitive.List className={cn("flex gap-0.5 rounded-control bg-sunken p-0.5", className)} {...props} />;
 }
 
 /** One tab: quiet until selected, then a raised pill. */
@@ -18,7 +18,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "flex h-7 flex-1 items-center justify-center gap-1 rounded-full px-2.5 text-[12px] text-ink-muted transition-colors duration-[120ms] hover:text-ink data-[state=active]:bg-raised data-[state=active]:text-ink data-[state=active]:shadow-[var(--control-shadow)]",
+        "flex h-7 flex-1 items-center justify-center gap-1 rounded-chip px-2.5 text-[12px] text-ink-muted transition-colors duration-[120ms] hover:text-ink data-[state=active]:bg-raised data-[state=active]:text-ink data-[state=active]:shadow-[var(--control-shadow)]",
         className,
       )}
       {...props}

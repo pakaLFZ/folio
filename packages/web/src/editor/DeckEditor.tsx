@@ -2,7 +2,7 @@
  * The deck editor page at `/<deck8>/`: scene, rail, panel and their corner
  * controls, wired to the live stream.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
@@ -11,8 +11,12 @@ import { Notice } from "../ui/notice";
 import { ModePill, PanelToggle, RailToggles, useRailOpen } from "./chrome";
 import { DeckStore, useDeck, type EditorMode } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
+import { PANE_INSET, WIDE_MIN, usePaneWidths } from "./paneWidths";
 import { Rail } from "./Rail";
+import { PaneGrips } from "./ResizeHandle";
+import { NO_SELECTION } from "./railSelection";
 import { Scene } from "./Scene";
+import { useSlideKeys } from "./slideKeys";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
 
@@ -27,21 +31,26 @@ function initialStore(): DeckStore {
   const slides = Object.fromEntries((boot.slides ?? []).map((s) => [s.id, s]));
   const wanted = params.get("slide");
   const current = wanted && deck.slides.some((s) => s.id === wanted) ? wanted : (deck.slides[0]?.id ?? null);
-  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, overflow: {}, conflicts: {}, connected: false, notice: null });
+  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null });
 }
 
-const RAIL_ROOM = 12 + 196;
-const PANEL_ROOM = 12 + 328;
-
-/** Follow the window width. */
-function useWide(): boolean {
-  const [wide, setWide] = useState(() => innerWidth >= 900);
+/** Follow the window width, in px. */
+function useViewportWidth(): number {
+  const [width, setWidth] = useState(() => innerWidth);
   useEffect(() => {
-    const on = () => setWide(innerWidth >= 900);
+    const on = () => setWidth(innerWidth);
     addEventListener("resize", on);
     return () => removeEventListener("resize", on);
   }, []);
-  return wide;
+  return width;
+}
+
+/**
+ * The room the panes take from the scene, as CSS variables for the chrome
+ * that floats over the scene: the same numbers the scene fits the slide to.
+ */
+function sceneInsetVars(inset: { left: number; right: number; bottom: number }): CSSProperties {
+  return { "--scene-left": `${inset.left}px`, "--scene-right": `${inset.right}px`, "--scene-bottom": `${inset.bottom}px` } as CSSProperties;
 }
 
 export interface EditorExtensions {
@@ -71,10 +80,12 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const state = useDeck(store);
   const pack = boot.pack ?? null;
   const ext = useExtensions(store, pack);
-  const wide = useWide();
+  const viewport = useViewportWidth();
+  const wide = viewport >= WIDE_MIN;
   const [tab, setTab] = useState("slide");
   const [railOpen, setRailOpen] = useRailOpen();
   const [panelOpen, setPanelOpen] = useState(wide);
+  const sizing = usePaneWidths({ rail: railOpen, panel: panelOpen }, viewport);
   const fontsReady = useDeckLive(store, pack);
   useEffect(() => {
     if (!ext.focusTab) return;
@@ -85,15 +96,17 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   if (!fontsReady) return null;
   const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
+  const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? RAIL_ROOM : 0} insetRight={panelOpen && wide ? PANEL_ROOM : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
-      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} />
-      <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} />
+      <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} thumbWidth={sizing.thumb} />
+      <Panel state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
+      <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
-      {ext.chrome}
+      <div className="contents" style={sceneInsetVars(inset)}>{ext.chrome}</div>
       <Notice notice={state.notice} />
     </>
   );
@@ -121,6 +134,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
     history.replaceState(null, "", url);
   }, [state.current, state.manifest, store]);
   useKeys(store);
+  useSlideKeys(store);
   return fontsReady;
 }
 
@@ -138,7 +152,7 @@ function useKeys(store: DeckStore): void {
       e.preventDefault();
       store.set((s) => {
         const i = s.manifest.findIndex((m) => m.id === s.current);
-        return { ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, i + step))]?.id ?? s.current, selectedSlot: null };
+        return { ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, i + step))]?.id ?? s.current, selectedSlot: null, selection: NO_SELECTION };
       });
     };
     addEventListener("keydown", on);

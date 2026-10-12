@@ -25,20 +25,29 @@
   for one that went away.
 - `folio ack <id> --reason "..." [--until DATE]` acknowledges a warning
   (external, with a reason). An acknowledged warning leaves the default counts
-  but is listed with `--all` and shown grey in the browser. An ack lapses when
+  and is listed with `--all`; it disappears from the browser's Warnings tab,
+  which shows only active warnings — "this panel we only show active ones"
+  *(user, 2026-10-12)*. Reviewing or undoing an acknowledgement stays
+  available via `folio ack` and `folio check --json`. An ack lapses when
   its date passes or the warning changes; an unused ack is reported
   (`FOLIO-ACK-001`). Comments cannot be acknowledged.
 - Output: human lines with a total (errors, warnings, notes), `--json`,
   `--sarif` (SARIF 2.1.0), `--format github`. Exit 0 by default;
   `--max-warnings N` and `--fail-on new` exit 1; 2 is for usage or faults.
-- In the browser: the slot's outline and counter, a dot on the rail, totals in
-  the panel header, and the Warnings tab grouped by slide with Acknowledge
-  (reason required).
+- In the browser: the slot's outline and counter, a dot on the rail, the
+  error and warning total as the Warnings tab's count, and the Warnings tab
+  grouped by slide with Acknowledge (reason required). The per-slide group
+  header line (position, id and title) was struck in red, "remove"
+  *(user, 2026-10-12)*: rows stay as they are, groups set apart by spacing
+  only. The tab has no Active / With acknowledged switch: it always shows
+  only active warnings, list starting directly under the header.
 
 ## Never
 
 - A warning that fails a build by default.
 - Fingerprints that include a measured value or a slide position.
+- A per-slide header line in the Warnings tab.
+- An Active / With acknowledged switch in the panel.
 
 ## Status
 

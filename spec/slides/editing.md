@@ -13,6 +13,24 @@
   note 1/22, fig:a empty"): "remove these". The slide id, layout and revision
   beside the "Slide" label ("s001 note-figure a96a02"): "get rid of this".
   *(user, 2026-10-12)*
+- The Archive button under "This slide": "make archive an icon only with
+  tooltips". *(user, 2026-10-12)*
+- The "Slide" section with the background swatches (plain, smoke, khaki,
+  black): "remove this as the background should be part of the deck
+  template". *(user, 2026-10-12)*
+- The "This slide" label with Duplicate and Archive, the "Insert" label with
+  "after 3", and the grey usage sentence under each layout card: "remove these
+  we dont need to show details here (as well as the hover of explaination),
+  and previously I told u to remove the things on top". *(user, 2026-10-12)*
+- "empty template should have sample text, like ppt" *(user, 2026-10-12)*
+- The rail: "left column, add ctrl or shift + click multi select feature.
+  better drag and drop position indication (use horizontal line as landing
+  position)." *(user, 2026-10-12)*
+- The "This slide" label, its Duplicate and Archive row, the "Insert" label
+  and its "after 2" text, struck out in red: "remove these. add right click
+  to left column for delete, copy, and copy paste should have key binds".
+  *(user, 2026-10-12)*
+- "add cut" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -30,27 +48,110 @@
   - the same slot: the Slide tab shows both versions, "Yours" and "Now on
     disk", with Keep mine and Keep theirs.
 - Edits to other slides arrive live without interrupting typing.
-- The Slide tab also offers: the background variant, the figure in a figure
+- The Slide tab also offers: the figure in a figure
   slot (pressing the figure slot on the slide opens a Figure section listing
-  the pictures already in the deck folder), Duplicate, Archive (the file
-  moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
-  new slide of any layout after this one. The rail reorders by dragging.
-- **This slide**: Duplicate and Archive sit side by side as two equal pills
-  under the title "This slide", because both act on the current slide.
-  Archive is reversible, so it is quiet ink at rest; danger red appears only
-  on hover or press.
-- **Insert after N** (N is the current slide's position): one card per layout
-  in the deck's pack, two to a row at any panel width. A card is a small live
+  the pictures already in the deck folder), and a new slide of any layout
+  after this one. Duplicate, copy, paste and archive (the file moves to
+  `slides/.archive/<date>/`) live on the rail's right-click menu and keys,
+  not in the panel. The rail reorders by dragging.
+- **Background**: a slide's background comes from the deck's template (the
+  pack), not from a control in the editor. The tab has no "Slide" section; it
+  is the layout card grid alone, starting one panel padding below the header
+  row (after the Figure section when a figure slot is selected). A slide that already names a variant in its
+  `background` prop keeps rendering with it, and an agent may still set the
+  prop in the slide JSON (`folio patch`); see `packs.md`.
+- **Layout cards**: one card per layout in the deck's pack, two to a row at
+  any panel width, with no heading above them. A card is a small live
   preview of the layout, drawn by the renderer the rail uses at the pack's
   aspect ratio, with each text slot filled by its slot name and each figure
   slot drawn as a dashed box carrying its name; under it, the layout name in
-  small mono type. A card is a button named "Insert <layout> slide";
-  pressing it (pointer or keyboard) inserts a new slide of that layout right
-  after the current slide and selects it.
+  small mono type, and nothing else: no usage sentence and no tooltip. A
+  card is a button named "Insert <layout> slide"; pressing it (pointer or
+  keyboard) inserts a new slide of that layout right after the current slide
+  and selects it.
+- **Placeholders**, as in PowerPoint. In Edit mode an empty text slot shows
+  its placeholder (the slot's `placeholder` in the pack, else the default of
+  its role; see `packs.md`) in the slot's own font, size, case, alignment and
+  anchor, at 40% of the slide's ink, so it previews the real look. Clicking
+  the slot, on the text line or anywhere in its box, puts the caret at the
+  start. The first keystroke hides it; emptying the slot brings it back. It is
+  drawn by the stylesheet from an attribute, never typed into the slot, so it
+  is never saved into the slide JSON, never measured for overflow and never
+  sent to the server.
+- An empty figure slot in Edit and Comment mode is a faint dashed frame in
+  the slide's ink with its placeholder centred in the pack's caption face,
+  and under it the slot name and box size in small mono ("fig:a 290.9 x 239
+  pt"); the size line is dropped in a slot under 40 pt tall. Pressing it
+  selects the slot, which opens the Figure section of the Slide tab.
+- **Where placeholders show**: Edit mode and the rail thumbnails. A thumbnail
+  shows them faintly (text and figure prompt, no size line), because a fresh
+  slide is otherwise a blank white card and the rail is where the user tells
+  slides apart. They never show in View mode, in Comment mode's text slots,
+  on the print page (PDF) or in comment screenshots, so the slide looks like
+  its output.
 - The Slide tab lists no slots and prints no slide id, layout or revision. An
   overflowing slot reaches the user through its red outline on the slide, the
   danger dot on its rail thumbnail and the Warnings tab; agents read the id,
   layout and revision with `folio show`.
+
+### The rail: selection, dragging, the slide menu
+
+- **Selecting.** A plain click selects one slide and makes it current.
+  Ctrl+click (Cmd+click on macOS) adds or removes a slide without changing
+  the current slide; the current slide is always part of the selection.
+  Shift+click selects the range from the anchor (the last plain- or
+  Ctrl-clicked slide) to the clicked one. With the rail focused,
+  Shift+ArrowUp/Down extends the selection one slide at a time and Escape
+  collapses it to the current slide; moving to another slide with the plain
+  arrows collapses it too.
+- **How it looks.** The current slide keeps its ash fill. When more than one
+  slide is selected, every selected thumbnail also carries a 1 px ink ring,
+  so the current slide reads as fill plus ring and the others as ring only.
+- **Dragging.** Dragging any selected thumbnail moves the whole selection,
+  in deck order, to the landing place; dragging an unselected one moves only
+  it. While dragging, the dragged thumbnails dim in place and a horizontal
+  insertion line, 2 px of ink across the thumbnail's width with short end
+  caps, sits in the gap the pointer is nearest: above the first slide,
+  between two, or after the last. A gap where the drop would change nothing
+  shows no line. Nothing else is highlighted. A drag of one slide shows the
+  browser's picture of that thumbnail; a drag of several shows a small
+  lifted stack labelled "N slides". Near the rail's top and bottom edges the
+  list scrolls.
+- **One write per move.** The browser names the landing place by the slide
+  the group lands in front of (`POST /<deck>/order {ids, before}`), not by a
+  position. The server takes the deck lock that every writer (CLI workers
+  included) takes, re-reads `deck.json`, moves the group and writes the order
+  once. A slide a worker inserts meanwhile does not shift where the group
+  lands; if the landing slide was archived meanwhile, the move is refused
+  (409) and nothing is written.
+- **The slide menu.** Right-click on a thumbnail opens a menu in the chrome's
+  glass with 13 px rows; a right-click outside the selection first selects
+  that slide alone, inside a multi-selection the menu acts on all of them and
+  is headed "N slides". Each row shows its key binding at the right in mono:
+  - **Cut** (Ctrl/Cmd+X): holds the slides' JSON in the page (same clipboard
+    Copy uses) and also puts it on the system clipboard, then archives the
+    slides in one request. Nothing is erased: the files move to
+    `slides/.archive/<date>/`, same as Delete;
+  - **Copy** (Ctrl/Cmd+C): holds the slides' JSON in the page, and also puts
+    it on the system clipboard;
+  - **Paste** (Ctrl/Cmd+V): inserts the copied slides after the current
+    slide as new slides with fresh ids, and selects them; a deck of another
+    pack refuses with a notice. This holds whether the clipboard came from
+    Copy or Cut: pasting slides that were cut makes new slides, it does not
+    restore the archived ones;
+  - **Duplicate** (Ctrl/Cmd+D): copy and paste in one step, right after the
+    last selected slide;
+  - **Delete** (Delete or Backspace): archives the slides. The word is the
+    user's; the files move to `slides/.archive/<date>/`, which the row's
+    tooltip says, and nothing is erased.
+- The bindings act when focus is in the rail, or anywhere in the editor
+  outside a text slot, an input or a menu; inside a text slot Ctrl+C, Ctrl+X
+  and Ctrl+V keep their meaning for text. Paste and Duplicate are one request
+  (`POST /<deck>/slides/paste`), and Cut and Delete are each one request
+  (`POST /<deck>/slides/archive`); each writes the order once under the deck
+  lock.
+- These are the editor's only way to duplicate or archive a slide: the panel
+  has no "This slide" section.
 
 ## Never
 
@@ -61,24 +162,55 @@
 - Deleting a slide: archive only.
 - A layout select plus a New button for inserting a slide: the layout is
   chosen by its picture, and the choice is the action.
-- Archive painted danger red at rest: it is reversible, and red is spent on
-  warnings about the slide.
+- The "This slide" section, or Duplicate and Archive buttons, in the panel:
+  these act on a slide and live on the rail's right-click menu and keys.
+- An "Insert" heading, or "after N", above the layout cards: the cards are
+  the whole tab and need no title.
+- A layout's usage note on its card, as a sentence under the name or as a
+  hover tooltip: the panel shows no details; usage notes are for agents
+  (`folio prompt`).
 - A per-slot line list in the panel (name, role, "1/22" counters): it
   repeated what the slide's outlines and the Warnings tab already say.
+- A per-slide background picker in the panel: the background belongs to the
+  deck's template.
 - The slide id/layout/rev text in the panel: agents' bookkeeping, read with
   `folio show`, not the researcher's.
+- Placeholder text saved into the slide: it is a hint, not content, and an
+  agent or the PDF would take it for the slide's words.
+- Placeholders in View mode or the PDF: the slide must look like its output.
+- A drop target shown by highlighting a thumbnail: the landing place is the
+  gap between thumbnails, shown by the insertion line.
+- A multi-move sent as one request per slide: each would re-read and rewrite
+  the order, racing workers in between.
+- The "This slide" section in the panel, and its Duplicate and Archive
+  buttons: they live in the rail's right-click menu and key bindings.
+- The Insert heading (and its "after N") in the panel.
 
 ## Where it lives
 
-`packages/web/src/slide/TextSlot.tsx`, `markupDom.ts`,
+`packages/web/src/slide/TextSlot.tsx`, `FigureSlot.tsx`, `styles.css`
+(`.folio-text[data-placeholder]`), `markupDom.ts`,
 `packages/web/src/editor/deckState.ts` (`beginEdit`, `commit`, conflicts),
-`SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `packages/core/src/markup.ts`, `patch.ts`,
-`packages/server/src/deckstore.ts`.
+`SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `railSelection.ts`,
+`RailDrop.tsx`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
+`packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
+`insertSlides`), `packages/server/src/deckstore.ts` (`moveSlides`,
+`pasteSlides`, `archiveSlides`), `routes-deck.ts`.
 
 ## Checks
 
 `e2e/editing.mjs` (bold and subscript saved as markup; conflict card; Keep
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
-(duplicate, background, archive; a layout card inserts one slide of its
+(duplicate from the rail menu, archive with Delete; no "This slide" section,
+Insert heading, Duplicate or Archive button, or background picker in the panel; a
+layout card shows only its layout name and no tooltip; a layout card inserts one slide of its
 layout at the current position + 1 and selects it; the Slide tab holds no
-slot rows and no id or revision text).
+slot rows and no id or revision text), `e2e/placeholders.mjs` (a new
+three-figures slide shows faint placeholders in the slot's font and a figure
+prompt with its size; typing hides and emptying restores one; nothing is
+saved or marked overflowing; none in View or on the print page; the rail
+thumbnail shows them), `e2e/rail-select.mjs` (Ctrl, Shift,
+Escape and Shift+Arrow selection; the 2 px insertion line at the gap with no
+highlighted thumbnail; a dragged pair landing together; the menu's rows and
+keys; Ctrl+X, Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
+`packages/web/test/railSelection.test.ts`.

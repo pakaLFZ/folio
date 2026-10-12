@@ -2,8 +2,8 @@
  * One text slot: positioned at its box in pt, styled by its role, measured after
  * every layout, and editable in place in edit mode. The font size never changes.
  */
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
-import { fontFamilyOf, linePitch, type ResolvedTextSlot } from "@folio/core";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { fontFamilyOf, linePitch, placeholderOf, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv } from "./env";
 import { domToMarkup, markupToHtml } from "./markupDom";
 import { measureText } from "./measure";
@@ -50,10 +50,11 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
   const over = env.overflow[text.name];
   const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
   const overflow = overflowing ? (over.lines > text.lineLimit ? "lines" : "width") : undefined;
-  const outline = env.mode === "print" || env.mode === "thumb" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
+  const sample = env.mode === "edit" || env.mode === "thumb" ? placeholderOf(text.name, text.slot) : undefined;
+  const outline = env.mode === "print" || env.mode === "thumb" || env.mode === "view" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
   return (
-    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}>
-      <div ref={textRef} className="folio-text" style={textStyle(text, fontFamilyOf(env.pack, text.style), ink)} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
+    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
+      <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink), minHeight: sample ? `${linePitch(text.style)}pt` : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
     </div>
   );
 }
@@ -71,6 +72,7 @@ function useSlotEditing(text: ResolvedTextSlot, shown: string, textRef: RefObjec
   const env = useSlideEnv();
   const [editing, setEditing] = useState(false);
   const measure = () => {
+    markEmpty(textRef.current);
     if (boxRef.current && textRef.current) env.onSlotMeasured?.(measureText(text.name, textRef.current, boxRef.current, linePitch(text.style)));
   };
   useLayoutEffect(() => {
@@ -95,6 +97,26 @@ function useSlotEditing(text: ResolvedTextSlot, shown: string, textRef: RefObjec
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, shown, textRef.current, env.overflow[text.name]?.lines ?? 0);
   return { onFocus, onBlur, onInput: measure, onPaste, onKeyDown };
+}
+
+/**
+ * Mark the editable element empty, so the stylesheet shows its placeholder.
+ * Only the attribute changes: the placeholder is drawn by CSS, never typed
+ * into the DOM, so it is never measured, saved or sent.
+ */
+function markEmpty(el: HTMLDivElement | null): void {
+  el?.toggleAttribute("data-empty", !el.textContent?.replace(/​/g, ""));
+}
+
+/**
+ * A press on an empty slot's box, outside its one line of text, puts the caret
+ * at the start of the slot, as clicking a placeholder does in PowerPoint.
+ */
+function caretAtStart(e: MouseEvent<HTMLDivElement>, el: HTMLDivElement | null): void {
+  if (!el?.hasAttribute("data-empty")) return;
+  e.preventDefault();
+  el.focus();
+  getSelection()?.collapse(el, 0);
 }
 
 /**

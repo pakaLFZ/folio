@@ -52,7 +52,19 @@ function deckBoot(app: FolioApp, token: string): Record<string, unknown> | null 
   const loaded = app.workspace.packOf(store);
   const first = slides.slice(0, FIRST_SLIDES).map((s) => store.readSlide(s.id));
   const hooks = loaded ? Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs }])) : {};
-  return { view: "deck", deck: { token, title: store.deck.title, template: store.deck.template, slides }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean) };
+  return { view: "deck", deck: { token, title: store.deck.title, template: store.deck.template, slides }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
+}
+
+/**
+ * The bootstrap of the inbox page: whether the deck list is shown (off is
+ * single deck mode) and the workspace's deck when it has exactly one.
+ *
+ * @param app - the server state.
+ * @returns the object.
+ */
+function inboxBoot(app: FolioApp): Record<string, unknown> {
+  const tokens = [...app.workspace.decks.keys()];
+  return { view: "inbox", editor: { showDeckList: app.config.showDeckList }, inbox: { onlyDeck: tokens.length === 1 ? tokens[0] : null } };
 }
 
 /**
@@ -81,7 +93,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     res.end(pageHtml(options.prefix, boot));
   };
   router.on("GET", "/", (_req, res) => page(res, { view: "landing" }));
-  router.on("GET", "/inbox", (_req, res) => page(res, { view: "inbox" }));
+  router.on("GET", "/inbox", (_req, res) => page(res, inboxBoot(app)));
   streamRoutes(router, app);
   router.on("GET", "/assets/*rest", (_req, res, p) => {
     if (!sendFile(res, join(WEB_DIST, "assets"), p.rest!, true)) sendProblem(res, 404, "No such asset", p.rest!);

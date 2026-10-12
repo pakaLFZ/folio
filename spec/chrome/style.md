@@ -29,6 +29,39 @@
   theme option." *(user, 2026-10-12)* This overrides the earlier grey canvas:
   every page (editor, inbox board, landing) sits on an almost-white page by
   default, and a theme control offers Light, Dark and System.
+- "hide every deck by default" *(user, 2026-10-12)*: the editor's corner
+  holds only the rail toggle; the Every deck link comes back only when the
+  workspace asks for it.
+- Of the space between the open rail and the Edit / Comment / View pill:
+  "this mergin is weird" *(user, 2026-10-12)*. It was the 5 px toggle gap
+  while every pane stands one gutter from the window.
+- "reduce border radius" *(user, 2026-10-12)*: the chrome moves from 24 px
+  panes and fully round pills to one tighter, calmer scale of five radius
+  tokens.
+- Of the rail's top edge, the Edit / Comment / View pill and the right
+  panel's top edge, boxed in red across the top band: "they should be aligned
+  top (the middle view mode thing)" *(user, 2026-10-12)*. The pill stood on
+  the toggle row inside the panes' headers, its top 8 px (one hairline and
+  the header padding) below the panes' tops.
+- Of the deck title and the "0 err 0 warn 1 note" line in the panel header,
+  struck in red: "remove them" *(user, 2026-10-12)*. The header keeps only its
+  buttons; the counts reach the user through the Warnings tab's count.
+- "in view dont show selection and comments or notation" *(user,
+  2026-10-12)*, of a View-mode screenshot that still showed a comment's dashed
+  region, the red overflow outlines, faint slot boundaries and the Comments
+  tab with its composer.
+- Of that pill, now a 52 px glass pane with the segmented well sunk inside
+  it, circled whole: "can u remove the outer shell and let it align top
+  directly" *(user, 2026-10-12)*. The shell goes; the segmented control alone
+  stands at the panes' top edge.
+- "left and right panel drag to change width pls" *(user, 2026-10-12)*: the
+  rail and the panel are each resized by dragging their inner edge.
+- Of the space between each pane's header buttons and its first content
+  (about 60 px in the rail, 47 px in the panel at 1900 px wide): "verticle
+  margin too large" *(user, 2026-10-12)*.
+- Of the rail toggle's icon and the thumbnails below it, whose left edges
+  stood 5 px apart: "slide preview card and icon edge should align"
+  *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -38,19 +71,38 @@
   pack's colours in every theme: `.folio-slide` sets its own ink and the
   light danger red, so nothing inherited from the chrome reaches it. Floating
   glass carries the chrome: the rail of live thumbnails on the left, the panel
-  (328 px, 12 px inset, 24 px radius, tabs at the foot) on the right, the
+  (328 px, 12 px inset, 12 px radius, tabs at the foot) on the right, the
   control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
-  cavitas: the rail's header holds Every deck and the rail toggle in one pill;
-  the panel's header holds the panel toggle after the inbox. The toggles are
+  cavitas: the rail's header holds the rail toggle alone, one corner button;
+  the panel's header holds, right-aligned, the inbox, the theme switch and
+  the panel toggle, and nothing else: no deck title, no totals line and no
+  live dot. The header row is the header padding and one `--corner-btn`:
+  it ends at the toggles' bottom edge, so the toggle's corner is unchanged. The error and warning total is the Warnings
+  tab's count. Every deck (a link to the landing page) is hidden by default and stands before the rail
+  toggle, `--corner-gap` from it, only when the workspace's `folio.toml` sets
+  `[editor] show_deck_list = true`; the server reads it and writes it into the
+  deck page's bootstrap (`window.__FOLIO__.editor.showDeckList`). The landing
+  page at `/` still works when visited directly, and the inbox board's own
+  Every deck button is a separate control, always shown. The toggles are
   one fixed element each, laid over the pane's header at a fixed corner
   (`--corner-x`: the inset, the pane's hairline and the header padding). A
   closed pane moves off-screen by transform and is hidden, kept mounted;
-  only the toggle stays, at the same spot and size, as a small glass pill.
+  only the toggle stays, at the same spot and size, as a small glass button
+  (6 px corners); only its corner shape is set by the radius scale.
   Opening or closing either pane moves and resizes no toggle, at any width.
-- The mode pill stands at the top, one gap (`--corner-gap`) to the right of
-  the rail toggle's pill while the rail is closed, and one gap to the right
-  of the rail while it is open. Its top never changes.
+- The mode pill stands at the top, one gutter (`--gutter`, 12 px) to the
+  right of whatever stands left of it: the rail toggle's pill while the rail
+  is closed, the rail while it is open. One rule, the same distance as
+  between every pane and the window. `--corner-gap` is only the gap between
+  buttons inside one pill. The mode switch is the segmented control alone,
+  with no shell around it: it takes the glass material itself, with its own
+  `--radius-control`, and keeps its own natural height. Its top edge is the
+  panes' top edge (`--panel-inset`), with the rail open and with it closed.
+  The toggles do not move for it. *(user, 2026-10-12)* ~~It is a small glass
+  pane exactly one header row tall (`--header-row`), the segmented well
+  sitting inside it at the header padding.~~ *Superseded (user, 2026-10-12):
+  "can u remove the outer shell and let it align top directly".*
 - One slide in focus: the editor opens with the rail closed, so the page
   shows the current slide with the panel open beside it. The rail's toggle
   still opens it; an explicit open or close is remembered per browser
@@ -63,15 +115,45 @@
   cavitas's panel body `px-3`) is the inner padding of both glass panels, the
   rail and the right panel, with the scrollbar's gutter counted inside it;
   `--thumb-pad` (half the panel padding) is the selected highlight's padding
-  on all four sides. The rail and the panel start at `--chrome-top`: one
-  gutter below the control row.
+  on all four sides. ~~The rail and the panel start at `--chrome-top`: one
+  gutter below the control row.~~ *Superseded (user, 2026-10-12): there is no
+  control row above the panes, and the mode pill is not set on the toggle
+  row; the rail, the panel and the mode pill all start at `--panel-inset`.*
+- **First content under the header** *(user, 2026-10-12: "verticle margin
+  too large")*: in both panes the first content starts one `--thumb-pad`
+  below the header row, which ends at the header buttons' bottom edge. In the
+  rail that is the first thumbnail's card, its selected highlight touching
+  the toggle row; in the panel it is the first section's title (the tab
+  body's top is pulled up by `--section-pad`, the 8 px every section and
+  list opens with). At 1440 px both stand at y = 62, where the rail card was
+  at 81 and the panel title at 68. *(Chosen 2026-10-12: the brief said one
+  `--panel-pad` below a 50 px header row, which would have put both at 75 and
+  moved the panel's content down 7 px against the user's words; `--thumb-pad`
+  under the buttons is the tightest rhythm in which no content runs under a
+  toggle's hit area.)*
+- **Thumbnail edge on the glyph's edge** *(user, 2026-10-12: "slide preview
+  card and icon edge should align")*: the thumbnail's visible left edge (its
+  1 px hairline, `--thumb-hairline`) stands on the rail toggle glyph's visible
+  left edge, the icon's ink: the pane's hairline, the header padding, the
+  button's centring of its `--corner-icon` (16 px), and the 2/24 of the icon
+  the Lucide stroke stands inside its box (`--corner-icon-ink`). That is
+  `--corner-glyph-x`; `--thumb-inset` is it plus the hairline, rounded to a
+  whole pixel (20 px) so the card's hairline stays crisp. The right inset
+  equals the left, so each thumbnail is the rail's width less two
+  `--thumb-inset` (156 px at the initial 196 px), read from the token at run
+  time. *(Chosen: the glyph's ink rather than the icon's box, because the
+  ink and the hairline are what the eye compares; they now differ by a third
+  of a pixel.)* The panel has no button on its left, so its content keeps
+  `--panel-pad` inside its edge.
 - Each rail thumbnail is centred in the rail, its left inset equal to its
   right; its number is a small mono label inside the card's lower-left
   corner, so no number column pushes it off centre. Consecutive thumbnails are
-  one panel padding apart (twice the highlight padding), and the first sits as
-  far from the rail's top as from its sides.
-- Achromatic: ink, greys and hairlines of translucent ink; pills for controls;
-  6 px for cards; mono tabular figures for every number and id; nothing in the
+  one panel padding apart (twice the highlight padding). ~~The first sits as
+  far from the rail's top as from its sides.~~ *Superseded (user,
+  2026-10-12): "verticle margin too large"; the first content stands one
+  `--thumb-pad` under the header row.*
+- Achromatic: ink, greys and hairlines of translucent ink; corners from the
+  radius scale below; mono tabular figures for every number and id; nothing in the
   chrome above 13 px. The one filled button is the action that sends or leaves
   a file.
 - Danger red is spent on warnings about the slide (an overflowing slot, a
@@ -86,9 +168,79 @@
 
 - Chrome drawn inside the slide (a figure's state) keeps 11 px on screen at
   any zoom. An overflowing slot shows only its thin danger outline.
+- **View mode shows the slide as the PDF does.** Nothing is drawn over it: no
+  comment region, sketch mark or draft, no slot outline, no overflow outline,
+  no selected-slot highlight, no figure state badge or empty-figure
+  placeholder. The rail's warning dot and the Warnings tab stay. The Comments
+  tab stays readable but read-only: an issue can be selected to read its
+  chat, with no input bar and no Resolve, and selecting it stays in View and
+  draws nothing on the slide *(chosen 2026-10-12: View promises to look
+  without changing anything, so the list keeps reading and loses writing)*.
 - Below 900 px the panel also closes by default and open as sheets (the
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
+
+### Resizing the panes
+
+"left and right panel drag to change width pls" *(user, 2026-10-12)*.
+
+- **The grip.** Each open pane has one grip on its inner edge: the rail's
+  right edge, the panel's left edge. It is an 8 px band straddling the edge
+  (4 px inside, 4 px outside), running from the end of the top corner's curve
+  to the start of the bottom one. At rest it draws nothing; under the pointer
+  or while held it draws the edge as a 2 px line of `line-strong`, and with
+  keyboard focus as a line of `ink`. The cursor is `col-resize` over the grip
+  and, during a drag, over the whole page, where text selection is off.
+- **Live.** Dragging resizes the pane as the pointer moves, one update per
+  animation frame (pointer moves are coalesced with `requestAnimationFrame`),
+  and the slide refits between the panes on the same frame. *(Chosen
+  2026-10-12: the slide is scaled as one piece, never re-laid-out, so a live
+  refit costs one transform; a ghost line with a refit on release would make
+  the user judge the result from a preview.)* The rail's thumbnails follow
+  the rail: each is the rail's width less two `--thumb-inset` (156 px at
+  the initial 196 px), so their insets and rhythm do not change. The comment toolbar's
+  centre (`--scene-left`, `--scene-right`) follows the same widths.
+- **Limits.** The rail is 140 to 400 px wide (initially 196); the panel 280
+  to 560 px (initially 328). Neither may leave the scene less than 320 px
+  between the open panes; a shut pane takes no room. When the window narrows,
+  the stored widths are fitted without being overwritten: the rail gives way
+  first, then the panel, never below their minimums.
+- **Reset and keyboard.** A double click on a grip returns the pane to its
+  initial width. The grip is focusable (`role="separator"`,
+  `aria-orientation="vertical"`, `aria-valuenow`, `aria-valuemin`,
+  `aria-valuemax`, labelled "Resize slides" or "Resize panel"); Left and
+  Right move the edge by 16 px, and do not change the slide.
+- **Memory.** The widths are kept per browser in `localStorage`
+  (`folio.rail-w`, `folio.panel-w`), read and written inside try/catch; with
+  nothing stored, or storage blocked, the panes open at their initial widths.
+- **What does not move.** The toggles stay at their fixed corners, the same
+  place and size at every width: a resize moves only the pane's far edge.
+  The mode switch keeps its rule, one gutter right of the open rail (or of
+  the rail toggle when the rail is shut), so it follows the rail's live width.
+- **Below 900 px** the panes are sheets at their initial widths; there are
+  no grips and nothing resizes.
+
+### Corner radius
+
+One scale, five tokens in `@theme` in `styles.css` (Tailwind's own radius
+scale is reset, so `rounded-md` and the like no longer exist and a
+hard-coded `rounded-[..px]` is not used). The same in both themes.
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `--radius-pane` | 12 px | the rail and the panel, the board's chat panel, the board's columns, the docked comment sheet's top |
+| `--radius-menu` | 10 px | menus and popovers (deck select, board settings, theme), chat bubbles, the notice |
+| `--radius-card` | 6 px | cards and rows: board cards, layout cards, rail thumbnails' highlight, warning and comment rows, tooltips, the landing list |
+| `--radius-control` | 6 px | every control: buttons (Duplicate, Archive, the pane toggles), inputs, the input bar, selects, menu rows, the wells of tabs and segmented controls (the mode switch, the swatch picker), floating button bars |
+| `--radius-chip` | 4 px | small chips: the items inside a well, badges and counts, attachment chips, tags, the thumbnail number, the focus ring, the figure badge on the slide |
+
+The pills are gone: the mode switch, buttons, the input bar and segmented
+controls take the same 6 px as every control, so the chrome speaks one shape.
+A segment inside a well takes the chip radius, the well's radius less its
+2 px padding, so the corners nest. Only true circles stay round: status and
+unread dots, the comment-pin number (it matches the pin on the slide), colour
+swatch dots, the switch track and thumb, and the scrollbar thumb. The slide's
+sheet has square corners.
 
 ### Theme tokens
 
@@ -96,7 +248,7 @@
 |-------|-------|------|-----|
 | `canvas` | `#fafafa` | `#181818` (cavitas dark scene) | the page behind everything |
 | `surface` | `#ffffff` | `#232325` | cards, the deck list, tooltips |
-| `raised` | `#ffffff` | `#2e2e31` | inputs, the active pill in a well |
+| `raised` | `#ffffff` | `#2e2e31` | inputs, the active segment in a well |
 | `ash` | `#f0f0f0` | `#333336` | a selected row |
 | `sunken` | `#f0f0f0` | `#111113` | the well of tabs and segmented controls |
 | `column` | ink 3.5 % | white 4 % | the board's columns |
@@ -140,34 +292,71 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   page that takes the dark set.
 - A shadow inside a pane; a second filled surface inside a filled surface.
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
+- Anything but the slide drawn in View mode: comment regions, marks, drafts,
+  slot outlines, overflow outlines, a selected-slot highlight, figure badges.
+  *(user, 2026-10-12)*
 - A screen gutter that differs between the left, the right and the top; a
   pane's padding different from the other pane's; a number column beside the
   thumbnail that the right side does not balance; a highlight wider on one
   side than the other; thumbnails that touch while the rail's top inset is
   large.
+- An empty band under a pane's header buttons wider than `--thumb-pad`, or
+  a different one in the rail and the panel. *(user, 2026-10-12)*
+- A thumbnail edge off the rail toggle glyph's edge, or a thumbnail width
+  written as a number instead of following `--thumb-inset`.
+  *(user, 2026-10-12)*
 - `OpenAI Sans` bundled: it is listed first and falls back to system fonts.
 - A page counter (previous, "n / m", next) in the chrome.
 - The rail open by default: the editor is for one slide at a time until the
   user asks for multi-slide management.
+- A fully round pill on a control, a 24 px pane, or a radius written as a
+  number in a component instead of a token. *(user, 2026-10-12)*
 - Toggles floating outside their panes, or a toggle that moves or changes size
   when its pane opens or closes.
+- Every deck in the editor's corner by default. *(user, 2026-10-12)*
+- A gap between the mode pill and the rail (or its toggle) other than the
+  gutter. *(user, 2026-10-12)*
+- A mode pill whose top edge is not the panes' top edge, or set on the
+  toggle row inside the panes' headers. *(user, 2026-10-12)*
+- The deck title and the err/warn/note line in the panel header.
+  *(user, 2026-10-12)*
+- A glass shell around the mode switch. *(user, 2026-10-12)*
+- A visible grip, bar or dots on a pane's edge at rest; a toggle that moves
+  or resizes when a pane is resized; a scene narrower than 320 px between
+  open panes; resizing below 900 px.
 
 ## Where it lives
 
 `packages/web/src/styles.css`, `packages/web/src/ui/`, `packages/web/PRODUCT.md`,
+the pane grips in `packages/web/src/editor/ResizeHandle.tsx` and their widths in
+`packages/web/src/editor/paneWidths.ts`,
 `theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the
 pre-paint script in `packages/web/index.html`.
 
 ## Checks
 
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
-panes open, the rail closed and the panel closed, at 1440x900 and 390x844;
+panes open, the rail closed and the panel closed, at 1440x900 and 390x844
+(no Every deck link, the rail's pill one `--corner-btn` wide, the mode pill
+one `--gutter` past the toggle or the rail, the visible switch's top at
+`--panel-inset`, no wrapper with a background or border around it, and at
+1440 each open pane's header row ending at its toggle's bottom edge);
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 
+`e2e/comments.mjs` (View mode: no region and no outlined slot on the slide;
+the Comments tab lists the issue with no input bar and no Resolve).
+`e2e/pane-resize.mjs` (at 1440x900: drag each grip, live widths, the slide
+between the panes, thumbnails at the rail less two `--thumb-inset`, the mode switch one
+gutter past the rail, toggles unmoved, the limits and the 320 px scene,
+double-click reset, arrow keys, the widths kept across a reload; at 390x844
+no grips). `packages/web/test/paneWidths.test.ts` (limits and fitting).
 `e2e/rail-spacing.mjs` (at 1440x900 and 390x844, rail open: the three
 gutters, every thumbnail's left and right inset, the gaps between thumbnails,
-and the selected highlight's four paddings, each within 1 px);
+and the selected highlight's four paddings, each within 1 px; every
+thumbnail's hairline on the rail toggle glyph's ink edge; the first thumbnail
+and, at 1440, the panel's first content one `--thumb-pad` under the header
+buttons; the panel's content `--panel-pad` inside its edge);
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
 above were computed per surface; side-by-side with `~/cavitas/scene.html`. `e2e/theme.mjs`: with storage
 cleared the editor and inbox pages have luminance at least 0.95; Dark is dark

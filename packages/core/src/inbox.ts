@@ -49,16 +49,30 @@ export function viewOf(comment: FolioComment, user = "user"): InboxView {
   return comment.assignee ? "progress" : "queue";
 }
 
+/** Whether the board lists a comment: every one but a resolved comment the user cleared off it. */
+export function onBoard(comment: FolioComment): boolean {
+  return !(comment.status === "resolved" && comment.clearedAt);
+}
+
+/**
+ * Whether "Clear all" on a column may still clear a comment: it is on the
+ * board and still in that column (it may have moved since the user looked).
+ */
+export function clearable(comment: FolioComment, column: InboxView, user = "user"): boolean {
+  return onBoard(comment) && viewOf(comment, user) === column;
+}
+
 /**
  * Build the inbox index.
  *
  * @param comments - every comment with its deck title and orphan reason.
  * @param read - the user's read state.
  * @param user - the user's name.
- * @returns one row per comment, newest activity first.
+ * @returns one row per comment on the board, newest activity first.
  */
 export function inboxIndex(comments: { comment: FolioComment; deckTitle: string; orphaned: string | null }[], read: ReadState, user = "user"): InboxRow[] {
   return comments
+    .filter(({ comment }) => onBoard(comment))
     .map(({ comment: c, deckTitle, orphaned }) => {
       const last = c.thread[c.thread.length - 1];
       const unread = c.thread.slice(read[c.id] ?? 0).filter((m) => m.author !== user).length;
@@ -85,6 +99,21 @@ export function boardOrder(a: Pick<InboxRow, "view" | "rank" | "updatedAt">, b: 
   const ranked = (v: InboxView) => v === "queue" || v === "progress";
   if (ranked(a.view) && ranked(b.view)) return a.rank - b.rank;
   return a.updatedAt < b.updatedAt ? 1 : -1;
+}
+
+/**
+ * Comments in the order agents work them: the board's columns left to right
+ * (Queue, In progress, Review, Held, Done), each in its board order, so the
+ * Queue comes top first as `folio comment next` claims it.
+ *
+ * @returns a new array; the input is not changed.
+ */
+export function executionOrder<C extends FolioComment>(comments: C[], user = "user"): C[] {
+  const column = (v: InboxView) => BOARD_COLUMNS.indexOf(v as (typeof BOARD_COLUMNS)[number]);
+  return comments
+    .map((comment) => ({ comment, view: viewOf(comment, user), rank: rankOf(comment), updatedAt: comment.updatedAt }))
+    .sort((a, b) => column(a.view) - column(b.view) || boardOrder(a, b))
+    .map((k) => k.comment);
 }
 
 export interface InboxQuery {

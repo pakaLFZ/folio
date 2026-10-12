@@ -1,0 +1,135 @@
+# Chrome: zooming and panning the slide
+
+## Demand
+
+- "add scroll to zoom feature to the slide" *(user, 2026-10-12)*
+- Read as: the wheel zooms the slide in the editor's scene about the pointer;
+  once zoomed in, the slide pans; a double-click, the `0` key or a small zoom
+  chip returns to fit; everything drawn on the slide follows the zoom; line
+  measurement never changes with it.
+- "for scroll to zoom, make shift default change cursor to drag icon which
+  user can left click to drag the page to see different position (part)"
+  *(user, 2026-10-12)*. Holding Shift is the pan mode; it replaces the
+  Space-drag first proposed.
+- "ur zoom's step is too large, also make it more smooth (without
+  acceleration or momentum to make it accurate), and it does not have zoom
+  down mode, add it" *(user, 2026-10-12)*. Read as: shrink the step to about
+  5%, make every step a fixed size regardless of how fast or far the wheel
+  moved (no scaling with speed, no coasting after the wheel stops), and let
+  zoom go below fit.
+
+## Behaviour
+
+- **Fit is the usual floor, not the limit.** The slide opens at fit: as large
+  as the space between the rail and the panel allows, as before. The zoom is
+  a factor over fit, from 0.25 (a quarter of fit) to 8. Below 0.25 stops at
+  0.25; above 8 stops at 8. Below fit, the slide is smaller than the free
+  scene and sits centred in it, as it does at fit; panning does nothing
+  there, since there is no overflow to pan through.
+- **Zoom.** Over the scene (the slide or the empty page around it), every
+  step is the same fixed factor (`STEP = 1.05`, about 5%), never scaled by
+  the speed or size of the wheel delta:
+  - a mouse notch (a wheel event reported in lines or pages, `deltaMode !==
+    0`) is one step outright, regardless of its magnitude;
+  - a trackpad's continuous pixel deltas (`deltaMode === 0`) are accumulated
+    and a step is spent every 50 px of accumulated `deltaY`, so a fast flick
+    steps no further than the same distance scrolled slowly — no coasting
+    once the wheel stops, no jump from a quick flick;
+  - a trackpad pinch (a wheel event with `ctrlKey`) accumulates the same way
+    against its own, smaller threshold (10 px), because pinch deltas are an
+    order of magnitude smaller. It zooms the slide, never the browser page;
+  - each step is applied at once, with no easing animation;
+  - `+` (or `=`) and `-` zoom by the same `STEP` (1.05x in, 1/1.05x out)
+    about the centre of the free scene, when no text slot, input or menu has
+    the focus and no modifier is held; two presses are two steps.
+- **Pan: Shift is the pan mode.** While zoomed beyond fit:
+  - holding Shift over the scene turns the cursor into a grab hand
+    (`grab`); a left-button drag with Shift held pans the slide, with the
+    cursor `grabbing` while it moves. This works in Edit, Comment and View,
+    and while Shift is down it takes precedence over region drawing,
+    sketching and text selection on the slide;
+  - releasing Shift restores the normal cursor and behaviour;
+  - **except in text:** while the caret is in a text slot (or any text
+    field), Shift keeps extending the text selection; pan mode is suspended
+    and no hand is shown until the caret leaves;
+  - at fit or below it, Shift does nothing: no hand and no pan, since the
+    whole slide already fits (or sits smaller than) the free scene, and a
+    hand that moves nothing would be a false promise;
+  - extras, not the documented way: a middle-button drag pans, and wheel
+    motion with Shift or sideways (`deltaX`) pans.
+  The pan is the scene's own scroll position, so it is clamped: the slide may
+  be panned only until its edge meets the edge of the free scene where it
+  stood at fit, never off-screen; while zoomed it passes under the rail and
+  the panel's glass.
+- **Back to fit.**
+  - a double-click on the empty page around the slide (not on the slide,
+    where a double-click selects a word);
+  - `0` when no text slot or input has the focus;
+  - the zoom chip: a small glass button at the bottom-left of the free scene
+    (one gutter right of the rail when it is open, one corner inset from the
+    window when it is shut, above the panel's sheet on a narrow window). It
+    shows the zoom as a percentage of fit (`200%` is twice fit, `40%` is
+    smaller than fit) in mono tabular figures, appears whenever the zoom is
+    not exactly fit — including below 100% — and a click returns to fit. Its
+    tooltip says "Back to fit (0)".
+- **What resets.** The zoom returns to fit, and the pan to none, when the
+  current slide changes and whenever the fit itself changes (the window is
+  resized, or the rail or panel opens or closes and changes the free scene).
+- **Everything follows.** The zoom changes the one scale the slide canvas is
+  drawn at, so everything drawn inside the canvas scales and moves with it:
+  comment regions and sketch marks, comment pins, the selected-slot outline,
+  the overflow outlines, figures and the text caret. Typing into a text slot
+  works at any zoom. The new-comment bubble reads the slide's drawn rectangle
+  and re-places itself when the slide's size changes and when the scene
+  scrolls, so it stays beside its region through zoom and pan.
+- **Comment mode at any zoom.** A drag still sets the region and the pen,
+  rectangle and arrow draw, at any zoom: pointer positions are converted
+  through the slide's screen transform, and stored regions and marks stay in
+  slide pt. Shift-drag and middle-drag pan instead of drawing.
+- **Measurement.** Overflow line measurement does not change with zoom:
+  `measureText` reads `offsetHeight`, `scrollWidth` and `clientWidth` of the
+  slot's text and box, which are layout sizes of the unscaled pt canvas, and
+  the zoom is a CSS transform on an ancestor (`.folio-slide`), which layout
+  sizes ignore.
+- **Where it is off.** The print/PDF page, the rail's thumbnails and the
+  layout cards draw slides at their own fixed scale and never zoom.
+
+## Never
+
+- A plain wheel that scrolls the page or pans the slide: the plain vertical
+  wheel is zoom.
+- A zoomed-out slide floating off-centre in the scene; it stays centred, like
+  at fit.
+- Re-laying out the slide at a new size: the canvas is scaled as one piece;
+  line breaks never depend on the zoom.
+- Acceleration or momentum in zoom: a step's size never grows with how fast
+  or how far the wheel moved, and nothing keeps moving once the wheel stops.
+- Regions or marks stored in screen px or in zoomed units.
+- Zoom on the print page or in thumbnails.
+- A zoom chip shown at fit.
+- Space-drag as the way to pan (proposed first; the user chose Shift).
+- Shift taking over a drag while the caret is in a text slot.
+
+## Where it lives
+
+`packages/web/src/editor/Scene.tsx` (the scene as the scroll container, the
+chip), `packages/web/src/editor/useZoom.ts` (wheel, drag, keys, the
+pointer-anchored zoom), `packages/web/src/editor/zoom.ts` (the pure rules:
+clamp, wheel intent, key step).
+
+## Checks
+
+`packages/web/test/zoom.test.ts` (clamping to 0.25-8, the fixed-step wheel
+mapping including a discrete mouse notch, trackpad accumulation and a fast
+flick stepping no further than the same distance spread out, pinch's own
+threshold, delta normalisation). `e2e/zoom.mjs` (1440x900, `decks/example-b`):
+the chip is absent at fit; a wheel step over a point keeps that point under
+the pointer within 2 px and shows the chip; the selected-slot outline and an
+overflow outline scale with the slide; the slot's line count is unchanged;
+`0` and the chip return to fit; zooming out below fit keeps shrinking the
+slide, the chip shows a percentage below 100%, the slide stays centred, and
+it stops at a quarter of fit; panning does nothing while zoomed out below
+fit; a region dragged in comment mode at 2x stores the same pt box as at
+fit; holding Shift while zoomed shows `grab`, and a Shift left-drag pans by
+the drag and draws no region; with the caret in a text slot Shift shows no
+hand and a Shift-click does not pan; zoom resets on the next slide.

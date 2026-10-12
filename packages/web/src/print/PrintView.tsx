@@ -3,13 +3,16 @@
  * the same renderer and fonts as the live view. `folio check` reads the line
  * measurements it publishes; `folio pdf` prints it.
  *
+ * With `&comment=<cid>` it draws that comment's sketch for its screenshots,
+ * never the selection border: corner ticks alone locate the region.
+ *
  * When everything is laid out it sets `window.__FOLIO_READY__ = true` and
  * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[]}}`.
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { FolioComment, MeasuredSlot, Pack } from "@folio/core";
 import { api, call } from "../api";
-import { MarksLayer } from "../comments/marks";
+import { MarksLayer, RegionCorners } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
 import type { SlideEnv } from "../slide/env";
 import { installPackFonts } from "../slide/fonts";
@@ -105,10 +108,20 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
         };
         return (
           <section key={s.id} className="folio-print-page" data-slide={s.id}>
-            <SlideView spec={s.spec} error={s.error} scale={1} env={env} overlay={comment && comment.slide === s.id ? <MarksLayer canvas={pack.canvas} region={comment.region} marks={comment.marks} /> : undefined} />
+            <SlideView spec={s.spec} error={s.error} scale={1} env={env} overlay={comment && comment.slide === s.id ? <ShotOverlay canvas={pack.canvas} comment={comment} /> : undefined} />
           </section>
         );
       })}
     </div>
+  );
+}
+
+/** A comment as its screenshots show it: the sketch and the region's corner ticks, no selection rectangle or tint. */
+function ShotOverlay({ canvas, comment }: { canvas: { w: number; h: number }; comment: FolioComment }) {
+  return (
+    <>
+      <RegionCorners canvas={canvas} region={comment.region} />
+      <MarksLayer canvas={canvas} region={null} marks={comment.marks} />
+    </>
   );
 }

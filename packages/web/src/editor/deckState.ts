@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { applySlidePatch, setSlotOp, type MeasuredSlot, type PatchOp, type StreamMessage } from "@folio/core";
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
+import type { RailSelection } from "./railSelection";
 
 export type EditorMode = "edit" | "comment" | "view";
 
@@ -24,6 +25,8 @@ export interface DeckState {
   current: string | null;
   mode: EditorMode;
   selectedSlot: string | null;
+  /** The slides selected in the rail; see railSelection.ts. */
+  selection: RailSelection;
   overflow: Record<string, Record<string, MeasuredSlot>>;
   conflicts: Record<string, Conflict>;
   connected: boolean;
@@ -35,7 +38,7 @@ type Updater = (s: DeckState) => DeckState;
 export class DeckStore {
   private state: DeckState;
   private readonly subs = new Set<() => void>();
-  private readonly loading = new Set<string>();
+  private readonly loading = new Map<string, Promise<void>>();
   private readonly editStart = new Map<string, { rev: string; value: unknown }>();
 
   constructor(initial: DeckState) {
@@ -64,18 +67,19 @@ export class DeckStore {
    * Make sure a slide's spec is loaded.
    *
    * @param id - the slide id.
+   * @returns once the slide is loaded, joining a load already under way.
    */
-  async ensure(id: string): Promise<void> {
+  ensure(id: string): Promise<void> {
     const entry = this.state.manifest.find((m) => m.id === id);
     const have = this.state.slides[id];
-    if ((have && (!entry || have.rev === entry.rev)) || this.loading.has(id)) return;
-    this.loading.add(id);
-    try {
-      const record = await api.slide(this.state.token, id);
-      this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } }));
-    } finally {
-      this.loading.delete(id);
-    }
+    if (have && (!entry || have.rev === entry.rev)) return Promise.resolve();
+    const pending = this.loading.get(id);
+    if (pending) return pending;
+    const load = api.slide(this.state.token, id)
+      .then((record) => this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } })))
+      .finally(() => this.loading.delete(id));
+    this.loading.set(id, load);
+    return load;
   }
 
   /** Re-read the manifest and every loaded slide whose revision moved. */

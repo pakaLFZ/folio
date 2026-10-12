@@ -17,6 +17,7 @@ export interface WorkspaceConfig {
   memoryMb: number | null;
   runtimes: Record<string, string>;
   user: string;
+  showDeckList: boolean;
 }
 
 /**
@@ -51,6 +52,7 @@ export function loadConfig(root: string): WorkspaceConfig {
     memoryMb: pick("queue", "memory_mb", null) === null ? null : Number(pick("queue", "memory_mb", null)),
     runtimes: { ...(base.runtimes ?? {}), ...(local.runtimes ?? {}) },
     user: pick("workspace", "user", "user"),
+    showDeckList: pick("editor", "show_deck_list", false) === true,
   };
 }
 

@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import type { InboxRow, InboxView } from "@folio/core";
 import { call } from "../api";
-import { at } from "../boot";
+import { at, boot } from "../boot";
 import { subscribe } from "../stream/client";
 
 export interface InboxData {
@@ -14,7 +14,7 @@ export interface InboxData {
   unread: number;
 }
 
-export const FILTER_KEYS = ["view", "deck", "search", "newerThanDays", "done"] as const;
+export const FILTER_KEYS = ["view", "deck", "search", "newerThanDays", "hide", "done"] as const;
 
 /**
  * The inbox filter in a URL's query.
@@ -32,6 +32,21 @@ export function filterFromUrl(search = location.search): URLSearchParams {
   return out;
 }
 
+/** Single deck mode: folio.toml leaves `[editor] show_deck_list` off (the default). */
+export const singleDeckMode = boot.editor?.showDeckList !== true;
+
+/**
+ * The one deck the board shows in single deck mode: the deck the user came
+ * from (`?from=<token>`), else the workspace's only deck.
+ *
+ * @returns its token, or null for every deck (deck list mode, or no `from`
+ *   in a workspace of several decks).
+ */
+export function deckScope(search = location.search): string | null {
+  if (!singleDeckMode) return null;
+  return new URLSearchParams(search).get("from") || boot.inbox?.onlyDeck || null;
+}
+
 /**
  * Follow the inbox for a filter.
  *
@@ -41,11 +56,13 @@ export function filterFromUrl(search = location.search): URLSearchParams {
 export function useInbox(filter: string): InboxData | null {
   const [data, setData] = useState<InboxData | null>(null);
   useEffect(() => {
+    let pending: ReturnType<typeof setTimeout> | undefined;
     const load = () => void call<InboxData>(`api/inbox?${filter}`).then(setData, () => {});
+    const soon = () => (clearTimeout(pending), (pending = setTimeout(load, 60)));
     load();
-    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" ? load() : undefined));
+    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" ? soon() : undefined));
     const timer = setInterval(load, 30_000);
-    return () => (off(), clearInterval(timer));
+    return () => (off(), clearInterval(timer), clearTimeout(pending));
   }, [filter]);
   return data;
 }

@@ -15,6 +15,27 @@
   slide in Edit mode. *(user, 2026-10-12)*
 - "when I select, automatically insert a msg bubble next to it"
   *(user, 2026-10-12)*
+- "for the selected region screenshot, auto hide the selection border in the
+  selection screenshot" *(user, 2026-10-12)*: the user circled two inbox cards
+  whose previews were all dashed border.
+- On two marked-up screenshots of the Comments tab and the slide in Comment
+  mode, with the number circles, the follow bells, each issue's header row
+  ("1 Third in the queue. waiting on agent") and the three numbered pins on
+  the slide struck out in red: "just make all the issues default show first
+  msg. delete red part that I select. make the display order natually be the
+  order of execution. on the slide, only show the selected issue's selection
+  and draft" *(user, 2026-10-12)*. Of the misaligned expanded card: "this is
+  weird" *(user, 2026-10-12)*.
+- On the Comments tab, the hint line "Draw a region on the slide to comment",
+  the divider under it, the section label "This slide" and the "Show
+  resolved" toggle struck out in red: "remove them" *(user, 2026-10-12)*.
+- Of the sketch toolbar, circled: "center to deck display area pls and get rid
+  of the excess background" *(user, 2026-10-12)*.
+- On the new-comment card, its head line "Region over note, fig:a" and the
+  card around the input struck out in red: "for selection (red), remove the
+  extra box border just attach the input bar near by, and if user click
+  elsewhere with empty input, default meaning discard selection, otherwise,
+  submit" *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -23,34 +44,103 @@
   of the scene offers Region, Pen, Rectangle and Arrow, Undo and Clear. Marks
   are vectors in pt on the pack canvas, drawn in ink over the slide; they never
   change the slide. Without a region, the region is the sketch's bounding box.
+- **The sketch toolbar** is centred on the deck display area, not on the
+  window: on the scene between the rail and the panel, using the same insets
+  the scene fits the slide to (rail open or closed, panel open or closed, at
+  whatever width either pane has). The editor publishes them once, as
+  `--scene-left`, `--scene-right` and `--scene-bottom` on the floating chrome,
+  so opening, closing or resizing a pane recentres it. Below 900 px the insets
+  are zero across, so it is centred on the screen, and it stands above the
+  bottom sheet. It is one button group with no shell around it: the group
+  itself carries the glass material and `--radius-control`, a sunken well like
+  the mode switch; the four drawing tools, a hairline divider, then Undo and
+  Clear, all at the segments' height. *(user, 2026-10-12)*
 - **The bubble.** Releasing a region (or finishing a mark) in comment mode
-  opens the new-comment composer in a small glass card on the canvas, next to
-  the selection, with a pointer toward it; its text field takes focus at once.
-  Its head names the slots the region covers. It sits to the right of the
-  selection's top-right corner; if that runs off the scene or under the panel
-  it flips to the left, then below, then above. It never covers the selection.
-  A redrawn region moves it and keeps the typed text; it follows the slide's
-  zoom and the window's size. The pen, rectangle and arrow keep drawing while
-  it is open, and their marks join this comment. Send closes it and the pin
-  appears; Esc or its close button discards the draft. Below 900 px it docks
-  to the foot of the window as a sheet.
-- The bubble's composer is the shared input bar (one line, the paperclip,
-  Send; see `chat-and-following.md`), with no hint line. *(user, 2026-10-12:
-  "red means remove (for simplicity)")*
-- Entering comment mode opens the Comments tab: this slide's threads, with the
-  hint "Draw a region on the slide to comment" while nothing is selected.
+  attaches the shared input bar (one line, the paperclip, Send; see
+  `chat-and-following.md`) on the canvas next to the selection, and its text
+  field takes focus at once. The bar is the whole thing: no card around it, no
+  head line, no close button and no pointer *(user, 2026-10-12; superseded: a
+  small glass card with a pointer, headed by the slots the region covers)*. It
+  keeps its own bordered surface and takes the floating-glass shadow
+  (`--glass-lift`) so it reads on the slide; its "Uploading" and error lines
+  sit on the same raised surface. The covered slots are no longer shown; they
+  are still stored with the comment. It sits to the right of the selection's
+  top-right corner; if that runs off the scene or under the panel it flips to
+  the left, then below, then above. It never covers the selection. A redrawn
+  region moves it and keeps the typed text; it follows the slide's zoom and
+  the window's size. The pen, rectangle and arrow keep drawing while it is
+  open, and their marks join this comment. Below 900 px it docks to the foot
+  of the window, 12 px in from the edges.
+- **Leaving the bar.** Enter or Send sends the comment, closes the bar and
+  selects the new issue; Esc discards the draft. A press anywhere else (a
+  primary-button pointerdown outside the bar) leaves it *(user, 2026-10-12)*:
+  - with an empty field (or only spaces) and no attachments, the draft is
+    discarded: the selection and the sketch go and the bar closes, as Esc;
+  - with text or attachments, the comment is sent, as Send. It selects the
+    new issue, unless the press was on another issue in the Comments tab,
+    which that issue's own click then selects.
+  These presses do not leave it: on the slide (drawing a new region, which
+  moves the bar, or a mark); on the sketch toolbar; the paperclip's file
+  picker; the zoom chip; a pan (Shift or the middle button).
+- The bar has no hint line. *(user, 2026-10-12: "red means remove (for
+  simplicity)")*
+- **The Comments tab** is one plain list of the current slide's open issues,
+  with no hint line, no divider, no section label and no "Show resolved"
+  toggle; entering comment mode opens it. Resolved issues are reached on the
+  board's Done column and by `folio comment search`. With no open issue the
+  tab says "No comments on this slide."
+- **Every issue shows its first message** as a chat bubble, in the chat's
+  bubble style (the user's in ink on the right), with its files and the
+  region's screenshot as thumbnails. Pressing the bubble (or anywhere on the
+  issue) selects it; pressing the selected bubble again clears the selection.
+  The selected issue adds, under the first bubble, the rest of the thread
+  and the shared input bar, on a faint fill. Resolve is an icon at the
+  card's top-left, shown on hover or focus (see `chat-and-following.md`;
+  *superseded 2026-10-12: a Resolve button under the thread*). Every issue, selected or
+  not, has the same padding, so all share one left and one right edge, and
+  the input bar's Send never runs past the issue's right edge. An issue has no
+  header row: no number, no truncated title, no status text, no bell.
+  Whose turn it is shows in the selected thread itself (the last bubble's
+  side), so there is no status line *(chosen 2026-10-12: a "your turn" line
+  would repeat what the last bubble says)*.
+- **Order of execution.** The list is in the order agents work the issues
+  (`executionOrder` in core): the board's columns left to right, each in its
+  board order. Queue first, by rank, top first: the order `folio comment
+  next` claims them; then In progress, Review and Held. Dragging a card on the
+  board changes its rank, and the list follows live.
+- **On the slide, only the selected issue.** In Comment mode the slide shows
+  the selected issue's region (dashed) and its sketch marks, and the user's
+  own draft while composing. Other issues draw nothing; with none selected,
+  nothing of the existing comments is drawn. Selecting an issue in the list,
+  or opening one by its address (`?comment=`), draws it and scrolls the tab
+  to it. Clicking empty slide space still starts a new region and the bubble.
+  Resolving the selected issue clears the selection.
 - **The record** is one file, `comments/<cid>.json`: slide, the slide's
   revision, region, marks, the covered slots as they were (text, figure path, or
   hook with its inputs and last run, and overflow), the thread, status,
   assignee, followers and queue rank.
+- **Screenshots** are rendered on the server through the print page:
+  `shot-slide.png` and `shot-region.png` (at 2x), in `comments/<cid>/`. A reply
+  on a slide that changed since adds a new pair. Both carry the user's sketch
+  (pen, rectangle, arrow) and never the selection border: no dashed rectangle,
+  outline or tint. `shot-region.png` is the slide content inside the region
+  plus the sketch. `shot-slide.png` locates the region with four faint ink
+  corner ticks just outside it, hidden before the region shot is taken. The
+  editor's Comment mode still draws the selection as before.
+- **Re-taking screenshots**: `folio comment reshoot <cid> | --all [path]
+  [--force]` re-renders the pairs in the current style, through the running
+  server or headless. A pair whose slide has changed since it was taken is
+  kept and named, so an old pair never silently shows today's slide; `--force`
+  re-takes it from today's slide.
 - **Screenshots** are rendered on the server through the print page with the
   region and the sketch drawn on it: `shot-slide.png` and `shot-region.png` (at
   2x), in `comments/<cid>/`. A reply on a slide that changed since adds a new
   pair.
-- Open comments show as numbered ink pins at their region's corner, **only in
-  Comment mode**; Edit and View draw no pins. Opening a comment from the inbox
-  or the Comments tab switches to Comment mode, so its pin, region and sketch
-  show.
+- No pins, in any mode *(superseded 2026-10-12: numbered pins were drawn in
+  Comment mode only)*. Edit and View draw no comment region, mark or draft.
+  Opening a comment from the inbox, or selecting one in the tab from Edit
+  mode, switches to Comment mode, so its region and sketch show. In View mode
+  the tab is read-only (see `spec/chrome/style.md`).
 - **Agents** see comments every time they compile: `folio status`, `check` and
   `pdf` print the open-comment table first (id, slide, slots, whose turn, the
   last message, screenshot path, link). `folio comments <deck> [--json]` lists
@@ -73,23 +163,60 @@
   composer; a resize grip, the word "Attach" or "or paste, or drop files"
   there; a composer with its own textarea instead of the shared input bar.
 - Comment pins drawn on the slide in Edit or View mode. *(user, 2026-10-12)*
+- Numbered pins on the slide, in any mode. *(user, 2026-10-12)*
+- Per-issue header rows in the Comments tab: a number circle, a truncated
+  first message, a status ("waiting on agent", "your turn") or a follow bell.
+  *(user, 2026-10-12)*
+- Collapsed one-line rows that expand into the chat; a selected issue
+  indented differently from the others. *(user, 2026-10-12: "this is weird")*
+- Drawing every issue's region at once; any issue's region or marks other
+  than the selected one's. *(user, 2026-10-12)*
+- A second ordering of comments for the tab: it reuses the board's
+  (`viewOf`, `boardOrder`, through `executionOrder`).
+- In the Comments tab, "remove them" *(user, 2026-10-12)*: the hint line "Draw
+  a region on the slide to comment", the divider under it, the section label
+  "This slide", and the "Show resolved" toggle. Also an "Other slides" section
+  (dropped with them: the tab is one plain list for the current slide).
 - The new-comment composer only in the side panel, far from the region it is
   about; and two composers for one draft.
+- The selection border in a screenshot: the dashed region rectangle, its
+  outline or its tint in `shot-region.png` or `shot-slide.png`.
+  *(user, 2026-10-12)*
+- A glass shell around the sketch toolbar; the toolbar centred on the window
+  instead of the deck display area. *(user, 2026-10-12)*
+- A card, head line ("Region over note, fig:a") or close button around the
+  new-comment input; a pointer tail toward the region. *(user, 2026-10-12)*
+- Losing typed text or attachments on a click away: a draft that holds either
+  is sent, never discarded. *(user, 2026-10-12)*
 
 ## Where it lives
 
-`packages/core/src/comments.ts`, `packages/server/src/comments/`
+`packages/core/src/comments.ts`, `packages/core/src/inbox.ts`
+(`executionOrder`), `packages/server/src/comments/`
 (`service.ts`, `store.ts`, `shots.ts`, `routes.ts`),
 `packages/web/src/comments/` (`Sketch.tsx`, `marks.tsx`, `CommentToolbar.tsx`,
-`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`), `packages/cli/src/commentcmds.ts`,
+`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`),
+`packages/web/src/print/PrintView.tsx` (the screenshot overlay),
+`packages/cli/src/commentcmds.ts`, `reshootcmd.ts`,
 `services.ts` (the table).
 
 ## Checks
 
 `e2e/comments.mjs`: the bubble opens within 200 ms of the mouseup, beside the
 region and not over it, on screen at 1440x900 and 390x844, with its text field
-focused; Esc discards it; Send closes it; a region over the note and the figure
-lists both slots;
+focused; it is the bare input bar (no card, head line, close button or
+pointer); a click on the sketch toolbar keeps it; Esc discards it; a click away
+with an empty bar discards it and its region; a click away with text sends it;
+Send closes it; a region over the note and the figure lists both slots;
 both screenshots exist; the arrow and the attachment are kept; `folio status`
-prints the comment first; a worker's reply appears live; its pin shows in
-Comment mode and no pin shows in Edit mode; Resolve archives it.
+prints the comment first; a worker's reply appears live; the selected issue
+is its first bubble with no bell or status and its Send inside the card; no
+pin is drawn; the selected issue's region shows and clearing the selection
+removes it; Edit and View draw no region, and View draws no slot outline and
+lists the issue without an input bar or Resolve; Resolve archives it.
+`e2e/comment-toolbar.mjs`: at 1440x900 with the rail and panel each open and
+shut, the toolbar's centre is the centre between the rail and the panel, and
+no painted or bordered element wraps the button group; at 390x844 it is
+centred on the screen and above the sheet.
+`packages/core/test/pure.test.ts`: execution order (queue by rank, then
+In progress, Review, Held, Done).

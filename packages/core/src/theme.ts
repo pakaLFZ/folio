@@ -4,7 +4,7 @@
  * The role fixes font, size, line height and colour once, in the pack. Nothing
  * here ever changes a size to make text fit; the line limit is what is checked.
  */
-import type { Layout, Pack, Slot, TextStyle } from "./pack.js";
+import type { Layout, Pack, Role, Slot, TextStyle } from "./pack.js";
 
 /** A text slot after its role has been resolved: style, box and line limit. */
 export interface ResolvedTextSlot {
@@ -78,4 +78,28 @@ export function backgroundOf(pack: Pack, requested: string | null | undefined) {
 export function fontFamilyOf(pack: Pack, style: TextStyle): string {
   const family = style.font ?? pack.fonts[0]?.family;
   return family ? `"${family}", ${pack.fontFallback}` : pack.fontFallback;
+}
+
+/** The sample text of an empty slot that declares no `placeholder`, by role. */
+export const DEFAULT_PLACEHOLDERS: Record<Role, string> = {
+  title: "Title",
+  subtitle: "Subtitle",
+  body: "Text",
+  note: "Text",
+  label: "Label",
+  caption: "Caption",
+  figure: "Figure",
+};
+
+/**
+ * The sample text the editor shows in an empty slot.
+ *
+ * @param name - the slot name; a slot named `author` defaults to "Author".
+ * @param slot - the slot declaration.
+ * @returns the slot's own `placeholder`, else the default of its name or role.
+ *   It is a hint for the editor and for agents, never slide content.
+ */
+export function placeholderOf(name: string, slot: Slot): string {
+  if (slot.placeholder) return slot.placeholder;
+  return name.split(":")[0] === "author" ? "Author" : DEFAULT_PLACEHOLDERS[slot.role];
 }
