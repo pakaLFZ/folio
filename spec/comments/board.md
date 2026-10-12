@@ -36,6 +36,12 @@
 - "consider make hover to be right at top right with no extra margin to the
   card. use proper tooltip, and on top right of each column add clear all and
   when clear all is clicked show popover asking r u sure" *(user, 2026-10-12)*
+- On a screenshot of the confirm popover, its title struck through in red
+  ("Clear 10 cards from Drafts?"), the explanation paragraph struck through in
+  red, and the "Cancel" and "Discard drafts" text buttons circled: "make it
+  one line with x and check icon only" *(user, 2026-10-12)*
+- "remove the tooltip for clearall as well since it already have the popover"
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -120,20 +126,28 @@
 - **Tooltips** on the board are the chrome's `Tip` (the editor's tooltip): an
   opaque card in the chrome's type after a short delay. Each names the action
   ("Move up the queue", "Hold", "Resolve", "Back to the queue", "Discard
-  draft", "Open on its slide", "Back to the deck", "Board settings", "Theme",
-  and on "Clear all" what it does in that column), followed by its shortcut where one
-  exists (the card buttons have none). No board button carries a native
-  `title`.
-- **Clear all**, per column: the "Clear all" button's tooltip says what it
-  does in that column. A click opens a small glass popover anchored to the
-  button, "Clear N cards from <Column>?", a line saying exactly what happens,
-  "Cancel" and a filled confirm button. Cancel takes the focus first; Esc and
-  a click outside cancel. Nothing is deleted and every clear can be undone:
-  - **Drafts**: "Discard drafts" moves every draft to the drafts archive, as
+  draft", "Open on its slide", "Back to the deck", "Board settings", "Theme"),
+  followed by its shortcut where one exists (the card buttons have none). No
+  board button carries a native `title`. The "Clear all" button itself carries
+  no tooltip: the popover it opens is the explanation. (Supersedes: a tooltip
+  on "Clear all" naming what it does in that column, removed 2026-10-12 as
+  redundant with the popover.)
+- **Clear all**, per column: a click opens a small glass popover anchored to
+  the button, sized `--radius-menu`, holding one compact row of two icon
+  buttons sized like a card's hover actions (`size-6`, `rounded-chip`): an X
+  (ghost, quiet) that cancels, and a check (filled ink, the primary action)
+  that confirms. No title, no explanation paragraph, no text buttons. Each
+  icon carries the chrome's `Tip` and a matching `aria-label`: the X says
+  "Cancel"; the check names the action with the count and, where the column
+  name does not already say it, the column ("Discard 10 drafts", "Resolve 21
+  cards from Queue", "Clear 21 cards from Done"). Esc, a click outside, and
+  the X all cancel; the X takes the focus first. Nothing is deleted and every
+  clear can be undone:
+  - **Drafts**: the check discards every draft to the drafts archive, as
     "Discard draft" does.
-  - **Queue, In progress, Review, Held**: "Resolve all" resolves each card, so
-    it moves to Done.
-  - **Done**: "Clear" takes the cards off the board. Each comment keeps its
+  - **Queue, In progress, Review, Held**: the check resolves each card, so it
+    moves to Done.
+  - **Done**: the check takes the cards off the board. Each comment keeps its
     status `resolved` and its archive folder and gains `clearedAt` (the
     time); the inbox (the board and `folio inbox`) leaves out a resolved
     comment with `clearedAt`, while `folio comment search` (also with
@@ -146,6 +160,10 @@
     synchronous pass, the way every comment write is serialized, and skips a
     card that has since left the column (an agent claimed it, say). Only the
     user clears; a worker is refused.
+  - (Supersedes: a popover with a struck-through title "Clear N cards from
+    <Column>?", an explanation paragraph, and "Cancel" / a named text confirm
+    button ("Discard drafts", "Resolve all", "Clear"), replaced 2026-10-12 by
+    the one-line icon-only popover above.)
 - **Return button**: the board's top-left corner holds a back arrow ("Back
   to the deck"), the same size and style as the corner icon it replaced. The
   editor's inbox link carries where it came from, `/inbox?from=<token>&slide=<id>`,
@@ -230,6 +248,11 @@
 - Native `title` tooltips on the board (replaced 2026-10-12 by `Tip`).
 - A clear without confirmation; a clear that deletes a file; a clear sent as
   one request per card.
+- A titled confirm popover with an explanation paragraph and "Cancel" / a
+  named text confirm button (replaced 2026-10-12 by the one-line X/check icon
+  popover).
+- A tooltip on the "Clear all" button (removed 2026-10-12; the popover it
+  opens already explains the action).
 - An action strip inset from the card's corner with a margin (moved flush
   2026-10-12).
 - A single "Show Done column" setting with its own `folio.board.showDone`
@@ -269,11 +292,13 @@ editor's inbox link carries `from` and `slide`, the board has no Every deck
 link, and the return button links to and opens that deck at that slide.
 The action strip's top-right corner lies on the card's; hovering a card
 button shows a `Tip` and no board button has a `title`; "Clear all" on
-Queue opens the popover naming the count, Esc leaves every card, Cancel
-leaves every card, the confirm resolves exactly the cards shown while a card
-created after the popover opened stays; "Clear" on Done empties Done while
-`folio comment search --status resolved` still finds those comments;
-"Discard drafts" moves every draft to the drafts archive.
+Queue opens a popover whose check icon's `aria-label`/`Tip` names the count
+("Resolve N cards from Queue"), Esc leaves every card, the X (Cancel) leaves
+every card, the check resolves exactly the cards shown while a card created
+after the popover opened stays; the check on Done ("Clear N cards from
+Done") empties Done while `folio comment search --status resolved` still
+finds those comments; the check on Drafts ("Discard N drafts") moves every
+draft to the drafts archive.
 In single deck mode, opened with `from`, only that deck's cards show,
 with no deck filter and no deck name on a card, and the Queue, unread and
 Drafts column counts equal `/api/inbox?scope=`; without `from` both decks show and

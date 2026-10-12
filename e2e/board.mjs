@@ -304,21 +304,22 @@ const clearPopover = (title) => page.getByRole("dialog", { name: `Clear ${title}
 const statusOf = (id) => comment(id).then((c) => c.status);
 await page.waitForTimeout(300);
 const queueShown = await idsIn("Queue");
+const queueConfirmLabel = `Resolve ${queueShown.length} card${queueShown.length === 1 ? "" : "s"} from Queue`;
 await clearButton("Queue").click();
-const asks = await clearPopover("Queue").textContent();
+const asks = await clearPopover("Queue").getByRole("button", { name: queueConfirmLabel }).getAttribute("aria-label");
 await page.keyboard.press("Escape");
 const escGone = await clearPopover("Queue").waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
 await clearButton("Queue").click();
 await clearPopover("Queue").getByRole("button", { name: "Cancel" }).click();
 const cancelGone = await clearPopover("Queue").waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
 const untouched = (await Promise.all(queueShown.map(statusOf))).every((st) => st === "open");
-check("Clear all on Queue asks with the count; Esc and Cancel clear nothing", asks.includes(`Clear ${queueShown.length} card`) && escGone && cancelGone && untouched, `"${asks}", esc ${escGone}, cancel ${cancelGone}, untouched ${untouched}`);
+check("Clear all on Queue asks with the count; Esc and Cancel clear nothing", asks === queueConfirmLabel && escGone && cancelGone && untouched, `"${asks}", esc ${escGone}, cancel ${cancelGone}, untouched ${untouched}`);
 
 await clearButton("Queue").click();
 const late = await make("Arrived while the popover was open.", 655);
 let clearBodies = 0;
 page.on("request", (r) => r.url().endsWith("/api/inbox/clear") && clearBodies++);
-await clearPopover("Queue").getByRole("button", { name: "Resolve all" }).click();
+await clearPopover("Queue").getByRole("button", { name: queueConfirmLabel }).click();
 await clearPopover("Queue").waitFor({ state: "detached", timeout: 5000 });
 await page.waitForTimeout(500);
 const resolvedAll = (await Promise.all(queueShown.map(statusOf))).every((st) => st === "resolved");
@@ -327,7 +328,7 @@ check("Resolve all resolves exactly the cards shown, in one request, and leaves 
 
 const doneShown = (await (await fetch(`${base}/api/inbox?view=done&scope=${a}`)).json()).rows.map((r) => r.id);
 await clearButton("Done").click();
-await clearPopover("Done").getByRole("button", { name: "Clear" }).click();
+await clearPopover("Done").getByRole("button", { name: `Clear ${doneShown.length} card${doneShown.length === 1 ? "" : "s"} from Done` }).click();
 await clearPopover("Done").waitFor({ state: "detached", timeout: 5000 });
 await page.waitForTimeout(500);
 const doneLeft = (await (await fetch(`${base}/api/inbox?view=all&scope=${a}`)).json()).counts.done;
@@ -337,8 +338,9 @@ check("Clear on Done empties Done, and comment search --status resolved still fi
 const draftId = `dclear${Date.now().toString(36)}`;
 await fetch(`${base}/${a}/drafts/${draftId}`, { method: "PUT", body: JSON.stringify({ id: draftId, slide: "s002", slideRev: "", region: null, marks: [], text: "A draft to clear.", uploads: [] }) });
 await column("Drafts").locator(`li:has(a[href*="draft=${draftId}"])`).waitFor({ timeout: 5000 });
+const draftsShown = (await (await fetch(`${base}/${a}/drafts`)).json()).drafts.length;
 await clearButton("Drafts").click();
-await clearPopover("Drafts").getByRole("button", { name: "Discard drafts" }).click();
+await clearPopover("Drafts").getByRole("button", { name: `Discard ${draftsShown} draft${draftsShown === 1 ? "" : "s"}` }).click();
 await clearPopover("Drafts").waitFor({ state: "detached", timeout: 5000 });
 const draftsLeft = (await (await fetch(`${base}/${a}/drafts`)).json()).drafts.length;
 const draftsRoot = join(repo, "decks/example/.folio/drafts");
