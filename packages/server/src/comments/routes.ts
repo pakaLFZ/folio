@@ -143,11 +143,15 @@ function draftRoutes(router: Router, app: FolioApp, comments: CommentService): v
   });
 }
 
-/** The workspace inbox: rows, counts, read state and bulk actions. */
+/**
+ * The workspace inbox: rows, counts, read state and bulk actions. `scope=<token>`
+ * narrows rows, counts and unread to one deck (the board in single deck mode).
+ */
 function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): void {
   router.on("GET", "/api/inbox", (_req, res, _p, url) => {
     const q: InboxQuery = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, /Days$/.test(k) ? Number(v) : v]));
-    const rows = inboxRows(app, comments);
+    const scope = url.searchParams.get("scope");
+    const rows = inboxRows(app, comments).filter((r) => !scope || r.deck === scope);
     const unread = rows.reduce((n, r) => n + (r.view !== "done" && r.following ? r.unread : 0), 0);
     sendJson(res, 200, { rows: filterInbox(rows, q), counts: inboxCounts(rows), unread });
   });

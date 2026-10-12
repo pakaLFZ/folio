@@ -35,6 +35,11 @@
   `black` in `nus-icl`); a slide switches variant, never paints a fill.
   Decorations (marks, a wordmark) belong to a layout and may be limited to
   some variants.
+- The template decides the background: a slide without a `background` prop
+  renders with the pack's `defaultBackground`. The editor offers no
+  background control ("the background should be part of the deck template",
+  user, 2026-10-12); the optional per-slide `background` prop remains in the
+  slide schema for agents.
 - The pack's `rules` hold its house rules (character limits by role,
   guidance such as the passive voice); folio's core holds none.
 - A layout may declare `aliases` (`{"body": "note"}`) so a slide written for

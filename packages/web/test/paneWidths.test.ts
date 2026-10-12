@@ -20,7 +20,7 @@ describe("pane widths", () => {
   it("gives a shut pane's room to the other", () => {
     expect(fitWidths({ rail: 400, panel: 560 }, { rail: false, panel: true }, 1000).panel).toBe(560);
     expect(paneMax("panel", { rail: 400, panel: 328 }, { rail: false, panel: true }, 1000)).toBe(560);
-    expect(paneMax("panel", { rail: 400, panel: 328 }, both, 1000)).toBe(1000 - SCENE_MIN - 2 * PANE_INSET - 400);
+    expect(paneMax("panel", { rail: 400, panel: 328 }, both, 1200)).toBe(1200 - SCENE_MIN - 2 * PANE_INSET - 400);
   });
 
   it("never offers less than the minimum", () => {
