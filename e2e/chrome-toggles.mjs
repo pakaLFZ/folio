@@ -4,7 +4,9 @@
 // top edge on the panes' top (--panel-inset), with no shell (no wrapper with a background or
 // border) around it. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place. At 1440, each open pane's header row ends at its
-// toggle's bottom edge (the header padding and one --corner-btn), so its content starts right under it.
+// toggle's bottom edge (one --corner-btn less one hairline), so its content starts right under it.
+// With both panes closed, the rail toggle pill, the mode switch and the panel toggle pill share the
+// same top edge (--panel-inset) and the same height (--corner-btn), so they read as one row.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
 const shots = process.argv[2];
@@ -47,7 +49,7 @@ async function check(width, height) {
   const inset = await css(page, "--panel-inset");
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   const states = {};
-  for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false]]) {
+  for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false], ["both closed", false, false]]) {
     await setOpen(page, "Toggle slides", rail);
     await setOpen(page, "Toggle panel", panel);
     states[name] = await measure(page);
@@ -70,6 +72,13 @@ async function check(width, height) {
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
+  const closed = states["both closed"];
+  expect(Math.abs(closed.rail.y - inset) < 0.01, `${width}: closed rail toggle top ${closed.rail.y}, not ${inset}`);
+  expect(Math.abs(closed.panel.y - inset) < 0.01, `${width}: closed panel toggle top ${closed.panel.y}, not ${inset}`);
+  expect(Math.abs(closed.mode.y - inset) < 0.01, `${width}: closed mode switch top ${closed.mode.y}, not ${inset}`);
+  expect(Math.abs(closed.rail.h - button) < 0.01, `${width}: closed rail toggle height ${closed.rail.h}, not ${button}`);
+  expect(Math.abs(closed.panel.h - button) < 0.01, `${width}: closed panel toggle height ${closed.panel.h}, not ${button}`);
+  expect(Math.abs(closed.mode.h - button) < 0.01, `${width}: closed mode switch height ${closed.mode.h}, not ${button}`);
   console.log(`${width}x${height}`, JSON.stringify({ gap, states }));
   await page.close();
 }

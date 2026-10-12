@@ -66,6 +66,16 @@
 - Of the rail toggle's icon and the thumbnails below it, whose left edges
   stood 5 px apart: "slide preview card and icon edge should align"
   *(user, 2026-10-12)*.
+- Of the top of the left rail (the slides toggle button, its "Hide slides"
+  tooltip and the first thumbnail), circled: "this bit seems to be a bit
+  crowd pls improve" *(user, 2026-10-12)*.
+- Of the rail toggle's icon (Rows3), circled: "use left panel icon, just like
+  right panel uses right panel icon" *(user, 2026-10-12)*: the rail toggle
+  takes lucide `PanelLeft`, the mirror of the panel toggle's `PanelRight`.
+- "ok this is poor alignement as button shifts" *(user, 2026-10-12)*, of a
+  screenshot with the panes closed: the rail toggle pill, the mode switch and
+  the panel toggle pill stood at three different tops and heights instead of
+  one row.
 
 ## Behaviour
 
@@ -81,27 +91,49 @@
   cavitas: the rail's header holds the rail toggle alone, one corner button;
   the panel's header holds, right-aligned, the inbox, the theme switch and
   the panel toggle, and nothing else: no deck title, no totals line and no
-  live dot. The header row is the header padding and one `--corner-btn`:
-  it ends at the toggles' bottom edge, so the toggle's corner is unchanged. The error and warning total is the Warnings
+  live dot. The header row is one `--corner-btn` less one `--glass-edge-w`
+  (the pane's own hairline, counted once since the toggle floats above it,
+  outside the border): it ends at the toggles' bottom edge, so the toggle's
+  corner is unchanged. The error and warning total is the Warnings
   tab's count. Every deck (a link to the landing page) is hidden by default and stands before the rail
   toggle, `--corner-gap` from it, only when the workspace's `folio.toml` sets
   `[editor] show_deck_list = true`; the server reads it and writes it into the
   deck page's bootstrap (`window.__FOLIO__.editor.showDeckList`). The landing
   page at `/` still works when visited directly, and the inbox board's own
   Every deck button is a separate control, always shown. The toggles are
-  one fixed element each, laid over the pane's header at a fixed corner
-  (`--corner-x`: the inset, the pane's hairline and the header padding). A
+  one fixed element each, laid over the pane's header at a fixed corner: left
+  or right at `--corner-x` (the inset, the pane's hairline and the header
+  padding), top at `--panel-inset` ~~`--corner-x`~~ *Superseded (user,
+  2026-10-12: "ok this is poor alignement as button shifts"): a closed
+  toggle's top used to be `--corner-x` (20 px), 8 px below the mode switch's
+  `--panel-inset` (12 px); both toggles now share the switch's top and its
+  36 px height (`--corner-btn`), so with both panes closed the two pills and
+  the switch read as one row.* A
   closed pane moves off-screen by transform and is hidden, kept mounted;
   only the toggle stays, at the same spot and size, as a small glass button
   (6 px corners); only its corner shape is set by the radius scale.
   Opening or closing either pane moves and resizes no toggle, at any width.
+  The rail toggle's icon is lucide `PanelLeft`, the mirror of the panel
+  toggle's `PanelRight` *(user, 2026-10-12: "use left panel icon, just like
+  right panel uses right panel icon")*: ~~`Rows3`~~ *Superseded (user,
+  2026-10-12).* Each toggle's tooltip opens off the pane it sits over, never
+  across it: the rail toggle's ("Show slides"/"Hide slides") opens to the
+  right, into the scene, so it never covers a thumbnail; the panel toggle's
+  ("Show panel"/"Hide panel") opens to the left, into the scene, for the same
+  reason on the right. The panel header's other tooltips (the inbox, the
+  theme switch) open downward, the default side, since nothing but the panel
+  itself sits below them. *(user, 2026-10-12: "this bit seems to be a bit
+  crowd pls improve", of the rail toggle covering the first thumbnail.)*
 - The mode pill stands at the top, one gutter (`--gutter`, 12 px) to the
   right of whatever stands left of it: the rail toggle's pill while the rail
   is closed, the rail while it is open. One rule, the same distance as
   between every pane and the window. `--corner-gap` is only the gap between
   buttons inside one pill. The mode switch is the segmented control alone,
   with no shell around it: it takes the glass material itself, with its own
-  `--radius-control`, and keeps its own natural height. Its top edge is the
+  `--radius-control`, padded to one `--corner-btn` tall (36 px, `p-1` on the
+  well) so it stands the same height as the corner toggles, not its own
+  natural height *(user, 2026-10-12: "ok this is poor alignement as button
+  shifts")*. Its top edge is the
   panes' top edge (`--panel-inset`), with the rail open and with it closed.
   The toggles do not move for it. *(user, 2026-10-12)* ~~It is a small glass
   pane exactly one header row tall (`--header-row`), the segmented well
@@ -132,23 +164,35 @@
   floating pane on the left, the right and the top; `--panel-pad` (12 px,
   cavitas's panel body `px-3`) is the inner padding of both glass panels, the
   rail and the right panel, with the scrollbar's gutter counted inside it;
-  `--thumb-pad` (half the panel padding) is the selected highlight's padding
-  on all four sides. ~~The rail and the panel start at `--chrome-top`: one
+  `--thumb-pad` (half the panel padding) is the selected highlight's own
+  padding on all four sides, not the gap under the header. ~~The rail and the panel start at `--chrome-top`: one
   gutter below the control row.~~ *Superseded (user, 2026-10-12): there is no
   control row above the panes, and the mode pill is not set on the toggle
   row; the rail, the panel and the mode pill all start at `--panel-inset`.*
 - **First content under the header** *(user, 2026-10-12: "verticle margin
-  too large")*: in both panes the first content starts one `--thumb-pad`
+  too large")*: ~~in both panes the first content starts one `--thumb-pad`
   below the header row, which ends at the header buttons' bottom edge. In the
   rail that is the first thumbnail's card, its selected highlight touching
   the toggle row; in the panel it is the first section's title (the tab
   body's top is pulled up by `--section-pad`, the 8 px every section and
   list opens with). At 1440 px both stand at y = 62, where the rail card was
-  at 81 and the panel title at 68. *(Chosen 2026-10-12: the brief said one
+  at 81 and the panel title at 68. (Chosen 2026-10-12: the brief said one
   `--panel-pad` below a 50 px header row, which would have put both at 75 and
   moved the panel's content down 7 px against the user's words; `--thumb-pad`
   under the buttons is the tightest rhythm in which no content runs under a
-  toggle's hit area.)*
+  toggle's hit area.)~~ *Superseded (user, 2026-10-12): "this bit seems to be
+  a bit crowd pls improve" of the rail toggle, its tooltip and the first
+  thumbnail — `--thumb-pad` left the selected highlight touching the toggle
+  row and let the "Hide slides" tooltip, which opens downward, cover the
+  thumbnail under it.* In both panes the first content now starts one
+  `--panel-pad` below the header row, which still ends at the header
+  buttons' bottom edge: in the rail, `.rail-list`'s own top padding
+  (`--panel-pad`) before the first thumbnail's button, whose own padding is
+  `--thumb-pad` and no longer part of the gap; in the panel, `.panel-body`'s
+  `margin-top` is `calc(var(--panel-pad) - var(--section-pad))`, so the tab body's
+  `--section-pad` top padding (or a `py-2` wrapper of the same height) still
+  lands its content `--panel-pad` down. The two panes match because both read
+  the same token.
 - **Thumbnail edge on the glyph's edge** *(user, 2026-10-12: "slide preview
   card and icon edge should align")*: the thumbnail's visible left edge (its
   1 px hairline, `--thumb-hairline`) stands on the rail toggle glyph's visible
@@ -168,8 +212,10 @@
   corner, so no number column pushes it off centre. Consecutive thumbnails are
   one panel padding apart (twice the highlight padding). ~~The first sits as
   far from the rail's top as from its sides.~~ *Superseded (user,
-  2026-10-12): "verticle margin too large"; the first content stands one
-  `--thumb-pad` under the header row.*
+  2026-10-12): "verticle margin too large"; ~~the first content stands one
+  `--thumb-pad` under the header row~~* *superseded again (user, 2026-10-12:
+  "this bit seems to be a bit crowd pls improve"): the first content stands
+  one `--panel-pad` under the header row.*
 - Achromatic: ink, greys and hairlines of translucent ink; corners from the
   radius scale below; mono tabular figures for every number and id; nothing in the
   chrome above 13 px. The one filled button is the action that sends or leaves
@@ -320,8 +366,13 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   thumbnail that the right side does not balance; a highlight wider on one
   side than the other; thumbnails that touch while the rail's top inset is
   large.
-- An empty band under a pane's header buttons wider than `--thumb-pad`, or
+- An empty band under a pane's header buttons other than `--panel-pad`, or
   a different one in the rail and the panel. *(user, 2026-10-12)*
+- A toggle's tooltip opening over the pane's own content instead of out into
+  the scene. *(user, 2026-10-12)*
+- With both panes closed, the rail toggle pill, the mode switch and the panel
+  toggle pill at different tops or heights. *(user, 2026-10-12: "ok this is
+  poor alignement as button shifts")*
 - A thumbnail edge off the rail toggle glyph's edge, or a thumbnail width
   written as a number instead of following `--thumb-inset`.
   *(user, 2026-10-12)*
@@ -356,11 +407,13 @@ pre-paint script in `packages/web/index.html`.
 ## Checks
 
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
-panes open, the rail closed and the panel closed, at 1440x900 and 390x844
-(no Every deck link, the rail's pill one `--corner-btn` wide, the mode pill
-one `--gutter` past the toggle or the rail, the visible switch's top at
-`--panel-inset`, no wrapper with a background or border around it, and at
-1440 each open pane's header row ending at its toggle's bottom edge);
+panes open, the rail closed, the panel closed and both closed, at 1440x900
+and 390x844 (no Every deck link, the rail's pill one `--corner-btn` wide, the
+mode pill one `--gutter` past the toggle or the rail, the visible switch's
+top at `--panel-inset`, no wrapper with a background or border around it, at
+1440 each open pane's header row ending at its toggle's bottom edge, and with
+both panes closed the rail toggle pill, the mode switch and the panel toggle
+pill sharing one top (`--panel-inset`) and one height (`--corner-btn`));
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 
@@ -375,7 +428,7 @@ no grips). `packages/web/test/paneWidths.test.ts` (limits and fitting).
 gutters, every thumbnail's left and right inset, the gaps between thumbnails,
 and the selected highlight's four paddings, each within 1 px; every
 thumbnail's hairline on the rail toggle glyph's ink edge; the first thumbnail
-and, at 1440, the panel's first content one `--thumb-pad` under the header
+and, at 1440, the panel's first content one `--panel-pad` under the header
 buttons; the panel's content `--panel-pad` inside its edge);
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
 above were computed per surface; side-by-side with `~/cavitas/scene.html`. `e2e/theme.mjs`: with storage
