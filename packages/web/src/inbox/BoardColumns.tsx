@@ -31,14 +31,14 @@ type CardProps = { filter: URLSearchParams; deckShown: boolean; onMove: (row: In
 function ColumnShell({ col, rows, listRef, drop, children }: { col: Column; rows: InboxRow[]; listRef?: Ref<HTMLUListElement>; drop?: { accepts: boolean; over: boolean }; children: ReactNode }) {
   return (
     <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-0 sm:flex-1">
-      <header className="flex items-center px-3 pb-0.5 pt-2.5">
+      <header className="flex items-center px-[var(--panel-pad)] pb-0.5 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
         {rows.length ? <ClearColumn view={col.view} title={col.title} rows={rows} /> : null}
       </header>
       <ul
         ref={listRef}
         data-drop={drop?.accepts ? (drop.over ? "over" : "open") : undefined}
-        className={cn("scroll-stable flex min-h-24 flex-1 flex-col gap-1.5 rounded-pane px-2 pb-2 pt-1 transition-colors duration-[120ms]", drop?.accepts && "outline outline-1 -outline-offset-1 outline-line-strong", drop?.over && "bg-whisper outline-ink/40")}
+        className={cn("scroll-stable flex min-h-24 flex-1 flex-col gap-1.5 rounded-pane pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] pb-2 pt-1 transition-colors duration-[120ms]", drop?.accepts && "outline outline-1 -outline-offset-1 outline-line-strong", drop?.over && "bg-whisper outline-ink/40")}
       >
         {children}
       </ul>

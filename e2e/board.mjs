@@ -38,6 +38,20 @@ const bodyText = await page.locator("body").innerText();
 const leftover = subtitles.filter((s) => bodyText.includes(s));
 check("column headers hold only title, count and Clear all, no subtitle", headers.length === columns.length && headers.every((h, i) => h.children <= 2 && new RegExp(`^${columns[i]}\\d+(Clear all)?$`).test(h.text)) && !leftover.length, `${headers.map((h) => h.text).join(" | ")}; subtitles: ${leftover.length}`);
 
+/** A card's left and right gap to its column's own edge. */
+async function cardGaps(title) {
+  const box = await column(title).locator("ul").first().boundingBox();
+  const [cardBox] = await column(title).locator("li[data-card]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+  return { left: cardBox.left - box.x, right: box.x + box.width - (cardBox.left + cardBox.width) };
+}
+const flatGaps = await cardGaps("Queue");
+check("a card's left and right gap to the column edge match, not scrolling", Math.abs(flatGaps.left - flatGaps.right) <= 1, `left ${flatGaps.left.toFixed(1)}, right ${flatGaps.right.toFixed(1)}`);
+const queueList = column("Queue").locator("ul").first();
+await queueList.evaluate((ul) => (ul.style.maxHeight = "60px"));
+const scrolledGaps = await cardGaps("Queue");
+await queueList.evaluate((ul) => (ul.style.maxHeight = ""));
+check("a card's left and right gap to the column edge still match once the list scrolls", Math.abs(scrolledGaps.left - scrolledGaps.right) <= 1, `left ${scrolledGaps.left.toFixed(1)}, right ${scrolledGaps.right.toFixed(1)}`);
+
 /** Press on a card, move past the activation distance, then to a point in steps. */
 async function lift(id) {
   const box = await card(id).boundingBox();
