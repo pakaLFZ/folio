@@ -1,0 +1,131 @@
+// Browser check for zooming the slide (spec/chrome/zoom.md): the wheel zooms about the pointer, the
+// chip shows only when zoomed, slot outlines scale with the slide, measurement does not change, Shift
+// is a grab hand and Shift-drag pans (not inside a text slot), 0 and the chip return to fit, a region drawn at 2x is stored in the same pt as
+// at fit, and the next slide opens at fit. Needs a server on port 4390 serving decks/example-b.
+import { chromium } from "playwright";
+const results = [];
+const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+page.on("pageerror", (e) => check("no page error", false, e.message));
+await page.goto("http://localhost:4390/7d2e0f16/?slide=s001&mode=edit", { waitUntil: "load" });
+await page.waitForSelector('main [data-slot="note"] .folio-text');
+await page.waitForTimeout(300);
+
+const chip = page.locator('[data-chrome="zoom"]');
+const slideBox = () => page.locator("main .folio-slide").boundingBox();
+const canvasW = await page.locator("main .folio-slide").evaluate((el) => parseFloat(el.style.width));
+const scroll = () => page.locator("main").evaluate((el) => [el.scrollLeft, el.scrollTop]);
+const noteFacts = () => page.locator('main [data-slot="note"]').evaluate((slot) => ({ text: slot.querySelector(".folio-text").offsetHeight, overflow: slot.getAttribute("data-overflow"), width: slot.getBoundingClientRect().width }));
+const settle = () => page.waitForTimeout(250);
+
+check("no chip at fit", (await chip.count()) === 0, `${await chip.count()} chips`);
+const fit = await slideBox();
+const fitNote = await noteFacts();
+const pointer = [fit.x + fit.width * 0.3, fit.y + fit.height * 0.4];
+await page.mouse.move(...pointer);
+await page.mouse.wheel(0, -350);
+await settle();
+const zoomed = await slideBox();
+const k = zoomed.width / fit.width;
+const kept = [zoomed.x + zoomed.width * 0.3, zoomed.y + zoomed.height * 0.4];
+check("the wheel zooms in", k > 1.5, `x${k.toFixed(2)}`);
+check("the point under the pointer stays put", Math.hypot(kept[0] - pointer[0], kept[1] - pointer[1]) <= 2, `moved ${kept.map((v, i) => (v - pointer[i]).toFixed(1)).join(",")} px`);
+check("the chip shows the zoom in percent of fit", (await chip.count()) === 1 && /^\d+%$/.test((await chip.textContent()).trim()) && parseInt(await chip.textContent()) > 150, (await chip.textContent())?.trim());
+const zoomedNote = await noteFacts();
+check("the slot outline scales with the slide", Math.abs(zoomedNote.width / fitNote.width - k) < 0.02, `slot x${(zoomedNote.width / fitNote.width).toFixed(2)}, slide x${k.toFixed(2)}`);
+check("measurement does not change with zoom", zoomedNote.text === fitNote.text && zoomedNote.overflow === fitNote.overflow, `text ${fitNote.text}->${zoomedNote.text} px, overflow ${fitNote.overflow}->${zoomedNote.overflow}`);
+
+const before = await scroll();
+await page.keyboard.down("Shift");
+await page.mouse.wheel(0, 120);
+await page.keyboard.up("Shift");
+await settle();
+const after = await scroll();
+check("Shift-wheel pans", after[0] !== before[0] || after[1] !== before[1], `${before} -> ${after}`);
+check("Shift-wheel does not zoom", Math.abs((await slideBox()).width - zoomed.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
+
+await page.locator("main").click({ position: { x: 5, y: 5 } });
+await page.keyboard.press("0");
+await settle();
+check("0 returns to fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
+
+await page.mouse.move(...pointer);
+await page.mouse.wheel(0, -200);
+await settle();
+await chip.click();
+await settle();
+check("the chip returns to fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
+
+await page.mouse.wheel(0, -100);
+await settle();
+await page.mouse.wheel(0, 300);
+await settle();
+check("zooming out past fit stops at fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
+
+/** Drag a region over the slide fractions [a, b] and read the stored box in pt. */
+async function regionAt(a, b) {
+  const box = await slideBox();
+  const at = ([u, v]) => [box.x + box.width * u, box.y + box.height * v];
+  await page.mouse.move(...at(a));
+  await page.mouse.down();
+  await page.mouse.move(...at(b), { steps: 6 });
+  await page.mouse.up();
+  await settle();
+  const rect = await page.locator("main svg rect[stroke-dasharray]").first().evaluate((r) => ["x", "y", "width", "height"].map((n) => parseFloat(r.getAttribute(n))));
+  await page.keyboard.press("Escape");
+  await settle();
+  return rect;
+}
+await page.getByRole("radio", { name: /Comment/ }).click();
+const atFit = await regionAt([0.42, 0.42], [0.58, 0.58]);
+const centre = [fit.x + fit.width / 2, fit.y + fit.height / 2];
+await page.mouse.move(...centre);
+await page.mouse.wheel(0, -350);
+await settle();
+const atZoom = await regionAt([0.42, 0.42], [0.58, 0.58]);
+const diff = Math.max(...atFit.map((v, i) => Math.abs(v - atZoom[i])));
+check("a region drawn while zoomed is stored in slide pt", diff <= 1 && atFit[2] > 0.1 * canvasW, `fit ${atFit.join(",")} zoomed ${atZoom.join(",")}`);
+
+const hand = () => page.evaluate(() => document.querySelector("main [data-pan-hand]")?.getAttribute("data-pan-hand") ?? null);
+const panned = await scroll();
+await page.mouse.move(...centre);
+await page.keyboard.down("Shift");
+await settle();
+const held = await hand();
+await page.mouse.down();
+await page.mouse.move(centre[0] - 80, centre[1] - 40, { steps: 4 });
+const moving = await hand();
+await page.mouse.up();
+await page.keyboard.up("Shift");
+await settle();
+const dragged = await scroll();
+check("Shift shows a grab hand, grabbing while dragging", held === "grab" && moving === "grabbing", `${held}, ${moving}`);
+check("Shift-drag pans by the drag and draws no region", Math.abs(dragged[0] - panned[0] - 80) <= 2 && Math.abs(dragged[1] - panned[1] - 40) <= 2 && (await page.locator("main svg rect[stroke-dasharray]").count()) === 0, `${panned} -> ${dragged}`);
+check("releasing Shift restores the cursor", (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
+
+await page.getByRole("radio", { name: /Edit/ }).click();
+const note = page.locator('main [data-slot="note"] .folio-text');
+await note.click();
+await page.keyboard.down("Shift");
+await settle();
+const handInText = await page.locator("main [data-pan-hand]").count();
+const beforeText = await scroll();
+const noteBox = await note.boundingBox();
+await page.mouse.click(noteBox.x + noteBox.width * 0.6, noteBox.y + noteBox.height / 2);
+await page.keyboard.up("Shift");
+await settle();
+const afterText = await scroll();
+const selected = await page.evaluate(() => String(getSelection()).length);
+check("in a text slot Shift extends the selection and does not pan", handInText === 0 && afterText.join() === beforeText.join() && selected > 0, `hands ${handInText}, scroll ${beforeText} -> ${afterText}, selected ${selected} chars`);
+await page.keyboard.press("Escape");
+await page.locator("main").click({ position: { x: 5, y: 5 } });
+
+await page.keyboard.press("PageDown");
+await settle();
+check("the next slide opens at fit", (await chip.count()) === 0, `${await chip.count()} chips`);
+
+await browser.close();
+const ok = results.every(Boolean);
+console.log(ok ? "PASS zoom about the pointer, chip, outlines, measurement, pan, back to fit, regions in pt" : "FAIL zoom");
+process.exit(ok ? 0 : 1);

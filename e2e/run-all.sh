@@ -9,7 +9,7 @@ for i in $(seq 1 50); do curl -s -m 1 localhost:4390/api/whoami >/dev/null && br
 status=0
 run() { out=$(timeout 300 "$@" < /dev/null 2>&1); code=$?; [ $code -ne 0 ] && status=1; echo "$( [ $code -eq 0 ] && echo ok || echo FAILED )  $*  $(echo "$out" | grep -E 'passed|PASS|FAIL|saw|font|streams' | tail -1)"; }
 run npx vitest run
-for t in chrome-toggles multitab resume overflow-typing editing slide-actions comments inbox board chat comment-search flood pdf-lines theme rail-spacing; do run node e2e/$t.mjs; done
+for t in chrome-toggles multitab resume overflow-typing editing slide-actions comments inbox board chat comment-search flood pdf-lines theme rail-spacing zoom; do run node e2e/$t.mjs; done
 run bash e2e/workers.sh
 kill $SERVER
 for i in $(seq 1 20); do ps -p $SERVER >/dev/null || break; sleep 0.25; done
