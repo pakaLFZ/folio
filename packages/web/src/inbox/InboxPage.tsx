@@ -16,6 +16,7 @@ import { BoardColumnView, COLUMNS, type Column } from "./BoardColumns";
 import { BoardSettings, HiddenMatches, hiddenColumns, hiddenOf, storedHidden, storeHidden } from "./BoardSettings";
 import { BoardDnd } from "./boardDnd";
 import { ChatPanel } from "./ChatPanel";
+import { QuestionPanel } from "../questions/QuestionPanel";
 import { originParams, ReturnButton } from "./ReturnButton";
 import { useFollowNotifications } from "./notify";
 import { deckScope, filterFromUrl, singleDeckMode, useInbox } from "./inboxData";
@@ -149,7 +150,7 @@ export function InboxPage() {
         {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
       </BoardDnd>
-      {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}
+      {chat?.view === "questions" ? <QuestionPanel row={chat} onClose={() => setChat(null)} /> : chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}
     </div>
   );
 }

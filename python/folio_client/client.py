@@ -175,6 +175,49 @@ class Deck:
         r = _call(f"{self.base}/api/inbox/claim", "POST", {}, {"x-folio-worker": self.worker})
         return r["comment"]
 
+    def ask(self, questionnaire: dict[str, Any]) -> dict[str, Any]:
+        """Ask the user a questionnaire as this worker; returns the stored record (its ``id`` included).
+
+        Raises FolioError (422) whose ``problem["problems"]`` names each refused field and its fix.
+        """
+        return _call(self.url("questions"), "POST", questionnaire, {"x-folio-worker": self.worker})
+
+    def questions(self) -> list[dict[str, Any]]:
+        """Every questionnaire of the deck, any status, oldest first."""
+        return _call(self.url("questions"))["questions"]
+
+    def answers(self, qid: str) -> dict[str, Any] | None:
+        """The answers to a questionnaire, ``{by, at, round, values}``, or None while it is open."""
+        return _call(self.url(f"questions/{qid}"))["answers"]
+
+    def withdraw_question(self, qid: str) -> dict[str, Any]:
+        """Withdraw a questionnaire that no longer matters; its file stays."""
+        return _call(self.url(f"questions/{qid}/withdraw"), "POST", {}, {"x-folio-worker": self.worker})
+
+    def wait_answers(self, qid: str, timeout: float | None = None) -> dict[str, Any]:
+        """Block until the user answers (or the asker withdraws) and return the record.
+
+        Follows the deck's event stream; raises TimeoutError after ``timeout`` seconds.
+        """
+        import socket
+        import time
+
+        deadline = None if timeout is None else time.monotonic() + timeout
+        req = urllib.request.Request(self.url("events"), headers={"accept": "text/event-stream"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as stream:
+                for raw in stream:
+                    line = raw.decode()
+                    if line.startswith("event: hello") or (line.startswith("data: ") and ('"question.' in line or '"resync"' in line)):
+                        record = _call(self.url(f"questions/{qid}"))
+                        if record["status"] != "open":
+                            return record
+                    if deadline is not None and time.monotonic() > deadline:
+                        break
+        except (socket.timeout, TimeoutError):
+            pass
+        raise TimeoutError(f"no answer to {qid} within {timeout} s")
+
     def prompt(self) -> str:
         """The agent instructions generated from the deck's pack."""
         return _call(self.url("pack"))["prompt"]

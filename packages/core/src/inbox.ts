@@ -4,8 +4,8 @@
  */
 import { commentTurn, rankOf, type FolioComment } from "./comments.js";
 
-/** The board's columns, left to right, then the user's drafts. */
-export type InboxView = "queue" | "progress" | "review" | "held" | "done" | "drafts";
+/** The board's columns, left to right, then the user's drafts and the agents' open questionnaires. */
+export type InboxView = "queue" | "progress" | "review" | "held" | "done" | "drafts" | "questions";
 export const BOARD_COLUMNS = ["queue", "progress", "review", "held", "done"] as const;
 
 export interface InboxRow {
@@ -15,7 +15,7 @@ export interface InboxRow {
   slide: string;
   slots: string[];
   roles: string[];
-  status: FolioComment["status"] | "draft";
+  status: FolioComment["status"] | "draft" | "question";
   view: InboxView;
   turn: "agent" | "user";
   lastMessage: string;
@@ -30,6 +30,8 @@ export interface InboxRow {
   followers: string[];
   orphaned: string | null;
   text: string;
+  /** On a questionnaire's row: how many questions it asks. */
+  questionCount?: number;
 }
 
 /** Messages the user has seen, per comment id. */
@@ -156,7 +158,7 @@ export function filterInbox(rows: InboxRow[], q: InboxQuery, now = Date.now()): 
  * @returns the number of rows in each view.
  */
 export function inboxCounts(rows: InboxRow[]): Record<InboxView, number> {
-  const out: Record<InboxView, number> = { queue: 0, progress: 0, review: 0, held: 0, done: 0, drafts: 0 };
+  const out: Record<InboxView, number> = { queue: 0, progress: 0, review: 0, held: 0, done: 0, drafts: 0, questions: 0 };
   for (const r of rows) out[r.view] += 1;
   return out;
 }

@@ -22,3 +22,5 @@ export * from "./comments/routes.js";
 export * from "./comments/attachments.js";
 export * from "./comments/search.js";
 export * from "./pdf.js";
+export * from "./questions/service.js";
+export * from "./questions/routes.js";

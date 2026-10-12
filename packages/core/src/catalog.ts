@@ -102,6 +102,16 @@ function sampleNote(slot: Slot): string {
   return slot.placeholder ? `. Placeholder: "${slot.placeholder}"` : "";
 }
 
+/** How an agent asks the user a question, printed at the end of every pack's prompt. */
+export const ASKING_THE_USER = [
+  "## Asking the user",
+  "When a decision only the user can make blocks you (which of two framings, whether a figure is final, a fact only they know), ask with a questionnaire instead of guessing. Never ask what you can find out or decide yourself.",
+  "- `folio ask <deck> --file q.json --worker NAME` posts it and prints its id; the user answers it in the editor.",
+  '- q.json: {"title": "...", "intro": "...", "slide": "s003", "questions": [{"id": "framing", "prompt": "...", "kind": "single", "options": ["A", "B"], "other": true, "required": true}]}.',
+  "- kinds: `single` (radio, options), `multi` (checkboxes, options, optional min and max), `text` (one line, optional placeholder), `long` (a paragraph); optional `required` and `default`.",
+  "- `folio answers <deck> <id> --wait` blocks until the user submits and prints the answers as JSON; `folio ask --withdraw <id>` withdraws a question that no longer matters.",
+];
+
 /**
  * Generate the agent instructions for a pack's catalog.
  *
@@ -124,6 +134,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
   for (const [name, layout] of Object.entries(pack.layouts)) out.push(...describeLayout(pack, name, layout, hooks), "");
   const rules = [...pack.rules.guidance, ...(context.options.customRules ?? [])];
   if (rules.length) out.push("## Rules", ...rules.map((r) => `- ${r}`));
+  out.push("", ...ASKING_THE_USER);
   return out.join("\n").trimEnd() + "\n";
 }
 

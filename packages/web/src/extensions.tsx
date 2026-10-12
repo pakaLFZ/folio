@@ -21,6 +21,8 @@ import { Sketch } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
 import { subscribe } from "./stream/client";
 import { WarningsTab } from "./warnings/WarningsTab";
+import { QuestionsTab, useQuestionFocus } from "./questions/QuestionsTab";
+import { isQuestionEvent, useQuestionList } from "./questions/useQuestions";
 
 /**
  * The editor extensions in use, as a hook over the live deck.
@@ -35,7 +37,10 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const figure = useHooks(store);
   const queue = useQueue();
   const comments = useComments(store);
-  const unread = useUnread();
+  const inbox = useUnread();
+  const questions = useQuestionList(state.token);
+  const [questionFocus, setQuestionFocus] = useQuestionFocus();
+  const asked = (questions ?? []).filter((q) => q.status === "open");
   useArrival(store, comments.focus);
   useFollowNotifications();
   const count = warnings.totals.error + warnings.totals.warning;
@@ -43,7 +48,9 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const open = comments.comments.filter((c) => c.status !== "resolved").length;
   return {
     figure,
-    unread,
+    unread: inbox.unread,
+    questions: inbox.questions,
+    asked: new Set(asked.flatMap((q) => (q.slide ? [q.slide] : []))),
     overlay: pack ? <Sketch model={comments} state={state} pack={pack} /> : null,
     chrome: (
       <>
@@ -51,12 +58,13 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
-    focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
+    focusTab: questionFocus ? `questions:${questionFocus}` : comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
     totals: warnings.totals,
     warned: warnings.warned,
     tabs: [
       { value: "warnings", label: "Warnings", icon: TAB_ICONS.warnings, count, body: <WarningsTab store={store} state={state} model={warnings} /> },
       ...(pack ? [{ value: "comments", label: "Comments", icon: TAB_ICONS.comments, count: open, body: <CommentsTab store={store} state={state} pack={pack} model={comments} /> }] : []),
+      { value: "questions", label: "Questions", icon: TAB_ICONS.questions, count: asked.length, body: <QuestionsTab token={state.token} list={questions} focus={questionFocus} onFocus={setQuestionFocus} /> },
       { value: "queue", label: "Queue", icon: TAB_ICONS.queue, count: jobs, body: <QueueTab snap={queue} /> },
     ],
   };
@@ -74,18 +82,19 @@ export function usePrintFigure(): FigureResolver | null {
 }
 
 /**
- * The user's unread comment messages across the workspace, kept current.
+ * The user's unread comment messages and the open questionnaires across the
+ * workspace, kept current.
  *
- * @returns the count shown on the inbox button.
+ * @returns the counts the inbox button shows.
  */
-function useUnread(): number {
-  const [unread, setUnread] = useState(0);
+function useUnread(): { unread: number; questions: number } {
+  const [counts, setCounts] = useState({ unread: 0, questions: 0 });
   useEffect(() => {
-    const load = () => void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
+    const load = () => void call<{ unread: number; counts: { questions: number } }>("api/inbox?view=open").then((r) => setCounts({ unread: r.unread, questions: r.counts.questions ?? 0 }), () => {});
     load();
-    return subscribe(["*"], (m) => (m.type === "comment" ? load() : undefined));
+    return subscribe(["*"], (m) => (m.type === "comment" || isQuestionEvent(m.type) ? load() : undefined));
   }, []);
-  return unread;
+  return counts;
 }
 
 /**

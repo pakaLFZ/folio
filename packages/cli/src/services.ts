@@ -5,13 +5,14 @@
 import { join, relative } from "node:path";
 import { commentLink, commentTurn, rankOf } from "@folio/core";
 import {
-  CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, commentRoutes, exportDeckPdf, hookRoutes, listComments, pdfRoutes, printDeck, shotsDir,
+  CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, hookRoutes, listComments, pdfRoutes, printDeck, questionRoutes, shotsDir,
   type DeckStore, type FolioApp, type Router,
 } from "@folio/server";
 
 export interface Services {
   hooks: HookService;
   comments: CommentService;
+  questions: QuestionService;
   routes: (router: Router) => void;
   setBase: (base: string) => void;
   close: () => Promise<void>;
@@ -32,6 +33,7 @@ export function attachServices(app: FolioApp, run: boolean): Services {
   if (existing) return existing;
   const hooks = new HookService(app, app.config.memoryMb);
   const comments = new CommentService(app);
+  const questions = new QuestionService(app);
   let base = `http://127.0.0.1:${app.config.port}`;
   const shots = run ? new PlaywrightShots(() => base) : null;
   const pdfBrowser = run ? new PdfBrowser() : null;
@@ -45,9 +47,11 @@ export function attachServices(app: FolioApp, run: boolean): Services {
   const services: Services = {
     hooks,
     comments,
+    questions,
     routes: (router) => {
       hookRoutes(router, app, run ? hooks : null);
       commentRoutes(router, app, comments);
+      questionRoutes(router, app, questions);
       if (pdfBrowser) pdfRoutes(router, app, (store) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeck(app, s, await pdfBrowser.get(), base)));
     },
     setBase: (b) => void (base = b),

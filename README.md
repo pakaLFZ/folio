@@ -42,6 +42,8 @@ folio prompt decks/example
 | Wait for the user | `folio comment watch CID --worker w1 --until-reply` |
 | Search any comment | `folio comment search "QUERY" [--deck D] [--slot X] [--status open,held,resolved] [--author A] [--since DATE] [--json]` (every deck and status, the whole chat and file names) |
 | Read a whole chat | `folio comment show CID [--json]` |
+| Ask the user a decision only they can make | `folio ask decks/D --file q.json --worker w1` (prints the id; kinds single, multi, text, long) |
+| Read or wait for the answers | `folio answers decks/D QID [--wait] [--timeout S]` (JSON); `folio ask --withdraw QID` |
 | Hook jobs | `folio queue`, `folio queue resume HOOK`, `folio run-hook decks/D/s003/fig:a` |
 | Accept a warning | `folio ack ID --reason "..." [--until DATE]` |
 | Packs | `folio pack schema | check DIR | export DECK | import DIR` |

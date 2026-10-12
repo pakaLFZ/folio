@@ -4,7 +4,7 @@
  * under it opens one where it will land. Mouse, touch and keyboard drive the
  * same moves; the server call follows the drop, and a refused move animates
  * the card back with a note saying why. Only the task columns take part:
- * the Drafts column, and any column the board hides, is neither a source nor
+ * the Drafts and Questions columns, and any column the board hides, are neither a source nor
  * a target.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -24,7 +24,7 @@ type Settled = { id: string; to: string; items: Items };
 export type Returning = { id: string; rect: DOMRect };
 
 const COLUMN = "col:";
-const DRAFTS = "drafts";
+const NOT_TASKS = ["drafts", "questions"];
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 export const DURATION = 180;
 
@@ -212,7 +212,7 @@ function useDragHandlers(byView: Record<string, InboxRow[]>, base: Items, rows: 
 export function BoardDnd({ byView, columns: shown, onDrop, renderLifted, children }: {
   byView: Record<string, InboxRow[]>; columns: BoardColumn[]; onDrop: DropHandler; renderLifted: (row: InboxRow) => ReactNode; children: ReactNode;
 }) {
-  const columns = useMemo(() => shown.filter((c) => c.view !== DRAFTS), [shown]);
+  const columns = useMemo(() => shown.filter((c) => !NOT_TASKS.includes(c.view)), [shown]);
   const rows = useMemo(() => new Map(columns.flatMap((c) => byView[c.view] ?? []).map((r) => [r.id, r])), [byView, columns]);
   const base = useMemo(() => itemsOf(byView, columns), [byView, columns]);
   const { drag, overColumn, settled, refusal, handlers } = useDragHandlers(byView, base, rows, columns, onDrop);
