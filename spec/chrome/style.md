@@ -229,7 +229,7 @@ hard-coded `rounded-[..px]` is not used). The same in both themes.
 | Token | Value | Use |
 |-------|-------|-----|
 | `--radius-pane` | 12 px | the rail and the panel, the board's chat panel, the board's columns, the docked comment sheet's top |
-| `--radius-menu` | 10 px | menus and popovers (deck select, board settings, theme), the comment bubble, chat bubbles, the notice |
+| `--radius-menu` | 10 px | menus and popovers (deck select, board settings, theme), chat bubbles, the notice |
 | `--radius-card` | 6 px | cards and rows: board cards, layout cards, rail thumbnails' highlight, warning and comment rows, tooltips, the landing list |
 | `--radius-control` | 6 px | every control: buttons (Duplicate, Archive, the pane toggles), inputs, the input bar, selects, menu rows, the wells of tabs and segmented controls (the mode switch, the swatch picker), floating button bars |
 | `--radius-chip` | 4 px | small chips: the items inside a well, badges and counts, attachment chips, tags, the thumbnail number, the focus ring, the figure badge on the slide |
