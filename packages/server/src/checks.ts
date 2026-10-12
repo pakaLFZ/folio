@@ -67,6 +67,7 @@ export class WarningService {
     const where = { deck: store.token, slide: id };
     const current: FolioWarning[] = [];
     const pack = this.workspace.packOf(store);
+    if (!store.deck.order.includes(id)) current.push(makeWarning("FOLIO-ORD-001", where, {}, { at }));
     if (!record.spec) current.push(makeWarning("FOLIO-SPEC-003", where, { reason: record.error ?? "unreadable" }, { at }));
     else if (pack) {
       current.push(...slideContentWarnings(where, record.spec, pack.pack, at, slideOutputs(store, id)), ...this.figureWarnings(store, id, record.spec, at));

@@ -161,6 +161,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "After writing or changing slides, look at them: `folio shot <deck> --sheet` writes one PNG per slide and sheet.png (every slide with its layout and warning count) into <deck>/.shots/; add `--marks` to see every slot's box and what overflows.",
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
+    "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...OVERRIDE_LINES,
     ...FIGURE_LINES,
     "",
