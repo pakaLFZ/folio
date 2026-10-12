@@ -543,7 +543,7 @@ Python-based workers and notebooks can therefore build decks without the Node CL
 7. Python support first (section 4g: runtimes in `folio.toml`, the `folio_hook` helper, spawn mode), then plot hooks (section 4d) with queue management (section 4e): hook.json schema, derived queue, isolation guards, circuit breaker, canary rollout, `folio queue`, cache, warnings. The first hook is a simple line plot in the house plot style (skill `research-plot-style`).
 8. Region comments (section 4b), then the inbox (section 4f): region select, server screenshots, comment files, threads, `folio comments`, the comment table in `status`/`check`/`pdf`, and Resolve with archive.
 9. `folio pdf`.
-10. **Only on the user's say-so:** a pptx importer. (Reading the deck by hand for `nus-icl` v2, 27 layouts, was allowed on 2026-10-13: "folio's current nus-icl is a bad template", go-ahead relayed. That lifts the "do not import it" line for v2 only, not for an importer.) It would turn the layouts and named boxes of `reference/pptx/01_co2-movement.pptx`, and the slidekit kinds (`profile-pictures`, `trend`, `note-figure`), into folio templates.
+10. **A pptx importer, with merge, edit, export and a guide (done 2026-10-13).** The user asked for it: "Add either help or tool so thag future agent can easily convert other ppt to templates and eg merge edit or export template" (2026-10-13). (Reading the deck by hand for `nus-icl` v2, 27 layouts, had been allowed earlier the same day.) `folio pack import <file.pptx> --name <pack> [--from-slides]` reads the master, its layouts and, with `--from-slides`, the slides' own structures into a draft pack and an `import-report.md`; `folio pack merge`, `folio pack edit` and `folio pack export [--zip] [--pptx]` do the rest; `folio pack guide` prints `docs/pack-guide.md`. Spec: `spec/slides/pack-tools.md`.
 
 ## 8. Verification
 
@@ -586,7 +586,7 @@ Python-based workers and notebooks can therefore build decks without the Node CL
 
 | Path | What it is |
 |---|---|
-| `pptx/01_co2-movement.pptx` | The deck the user wants to "taste". `nus-icl` v2 was read from it (2026-10-13, with the user's go-ahead); no importer yet. |
+| `pptx/01_co2-movement.pptx` | The deck the user wants to "taste". `nus-icl` v2 was read from it by hand (2026-10-13, with the user's go-ahead); `folio pack import` reproduces v2's master layouts exactly and proposes its 11 house kinds from the slides. |
 | `pptx/template_nus.pptx` | The house template: ICL theme, NUS and Deng logos. |
 | `alf-01-geometry.txt`, `alf-01-theme.txt` | Every slide's boxes (pt), font sizes and text; the theme fonts and colours. |
 | `pptx_geometry_dump.py`, `pptx_theme_dump.py` | The python-pptx scripts that wrote those dumps. |
@@ -604,7 +604,7 @@ Python-based workers and notebooks can therefore build decks without the Node CL
 
 ## 10. Implementation status (2026-10-12)
 
-Steps 1 to 9 are built and committed; step 10 (the pptx importer) waits for the user's go-ahead. Every check in section 8 runs from `e2e/run-all.sh` (unit tests, 14 browser and CLI checks, the hook and queue suite with its own workspace).
+Steps 1 to 9 are built and committed; step 10 (the pptx importer, merge, edit, export and the guide) was built on 2026-10-13 when the user asked for it. Every check in section 8 runs from `e2e/run-all.sh` (unit tests, 14 browser and CLI checks, the hook and queue suite with its own workspace).
 
 **Deviations from the design above, and why.**
 - Overflow is measured as the laid-out text height divided by the line pitch, not with `Range.getClientRects`. Every text style has a fixed line height and sub- and superscripts take none, so the division is exact, and it also counts blank lines, which rects do not.
@@ -613,6 +613,7 @@ Steps 1 to 9 are built and committed; step 10 (the pptx importer) waits for the 
 - A hook's temporary working folder under `.folio/hooks/tmp/` is removed after the run. It is folio's own scratch, never user material; everything a run produces is either in the cache or in the hook log.
 - Spike 1b compares the browser with headless Chromium and with the PDF only, per the user's answer; PowerPoint was not compared.
 - Agents never see the user's drafts: `folio inbox` excludes them.
+- 2026-10-13, step 10: the importer is TypeScript (fflate for the zip, fast-xml-parser for the XML), not python-pptx. A pptx is a zip of XML; python-pptx does not resolve placeholder inheritance either, so it would have saved little, and in TypeScript `folio pack import` needs no Python runtime or package, and its pure parts are tested with vitest. `pack.json` is edited in place with jsonc-parser, so CRLF, the indent and `720.0` survive. The version is a compatibility number: additions and value changes keep it; removing or renaming what a slide can name bumps it, and the workspace's decks are re-pinned after being checked.
 - 2026-10-13: the pack-wide `defaultBackground` is gone; every layout names its `background` and a slide's own prop overrides it. Tables are a slot role with named styles in the pack's `tables`, and any slot may flow `below` another (`spec/slides/tables.md`). The flow is computed by a pure `flowBoxes` from what the page measures, so the live view and print agree.
 
 **Measured.** PDF MediaBox 960 x 540 pt; the PDF breaks the note on the same words as the live view (18 lines compared). One event stream carries ten tabs over two decks; a CLI edit reaches every tab of its deck in about 40 ms; 1000 readings on one deck leave another deck's edits at 4 to 10 ms. Warm Python hooks draw in 0.031 s after a 0.38 s first run, against 0.435 s per figure in spawn mode. Chrome greys pass 4.5:1 on every surface.
