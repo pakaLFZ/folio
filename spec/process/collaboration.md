@@ -12,6 +12,8 @@
   *(user, 2026-10-12)*
 - "install so that I can try it while u test it" *(user, 2026-10-12)*
 - "tell me when all things r done" *(user, 2026-10-12)*
+- "again right now none of the subagent should test their stuff if testing
+  involves waiting. they can write test script." *(user, 2026-10-12)*
 - "update the collabroation method we are having the default method and save
   in spec now" *(user, 2026-10-12)*
 
@@ -64,9 +66,10 @@ user says otherwise.
 - Its browser checks run on its own isolated server: a temporary copy of the
   decks it needs, on a free port. Nothing queues behind a shared lock, and no
   check touches the repository's `decks/`.
-- If a check cannot run without waiting on another agent, it is skipped. The
-  agent updates the assertions in the file and says so in its report; the
-  full suite runs once on the merged result.
+- **No agent runs a test that involves waiting**, whether on a lock, a
+  shared port, another agent's server or a queue. It writes or updates the
+  test script in the file instead, and says so in its report. The full suite
+  runs once on the merged result.
 - It commits on its branch with a plain message, never mentioning Claude or
   AI, and with no trailer.
 - It reports:
