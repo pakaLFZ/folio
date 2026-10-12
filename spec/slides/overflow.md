@@ -9,6 +9,10 @@
   a minimum size and then refusing input was rejected. *(user)*
 - No overlap and no wrap: labels and captions are one line, limits are
   enforced, not eyeballed. *(user, 2026-10-02, from `conventions.md`)*
+- Table slot as proposed: a table taller than its box, or a cell whose text
+  would wrap, raises an overflow warning; a slot flowed `below` another and
+  left with no height does too. "user said yes to the table slot as
+  proposed" *(user, 2026-10-13, relayed)*
 - "remove red bit": looking at the example deck's slide s002 in Edit mode, the
   user struck through the red counters `24/22 lines` on the note and `+80 pt`
   on the caption, and kept the thin red outline. *(user, 2026-10-12)*
@@ -21,6 +25,22 @@
   is also measured for width.
 - More lines than the limit is `FOLIO-OVF-001`; a non-wrapping line wider than
   its box is `FOLIO-OVF-002`. The pack's character rules give `FOLIO-TXT-001`.
+- **Tables** (`tables.md`) are measured in the same page: the rendered
+  table's height against its box's height (the flowed height when it sits
+  `below` another slot), and each cell's text height against one line.
+  - A table taller than its box is `FOLIO-OVF-003` ("Table table:a is 312
+    pt tall with 12 rows; its box holds 300 pt."). The table is drawn in
+    full, past its box; rows are never dropped or scaled.
+  - A cell whose text takes more than one line is `FOLIO-OVF-004`, one per
+    cell, fingerprinted by the cell (`row 2, column 1`, `header, column
+    2`). The cell wraps rather than being cut, so the text stays readable
+    and the row grows; the warning says to shorten it.
+- **Flow**: a slot placed `below` another whose laid-out height is zero or
+  less is `FOLIO-OVF-005` ("Slot note sits below table:a and is left -12 pt
+  tall."). A flowed text slot's line limit comes from its laid-out height.
+- In Edit mode an overflowing table carries `data-overflow="table"` and a
+  squeezed flowed text slot `data-overflow="flow"`, with the same danger
+  outline.
 - In the editor an overflowing slot gets a thin danger outline and carries
   `data-overflow` (`lines` or `width`); nothing else is drawn on the slide.
   The numbers are in the Slide tab, which lists every slot with
@@ -40,6 +60,7 @@
 ## Never
 
 - Shrinking text, auto-fit, or a minimum font size.
+- Scaling a table's rows to fit its box, or one layout per row count.
 - A build that fails on overflow by default.
 - Thumbnails reporting measurements: a thumbnail of the saved text and the
   main view of the text being typed overwrote each other in a loop (React
@@ -55,12 +76,12 @@
 
 ## Where it lives
 
-`packages/web/src/slide/measure.ts`, `TextSlot.tsx`,
-`packages/core/src/overflow.ts`, `slidecheck.ts`,
+`packages/web/src/slide/measure.ts`, `TextSlot.tsx`, `TableSlot.tsx`,
+`packages/core/src/overflow.ts` (`slideOverflowWarnings`), `slidecheck.ts`,
 `packages/server/src/checks.ts`, `packages/cli/src/check.ts`.
 
 ## Checks
 
 `e2e/overflow-typing.mjs` (typing past the note's limit: danger outline and
-`data-overflow`, no badge on the slide, the rail's dot, font size unchanged), `e2e/pdf-lines.mjs`, unit tests for
-`overflowWarnings`.
+`data-overflow`, no badge on the slide, the rail's dot, font size unchanged), `e2e/pdf-lines.mjs`, `e2e/tables.mjs`, unit tests for
+`overflowWarnings` and `slideOverflowWarnings` (`tables.test.ts`).

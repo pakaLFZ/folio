@@ -11,9 +11,12 @@ import { z } from "zod";
 export const boxSchema = z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]);
 export type Box = z.infer<typeof boxSchema>;
 
-/** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook. */
+/** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook; `table` holds rows of cells. */
 export const TEXT_ROLES = ["title", "subtitle", "body", "label", "caption", "note"] as const;
-export const roleSchema = z.enum([...TEXT_ROLES, "figure"]);
+export const roleSchema = z.enum([...TEXT_ROLES, "figure", "table"]);
+
+/** Whether a role is a text role, styled by `roles` and measured in lines. */
+export const isTextRole = (role: Role): boolean => (TEXT_ROLES as readonly string[]).includes(role);
 export type Role = z.infer<typeof roleSchema>;
 
 const textStyleSchema = z.object({
@@ -43,6 +46,42 @@ const backgroundSchema = z.object({
   image: z.string().nullable().default(null),
 });
 
+const ALIGN = z.enum(["left", "center", "right"]);
+
+/**
+ * A named table style. Tables take every look from here, never from the slide:
+ * a slide may only pick another named style of the same pack.
+ */
+export const tableStyleSchema = z.object({
+  description: z.string().nullable().default(null),
+  font: z.string().nullable().default(null),
+  size: z.number().positive(),
+  lineHeight: z.number().positive(),
+  align: z.union([ALIGN, z.array(ALIGN).min(1)]).default("left").describe("One alignment for every column, or one per column (missing columns are left)."),
+  header: z.boolean().default(true),
+  headerWeight: z.number().int().min(100).max(900).default(700),
+  headerFill: z.string().nullable().default(null),
+  headerInk: z.string().nullable().default(null),
+  fill: z.string().nullable().default(null).describe("Body cell fill; null leaves the slide background."),
+  ink: z.string().nullable().default(null).describe("Body cell ink; null follows the background's ink."),
+  bandFill: z.string().nullable().default(null).describe("Fill of every other body row, starting with the first."),
+  cellPad: z.tuple([z.number().min(0), z.number().min(0), z.number().min(0), z.number().min(0)]).describe("[top, right, bottom, left] in pt."),
+  rule: z.object({
+    color: z.string(),
+    width: z.number().min(0),
+    outer: z.boolean().default(true),
+    rows: z.boolean().default(true),
+    columns: z.boolean().default(false),
+  }),
+});
+export type TableStyle = z.infer<typeof tableStyleSchema>;
+
+/** Place a slot under another slot's rendered bottom; its own box bottom stays fixed. */
+const belowSchema = z.strictObject({
+  slot: z.string().min(1),
+  gap: z.number().default(0),
+}).describe('{"slot": "<slot in this layout>", "gap": <pt>}: the top follows that slot\'s rendered bottom plus the gap; the box bottom stays fixed.');
+
 const slotSchema = z.object({
   role: roleSchema,
   box: boxSchema,
@@ -58,6 +97,8 @@ const slotSchema = z.object({
     .max(200, { error: "placeholder is longer than 200 characters: shorten it to a hint of what belongs in the slot" })
     .nullable()
     .default(null),
+  tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
+  below: belowSchema.nullable().default(null),
 });
 export type Slot = z.infer<typeof slotSchema>;
 
@@ -85,8 +126,11 @@ export const usageSchema = z.strictObject(
 ).describe('Usage note: "when" is one plain sentence on when to choose this (shown under the layout card); "how" says which slot holds what (shown in the card tooltip and in folio prompt). No markup.');
 export type Usage = z.infer<typeof usageSchema>;
 
+const BACKGROUND_NEEDED = 'every layout names its background: add "background": "<name>" with one of the theme\'s backgrounds';
+
 const layoutSchema = z.object({
   description: z.string(),
+  background: z.string({ error: (issue) => (issue.input === undefined ? `is missing; ${BACKGROUND_NEEDED}` : `must be a string; ${BACKGROUND_NEEDED}`) }),
   usage: usageSchema.nullable().default(null),
   slots: z.record(z.string(), slotSchema),
   decorations: z.array(decorationSchema).default([]),
@@ -110,7 +154,11 @@ export const packSchema = z.object({
   fonts: z.array(fontSchema).default([]),
   roles: z.record(z.string(), textStyleSchema),
   backgrounds: z.record(z.string(), backgroundSchema),
-  defaultBackground: z.string(),
+  tables: z.record(z.string(), tableStyleSchema).default({}),
+  defaultBackground: z
+    .never({ error: 'is no longer read: there is no pack-wide background. Remove it and give every layout "background": "<name>"' })
+    .describe('Removed: each layout names its own "background".')
+    .optional(),
   layouts: z.record(z.string(), layoutSchema),
   rules: rulesSchema.default({ maxChars: {}, guidance: [] }),
 });
@@ -129,30 +177,82 @@ export type PackLoad = { ok: true; pack: Pack } | { ok: false; problems: string[
 export function loadPack(json: unknown): PackLoad {
   const parsed = packSchema.safeParse(json);
   if (!parsed.success) {
-    return { ok: false, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`) };
+    const known = backgroundNames(json);
+    return { ok: false, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}${i.path.at(-1) === "background" && known ? ` (${known})` : ""}`) };
   }
   const problems = packReferenceProblems(parsed.data);
   return problems.length ? { ok: false, problems } : { ok: true, pack: parsed.data };
+}
+
+/** The background names of unparsed pack JSON, for messages: `known: plain, black`. */
+function backgroundNames(json: unknown): string | null {
+  const backgrounds = (json as { backgrounds?: unknown } | null)?.backgrounds;
+  return backgrounds && typeof backgrounds === "object" ? `known: ${Object.keys(backgrounds).join(", ")}` : null;
 }
 
 /**
  * Find references inside a pack that point at nothing.
  *
  * @param pack - a schema-valid pack.
- * @returns one message per text slot whose role has no style, and per missing
- *   default background. Empty when the pack is consistent.
+ * @returns one message per layout whose background is not a theme background,
+ *   per text slot whose role has no style, per table slot without a known
+ *   table style, and per `below` that names no slot or closes a cycle.
+ *   Empty when the pack is consistent.
  */
 export function packReferenceProblems(pack: Pack): string[] {
   const problems: string[] = [];
-  if (!pack.backgrounds[pack.defaultBackground]) {
-    problems.push(`defaultBackground: "${pack.defaultBackground}" is not in backgrounds`);
-  }
+  const backgrounds = Object.keys(pack.backgrounds).join(", ");
   for (const [layoutName, layout] of Object.entries(pack.layouts)) {
+    if (!pack.backgrounds[layout.background]) {
+      problems.push(`layouts.${layoutName}.background: "${layout.background}" is not one of the theme's backgrounds (known: ${backgrounds})`);
+    }
     for (const [slotName, slot] of Object.entries(layout.slots)) {
+      const at = `layouts.${layoutName}.slots.${slotName}`;
       const styleName = slot.style ?? slot.role;
-      if (slot.role !== "figure" && !pack.roles[styleName]) {
-        problems.push(`layouts.${layoutName}.slots.${slotName}: style "${styleName}" is not in roles`);
+      if (isTextRole(slot.role) && !pack.roles[styleName]) problems.push(`${at}: style "${styleName}" is not in roles`);
+      problems.push(...tableSlotProblems(pack, at, slotName, slot));
+    }
+    problems.push(...belowProblems(layoutName, layout));
+  }
+  return problems;
+}
+
+/** Problems of one slot's table fields: name, style, and a style on a slot that is not a table. */
+function tableSlotProblems(pack: Pack, at: string, name: string, slot: Slot): string[] {
+  const known = Object.keys(pack.tables);
+  const knownNote = known.length ? `known: ${known.join(", ")}` : 'the pack declares no table styles; add "tables": {"<name>": {...}}';
+  if (slot.role !== "table") return slot.tableStyle ? [`${at}.tableStyle: only a table slot names a table style; remove it or make the role "table"`] : [];
+  const problems: string[] = [];
+  if (!/^table:[a-z0-9]+$/.test(name)) problems.push(`${at}: a table slot is named "table:<letter>", like "table:a"; rename the slot`);
+  if (!slot.tableStyle) problems.push(`${at}.tableStyle: is missing; a table slot names one of the pack's table styles (${knownNote})`);
+  else if (!pack.tables[slot.tableStyle]) problems.push(`${at}.tableStyle: "${slot.tableStyle}" is not one of the pack's table styles (${knownNote})`);
+  return problems;
+}
+
+/**
+ * Problems of the `below` references of one layout.
+ *
+ * @returns one message per `below` naming a slot not in the layout, and one per
+ *   slot caught in a cycle of `below` references.
+ */
+export function belowProblems(layoutName: string, layout: Layout): string[] {
+  const problems: string[] = [];
+  const names = Object.keys(layout.slots);
+  for (const [slotName, slot] of Object.entries(layout.slots)) {
+    if (!slot.below) continue;
+    const at = `layouts.${layoutName}.slots.${slotName}.below.slot`;
+    if (!layout.slots[slot.below.slot]) {
+      problems.push(`${at}: "${slot.below.slot}" is not a slot of this layout (slots: ${names.join(", ")})`);
+      continue;
+    }
+    const chain = [slotName];
+    for (let next: string | undefined = slot.below.slot; next; next = layout.slots[next]?.below?.slot) {
+      if (next === slotName) {
+        problems.push(`${at}: the slots ${[...chain, slotName].join(" -> ")} sit below each other in a cycle; one of them must keep its own top`);
+        break;
       }
+      if (chain.includes(next)) break;
+      chain.push(next);
     }
   }
   return problems;

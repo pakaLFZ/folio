@@ -32,9 +32,13 @@
     "khaki": { "fill": "#FBF7DC", "ink": "#000000" },
     "black": { "fill": "#000000", "ink": "#FFFFFF" }
   },
-  "defaultBackground": "plain",
+  "tables": {
+    "default": { "description": "PowerPoint's default table style, Medium Style 2 - Accent 1: a blue header row in white bold, banded light-blue body rows, white rules between cells.", "size": 14, "lineHeight": 1.2, "align": "left", "header": true, "headerWeight": 700, "headerFill": "#4472C4", "headerInk": "#FFFFFF", "fill": "#E9EBF5", "bandFill": "#CFD5EA", "ink": "#000000", "cellPad": [3.6, 7.2, 3.6, 7.2], "rule": { "color": "#FFFFFF", "width": 1, "outer": false, "rows": true, "columns": true } },
+    "minimal": { "description": "No fills: a bold header and thin rules between rows, in the slide's ink.", "size": 14, "lineHeight": 1.2, "align": "left", "header": true, "headerWeight": 700, "cellPad": [3.6, 7.2, 3.6, 7.2], "rule": { "color": "#7F7F7F", "width": 0.5, "outer": false, "rows": true, "columns": false } }
+  },
   "layouts": {
     "title": {
+      "background": "plain",
       "description": "Cover or section page: a large title, an optional subtitle and the author, with the group and university marks.",
       "usage": {
         "when": "The opening slide of a talk, or a break that starts a new part of it.",
@@ -54,6 +58,7 @@
       ]
     },
     "note-figure": {
+      "background": "plain",
       "description": "A justified note on the left and one labelled figure on the right, with a one-line caption at the bottom.",
       "usage": {
         "when": "One result carried by one figure that needs a paragraph beside it: a method, a mechanism, or how to read a plot.",
@@ -69,6 +74,7 @@
       }
     },
     "three-figures": {
+      "background": "plain",
       "description": "A row of three labelled figures, an optional key picture at the top right, and a one-line caption.",
       "usage": {
         "when": "Three parallel results side by side: one quantity across three systems, conditions or methods.",

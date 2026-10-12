@@ -3,13 +3,28 @@
  * slot's limit. The measurement itself is done by the browser renderer; this
  * module only turns numbers into warnings, so preview, check and pdf agree.
  */
+import type { Layout, Pack } from "./pack.js";
+import { lineLimitOf, textSlots } from "./theme.js";
 import { makeWarning, type FolioWarning } from "./warnings.js";
 
-/** One text slot as measured by the renderer. */
+/** One table cell whose text took more than one line. */
+export interface WrappedCell {
+  /** `header, column 2` or `row 3, column 1` (1-based). */
+  cell: string;
+  lines: number;
+}
+
+/**
+ * One slot as measured by the renderer. Text slots give `lines` and `overPt`;
+ * a slot placed `below` another also gives its laid-out box height; a table
+ * gives its rendered height, its body row count and the cells that wrapped.
+ */
 export interface MeasuredSlot {
   slot: string;
   lines: number;
   overPt: number;
+  boxPt?: number;
+  table?: { heightPt: number; rows: number; wrapped: WrappedCell[] };
 }
 
 /** One text slot's limit, from `textSlots()`. */
@@ -44,6 +59,45 @@ export function overflowWarnings(where: { deck: string; slide: string }, measure
     }
     if (!limit.wrap && m.overPt > 0.5) {
       out.push(makeWarning("FOLIO-OVF-002", location, { slot: m.slot, overPt: Math.round(m.overPt * 10) / 10 }, { at }));
+    }
+  }
+  return out;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * Every overflow warning of one measured slide: text lines and width, table
+ * height and wrapped cells, and slots that flow below another and are left
+ * with no height.
+ *
+ * @param where - deck and slide id.
+ * @param pack - the slide's pack; `layout` its layout.
+ * @param measured - the renderer's measurement of each slot.
+ * @param at - the time of the measurement (ISO).
+ * @returns FOLIO-OVF-001/002 as `overflowWarnings`, with the line limit of a
+ *   flowed text slot taken from its laid-out height; FOLIO-OVF-003 per table
+ *   taller than its box, FOLIO-OVF-004 per wrapped cell, FOLIO-OVF-005 per
+ *   flowed slot whose height is zero or less.
+ */
+export function slideOverflowWarnings(where: { deck: string; slide: string }, pack: Pack, layout: Layout, measured: MeasuredSlot[], at: string): FolioWarning[] {
+  const boxOf = new Map(measured.map((m) => [m.slot, m.boxPt]));
+  const limits = textSlots(pack, layout).map((t) => ({ slot: t.name, limit: lineLimitOf(t.slot, t.style, Math.max(0, boxOf.get(t.name) ?? t.slot.box[3])), size: t.style.size, wrap: t.style.wrap }));
+  const out = overflowWarnings(where, measured, limits, at);
+  for (const m of measured) {
+    const slot = layout.slots[m.slot];
+    if (!slot) continue;
+    const location = { ...where, slot: m.slot };
+    const boxPt = m.boxPt ?? slot.box[3];
+    if (slot.below && m.boxPt !== undefined && m.boxPt <= 0) {
+      out.push(makeWarning("FOLIO-OVF-005", location, { slot: m.slot, above: slot.below.slot, heightPt: round1(m.boxPt) }, { at, fix: { description: `Shorten ${slot.below.slot}, so that ${m.slot} below it keeps some height.`, applicability: "review" } }));
+    }
+    if (!m.table) continue;
+    if (m.table.heightPt > boxPt + 0.5) {
+      out.push(makeWarning("FOLIO-OVF-003", location, { slot: m.slot, heightPt: round1(m.table.heightPt), rows: m.table.rows, maxPt: round1(boxPt) }, { at, fix: { description: `Remove rows from ${m.slot}, or split the table over two slides.`, applicability: "review" } }));
+    }
+    for (const cell of m.table.wrapped) {
+      out.push(makeWarning("FOLIO-OVF-004", location, { slot: m.slot, cell: cell.cell, lines: cell.lines }, { at, subject: cell.cell, fix: { description: `Shorten the text of ${cell.cell} in ${m.slot} to one line.`, applicability: "review" } }));
     }
   }
   return out;

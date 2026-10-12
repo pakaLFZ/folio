@@ -15,6 +15,11 @@
   its geometry and style by hand; do not import it. A pptx importer is a later
   step and needs the user's go-ahead. *(user)*
 - Build on json-render core; learn its style. *(user)*
+- "top prioritiy is customized overwrite > slide's own style. there should be
+  no second global backgroundstyle" *(user, 2026-10-13)*: every layout names
+  its own background; a slide's own `background` prop overrides it; there is
+  no pack-wide default.
+- Tables and the `below` flow are their own topic, `tables.md`.
 - "edit so that for deck template there is this option of a note explain when
   and how to use the template" *(user, 2026-10-12)*
 - "empty template should have sample text, like ppt" *(user, 2026-10-12)*
@@ -38,7 +43,7 @@
   (content only). A slide names its layout; a deck names its pack and version
   (`"template": "nus-icl@1"`).
 - A slot has a box `[x, y, w, h]` in pt, a role (`title`, `subtitle`, `body`,
-  `label`, `caption`, `note`, `figure`) and, for text, a line limit (declared,
+  `label`, `caption`, `note`, `figure`, `table`; tables in `tables.md`) and, for text, a line limit (declared,
   or the whole lines its box holds). The role fixes font, size, weight, line
   height, alignment, anchor, case and colour; a named style profile (`style`)
   covers an exception such as a cover title, and is still defined once in the
@@ -62,11 +67,27 @@
   `black` in `nus-icl`); a slide switches variant, never paints a fill.
   Decorations (marks, a wordmark) belong to a layout and may be limited to
   some variants.
-- The template decides the background: a slide without a `background` prop
-  renders with the pack's `defaultBackground`. The editor offers no
-  background control ("the background should be part of the deck template",
-  user, 2026-10-12); the optional per-slide `background` prop remains in the
-  slide schema for agents.
+- ~~The template decides the background: a slide without a `background` prop
+  renders with the pack's `defaultBackground`.~~ *Superseded (user,
+  2026-10-13: "there should be no second global backgroundstyle").*
+- **Layout background.** Every layout declares `"background": "<name>"`, one
+  of the theme's `backgrounds`. A slide's explicit `background` prop wins over
+  its layout's; nothing else decides (core `backgroundOf(pack, layout,
+  requested)`; an unknown requested name falls back to the layout's). The ink
+  follows the variant chosen: on `black` the ink is white and the layouts'
+  `backgrounds`-limited decorations switch to the white marks.
+- A pack that still carries `defaultBackground` is refused:
+  `defaultBackground: is no longer read: there is no pack-wide background.
+  Remove it and give every layout "background": "<name>"`. A layout without a
+  background, or with an unknown name, is refused naming the layout and the
+  known names: `layouts.title.background: is missing; every layout names its
+  background: add "background": "<name>" with one of the theme's backgrounds
+  (known: plain, smoke, khaki, black)`, `layouts.title.background: "navy" is
+  not one of the theme's backgrounds (known: ...)`.
+- The editor offers no background control ("the background should be part of
+  the deck template", user, 2026-10-12); the optional per-slide `background`
+  prop remains in the slide schema for agents. `folio prompt` prints each
+  layout's `Background:` line.
 - The pack's `rules` hold its house rules (character limits by role,
   guidance such as the passive voice); folio's core holds none.
 - A layout may declare `aliases` (`{"body": "note"}`) so a slide written for
@@ -152,6 +173,8 @@
 
 ## Never
 
+- A second, pack-wide background fallback (`defaultBackground`) beside the
+  layouts' own. *(user, 2026-10-13)*
 - A per-slide box move, resize, font or size. Geometry belongs to the
   template; changing it changes every slide that uses it. A per-slide override
   recreates the "many standards" problem the user rejected on 2026-10-09.
@@ -186,7 +209,8 @@
 
 ## Checks
 
-`packages/core/test/core.test.ts` (pack load, line limits, usage note
+`packages/core/test/tables.test.ts` (layout background refusals and
+precedence), `packages/core/test/core.test.ts` (pack load, line limits, usage note
 loaded, old pack without notes valid, wrong shapes refused by path,
 placeholder field, defaults and refusals, golden `catalog.prompt()` with the
 notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`,

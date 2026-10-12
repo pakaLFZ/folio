@@ -5,13 +5,14 @@ How: Open with a title slide, then give each result its own slide: note-figure w
 A slide is one JSON file: {"root": "s", "elements": {"s": {"type": LAYOUT, "props": {SLOT: CONTENT}, "children": []}}}.
 Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.
 Inline markup in text: **bold**, X_{sub}, X^{sup}.
-Backgrounds: plain, smoke, khaki, black (prop `background`, default plain).
+Backgrounds: plain, smoke, khaki, black (prop `background`; without it a slide takes its layout's background, named under each layout).
 
 ## Layouts
 ### title
 Cover or section page: a large title, an optional subtitle and the author, with the group and university marks.
 When: The opening slide of a talk, or a break that starts a new part of it.
 How: title holds the talk or section name in at most two lines; subtitle adds one qualifying phrase and may stay empty; author names the speaker, with the affiliation or date on a second line. There are no figure slots: the group and NUS marks are drawn by the layout and switch to white on the black background.
+Background: plain
 - `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "Title of the talk"
 - `subtitle` (subtitle, 48 pt, at most 2 lines, at most 65 characters). Placeholder: "What the talk answers, in one line"
 - `author` (body, 22 pt, at most 2 lines). Placeholder: "Presenter, group and date"
@@ -20,6 +21,7 @@ How: title holds the talk or section name in at most two lines; subtitle adds on
 A justified note on the left and one labelled figure on the right, with a one-line caption at the bottom.
 When: One result carried by one figure that needs a paragraph beside it: a method, a mechanism, or how to read a plot.
 How: title names the topic in one line and subtitle states the finding as one sentence. note holds the explanation, justified, up to its line limit. label:a names the figure in one line; fig:a takes a picture made at exactly its box size, or the line-plot hook. caption gives the source or the conditions in one line.
+Background: plain
 - `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
 - `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the figure shows"
 - `note` (note, 14 pt, at most 22 lines). Placeholder: "The method and the result are described here, in the passive voice. The note is read beside the figure, so it states what was done and what is seen."
@@ -31,6 +33,7 @@ How: title names the topic in one line and subtitle states the finding as one se
 A row of three labelled figures, an optional key picture at the top right, and a one-line caption.
 When: Three parallel results side by side: one quantity across three systems, conditions or methods.
 How: title and subtitle work as on note-figure. label:a, label:b and label:c name the panels in one line each; fig:a, fig:b and fig:c take pictures made at exactly their box size, or the line-plot hook, so the three share one scale. fig:k is an optional key or legend for all three, at the top right. There is no body text: explain in the one-line caption, or use note-figure instead.
+Background: plain
 - `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
 - `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the three figures show"
 - `fig:k` (figure, 124.4 x 38 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Key or legend"

@@ -17,8 +17,13 @@ export type FigureResolver = (slideId: string, slot: string, value: unknown) => 
  * @returns the figure state for a path, or `none` for an empty slot.
  */
 export function staticFigure(token: string, value: unknown): FigureState {
-  if (typeof value === "string" && value) return { url: at(`${token}/files/${value.split("/").map(encodeURIComponent).join("/")}`), state: "ok" };
+  if (typeof value === "string" && value) return { url: deckFileUrl(token, value), state: "ok" };
   return { url: null, state: "none" };
+}
+
+/** The URL of a deck-relative file, served by the deck's `files` route. */
+export function deckFileUrl(token: string, path: string): string {
+  return at(`${token}/files/${path.split("/").map(encodeURIComponent).join("/")}`);
 }
 
 /**
@@ -53,6 +58,7 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     limits: limitsOf(pack, layout),
     selectedSlot: mode === "edit" ? state.selectedSlot : null,
     figure: (slot, value) => figure(id, slot, value),
+    fileUrl: (path) => deckFileUrl(state.token, path),
     onSlotMeasured: mode === "thumb" ? undefined : (m) => store.measured(id, m),
     onCommit: (slot, value) => void store.commit(id, slot, value === "" ? null : value),
     onSelectSlot: (slot) => store.set((s) => ({ ...s, selectedSlot: slot })),
