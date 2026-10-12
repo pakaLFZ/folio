@@ -23,6 +23,7 @@ export * from "./hookinputs.js";
 export * from "./writecheck.js";
 export * from "./provenance.js";
 export * from "./tabletrace.js";
+export * from "./figuretrace.js";
 export * from "./queue.js";
 export * from "./comments.js";
 export * from "./inbox.js";

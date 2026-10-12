@@ -50,6 +50,12 @@ describe("slide write refusal", () => {
     expect(slideWriteRefusal(pack, hooks, broken, slide({ foo: "bar", title: "A" }))).toBeNull();
     expect(slideWriteRefusal(pack, hooks, broken, slide({ foo: "bar", baz: 1 }))).toMatch(/^\/elements\/s\/props\/baz: /);
   });
+  it("accepts a prop for a slot the slide's overrides add, and lists that slot for a misspelt one", () => {
+    const overrides = { slots: { "note:extra": { role: "note", box: [25, 400, 300, 40] } } };
+    expect(slideWriteRefusal(pack, hooks, null, slide({ overrides, "note:extra": "Added by the slide" }))).toBeNull();
+    const refused = slideWriteRefusal(pack, hooks, null, slide({ overrides, "note:extar": "typo" }));
+    expect(refused).toMatch(/^\/elements\/s\/props\/note:extar: "note:extar" is not a slot of layout plot-table; its slots: .*, caption, note:extra; also background, overrides$/);
+  });
   it("puts each problem on its own line", () => {
     expect(slideWriteRefusal(pack, hooks, null, slide({ foo: 1, bar: 2 }))!.split("\n")).toHaveLength(2);
   });

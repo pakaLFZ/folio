@@ -10,6 +10,14 @@
   command that fixes it. *(relayed brief, 2026-10-13)*
 - This is the go-ahead for PLAN step 10, the pptx importer, which `packs.md`
   held back until the user asked.
+- "It must be easy to learn and use for agents" *(user, 2026-10-13)*; standing
+  rule: every refusal names what was missing and how to fix it.
+- Dogfooding a minimal hand-written `pack.json` against `folio pack check`
+  found refusals that name only the zod type, not the shape:
+  `canvas: Invalid input: expected object, received undefined`. An agent
+  cannot tell what a canvas, a role or a background looks like from that.
+  Every top-level and nested field's refusal now names the expected shape
+  with a tiny concrete example instead.
 
 ## Behaviour
 
@@ -42,6 +50,28 @@ pointing to `folio pack guide`.
   an agent can make, and the lessons of the hand-made `nus-icl` v2: the cover
   overriding the master geometry, the separator black through its layout
   background, the wordmark font, and the CRLF ending of its `pack.json`.
+
+### Writing `pack.json` by hand
+
+- Every top-level and nested field of `pack.json` that a zod type error would
+  otherwise describe only abstractly (`expected object, received undefined`)
+  instead names the shape with a tiny concrete example: `canvas` ->
+  `is missing; write "canvas": {"w": 960, "h": 540, "unit": "pt"}`; `roles` ->
+  a role style's shape (`{"size": 26, "lineHeight": 1.2, "weight": 700}`);
+  `backgrounds` -> a background's shape (`{"fill": "#ffffff", "ink":
+  "#111111"}`); a slot's `box` -> `[x, y, w, h] in pt`; a slot, a layout, a
+  table style, a decoration and a font entry each give their own minimal
+  example the same way.
+- An unknown role on a slot lists the pack's fixed roles (`title, subtitle,
+  body, label, caption, note, figure, table`); a layout's background not in
+  `backgrounds` lists the ones the pack has (already true before this
+  change, kept).
+- `folio pack check <dir>` on success prints one line counting layouts and
+  roles: `dark@1 is a valid pack: 1 layout, 1 role`.
+- `folio pack guide` carries a "Write a pack from scratch" section: the
+  smallest `pack.json` that passes `folio pack check` (about 15 lines: name,
+  version, canvas, one role, one background, one layout with one slot), so
+  an agent with no pptx can still start a pack from nothing.
 
 ### Import a pptx
 
@@ -252,7 +282,9 @@ pointing to `folio pack guide`.
 
 ## Where it lives
 
-`packages/cli/src/pptx/`: reading (`ooxml.ts` zip and XML, `color.ts`,
+`packages/core/src/pack.ts` (the zod schema and its refusal messages,
+`loadPack`; owned in full by `packs.md`, the shape-naming refusals of this
+page live here); `packages/cli/src/pptx/`: reading (`ooxml.ts` zip and XML, `color.ts`,
 `textstyle.ts`, `shapes.ts`, `model.ts`), mapping (`draft.ts`, `slots.ts`,
 `placeholders.ts`, `variants.ts`, `tablestyle.ts`, `fonts.ts`, `flow.ts`,
 `fromslides.ts`, `topack.ts`, `report.ts`, `importpptx.ts`) and writing
@@ -269,6 +301,11 @@ so it needs no Python runtime.
 
 ## Checks
 
+`packages/core/test/pack.test.ts` (a minimal hand-written pack passes;
+missing `canvas`, `roles`, `backgrounds` and `layouts` each name the shape
+with an example; a wrong-type slot, role style and background name their own
+shape; an unknown slot role lists the pack's roles; a layout's unknown
+background lists the pack's backgrounds),
 `packages/core/test/packchange.test.ts` (version kept on additions and value
 changes, bumped on removal, rename and role change; slide breakage found by
 deck and slide), `packages/server/test/packops.test.ts` (two writers under the lock both land; merge refuses

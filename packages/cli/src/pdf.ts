@@ -9,23 +9,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { findWorkspace, pdfTarget, printDeck, reprintIfRedrawn, writeFreshPdf, type DeckStore, type Measured } from "@folio/server";
-import { openDeck } from "./deckcmds.js";
-import { startHeadless } from "./headless.js";
-import { findServer } from "./queuecmds.js";
+import { pdfTarget, printDeck, reprintIfRedrawn, writeFreshPdf } from "@folio/server";
+import { withFigures } from "./figures.js";
 import { printReport, reportOptions, REPORT_OPTIONS } from "./report.js";
-import { attachServices, commentPreamble } from "./services.js";
-
-/**
- * Wait for the deck's queued hook jobs.
- *
- * @returns the slots still pending when the wait ended.
- */
-async function waitForFigures(base: string | null, token: string, timeoutMs: number, local: () => Promise<string[]>): Promise<string[]> {
-  if (!base) return local();
-  const res = await fetch(`${base}/api/queue/wait`, { method: "POST", body: JSON.stringify({ deck: token, timeoutMs }) });
-  return ((await res.json()) as { pending: string[] }).pending;
-}
+import { commentPreamble } from "./services.js";
 
 /**
  * Make the PDF.
@@ -35,28 +22,10 @@ async function waitForFigures(base: string | null, token: string, timeoutMs: num
  */
 export async function pdfCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { ...REPORT_OPTIONS, out: { type: "string" }, wait: { type: "string" }, slides: { type: "string" } } });
-  const target = openDeck(positionals[0] ?? ".").store;
-  const root = findWorkspace(target.dir);
   const waitMs = Number(values.wait ?? 120) * 1000;
-  const held: { services?: ReturnType<typeof attachServices> } = {};
-  const headless = await startHeadless(root, (app) => {
-    held.services = attachServices(app, false);
-    return held.services.routes;
-  });
-  try {
-    const store: DeckStore = headless.app.workspace.findDeck(target.dir)!;
-    const server = await findServer(headless.app);
-    const pending = await waitForFigures(server, store.token, waitMs, async () => {
-      held.services!.hooks.start();
-      return held.services!.hooks.idle(store.token, waitMs);
-    });
+  return withFigures(positionals[0] ?? ".", waitMs, async ({ headless, store, pending, remeasure }) => {
     const pack = headless.app.workspace.packOf(store);
     const print = () => printDeck(headless.app, store, headless.browser, headless.base, values.slides?.split(","), waitMs);
-    const remeasure = async (measured: Measured) => {
-      const base = server ?? headless.base;
-      for (const [slide, m] of Object.entries(measured)) await fetch(`${base}/${store.token}/measure`, { method: "POST", body: JSON.stringify({ slide, rev: m.rev, slots: m.slots }) });
-      await waitForFigures(server, store.token, waitMs, () => held.services!.hooks.idle(store.token, waitMs));
-    };
     const { pdf, measured, warnings } = await reprintIfRedrawn(store, await print(), remeasure, print);
     const beside = pdfTarget(store.dir);
     const out = values.out ? writeOut(resolve(values.out), pdf) : writeFreshPdf(beside.dir, beside.stem, pdf);
@@ -65,10 +34,7 @@ export async function pdfCommand(args: string[]): Promise<number> {
     const code = printReport(warnings, new Map([[store.token, store]]), headless.app.config.root, options, `${commentPreamble(headless.app, store)}${stale}`);
     if (options.format === "human") process.stdout.write(`wrote ${out} (${Object.keys(measured).length} slides, ${pack!.pack.canvas.w} x ${pack!.pack.canvas.h} pt)\n`);
     return code;
-  } finally {
-    held.services?.hooks.close();
-    await headless.close();
-  }
+  });
 }
 
 /**

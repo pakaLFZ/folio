@@ -41,14 +41,15 @@ export function reportOptions(values: Record<string, unknown>): ReportOptions {
  * @param root - the workspace root, for relative paths.
  * @param options - format and exit policy.
  * @param preamble - text printed first in human mode (the open-comment table).
+ * @param jsonExtra - fields printed ahead of the report's in JSON mode (`shot`'s pictures).
  * @returns 0, or 1 when `--max-warnings` or `--fail-on new` is exceeded.
  */
-export function printReport(warnings: FolioWarning[], stores: Map<string, DeckStore>, root: string, options: ReportOptions, preamble = ""): number {
+export function printReport(warnings: FolioWarning[], stores: Map<string, DeckStore>, root: string, options: ReportOptions, preamble = "", jsonExtra: Record<string, unknown> = {}): number {
   const fileOf = (w: FolioWarning) => {
     const store = stores.get(w.location.deck);
     return store ? relative(root, `${store.dir}/slides/${w.location.slide}.json`) : w.location.slide;
   };
-  if (options.format === "json") process.stdout.write(`${JSON.stringify(toJsonReport(warnings))}\n`);
+  if (options.format === "json") process.stdout.write(`${JSON.stringify({ ...jsonExtra, ...toJsonReport(warnings) })}\n`);
   else if (options.format === "sarif") process.stdout.write(`${JSON.stringify(toSarif(warnings, fileOf, "0.1.0"), null, 2)}\n`);
   else if (options.format === "github") process.stdout.write(`${formatGithub(warnings, fileOf)}\n`);
   else process.stdout.write(`${preamble}${formatHuman(warnings, options.all)}\n`);

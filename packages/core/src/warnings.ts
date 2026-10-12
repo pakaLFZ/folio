@@ -11,7 +11,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 export type FolioSeverity = "error" | "warning" | "note";
 export type FolioState = "new" | "unchanged" | "updated" | "absent";
-export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack";
+export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order";
 
 export interface FolioLocation {
   deck: string;
@@ -66,7 +66,9 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-SPEC-002": { severity: "error", kind: "fail", source: "spec", template: "Layout {layout} is not in pack {pack}." },
   "FOLIO-SPEC-003": { severity: "error", kind: "fail", source: "spec", template: "Slide file cannot be read: {reason}." },
   "FOLIO-FIG-001": { severity: "warning", kind: "fail", source: "figure", template: "Figure file {path} does not exist." },
-  "FOLIO-FIG-002": { severity: "note", kind: "open", source: "figure", template: "Figure {path} is a plain image that no hook made; it cannot be traced." },
+  "FOLIO-FIG-002": { severity: "note", kind: "open", source: "figure", template: "Figure {path} is a plain image that no hook made; it cannot be traced. Draw it with a hook (folio hook list) or save it with folio_hook.save_traced(fig, path, script=__file__, inputs=[...])." },
+  "FOLIO-FIG-003": { severity: "warning", kind: "fail", source: "figure", template: "Figure {path} was drawn at {w} x {h} pt; its box is now {bw} x {bh} pt. Run its script again, sized by folio_hook.slot_size: {command}" },
+  "FOLIO-FIG-004": { severity: "note", kind: "open", source: "figure", template: "Figure {path} has a trace that does not describe it: {reason}. Save it again with folio_hook.save_traced." },
   "FOLIO-TAB-001": { severity: "warning", kind: "fail", source: "figure", template: "Table file {path} cannot be used: {reason}." },
   "FOLIO-TAB-002": { severity: "note", kind: "open", source: "figure", template: "Table {slot} holds numbers typed into the slide, which nothing traces; use a table hook or a .table.json file with a source block." },
   "FOLIO-HOOK-001": { severity: "error", kind: "fail", source: "hook", template: "Hook input fails schema at {jsonPath}: {reason}." },
@@ -84,6 +86,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-CMT-001": { severity: "note", kind: "open", source: "comment", template: "Comment {thread} by {author} awaits a reply." },
   "FOLIO-CMT-002": { severity: "warning", kind: "open", source: "comment", template: "Comment {thread} is orphaned: {reason}." },
   "FOLIO-ACK-001": { severity: "note", kind: "fail", source: "ack", template: "Acknowledgement of {target} is unused; the warning is gone." },
+  "FOLIO-ORD-001": { severity: "note", kind: "open", source: "order", template: "This slide file is not listed in the deck's order; it still renders, appended at the end in id order. Add it with `folio slide move <deck> <id> --to N`, or remove the file with `folio slide rm <deck> <id>`." },
 };
 
 /**

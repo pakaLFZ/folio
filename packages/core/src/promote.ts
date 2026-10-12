@@ -82,6 +82,8 @@ export function promoteOverrides(rawPack: unknown, pack: Pack, layoutName: strin
   const value: Tree = deepMerge(raw, { background: overrides.background, decorations: overrides.decorations });
   const edits: PromoteEdits = { roles: {}, tables: {}, layout: { name, value, replaces: !("as" in target) } };
   const slots = value.slots as Record<string, Tree>;
+  const addsSlots = Object.keys(overrides.slots ?? {}).some((slot) => !slots[slot]);
+  if ("as" in target && addsSlots) delete value.usage;
   for (const [slot, over] of Object.entries(overrides.slots ?? {})) {
     const { text, table, ...fields } = over;
     slots[slot] = deepMerge(slots[slot]!, fields);

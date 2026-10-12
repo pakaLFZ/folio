@@ -75,6 +75,35 @@ done until each one is made.
     page of the pptx: boxes, line breaks, colours, logos. **Judge:** what
     differs, and whether it matters.
 
+## Write a pack from scratch
+
+No pptx, no importer: a pack is just `templates/<pack>/pack.json`. The
+smallest one that passes `folio pack check templates/<pack>` is:
+
+```json
+{
+  "name": "dark",
+  "version": 1,
+  "canvas": { "w": 960, "h": 540, "unit": "pt" },
+  "roles": { "body": { "size": 24, "lineHeight": 1.3 } },
+  "backgrounds": { "plain": { "fill": "#ffffff", "ink": "#111111" } },
+  "layouts": {
+    "title": {
+      "description": "A single text slot.",
+      "background": "plain",
+      "slots": { "body": { "role": "body", "box": [40, 40, 880, 460] } }
+    }
+  }
+}
+```
+
+Every refusal names the field and the shape it wants: a missing `canvas`
+says `is missing; write "canvas": {"w": 960, "h": 540, "unit": "pt"}`; an
+unknown slot role lists the roles that exist (`title, subtitle, body, label,
+caption, note, figure, table`); a layout's background not in `backgrounds`
+lists the ones the pack has. Add layouts, roles, backgrounds and table
+styles from there (`folio pack schema` prints the full JSON Schema).
+
 ## Merging, editing, exporting
 
 - `folio pack merge <src> <dst> [--layouts a,b] [--rename a=b]` copies

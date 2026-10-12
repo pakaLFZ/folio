@@ -141,3 +141,8 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 
 - Severity: note; kind: fail; source: ack
 - Message: Acknowledgement of <target> is unused; the warning is gone.
+
+## FOLIO-ORD-001
+
+- Severity: note; kind: open; source: order
+- Message: This slide file is not listed in the deck's order; it still renders, appended at the end in id order. Add it with `folio slide move <deck> <id> --to N`, or remove the file with `folio slide rm <deck> <id>`.

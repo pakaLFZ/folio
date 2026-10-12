@@ -5,6 +5,7 @@
  */
 import { inputsHash, regenerateLine, slideRoot, type PageTrace, type TraceRecord } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
+import { figureFileTrace, hasFigureTrace, type FigureFileTrace } from "./figurefiles.js";
 import { readSlideState } from "./state.js";
 import { tableFileTrace, type TableFileTrace } from "./tablefiles.js";
 import { readTrace, tracePath } from "./trace.js";
@@ -18,8 +19,8 @@ export interface SlotTrace {
   trace: TraceRecord | null;
   tracePath: string | null;
   command: string | null;
-  /** The `.table.json` file a table slot reads, hooked or not. */
-  file?: TableFileTrace;
+  /** The `.table.json` file a table slot reads, hooked or not, or a script-drawn image with its trace file. */
+  file?: TableFileTrace | FigureFileTrace;
 }
 
 const EMPTY = { phase: null, trace: null, tracePath: null, command: null };
@@ -35,12 +36,18 @@ function srcOf(value: unknown): string | null {
  *
  * @returns `traced` with a hook's record and the line that makes it again
  *   (and the table file it read, if any); `file` for a table read from a file
- *   without a hook; `untraced` for a plain image or an inline table; `none`
- *   for an empty slot or a hook that has not drawn yet.
+ *   without a hook, or an image a script saved with its trace file;
+ *   `untraced` for a plain image or an inline table; `none` for an empty
+ *   slot or a hook that has not drawn yet.
+ * @param boxNow - the slot's box now, compared with a script-drawn figure's.
  */
-export function slotTrace(store: DeckStore, slide: string, slot: string): SlotTrace {
+export function slotTrace(store: DeckStore, slide: string, slot: string, boxNow: { w: number; h: number } | null = null): SlotTrace {
   const spec = store.readSlide(slide)?.spec;
   const value = spec ? slideRoot(spec)?.props[slot] : undefined;
+  if (typeof value === "string" && value && hasFigureTrace(store, value)) {
+    const file = figureFileTrace(store, value, boxNow);
+    return { state: "file", ...EMPTY, command: file.command, file };
+  }
   if (typeof value === "string" && value) return { state: "untraced", ...EMPTY, path: value };
   const src = srcOf(value);
   const file = src ? { file: tableFileTrace(store, src) } : {};

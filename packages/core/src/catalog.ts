@@ -21,11 +21,12 @@ interface PromptExtras {
  * The zod props schema of one layout.
  *
  * @param pack - the pack, for its background names.
- * @param layout - the layout whose slots become props.
+ * @param layout - the layout whose slots become props; a slide's resolved
+ *   layout also holds the slots its overrides add.
  * @returns a strict object: every slot is nullable text, a figure value or a
  *   table value, plus `background` and `overrides`. Unknown keys are rejected so a misspelt slot is caught.
  */
-export function layoutPropsSchema(pack: Pack, layout: Layout) {
+export function layoutPropsSchema(pack: Pack, layout: Pick<Layout, "slots">) {
   const shape: Record<string, z.ZodType> = {};
   for (const [name, slot] of Object.entries(layout.slots)) {
     shape[name] = slot.role === "figure" ? figureValueSchema : slot.role === "table" ? tableValueSchema(Object.keys(pack.tables)) : z.string().nullable();
@@ -131,6 +132,17 @@ const OVERRIDE_LINES = [
   '  {"background": NAME, "decorations": [...], "slots": {SLOT: {"box": [x, y, w, h], "lines": N, "role": ..., "below": {...}, "text": {"size": 16, "color": "#7a0019", ...}, "table": {"headerFill": "#003d7c", ...}}}}',
   "  Every field is the layout's own (`folio pack schema`); `text` holds role style fields, `table` table style fields. Arrays such as a box are replaced whole. An invalid override is refused naming its path.",
   "  Prefer the template: override only when a slide truly needs a change, and set them with `folio override <deck>/<slide> PATH=JSON`.",
+  "Added slots: a slot name the layout lacks adds a slot to that slide alone, given in full like a pack slot (at least `role` and `box`; figures are named `fig:<x>`, tables `table:<x>`). The slide's props then hold its content like any slot, and it is measured, warned about and hooked like one. Remove it with `--clear slots.NAME`.",
+  `  Example: folio override <deck>/s010 'slots.headline={"role":"title","box":[60,200,840,80]}', then fill it with folio patch: [{"op": "add", "path": "/elements/s/props/headline", "value": "One clear claim"}].`,
+];
+
+/** How agents are told to make a figure no hook draws, so it stays traced and sized. */
+const FIGURE_LINES = [
+  "Figures: use a hook when one fits (`folio hook list`). Otherwise draw it with a Python script and keep it traced:",
+  '  from folio_hook import slot_size, save_traced; size = slot_size("<deck>", "<slide>", "fig:a"); fig = plt.figure(figsize=size.figsize)',
+  '  save_traced(fig, "<deck>/fig/name.png", script=__file__, inputs=["data.csv"]); then put "fig/name.png" in the slot.',
+  "  Run it with `folio py script.py`: the workspace's Python with folio_hook importable (or `pip install -e <folio>/python` into your own).",
+  "  `folio box <deck>/<slide> <slot>` prints the same size. When the box changes, `folio check` says so and names the command that draws it again.",
 ];
 
 /**
@@ -147,9 +159,12 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "",
     "A slide is one JSON file: {\"root\": \"s\", \"elements\": {\"s\": {\"type\": LAYOUT, \"props\": {SLOT: CONTENT}, \"children\": []}}}.",
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
+    "After writing or changing slides, look at them: `folio shot <deck> --sheet` writes one PNG per slide and sheet.png (every slide with its layout and warning count) into <deck>/.shots/; add `--marks` to see every slot's box and what overflows.",
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
+    "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...OVERRIDE_LINES,
+    ...FIGURE_LINES,
     "",
     "## Layouts",
   ];

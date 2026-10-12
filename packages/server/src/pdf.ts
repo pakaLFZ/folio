@@ -16,6 +16,7 @@ import { deckHookState } from "./hooks/state.js";
 
 type Browser = import("playwright").Browser;
 type Page = import("playwright").Page;
+type PageOptions = Parameters<Browser["newPage"]>[0];
 export type Measured = Record<string, { rev: string; slots: MeasuredSlot[] }>;
 
 const PX_PER_PT = 4 / 3;
@@ -26,10 +27,11 @@ export const FIGURE_WAIT_MS = 120_000;
  *
  * @param base - the address of a server for the deck's workspace.
  * @param slides - limit to these slide ids; all when omitted.
+ * @param pageOptions - Playwright page options, such as a device scale factor for screenshots.
  * @returns the open page and the measurements it published.
  */
-export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000): Promise<{ page: Page; measured: Measured }> {
-  const page = await browser.newPage();
+export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}): Promise<{ page: Page; measured: Measured }> {
+  const page = await browser.newPage(pageOptions);
   const query = slides?.length ? `&slides=${slides.join(",")}` : "";
   await page.goto(`${base}/${token}/?print=1${query}`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs });
@@ -77,11 +79,11 @@ function goodKeys(store: DeckStore): string {
 
 /**
  * Hand a print's measurement to the queue; when a figure was redrawn because
- * of it (a flowed figure's height), print once more.
+ * of it (a flowed figure's height), print once more. Shots use it the same way.
  *
  * @returns the print to keep.
  */
-export async function reprintIfRedrawn(store: DeckStore, printed: PrintedDeck, remeasure: (measured: Measured) => Promise<void>, print: () => Promise<PrintedDeck>): Promise<PrintedDeck> {
+export async function reprintIfRedrawn<T extends { measured: Measured }>(store: DeckStore, printed: T, remeasure: (measured: Measured) => Promise<void>, print: () => Promise<T>): Promise<T> {
   const before = goodKeys(store);
   await remeasure(printed.measured);
   return goodKeys(store) === before ? printed : print();

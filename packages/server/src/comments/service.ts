@@ -281,7 +281,8 @@ export class CommentService {
     const record = store.readSlide(comment.slide);
     if (!record) return `slide ${comment.slide} was archived`;
     const root = record.spec ? slideRoot(record.spec) : null;
-    const layout = root ? this.app.workspace.packOf(store)?.pack.layouts[root.layout] : undefined;
+    const pack = root ? this.app.workspace.packOf(store)?.pack : undefined;
+    const layout = root && pack ? slideLayout(pack, root.layout, root.props) : undefined;
     const gone = layout ? comment.components.map((c) => c.slot).filter((s) => !layout.slots[s]) : [];
     return gone.length ? `slot ${gone.join(", ")} no longer exists` : null;
   }

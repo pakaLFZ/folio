@@ -10,7 +10,10 @@ import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
+import { boxCommand } from "./boxcmd.js";
+import { pyCommand } from "./pycmd.js";
 import { serveCommand } from "./serve.js";
+import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 
 export type Command = (args: string[]) => Promise<number>;
@@ -26,6 +29,7 @@ export const COMMANDS: Record<string, Command> = {
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
+  shot: shotCommand,
   pack: packCommand,
   ack: ackCommand,
   codes: codesCommand,
@@ -39,6 +43,8 @@ export const COMMANDS: Record<string, Command> = {
   "run-hook": runHookCommand,
   hook: hookCommand,
   trace: traceCommand,
+  box: boxCommand,
+  py: pyCommand,
 };
 
 /**
@@ -51,16 +57,23 @@ export function usage(): string {
     "usage: folio <command> [options]",
     "",
     "  serve [workspace|deck] [--port N] [--expose]   serve every deck of the workspace",
-    "  init-deck <dir> --template PACK@V [--title T]  create a deck",
+    "  init-deck <dir> [--template PACK@V] [--title T]  create a deck; without --template, the built-in pack plain@1",
     "  new <deck> --template LAYOUT [--worker W]      add a slide with the next free id",
     "  patch <deck>/<id> <patch.json|-> [--rev R]     apply an RFC 6902 patch (exit 3 on a stale rev)",
     "  show <deck>/<id>                               print a slide and its revision",
     "  override <deck>/<id> [PATH=JSON ...] [--clear PATH] [--clear-all]  read, set or clear the slide's overrides of its template",
+    "  slide rm <deck> <id>[,<id>...]                 archive slides (never deleted; moved to slides/.archive/<date>/)",
+    "  slide move <deck> <id> --to N | --after ID | --before ID  reorder one slide",
+    "  slide dup <deck> <id> [--after ID]             duplicate a slide, by default right after itself",
+    "  slide list <deck> [--json]                     id, layout, title text and warning count, in presentation order",
     "  slide promote <deck> <id> --as NAME [--keep-slide]  save the slide's overrides as a new layout of the pack",
     "  slide promote <deck> <id> --into-layout --all-slides  apply them to the slide's layout, for every slide using it",
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
+    "  shot <deck> [--slides ..] [--out DIR] [--width PX] [--sheet] [--marks] [--wait S] [--json]",
+    "                                                 one PNG per slide in <deck>/.shots/ (960 px); --sheet adds sheet.png of every",
+    "                                                 slide labelled with layout and warnings; --marks outlines slots and overflows",
     "  status [path] [--json]                         open comments, counts and stored warnings, no rendering",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
@@ -83,6 +96,8 @@ export function usage(): string {
     "  hook run <pack>/<hook> --inputs F|- --size W,H [--unit pt|mm|in] [--dpi N] [--format png|svg|pdf] --out FILE [--deck D] [--fresh] [--json]",
     "                                                 call a hook without a deck; --inputs may be a trace record",
     "  trace <deck>/<slide> <slot> [--json]           what made the slot's figure, and the line that makes it again",
+    "  box <deck>/<slide> <slot> [--json]             the slot's box now in pt and inches: draw a script's figure at it",
+    "  py <script.py> [args]                          run a script with the workspace's Python and folio_hook importable",
     "",
     "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
     "  codes                                          every warning code, as Markdown",

@@ -63,7 +63,8 @@
 ## Where it lives
 
 `packages/server/src/pdf.ts` (printing, the free name, the route),
-`packages/cli/src/pdf.ts`, `headless.ts`, `packages/web/src/print/PrintView.tsx`,
+`packages/cli/src/pdf.ts`, `figures.ts` (the figure wait `folio shot` shares),
+`headless.ts`, `packages/web/src/print/PrintView.tsx`,
 the button in `packages/web/src/editor/ExportPdf.tsx`.
 
 ## Checks

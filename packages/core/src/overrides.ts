@@ -109,6 +109,12 @@ export function mergeOverrides(layout: Layout, overrides: SlideOverrides): Resol
     const { text, table, ...fields } = overrides.slots?.[name] ?? {};
     slots[name] = { ...deepMerge(slot, fields), ...(text ? { text } : {}), ...(table ? { table } : {}) };
   }
+  for (const [name, over] of Object.entries(overrides.slots ?? {})) {
+    if (layout.slots[name]) continue;
+    const { text, table, ...fields } = over;
+    const added = slotSchema.safeParse(fields);
+    if (added.success) slots[name] = { ...added.data, ...(text ? { text } : {}), ...(table ? { table } : {}) };
+  }
   return { ...deepMerge({ ...layout, slots: {} }, { background: overrides.background, decorations: overrides.decorations }), slots };
 }
 
@@ -120,16 +126,42 @@ function fromPackProblem(layoutName: string, text: string): OverrideProblem {
   return { path, message: text.slice(at + 2) };
 }
 
-/** Slot names that are not in the layout, and refinements on a slot of the wrong role. */
+const TEXT_SLOT_NAME = /^[a-z][a-z0-9-]*(:[a-z0-9]+)?$/;
+
+/** Why an added slot's name does not fit its role, or null: `fig:<x>`, `table:<x>`, or a lower-case name. */
+function addedNameProblem(name: string, role: string): string | null {
+  if (role === "figure") return /^fig:[a-z0-9]+$/.test(name) ? null : `an added figure slot is named "fig:<x>", like "fig:a"; rename it`;
+  if (role === "table") return null;
+  if (TEXT_SLOT_NAME.test(name) && !/^(fig|table):/.test(name)) return null;
+  return `an added ${role} slot has a lower-case name, optionally with ":<x>" (like "headline" or "label:c"); "fig:" and "table:" are kept for figures and tables; rename it`;
+}
+
+/** Problems of a slot the layout lacks: it must be a full slot, named for its role. */
+function addedSlotProblems(layoutName: string, layout: Layout, name: string, over: SlotOverride): OverrideProblem[] {
+  const { text: _text, table: _table, ...fields } = over;
+  const parsed = slotSchema.safeParse(fields);
+  if (parsed.success) {
+    const problem = addedNameProblem(name, parsed.data.role);
+    return problem ? [{ path: ["slots", name], message: problem }] : [];
+  }
+  const names = Object.keys(layout.slots).join(", ");
+  const missing = (path: PropertyKey[]) => path.length === 1 && (fields as Record<string, unknown>)[path[0] as string] === undefined;
+  return parsed.error.issues.map((issue) => ({
+    path: ["slots", name, ...(issue.path as (string | number)[])],
+    message: missing(issue.path) ? `"${name}" is not a slot of layout ${layoutName} (slots: ${names}); to add it as a new slot give its full definition, at least "role" and "box"` : issue.message,
+  }));
+}
+
+/** Slots the layout lacks that are not full slots, and refinements on a slot of the wrong role. */
 function slotProblems(layoutName: string, layout: Layout, merged: ResolvedLayout | null, overrides: SlideOverrides): OverrideProblem[] {
   const out: OverrideProblem[] = [];
-  const names = Object.keys(layout.slots);
   for (const [name, over] of Object.entries(overrides.slots ?? {})) {
-    if (!layout.slots[name]) {
-      out.push({ path: ["slots", name], message: `"${name}" is not a slot of layout ${layoutName} (slots: ${names.join(", ")})` });
+    if (!layout.slots[name] && !merged) {
+      out.push(...addedSlotProblems(layoutName, layout, name, over));
       continue;
     }
-    const role = merged?.slots[name]?.role ?? layout.slots[name]!.role;
+    const role = merged?.slots[name]?.role ?? layout.slots[name]?.role;
+    if (!role) continue;
     if (over.text && !isTextRole(role)) out.push({ path: ["slots", name, "text"], message: `only a text slot takes text style fields; slot ${name} is a ${role}` });
     if (over.table && role !== "table") out.push({ path: ["slots", name, "table"], message: `only a table slot takes table style fields; slot ${name} is a ${role}` });
   }
