@@ -12,7 +12,9 @@
 now (overrides and flowed heights count). ``save_traced`` saves the figure at
 exactly its own size and writes ``loop.png.trace.json`` beside it: the box,
 dpi, the script, the command line, each input with its sha256, the time and
-the image's sha256. ``folio trace`` prints it, and ``folio check`` warns when
+the image's sha256. Run the script with ``folio py script.py`` (the
+workspace's Python with this package importable); the recorded command that
+draws it again is that same form. ``folio trace`` prints it, and ``folio check`` warns when
 the slot's box changes and names the command that draws the figure again.
 """
 from __future__ import annotations
@@ -83,7 +85,8 @@ def save_traced(
         script: the script that drew it (``__file__``); the running script by default.
         inputs: the data files it was drawn from; each is recorded with its sha256.
         dpi: the resolution of a PNG.
-        command: the command that draws it again; the running one by default.
+        command: the command that draws it again; by default ``folio py`` with the
+            running script and its arguments, run from the working folder.
 
     Returns:
         The trace record written to ``<path>.trace.json``.
@@ -109,11 +112,19 @@ def save_traced(
     return record
 
 
+def _folio() -> list[str]:
+    """The folio CLI as the recorded command calls it; plain ``folio`` when none is found here."""
+    try:
+        return folio_command()
+    except RuntimeError:
+        return ["folio"]
+
+
 def _source(script: Optional[PathLike], inputs: Sequence[PathLike], command: Optional[str]) -> dict[str, Any]:
     """The source block: the script, the command line, each input's sha256 and the time."""
     return {
         "script": str(Path(script or sys.argv[0]).resolve()),
-        "command": command if command is not None else shlex.join([sys.executable, *sys.argv]),
+        "command": command if command is not None else shlex.join([*_folio(), "py", *sys.argv]),
         "inputs": [{"path": str(Path(p).resolve()), "sha256": sha256_of(p)} for p in inputs],
         "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
     }

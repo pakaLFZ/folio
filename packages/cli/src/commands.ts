@@ -11,6 +11,7 @@ import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js"
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
 import { boxCommand } from "./boxcmd.js";
+import { pyCommand } from "./pycmd.js";
 import { serveCommand } from "./serve.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
@@ -43,6 +44,7 @@ export const COMMANDS: Record<string, Command> = {
   hook: hookCommand,
   trace: traceCommand,
   box: boxCommand,
+  py: pyCommand,
 };
 
 /**
@@ -91,6 +93,7 @@ export function usage(): string {
     "                                                 call a hook without a deck; --inputs may be a trace record",
     "  trace <deck>/<slide> <slot> [--json]           what made the slot's figure, and the line that makes it again",
     "  box <deck>/<slide> <slot> [--json]             the slot's box now in pt and inches: draw a script's figure at it",
+    "  py <script.py> [args]                          run a script with the workspace's Python and folio_hook importable",
     "",
     "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
     "  codes                                          every warning code, as Markdown",

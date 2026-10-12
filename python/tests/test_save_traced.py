@@ -42,6 +42,8 @@ def problems_at(folder: Path, w: float, h: float) -> list[str]:
         found.append("output sha256 is not the image's")
     if record["source"]["inputs"] != [{"path": str(data.resolve()), "sha256": hashlib.sha256(data.read_bytes()).hexdigest()}]:
         found.append(f"inputs {record['source']['inputs']}")
+    if " py " not in record["source"]["command"] or not record["source"]["command"].endswith(Path(sys.argv[0]).name):
+        found.append(f"command {record['source']['command']} is not folio py with this script")
     if tuple(round(v * 72, 2) for v in fig.get_size_inches()) != (w, h):
         found.append(f"figure left at {fig.get_size_inches()} in")
     plt.close(fig)

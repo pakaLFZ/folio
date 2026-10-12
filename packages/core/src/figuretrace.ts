@@ -46,7 +46,7 @@ export function readFigureTrace(json: unknown): { ok: true; record: FigureFileRe
 
 /** The line that draws the figure again: the recorded command, run where it was run. */
 export function redrawLine(record: FigureFileRecord): string {
-  return `cd ${shellWord(record.cwd)} && ${record.source.command ?? `python ${shellWord(record.source.script)}`}`;
+  return `cd ${shellWord(record.cwd)} && ${record.source.command ?? `folio py ${shellWord(record.source.script)}`}`;
 }
 
 /** Whether a figure drawn at `drawn` fits a slot box of `now`, within `BOX_TOLERANCE_PT`. */
