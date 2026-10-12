@@ -5,7 +5,7 @@
  * problems of a hand-edited file as FOLIO-SPEC-001.
  */
 import { layoutPropsSchema } from "./catalog.js";
-import { slotKind, type HookDef } from "./hookdef.js";
+import { contentKind, slotKind, type HookDef } from "./hookdef.js";
 import { validateHookInputs } from "./hookinputs.js";
 import { resolveOverrides, slideLayout, type ResolvedLayout } from "./overrides.js";
 import type { Pack } from "./pack.js";
@@ -25,6 +25,7 @@ const SHAPES: Record<string, { shape: string; example: string }> = {
   text: { shape: "text or null", example: '"Results"' },
   figure: { shape: 'a file path relative to the deck, a hook call {"hook": "<name>", "inputs": {...}}, or null', example: '"figures/plot.png"' },
   table: { shape: '{"columns": [...], "rows": [[...]]} with one string per cell, or {"src": "<subject>.table.json"}', example: '{"columns": ["Run", "E / eV"], "rows": [["a", "0.12"]]}' },
+  shape: { shape: '{"kind": "rect"|"ellipse"|"arrow"|"line", ...} or null', example: '{"kind": "rect", "fill": "#f5f5f5", "text": "Step 1"}' },
 };
 
 /**
@@ -65,7 +66,7 @@ function unknownPropReason(key: string, name: string, layout: ResolvedLayout): s
 function slotValueReason(pack: Pack, layout: ResolvedLayout, slotName: string, message: string): string {
   const slot = layout.slots[slotName];
   if (!slot) return message;
-  const kind = slotKind(slot.role);
+  const kind = contentKind(slot.role);
   const { shape, example } = SHAPES[kind]!;
   const hook = kind === "figure" && slot.hook ? `; folio hook show ${pack.name}/${slot.hook} prints an example of its hook's inputs` : "";
   return `${message}; ${slotName} is a ${slot.role} slot: ${shape}, e.g. ${example}${hook}`;

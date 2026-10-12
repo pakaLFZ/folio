@@ -3,7 +3,9 @@
  * slot's limit. The measurement itself is done by the browser renderer; this
  * module only turns numbers into warnings, so preview, check and pdf agree.
  */
-import type { Layout, Pack } from "./pack.js";
+import type { ResolvedLayout } from "./overrides.js";
+import type { Pack } from "./pack.js";
+import { shapeTextSlots } from "./shapes.js";
 import { lineLimitOf, textSlots } from "./theme.js";
 import { makeWarning, type FolioWarning } from "./warnings.js";
 
@@ -94,14 +96,17 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  * @param pack - the slide's pack; `layout` its layout.
  * @param measured - the renderer's measurement of each slot.
  * @param at - the time of the measurement (ISO).
+ * @param props - the slide's props: the text a shape holds is measured
+ *   against the lines its text box holds.
  * @returns FOLIO-OVF-001/002 as `overflowWarnings`, with the line limit of a
- *   flowed text slot taken from its laid-out height; FOLIO-OVF-003 per table
+ *   flowed text slot taken from its laid-out height, and of a shape's text from its text box; FOLIO-OVF-003 per table
  *   taller than its box, FOLIO-OVF-004 per wrapped cell, FOLIO-OVF-005 per
  *   flowed slot whose height is zero or less.
  */
-export function slideOverflowWarnings(where: { deck: string; slide: string }, pack: Pack, layout: Layout, measured: MeasuredSlot[], at: string): FolioWarning[] {
+export function slideOverflowWarnings(where: { deck: string; slide: string }, pack: Pack, layout: ResolvedLayout, measured: MeasuredSlot[], at: string, props: Record<string, unknown> = {}): FolioWarning[] {
   const boxOf = new Map(measured.map((m) => [m.slot, m.boxPt]));
   const limits = textSlots(pack, layout).map((t) => ({ slot: t.name, limit: lineLimitOf(t.slot, t.style, Math.max(0, boxOf.get(t.name) ?? t.slot.box[3])), size: t.style.size, wrap: t.style.wrap }));
+  for (const t of shapeTextSlots(pack, layout, props)) limits.push({ slot: t.name, limit: t.lineLimit, size: t.style.size, wrap: t.style.wrap });
   const out = overflowWarnings(where, measured, limits, at);
   for (const m of measured) {
     const slot = layout.slots[m.slot];

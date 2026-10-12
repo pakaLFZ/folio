@@ -4,7 +4,7 @@
  * hooks), whether a change removes one of them (and so bumps the version),
  * and which slides of a deck would stop rendering.
  */
-import { slotKind } from "./hookdef.js";
+import { contentKind } from "./hookdef.js";
 import type { Pack } from "./pack.js";
 import { resolveAliases, slideRoot, type SlideSpec } from "./schema.js";
 import { slideContentWarnings } from "./slidecheck.js";
@@ -72,7 +72,7 @@ function slideProblems(ref: SlideRef, pack: Pack, hooks: string[]): Map<string, 
   return out;
 }
 
-/** Filled slots whose kind (text, figure, table) differs between the two packs. */
+/** Filled slots whose kind (text, figure, table, shape) differs between the two packs. */
 function kindChanges(ref: SlideRef, before: Pack, after: Pack): string[] {
   const root = slideRoot(ref.spec);
   const [was, is] = [before.layouts[root?.layout ?? ""], after.layouts[root?.layout ?? ""]];
@@ -80,8 +80,8 @@ function kindChanges(ref: SlideRef, before: Pack, after: Pack): string[] {
   const props = resolveAliases(root.props, was.aliases);
   return Object.entries(props).flatMap(([name, value]) => {
     const [a, b] = [was.slots[name], is.slots[name]];
-    if (value == null || !a || !b || slotKind(a.role) === slotKind(b.role)) return [];
-    return [`slot ${name} of layout ${root.layout} holds content and would change from a ${slotKind(a.role)} slot to a ${slotKind(b.role)} slot`];
+    if (value == null || !a || !b || contentKind(a.role) === contentKind(b.role)) return [];
+    return [`slot ${name} of layout ${root.layout} holds content and would change from a ${contentKind(a.role)} slot to a ${contentKind(b.role)} slot`];
   });
 }
 

@@ -6,8 +6,9 @@ import { defineCatalog, type PromptContext } from "@json-render/core";
 import { z } from "zod";
 import type { HookDef } from "./hookdef.js";
 import { slideOverridesSchema } from "./overrides.js";
-import type { Layout, Pack, Slot, Usage } from "./pack.js";
+import { shapeStyleNames, type Layout, type Pack, type Slot, type Usage } from "./pack.js";
 import { defineSlideSchema, figureValueSchema } from "./schema.js";
+import { shapeValueSchema } from "./shapes.js";
 import { tableRowsThatFit, tableValueSchema } from "./tables.js";
 import { textSlots } from "./theme.js";
 
@@ -29,7 +30,7 @@ interface PromptExtras {
 export function layoutPropsSchema(pack: Pack, layout: Pick<Layout, "slots">) {
   const shape: Record<string, z.ZodType> = {};
   for (const [name, slot] of Object.entries(layout.slots)) {
-    shape[name] = slot.role === "figure" ? figureValueSchema : slot.role === "table" ? tableValueSchema(Object.keys(pack.tables)) : z.string().nullable();
+    shape[name] = slot.role === "figure" ? figureValueSchema : slot.role === "table" ? tableValueSchema(Object.keys(pack.tables)) : slot.role === "shape" ? shapeValueSchema(pack) : z.string().nullable();
   }
   const backgrounds = Object.keys(pack.backgrounds) as [string, ...string[]];
   shape.background = z.enum(backgrounds).nullable();
@@ -69,6 +70,8 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
       lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote}${flowNote(slot)})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}${textHookNote(slot, hooks)}`);
     } else if (slot.role === "table") {
       lines.push(tableLine(pack, slotName, slot));
+    } else if (slot.role === "shape") {
+      lines.push(`- \`${slotName}\` (shape, ${w} x ${h} pt${slot.style ? `, style ${slot.style}` : ""}): {"kind": "rect"|"ellipse"|"arrow"|"line", ...}, see Shapes${slot.description ? `. ${slot.description}` : ""}`);
     } else {
       const hook = slot.hook ? hooks[slot.hook] : undefined;
       const hookNote = hook ? `; or {"hook": "${hook.name}", "inputs": ...} with inputs ${JSON.stringify(hook.inputs)}` : "";
@@ -136,6 +139,18 @@ const OVERRIDE_LINES = [
   `  Example: folio override <deck>/s010 'slots.headline={"role":"title","box":[60,200,840,80]}', then fill it with folio patch: [{"op": "add", "path": "/elements/s/props/headline", "value": "One clear claim"}].`,
 ];
 
+/** How agents are told about shapes, with the pack's own style and colour names. */
+export function shapeLines(pack: Pack): string[] {
+  const colors = Object.keys(pack.colors);
+  return [
+    "Shapes: rectangles, ellipses (a circle is an ellipse in a square box), arrows and lines are slots of role `shape`, named `shape:<x>`. Add one in one write:",
+    "  folio shape add <deck>/s010 rect --box 100,120,200,80 --fill \"#f5f5f5\" --text \"Step 1\"   (prints the slot name; `folio shape rm <deck>/s010 shape:a` removes it)",
+    "  Also: `circle --box x,y,d`, `arrow --from x,y --to x,y` (slide pt; the box is made round them), `--stroke C --stroke-width PT --dash solid|dash|dot --heads end|start|both|none --radius PT --style S`.",
+    '  The slot holds {"kind", "style"?, "fill"?, "stroke"?, "strokeWidth"?, "dash"?, "radius"? (rect), "heads"? (arrow, default end), "from"?/"to"? (arrow, line: pt from the box\'s top-left), "text"? (rect, ellipse: centred, measured like a text slot)}.',
+    `  Styles: ${shapeStyleNames(pack).join(", ")}; the slide's fields win over the style. Colours: a hex, "ink" (the background's ink)${colors.length ? `, or ${colors.join(", ")}` : ""}; null for none.`,
+  ];
+}
+
 /** How agents are told to make a figure no hook draws, so it stays traced and sized. */
 const FIGURE_LINES = [
   "Figures: use a hook when one fits (`folio hook list`). Otherwise draw it with a Python script and keep it traced:",
@@ -164,6 +179,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
     "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...OVERRIDE_LINES,
+    ...shapeLines(pack),
     ...FIGURE_LINES,
     "",
     "## Layouts",
