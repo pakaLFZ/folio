@@ -2,6 +2,7 @@
  * The layout cards: one live preview per layout of the deck's pack; pressing a
  * card inserts a slide of that layout after the current one and selects it.
  * A card shows only its preview and its layout name; usage notes are for agents.
+ * Another pack's layouts show as the same previews, not pressable.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "@folio/core";
@@ -47,24 +48,51 @@ function useWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
-/** One card: the preview and the layout name. */
-function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: string; busy: boolean; onInsert: () => void }) {
+/**
+ * A live preview of a layout at the pack's aspect ratio, each text slot
+ * holding its own name and each figure slot a dashed box.
+ */
+export function LayoutPreview({ pack, layout, className }: { pack: Pack; layout: string; className?: string }) {
   const { ref, width } = useWidth<HTMLSpanElement>();
   const spec = useMemo(() => makeSlideSpec(layout, sampleProps(pack, layout)), [pack, layout]);
-  const env = useMemo<SlideEnv>(() => ({ pack, slideId: `layout-${layout}`, mode: "thumb", overflow: {}, limits: {}, selectedSlot: null, figure: (slot) => sampleFigure(slot) }), [pack, layout]);
+  const env = useMemo<SlideEnv>(() => ({ pack, slideId: `layout-${pack.name}-${layout}`, mode: "thumb", overflow: {}, limits: {}, selectedSlot: null, figure: (slot) => sampleFigure(slot) }), [pack, layout]);
+  return (
+    <span ref={ref} className={cn("relative block w-full overflow-hidden bg-white outline outline-1 outline-line transition-[outline-color] duration-[120ms]", className)} style={{ aspectRatio: `${pack.canvas.w} / ${pack.canvas.h}` }}>
+      {width > 0 ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}
+    </span>
+  );
+}
+
+const CARD = "grid min-w-0 content-start gap-1.5 rounded-card p-1.5 text-left";
+const CARD_NAME = "num truncate px-0.5 text-[11px] text-ink-muted";
+
+/** One card: the preview and the layout name. */
+function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: string; busy: boolean; onInsert: () => void }) {
   return (
     <button
       type="button"
       disabled={busy}
       onClick={onInsert}
       aria-label={`Insert ${layout} slide`}
-      className="group grid min-w-0 content-start gap-1.5 rounded-card p-1.5 text-left transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40"
+      className={cn(CARD, "group transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40")}
     >
-      <span ref={ref} className="relative block w-full overflow-hidden bg-white outline outline-1 outline-line transition-[outline-color] duration-[120ms] group-hover:outline-line-strong" style={{ aspectRatio: `${pack.canvas.w} / ${pack.canvas.h}` }}>
-        {width > 0 ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}
-      </span>
-      <span className="num truncate px-0.5 text-[11px] text-ink-muted group-hover:text-ink">{layout}</span>
+      <LayoutPreview pack={pack} layout={layout} className="group-hover:outline-line-strong" />
+      <span className={cn(CARD_NAME, "group-hover:text-ink")}>{layout}</span>
     </button>
+  );
+}
+
+/** The layouts of a pack the deck does not use: previews only, nothing to press. */
+export function LayoutGallery({ pack }: { pack: Pack }) {
+  return (
+    <ul className="-mx-1.5 grid grid-cols-2 gap-1" aria-label={`${pack.name} layouts`}>
+      {Object.keys(pack.layouts).map((l) => (
+        <li key={l} className={CARD} data-layout-preview={l}>
+          <LayoutPreview pack={pack} layout={l} />
+          <span className={CARD_NAME}>{l}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -12,6 +12,7 @@ import { isToken, parseCursor } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckRoutes } from "./routes-deck.js";
+import { packRoutes } from "./routes-packs.js";
 
 export const PORT_BAND = 4;
 export const WEB_DIST = join(dirname(fileURLToPath(import.meta.url)), "../../web/dist");
@@ -108,6 +109,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/; open / for the list.`);
   });
   apiRoutes(router, app);
+  packRoutes(router, app);
   deckRoutes(router, app);
   options.extraRoutes?.(router, app);
   return router;

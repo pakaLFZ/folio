@@ -56,12 +56,14 @@
   not in the panel. The rail reorders by dragging.
 - **Background**: a slide's background comes from the deck's template (the
   pack), not from a control in the editor. The tab has no "Slide" section; it
-  is the layout card grid alone, starting one panel padding below the header
-  row (after the Figure section when a figure slot is selected). A slide that already names a variant in its
+  is the template manager (`packs.md`), starting one panel padding below the header
+  row (after the Figure section when a figure slot is selected). *Superseded
+  2026-10-13: it was the layout card grid alone.* A slide that already names a variant in its
   `background` prop keeps rendering with it, and an agent may still set the
   prop in the slide JSON (`folio patch`); see `packs.md`.
 - **Layout cards**: one card per layout in the deck's pack, two to a row at
-  any panel width, with no heading above them. A card is a small live
+  any panel width, inside the template manager's Templates section (its
+  collapsible header, `packs.md`, is the only heading above them). A card is a small live
   preview of the layout, drawn by the renderer the rail uses at the pack's
   aspect ratio, with each text slot filled by its slot name and each figure
   slot drawn as a dashed box carrying its name; under it, the layout name in
@@ -165,8 +167,9 @@
   chosen by its picture, and the choice is the action.
 - The "This slide" section, or Duplicate and Archive buttons, in the panel:
   these act on a slide and live on the rail's right-click menu and keys.
-- An "Insert" heading, or "after N", above the layout cards: the cards are
-  the whole tab and need no title.
+- An "Insert" heading, or "after N", above the layout cards. *(The template
+  manager's "Templates" header, 2026-10-13, is a collapsible section header,
+  not an Insert label.)*
 - A layout's usage note on its card, as a sentence under the name or as a
   hover tooltip: the panel shows no details; usage notes are for agents
   (`folio prompt`).

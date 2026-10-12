@@ -18,6 +18,9 @@
 - "edit so that for deck template there is this option of a note explain when
   and how to use the template" *(user, 2026-10-12)*
 - "empty template should have sample text, like ppt" *(user, 2026-10-12)*
+- Of the Slide tab's layout cards: "add a tempalte manager here, e.g. add 2
+  collapsable, 1 is tempalte bank (template groups), 2 is individual template
+  slides" *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -97,6 +100,43 @@
   from the 960 x 540 pt deck; Liberation Sans (OFL) stands in for Arial.
   Each layout and the pack carry a usage note.
 
+### The template manager (the Slide tab)
+
+- The Slide tab is a template manager with two collapsible sections, in this
+  order, under the Figure section when a figure slot is selected:
+  1. **Template bank**: the template groups, that is every pack installed in
+     the workspace's `templates/` folder, one row each: a small live preview
+     of its first layout, its name, and its layout count ("3 layouts"). The
+     deck's own pack carries "In use". Pressing a row selects that group for
+     the second section (the row takes the ash fill, `aria-pressed`); it
+     never changes the deck's pack and writes nothing.
+  2. **Templates**: the layouts of the selected group. For the deck's own
+     pack these are the layout cards of `editing.md`, unchanged: pressing one
+     inserts a slide of that layout after the current slide. For any other
+     group they are the same previews drawn with that pack's own fonts and
+     backgrounds, but not buttons, and one line above them says that slides
+     use this deck's pack, naming it.
+- The selected group starts as the deck's pack. A group that disappears from
+  `templates/` falls back to the deck's pack.
+- Each section has a header row: a chevron (Lucide `ChevronRight`, turned a
+  quarter down when open), the title and a count in the tab bar's count type
+  (the number of groups; the number of layouts in the selected group). The
+  whole row is one button with `aria-expanded`. Both sections are open by
+  default; this browser remembers each one's state (`localStorage`
+  `folio.templateManager`, read and written inside try/catch, so a blocked
+  storage just means both open).
+- Collapsing and opening animate the height over 150 ms with the chrome's
+  ease; with `prefers-reduced-motion` the change is instant. A collapsed
+  section's content is inert (no focus, not read out).
+- Sizes and colours are the panel's: header type is the section title (11 px,
+  faint ink), rows and cards use the card radius, `hover:bg-whisper`,
+  selected `bg-ash`, icons 14 px; dark mode comes from the same tokens.
+- The list comes from `GET /api/packs`: `{"packs": [<pack>, ...]}`, every
+  loaded pack in full (theme, canvas, layouts), sorted by name, read-only.
+  Packs that fail to load are not listed (`folio pack check` names their
+  problems). Until the list arrives, or if it fails, the bank shows the
+  deck's pack alone.
+
 ## Never
 
 - A per-slide box move, resize, font or size. Geometry belongs to the
@@ -107,6 +147,12 @@
 - Placeholder text saved into the slide: a placeholder lives in the pack and
   is shown by the editor; it is never slide content.
 - Placeholders in View mode or the PDF (see `editing.md`).
+- Selecting a group in the template bank changing the deck's pack, or
+  inserting a slide of another pack's layout: a deck names one pack, and a
+  slide of a layout that pack lacks would not render. Switching a deck's
+  pack is a separate decision the user has not asked for.
+- A template manager that hides the layout cards behind a dialog or a second
+  click: the deck's own layouts stay one press from a new slide.
 
 ## Status
 
@@ -116,11 +162,19 @@
 
 `packages/core/src/pack.ts`, `theme.ts`, `catalog.ts`, `schema.ts`
 (`resolveAliases`), `templates/nus-icl/`, `packages/cli/src/packcmds.ts`,
-`packages/web/src/slide/LayoutView.tsx`.
+`packages/web/src/slide/LayoutView.tsx`, `packages/server/src/routes-packs.ts`
+(`GET /api/packs`), `packages/web/src/editor/TemplateManager.tsx`,
+`LayoutCards.tsx`.
 
 ## Checks
 
 `packages/core/test/core.test.ts` (pack load, line limits, usage note
 loaded, old pack without notes valid, wrong shapes refused by path,
 placeholder field, defaults and refusals, golden `catalog.prompt()` with the
-notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`.
+notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`,
+`packages/server/test/packs.test.ts` (`GET /api/packs` lists every loaded pack
+by name with canvas and layouts), `e2e/template-manager.mjs` (both sections
+open with counts; a second pack listed with "In use" on the deck's own;
+selecting it shows its layouts as previews with the note and no insert
+button, and writes nothing; collapsing hides and is remembered after a
+reload; the deck's cards still insert).
