@@ -52,7 +52,7 @@ export function Panel({ state, tabs, tab, onTab, unread, open, wide }: { state: 
   const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
     <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
-      <header className="pane-header flex items-center gap-[var(--corner-gap)] px-[var(--panel-header-pad)] pt-[var(--panel-header-pad)]">
+      <header className="pane-header flex items-center gap-[var(--corner-gap)] px-[var(--panel-header-pad)]">
         <span className="flex-1" aria-hidden />
         <Tip label="Comment inbox, every deck">
           <a href={inboxLink(state)} className="relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>

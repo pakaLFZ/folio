@@ -216,12 +216,12 @@
 
   .pane-header {
     flex: none;
-    height: calc(var(--panel-header-pad) + var(--corner-btn));
+    height: calc(var(--corner-btn) - var(--glass-edge-w));
   }
 
   .corner-row {
     position: fixed;
-    top: var(--corner-x);
+    top: var(--panel-inset);
     z-index: var(--z-popover);
     display: flex;
     align-items: center;
@@ -309,11 +309,12 @@
     align-items: center;
     overflow-y: auto;
     scrollbar-gutter: stable both-edges;
+    padding-block-start: var(--panel-pad);
     padding-block-end: calc(var(--panel-pad) - var(--thumb-pad));
   }
 
   .panel-body {
-    margin-top: calc(var(--thumb-pad) - var(--section-pad));
+    margin-top: calc(var(--panel-pad) - var(--section-pad));
   }
 
   .section-title {

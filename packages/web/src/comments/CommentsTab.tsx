@@ -12,7 +12,8 @@
  * own job without toggling the card. A region comment's draft is written in
  * the bubble on the canvas; at the top of the tab, above the list, an input
  * bar makes a whole-slide comment (no region) straight from the list, the
- * same create path as the bubble. In View mode the list is read-only: no
+ * same create path as the bubble. Selecting an issue draws it on the slide in
+ * Edit. In View the list is read-only: no
  * input bar, no Resolve.
  */
 import { Check } from "lucide-react";
@@ -69,11 +70,10 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
  *
  * @param props.model - the comments model.
  */
-export function CommentsTab({ store, state, model }: { store: DeckStore; state: DeckState; pack: Pack; model: CommentsModel }) {
+export function CommentsTab({ state, model }: { store: DeckStore; state: DeckState; pack: Pack; model: CommentsModel }) {
   const issues = executionOrder(model.comments.filter((c) => c.slide === state.current && c.status !== "resolved"), USER);
   const readOnly = state.mode === "view";
   const select = (c: CommentView) => {
-    store.set((s) => ({ ...s, mode: s.mode === "view" ? "view" : "comment" }));
     model.setFocus(model.focus === c.id ? null : c.id);
   };
   const slide = state.current;

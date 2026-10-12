@@ -49,13 +49,12 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
   const record = id ? state.slides[id] : undefined;
   const fit = Math.min(Math.max(40, size.w) / (pack.canvas.w * PX_PER_PT), Math.max(40, size.h) / (pack.canvas.h * PX_PER_PT));
   const { zoom, reset, grabbing } = useZoom(ref, sheet, `${id}:${fit}`);
-  const mode = state.mode === "edit" ? "edit" : state.mode === "comment" ? "comment" : "view";
   const room = { paddingLeft: insetLeft + PAD, paddingRight: insetRight + PAD, paddingTop: PAD + TOP_ROW, paddingBottom: insetBottom + PAD };
   return (
     <main ref={ref} className="fixed inset-0 z-[0] flex overflow-hidden" style={room} onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))} onDoubleClick={(e) => e.target === e.currentTarget && reset()}>
       {id && record ? (
         <div ref={sheet} className="m-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line">
-          <SlideView spec={record.spec} error={record.error} scale={fit * zoom} env={slideEnv(store, state, pack, id, mode, figure)} overlay={overlay} />
+          <SlideView spec={record.spec} error={record.error} scale={fit * zoom} env={slideEnv(store, state, pack, id, state.mode, figure)} overlay={overlay} />
         </div>
       ) : (
         <p className="m-auto text-ink-faint">{state.manifest.length ? "Loading slide" : "This deck has no slides yet. Agents add them with folio new."}</p>

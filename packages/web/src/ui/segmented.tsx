@@ -1,5 +1,5 @@
 /**
- * Segmented: two to four exclusive choices as pills in a sunken well.
+ * Segmented: one to four exclusive choices as pills in a sunken well.
  */
 import { ToggleGroup } from "radix-ui";
 import type { ReactNode } from "react";

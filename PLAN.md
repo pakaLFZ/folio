@@ -341,7 +341,7 @@ In each case the slot shows the last good figure with a red warning badge, or a 
 - **One address per comment.** Every comment has a link `/<deck8>/?slide=<id>&comment=<cid>`. The inbox row, a link pasted in chat, and `folio comments` all print this link, so one click from anywhere lands in the same state.
 - **What the editor does on arrival.**
   1. It opens the slide in the main canvas and scrolls the rail to it.
-  2. It switches to comment mode and draws the comment's region outline and its `marks` (pen, rectangles, arrows) over the slide, exactly as they were drawn, in pt, so they line up at any zoom.
+  2. It switches to Edit (comment mode until 2026-10-12, when the user said "merge comment and edit to edit") and draws the comment's region outline and its `marks` (pen, rectangles, arrows) over the slide, exactly as they were drawn, in pt, so they line up at any zoom.
   3. It opens the thread in the side panel, scrolled to the first unread message, and marks the comment read.
   4. Every other comment on that slide shows as a dimmed pin, so the focus is on the one clicked.
 - **Before and after.** When `slideRev` is older than the slide's current rev, the canvas has a two-state toggle, "then" and "now". "then" shows `shot-slide.png` from when the comment was made; "now" shows the live slide. Each later reply that carried fresh screenshots adds a step to the toggle, so the user can step through how the slide changed in answer to the comment. The marks stay drawn in both states.

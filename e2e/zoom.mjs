@@ -1,9 +1,10 @@
 // Browser check for zooming the slide (spec/chrome/zoom.md): the wheel zooms about the pointer in small,
 // fixed steps with no acceleration, the chip shows whenever the zoom is not fit (including below 100%),
 // slot outlines scale with the slide, measurement does not change, Shift is a grab hand and Shift-drag
-// pans (not inside a text slot), 0 and the chip return to fit, zooming out keeps going below fit and
-// centres the small slide, a region drawn at 2x is stored in the same pt as at fit, and the next slide
-// opens at fit. Serves its own copy of decks/example-b.
+// pans (not inside a text slot), a right-button drag pans the same way and suppresses the context menu
+// only when it moved, 0 and the chip return to fit, zooming out keeps going below fit and centres the
+// small slide, a region drawn at 2x is stored in the same pt as at fit, and the next slide opens at fit.
+// Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
 import { serve } from "./lib/server.mjs";
 import { still } from "./lib/page.mjs";
@@ -93,6 +94,7 @@ check("0 returns to fit from below fit", (await chip.count()) === 0 && Math.abs(
 async function regionAt(a, b) {
   const box = await slideBox();
   const at = ([u, v]) => [box.x + box.width * u, box.y + box.height * v];
+  await page.getByRole("radio", { name: /^Region/ }).click();
   await page.mouse.move(...at(a));
   await page.mouse.down();
   await page.mouse.move(...at(b), { steps: 6 });
@@ -103,7 +105,7 @@ async function regionAt(a, b) {
   await settle();
   return rect;
 }
-await page.getByRole("radio", { name: /Comment/ }).click();
+await page.getByRole("radio", { name: /^Region/ }).click();
 const atFit = await regionAt([0.42, 0.42], [0.58, 0.58]);
 await page.mouse.move(...centre);
 await page.mouse.wheel(0, -900);
@@ -129,7 +131,25 @@ check("Shift shows a grab hand, grabbing while dragging", held === "grab" && mov
 check("Shift-drag pans by the drag and draws no region", Math.abs(dragged[0] - panned[0] - 80) <= 2 && Math.abs(dragged[1] - panned[1] - 40) <= 2 && (await page.locator("main svg rect[stroke-dasharray]").count()) === 0, `${panned} -> ${dragged}`);
 check("releasing Shift restores the cursor", (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
 
-await page.getByRole("radio", { name: /Edit/ }).click();
+const rightPanned = await scroll();
+await page.mouse.move(...centre);
+const menuAfterDrag = page.evaluate(() => new Promise((resolve) => addEventListener("contextmenu", (e) => resolve(e.defaultPrevented), { once: true })));
+await page.mouse.down({ button: "right" });
+await page.mouse.move(centre[0] - 60, centre[1] - 30, { steps: 4 });
+const rightMoving = await hand();
+await page.mouse.up({ button: "right" });
+await settle();
+const rightDragged = await scroll();
+check("right-drag pans like Shift-drag, grabbing while dragging", rightMoving === "grabbing" && Math.abs(rightDragged[0] - rightPanned[0] - 60) <= 2 && Math.abs(rightDragged[1] - rightPanned[1] - 30) <= 2, `${rightPanned} -> ${rightDragged}`);
+check("right-drag draws no region and leaves no hand after release", (await page.locator("main svg rect[stroke-dasharray]").count()) === 0 && (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
+check("a right-drag that moved suppresses the context menu", await menuAfterDrag, "");
+
+const menuPlain = page.evaluate(() => new Promise((resolve) => addEventListener("contextmenu", (e) => resolve(e.defaultPrevented), { once: true })));
+await page.mouse.down({ button: "right" });
+await page.mouse.up({ button: "right" });
+check("a plain right-click without movement leaves the context menu alone", (await menuPlain) === false, "");
+
+await page.getByRole("radio", { name: /^Edit text/ }).click();
 const note = page.locator('main [data-slot="note"] .folio-text');
 await note.click();
 await page.keyboard.down("Shift");

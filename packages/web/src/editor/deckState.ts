@@ -9,7 +9,12 @@ import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
 
-export type EditorMode = "edit" | "comment" | "view";
+export type EditorMode = "edit" | "view";
+
+/** The mode a URL names; the retired `comment` (and anything unknown) is Edit. */
+export function modeFromUrl(value: string | null): EditorMode {
+  return value === "view" ? "view" : "edit";
+}
 
 export interface Conflict {
   slot: string;
