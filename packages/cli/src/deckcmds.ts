@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { DeckStore, findWorkspace, loadConfig, Workspace } from "@folio/server";
-import type { PatchOp } from "@folio/core";
+import { overrideWriteProblem, type PatchOp } from "@folio/core";
 
 /**
  * Open the workspace around a deck argument and find the deck.
@@ -61,9 +61,10 @@ export async function patchCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { rev: { type: "string" }, worker: { type: "string" }, json: { type: "boolean" } } });
   if (positionals.length < 2) throw new Error("usage: folio patch <deck>/<slide> <patch.json|-> [--rev REV] [--worker NAME]");
   const { deck, slide } = splitSlideRef(positionals[0]!);
-  const { store } = openDeck(deck);
+  const { workspace, store } = openDeck(deck);
+  const pack = workspace.packOf(store)?.pack;
   const ops = JSON.parse(positionals[1] === "-" ? readFileSync(0, "utf8") : readFileSync(positionals[1]!, "utf8")) as PatchOp[];
-  const result = await store.patchSlide(slide, ops, values.rev ?? null, values.worker ?? "cli");
+  const result = await store.patchSlide(slide, ops, values.rev ?? null, values.worker ?? "cli", pack && ((before, after) => overrideWriteProblem(pack, before, after)));
   if (!result.ok) {
     process.stderr.write(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}\n`);
     return result.status === 409 ? 3 : 2;

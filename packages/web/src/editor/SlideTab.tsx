@@ -1,15 +1,17 @@
 /**
- * The Slide tab: the picture in a selected figure slot, and the template
+ * The Slide tab: the picture in a selected figure slot, the slide's overrides
+ * of its template when it has any, and the template
  * manager whose layout cards insert a slide after the current one. Duplicate,
  * copy, paste and archive live on the rail; the background belongs to the
  * deck's template.
  */
 import { useEffect, useState } from "react";
-import { setSlotOp, type Pack } from "@folio/core";
+import { setSlotOp, slideLayout, type Pack } from "@folio/core";
 import { call } from "../api";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import type { DeckState, DeckStore } from "./deckState";
+import { OverridesSection } from "./OverridesSection";
 import { TemplateManager } from "./TemplateManager";
 
 /** A titled block separated from the next by air. */
@@ -72,7 +74,7 @@ function FigurePicker({ store, state, id, slot, value }: { store: DeckStore; sta
 function FigureSection({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
   const record = state.slides[id];
   const root = record?.spec?.elements[record.spec.root];
-  const layout = root ? pack.layouts[root.type] : undefined;
+  const layout = root ? slideLayout(pack, root.type, root.props) : undefined;
   const selected = state.selectedSlot;
   if (!selected || layout?.slots[selected]?.role !== "figure") return null;
   return (
@@ -96,6 +98,7 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
       <ConflictCard store={store} state={state} id={id} />
       {record.error ? <p className="py-2 text-[12px] text-danger">{record.error}</p> : null}
       <FigureSection store={store} state={state} pack={pack} id={id} />
+      <OverridesSection store={store} state={state} id={id} />
       <TemplateManager store={store} state={state} pack={pack} id={id} />
     </div>
   );

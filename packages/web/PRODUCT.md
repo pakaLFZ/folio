@@ -27,7 +27,7 @@ Per-slot line limits declared once in the template and checked by the same rende
 
 ## Capabilities and Constraints
 
-- Edit text slots in place (bold, sub/superscript only); geometry, fonts and sizes belong to the template and are not editable per slide.
+- Edit text slots in place (bold, sub/superscript only); geometry, fonts and sizes belong to the template. Agents may override them per slide (validated by the template's own types); the Slide tab lists every override and resets it, with no drag or font controls.
 - Reorder, duplicate and archive slides; swap a figure for a file in the deck; switch background variant.
 - Region comments with threads, a sketch layer (pen, rectangle, arrow), server screenshots, and an inbox across decks. Only the researcher resolves a comment.
 - Warning model follows LSP/SARIF: error, warning, note; red is spent only on warnings about the slide.

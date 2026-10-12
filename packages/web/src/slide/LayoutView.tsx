@@ -5,7 +5,7 @@
  * slot above, so their boxes follow it on every render.
  */
 import { useCallback, useMemo, useState } from "react";
-import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, resolveAliases, textSlots, type Layout, type Pack } from "@folio/core";
+import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, requestedBackground, resolveAliases, slideLayout, textSlots, type Pack, type ResolvedLayout } from "@folio/core";
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
 import { FigureSlot } from "./FigureSlot";
@@ -16,19 +16,21 @@ import { TextSlot } from "./TextSlot";
  * Render one layout with its slot contents.
  *
  * @param props.layout - the layout name (the element type).
- * @param props.props - slot contents and `background`.
+ * @param props.props - slot contents, `background` and `overrides`; the
+ *   slide's overrides are laid over the layout before anything is drawn or measured.
  */
 export function LayoutView({ layout: layoutName, props: given }: { layout: string; props: Record<string, unknown> }) {
   const env = useSlideEnv();
-  const layout = env.pack.layouts[layoutName];
-  return layout ? <LayoutBody layout={layout} props={resolveAliases(given, layout.aliases)} /> : <UnknownLayout name={layoutName} />;
+  const layout = useMemo(() => slideLayout(env.pack, layoutName, given), [env.pack, layoutName, given]);
+  const background = useMemo(() => requestedBackground(env.pack, layoutName, given), [env.pack, layoutName, given]);
+  return layout ? <LayoutBody layout={layout} background={background} props={resolveAliases(given, layout.aliases)} /> : <UnknownLayout name={layoutName} />;
 }
 
 /** The slide of a known layout. */
-function LayoutBody({ layout, props }: { layout: Layout; props: Record<string, unknown> }) {
+function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; background: string | null; props: Record<string, unknown> }) {
   const env = useSlideEnv();
   const pack = env.pack;
-  const bg = backgroundOf(pack, layout, props.background as string | null);
+  const bg = backgroundOf(pack, layout, background);
   const texts = useMemo(() => new Map(textSlots(pack, layout).map((t) => [t.name, t])), [pack, layout]);
   const followed = useMemo(() => followedSlots(layout), [layout]);
   const [reach, setReach] = useState<Record<string, number>>({});
@@ -52,7 +54,7 @@ function LayoutBody({ layout, props }: { layout: Layout; props: Record<string, u
 }
 
 /** The layout's decorations shown on this background variant. */
-function Decorations({ pack, layout, background, ink }: { pack: Pack; layout: Layout; background: string; ink: string }) {
+function Decorations({ pack, layout, background, ink }: { pack: Pack; layout: ResolvedLayout; background: string; ink: string }) {
   return layout.decorations
     .filter((d) => !d.backgrounds || d.backgrounds.includes(background))
     .map((d, i) => {

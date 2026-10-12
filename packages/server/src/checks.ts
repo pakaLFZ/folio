@@ -7,7 +7,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  applyAcks, diffWarnings, makeWarning, slideContentWarnings, slideOverflowWarnings, slideRoot, tableDataSchema,
+  applyAcks, diffWarnings, makeWarning, slideContentWarnings, slideLayout, slideOverflowWarnings, slideRoot, tableDataSchema,
   type FolioAck, type FolioWarning, type MeasuredSlot, type SlideSpec,
 } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
@@ -113,7 +113,8 @@ export class WarningService {
 
   private overflowOf(store: DeckStore, id: string, spec: SlideSpec, slots: MeasuredSlot[], at: string): FolioWarning[] {
     const pack = this.workspace.packOf(store)!.pack;
-    const layout = pack.layouts[slideRoot(spec)?.layout ?? ""];
+    const root = slideRoot(spec);
+    const layout = root ? slideLayout(pack, root.layout, root.props) : undefined;
     if (!layout) return [];
     return slideOverflowWarnings({ deck: store.token, slide: id }, pack, layout, slots, at);
   }
