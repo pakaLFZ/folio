@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { applySlidePatch, setSlotOp, type MeasuredSlot, type PatchOp, type StreamMessage } from "@folio/core";
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
+import type { RailSelection } from "./railSelection";
 
 export type EditorMode = "edit" | "comment" | "view";
 
@@ -24,6 +25,8 @@ export interface DeckState {
   current: string | null;
   mode: EditorMode;
   selectedSlot: string | null;
+  /** The slides selected in the rail; see railSelection.ts. */
+  selection: RailSelection;
   overflow: Record<string, Record<string, MeasuredSlot>>;
   conflicts: Record<string, Conflict>;
   connected: boolean;

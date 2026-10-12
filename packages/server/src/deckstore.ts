@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  applySlidePatch, deckSchema, deckToken, makeSlideSpec, moveSlide, nextSlideId, revisionOf, slideOrder, slideRoot, slideSpecSchema,
+  applySlidePatch, deckSchema, deckToken, insertSlides, makeSlideSpec, moveSlide, moveSlides, nextSlideId, revisionOf, slideOrder, slideRoot, slideSpecSchema,
   type Deck, type PatchOp, type SlideSpec,
 } from "@folio/core";
 import { appendJsonl, archive, atomicWrite, dayOf, formatJson, readJson, withLock } from "./fsutil.js";
@@ -139,14 +139,41 @@ export class DeckStore {
   async newSlide(layout: string, props: Record<string, unknown>, worker: string, after: string | null = null): Promise<{ id: string; rev: string }> {
     return withLock(join(this.stateDir, "locks", "deck"), () => {
       this.reloadDeck();
-      const archived = existsSync(join(this.slidesDir, ".archive")) ? readdirSync(join(this.slidesDir, ".archive"), { recursive: true }).map(String) : [];
-      const used = [...this.slideIds(), ...archived.map((p) => p.split("/").pop()!.replace(/\.json$/, ""))];
-      const id = nextSlideId(used);
+      const id = nextSlideId(this.usedIds());
       const result = this.writeSlideUnlocked(id, makeSlideSpec(layout, props), worker, { op: "new", layout });
       const order = this.slideIds().filter((x) => x !== id);
       const at = after ? order.indexOf(after) + 1 : order.length;
       this.writeOrder([...order.slice(0, at), id, ...order.slice(at)], worker);
       return { id, rev: result.ok ? result.rev : "" };
+    });
+  }
+
+  /** Ids taken by live and archived slides, which a new slide must not reuse. */
+  private usedIds(): string[] {
+    const archived = existsSync(join(this.slidesDir, ".archive")) ? readdirSync(join(this.slidesDir, ".archive"), { recursive: true }).map(String) : [];
+    return [...this.slideIds(), ...archived.map((p) => p.split("/").pop()!.replace(/\.json$/, ""))];
+  }
+
+  /**
+   * Write copies of slides as new slides with fresh ids, right after another
+   * slide, under the deck lock and with one write of the order.
+   *
+   * @param specs - the slides to copy, in the order they are inserted.
+   * @param after - the slide they follow; at the end when null or gone.
+   * @returns the new ids, in order.
+   */
+  async pasteSlides(specs: SlideSpec[], after: string | null, worker: string): Promise<string[]> {
+    return withLock(join(this.stateDir, "locks", "deck"), () => {
+      this.reloadDeck();
+      const used = this.usedIds();
+      const ids = specs.map((spec) => {
+        const id = nextSlideId(used);
+        used.push(id);
+        this.writeSlideUnlocked(id, spec, worker, { op: "paste" });
+        return id;
+      });
+      this.writeOrder(insertSlides(this.slideIds(), ids, after), worker);
+      return ids;
     });
   }
 
@@ -173,6 +200,42 @@ export class DeckStore {
       const order = moveSlide(this.slideIds(), id, index);
       this.writeOrder(order, worker);
       return order;
+    });
+  }
+
+  /**
+   * Move several slides together in front of another slide, under the deck
+   * lock and against the order on disk at that moment.
+   *
+   * @param ids - the slides to move; they keep their order in the deck.
+   * @param before - the slide they land in front of; null for the end.
+   * @returns the new order, or null when `before` is gone or is moving.
+   */
+  async moveSlides(ids: string[], before: string | null, worker: string): Promise<string[] | null> {
+    return withLock(join(this.stateDir, "locks", "deck"), () => {
+      this.reloadDeck();
+      const order = moveSlides(this.slideIds(), ids, before);
+      if (order) this.writeOrder(order, worker);
+      return order;
+    });
+  }
+
+  /**
+   * Archive several slides under one deck lock, with one write of the order.
+   *
+   * @returns the ids that were archived; missing ones are skipped.
+   */
+  async archiveSlides(ids: string[], worker: string): Promise<string[]> {
+    return withLock(join(this.stateDir, "locks", "deck"), () => {
+      const done = ids.filter((id) => {
+        const path = join(this.slidesDir, `${id}.json`);
+        if (!existsSync(path)) return false;
+        this.log({ worker, slide: id, op: "archive", to: archive(path, join(this.slidesDir, ".archive")) });
+        return true;
+      });
+      this.reloadDeck();
+      this.writeOrder(this.slideIds(), worker);
+      return done;
     });
   }
 

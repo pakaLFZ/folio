@@ -12,7 +12,9 @@ import { ModePill, PanelToggle, RailToggles, useRailOpen } from "./chrome";
 import { DeckStore, useDeck, type EditorMode } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
 import { Rail } from "./Rail";
+import { NO_SELECTION } from "./railSelection";
 import { Scene } from "./Scene";
+import { useSlideKeys } from "./slideKeys";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
 
@@ -27,7 +29,7 @@ function initialStore(): DeckStore {
   const slides = Object.fromEntries((boot.slides ?? []).map((s) => [s.id, s]));
   const wanted = params.get("slide");
   const current = wanted && deck.slides.some((s) => s.id === wanted) ? wanted : (deck.slides[0]?.id ?? null);
-  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, overflow: {}, conflicts: {}, connected: false, notice: null });
+  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null });
 }
 
 const RAIL_ROOM = 12 + 196;
@@ -121,6 +123,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
     history.replaceState(null, "", url);
   }, [state.current, state.manifest, store]);
   useKeys(store);
+  useSlideKeys(store);
   return fontsReady;
 }
 
@@ -138,7 +141,7 @@ function useKeys(store: DeckStore): void {
       e.preventDefault();
       store.set((s) => {
         const i = s.manifest.findIndex((m) => m.id === s.current);
-        return { ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, i + step))]?.id ?? s.current, selectedSlot: null };
+        return { ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, i + step))]?.id ?? s.current, selectedSlot: null, selection: NO_SELECTION };
       });
     };
     addEventListener("keydown", on);
