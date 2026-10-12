@@ -54,6 +54,10 @@
   it, circled whole: "can u remove the outer shell and let it align top
   directly" *(user, 2026-10-12)*. The shell goes; the segmented control alone
   stands at the panes' top edge.
+- Of the Edit / Comment / View switch, circled: "merge comment and edit to
+  edit" *(user, 2026-10-12)*. Two modes remain, Edit and View; Edit does
+  everything Comment did as well as text editing.
+- "change view's icon to eye" *(user, 2026-10-12)*.
 - "left and right panel drag to change width pls" *(user, 2026-10-12)*: the
   rail and the panel are each resized by dragging their inner edge.
 - Of the space between each pane's header buttons and its first content
@@ -103,6 +107,17 @@
   pane exactly one header row tall (`--header-row`), the segmented well
   sitting inside it at the header padding.~~ *Superseded (user, 2026-10-12):
   "can u remove the outer shell and let it align top directly".*
+- **Two modes: Edit and View** *(user, 2026-10-12: "merge comment and edit
+  to edit")*. The mode switch has two segments: Edit (pencil) and View (eye,
+  *user, 2026-10-12: "change view's icon to eye"*). Edit is the default. It
+  types into text slots and carries everything Comment mode did: the sketch
+  toolbar, the selected issue's region and marks, the new-comment bubble,
+  Then / Now, and the live Comments tab (see
+  `spec/comments/region-comments.md` for how one press is told apart from
+  another). View draws the clean slide and the read-only tab, as below. An
+  address or stored state naming `mode=comment` opens in Edit; any value but
+  `view` is Edit. ~~Three segments, Edit, Comment and View; View drawn as a
+  pointer arrow.~~ *Superseded (user, 2026-10-12).*
 - One slide in focus: the editor opens with the rail closed, so the page
   shows the current slide with the panel open beside it. The rail's toggle
   still opens it; an explicit open or close is remembered per browser
@@ -292,6 +307,8 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   page that takes the dark set.
 - A shadow inside a pane; a second filled surface inside a filled surface.
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
+- A separate Comment mode: commenting is part of Edit. *(user, 2026-10-12:
+  "merge comment and edit to edit")*
 - Anything but the slide drawn in View mode: comment regions, marks, drafts,
   slot outlines, overflow outlines, a selected-slot highlight, figure badges.
   *(user, 2026-10-12)*

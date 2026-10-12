@@ -51,7 +51,7 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     mode,
     overflow: state.overflow[id] ?? {},
     limits: limitsOf(pack, layout),
-    selectedSlot: mode === "edit" || mode === "comment" ? state.selectedSlot : null,
+    selectedSlot: mode === "edit" ? state.selectedSlot : null,
     figure: (slot, value) => figure(id, slot, value),
     onSlotMeasured: mode === "thumb" ? undefined : (m) => store.measured(id, m),
     onCommit: (slot, value) => void store.commit(id, slot, value === "" ? null : value),

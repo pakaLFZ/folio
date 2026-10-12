@@ -36,14 +36,48 @@
   extra box border just attach the input bar near by, and if user click
   elsewhere with empty input, default meaning discard selection, otherwise,
   submit" *(user, 2026-10-12)*.
+- Of the Edit / Comment / View switch, circled: "merge comment and edit to
+  edit" *(user, 2026-10-12)*. Commenting moves into Edit; the switch keeps
+  Edit and View.
 
 ## Behaviour
 
-- **Comment mode** (top row). A drag on the slide sets the region; a click
-  takes the box of the slot under the pointer. The floating toolbar at the foot
-  of the scene offers Region, Pen, Rectangle and Arrow, Undo and Clear. Marks
-  are vectors in pt on the pack canvas, drawn in ink over the slide; they never
-  change the slide. Without a region, the region is the sketch's bounding box.
+- **Commenting is part of Edit** *(user, 2026-10-12: "merge comment and edit
+  to edit")*. ~~A separate Comment mode in the top row: a drag on the slide
+  set the region, a click took the slot under the pointer.~~ *Superseded.* In
+  Edit the floating toolbar at the foot of the scene is always shown. It
+  offers the **Edit** tool (a text cursor), a hairline divider, then the
+  comment tools **Region**, **Pen**, **Rectangle** and **Arrow**, a second
+  divider, then Undo and Clear. Marks are vectors in pt on the pack canvas,
+  drawn in ink over the slide; they never change the slide. Without a region,
+  the region is the sketch's bounding box.
+- **The tool decides what a press on the slide does; nothing else does**
+  *(chosen 2026-10-12)*. One rule, stated per tool:
+  - **Edit** (the default when the editor opens): the comment layer takes no
+    pointer at all. A press in a text slot places the caret, a drag selects
+    text, a click on a figure slot selects it, exactly as Edit did before. A
+    drag never draws a region, wherever it starts. The selected issue's
+    region and marks still show, and never block a click on the slot under
+    them.
+  - **Region**: a drag sets the region; a click (under 4 pt of travel) takes
+    the box of the slot under the pointer. Text slots do not take the caret.
+  - **Pen, Rectangle, Arrow**: a press draws that mark. Text slots do not
+    take the caret.
+  The cursor shows the tool: a crosshair for Region, a cell cross for the
+  marks, the slot's own cursor for Edit. A chosen tool stays chosen after a
+  comment is sent, so several comments can be drawn in a row; V or Esc (with
+  no draft open) returns to Edit. Choosing a comment tool opens the Comments
+  tab. *(Rejected: one Edit tool that guesses, drawing a region when a drag
+  starts outside a text slot or travels past a threshold before text is
+  selected. A drag that begins a hair outside a slot to select its first
+  word would turn into a comment, a figure click would compete with a
+  region click, and nothing on screen would say which one was coming. With
+  explicit tools a press means one thing, the toolbar and the cursor say
+  which, and typing can never start a sketch.)*
+- **Tool keys**: V Edit, R Region, P Pen, B Rectangle (box), A Arrow. They act
+  only in Edit, only when focus is outside a text slot, an input or a menu,
+  and only without Ctrl, Cmd, Alt or Shift, so a letter typed into a slot is
+  always text and Ctrl+V is still paste. Each tool's tooltip names its key.
 - **The sketch toolbar** is centred on the deck display area, not on the
   window: on the scene between the rail and the panel, using the same insets
   the scene fits the slide to (rail open or closed, panel open or closed, at
@@ -53,9 +87,10 @@
   are zero across, so it is centred on the screen, and it stands above the
   bottom sheet. It is one button group with no shell around it: the group
   itself carries the glass material and `--radius-control`, a sunken well like
-  the mode switch; the four drawing tools, a hairline divider, then Undo and
-  Clear, all at the segments' height. *(user, 2026-10-12)*
-- **The bubble.** Releasing a region (or finishing a mark) in comment mode
+  the mode switch; the Edit tool, a hairline divider, the four comment
+  tools, a hairline divider, then Undo and Clear, all at the segments'
+  height. *(user, 2026-10-12)*
+- **The bubble.** Releasing a region (or finishing a mark) with a comment tool
   attaches the shared input bar (one line, the paperclip, Send; see
   `chat-and-following.md`) on the canvas next to the selection, and its text
   field takes focus at once. The bar is the whole thing: no card around it, no
@@ -79,14 +114,20 @@
   - with text or attachments, the comment is sent, as Send. It selects the
     new issue, unless the press was on another issue in the Comments tab,
     which that issue's own click then selects.
-  These presses do not leave it: on the slide (drawing a new region, which
-  moves the bar, or a mark); on the sketch toolbar; the paperclip's file
-  picker; the zoom chip; a pan (Shift or the middle button).
+  These presses do not leave it: on the slide while a comment tool is
+  chosen (drawing a new region, which moves the bar, or a mark); on the
+  sketch toolbar (switching tools included); the paperclip's file picker;
+  the zoom chip; a pan (Shift or the middle button). With the Edit tool a
+  press on the slide is a press elsewhere: it leaves the bar by the rule
+  above, then places the caret.
 - The bar has no hint line. *(user, 2026-10-12: "red means remove (for
   simplicity)")*
 - **The Comments tab** is one plain list of the current slide's open issues,
   with no hint line, no divider, no section label and no "Show resolved"
-  toggle; entering comment mode opens it. Resolved issues are reached on the
+  toggle; choosing a comment tool opens it (*superseded 2026-10-12: entering
+  comment mode opened it*). In Edit it is fully live: the top "New comment on
+  this slide" bar, selecting an issue (which draws it on the slide), Resolve
+  on hover, and the reply bar. Resolved issues are reached on the
   board's Done column and by `folio comment search`. With no open issue the
   tab says "No comments on this slide."
 - **Every issue shows its first message** as a chat bubble, in the chat's
@@ -108,12 +149,14 @@
   board order. Queue first, by rank, top first: the order `folio comment
   next` claims them; then In progress, Review and Held. Dragging a card on the
   board changes its rank, and the list follows live.
-- **On the slide, only the selected issue.** In Comment mode the slide shows
+- **On the slide, only the selected issue.** In Edit, with any tool, the slide shows
   the selected issue's region (dashed) and its sketch marks, and the user's
   own draft while composing. Other issues draw nothing; with none selected,
   nothing of the existing comments is drawn. Selecting an issue in the list,
   or opening one by its address (`?comment=`), draws it and scrolls the tab
-  to it. Clicking empty slide space still starts a new region and the bubble.
+  to it. With a comment tool, clicking empty slide space starts a new region
+  and the bubble; with the Edit tool it does not. Then / Now shows in Edit for
+  a selected issue whose slide changed since.
   Resolving the selected issue clears the selection.
 - **The record** is one file, `comments/<cid>.json`: slide, the slide's
   revision, region, marks, the covered slots as they were (text, figure path, or
@@ -126,7 +169,7 @@
   outline or tint. `shot-region.png` is the slide content inside the region
   plus the sketch. `shot-slide.png` locates the region with four faint ink
   corner ticks just outside it, hidden before the region shot is taken. The
-  editor's Comment mode still draws the selection as before.
+  editor still draws the selection in Edit as before.
 - **Re-taking screenshots**: `folio comment reshoot <cid> | --all [path]
   [--force]` re-renders the pairs in the current style, through the running
   server or headless. A pair whose slide has changed since it was taken is
@@ -137,10 +180,13 @@
   2x), in `comments/<cid>/`. A reply on a slide that changed since adds a new
   pair.
 - No pins, in any mode *(superseded 2026-10-12: numbered pins were drawn in
-  Comment mode only)*. Edit and View draw no comment region, mark or draft.
-  Opening a comment from the inbox, or selecting one in the tab from Edit
-  mode, switches to Comment mode, so its region and sketch show. In View mode
-  the tab is read-only (see `spec/chrome/style.md`).
+  Comment mode only)*. View draws no comment region, mark or draft; Edit
+  draws the selected issue and the draft. Opening a comment from the inbox
+  (`?comment=`) lands in Edit with that comment selected, its region and
+  sketch drawn, and the Edit tool chosen. ~~Edit drew no region, mark or
+  draft; opening a comment, or selecting one in the tab from Edit, switched
+  to Comment mode.~~ *Superseded (user, 2026-10-12: "merge comment and edit
+  to edit").* In View the tab is read-only (see `spec/chrome/style.md`).
 - **Agents** see comments every time they compile: `folio status`, `check` and
   `pdf` print the open-comment table first (id, slide, slots, whose turn, the
   last message, screenshot path, link). `folio comments <deck> [--json]` lists
@@ -156,6 +202,10 @@
 
 ## Never
 
+- A separate Comment mode: region, pen, rectangle and arrow are tools in
+  Edit. *(user, 2026-10-12: "merge comment and edit to edit")*
+- One tool that guesses between typing and drawing from where a drag starts
+  or how far it travels.
 - Comments inside the slide source (open-slide stores base64 markers in JSX).
 - A worker resolving a comment.
 - Red pins: danger red is for warnings only; pins are ink.
@@ -202,7 +252,10 @@
 
 ## Checks
 
-`e2e/comments.mjs`: the bubble opens within 200 ms of the mouseup, beside the
+`e2e/comments.mjs`: Edit and the Edit tool are the defaults; R outside a
+text slot picks Region; with the Edit tool a drag draws no region and opens
+no bubble; an old `?mode=comment` address on the phone opens in Edit; the
+bubble opens within 200 ms of the mouseup, beside the
 region and not over it, on screen at 1440x900 and 390x844, with its text field
 focused; it is the bare input bar (no card, head line, close button or
 pointer); a click on the sketch toolbar keeps it; Esc discards it; a click away
@@ -212,9 +265,11 @@ both screenshots exist; the arrow and the attachment are kept; `folio status`
 prints the comment first; a worker's reply appears live; the selected issue
 is its first bubble with no bell or status and its Send inside the card; no
 pin is drawn; the selected issue's region shows and clearing the selection
-removes it; Edit and View draw no region, and View draws no slot outline and
-lists the issue without an input bar or Resolve; Resolve archives it.
-`e2e/comment-toolbar.mjs`: at 1440x900 with the rail and panel each open and
+removes it; Edit with the Edit tool draws the selected region and no pin;
+View draws no region and no slot outline and lists the issue without an
+input bar or Resolve; Resolve archives it.
+`e2e/comment-toolbar.mjs`: `?mode=comment` opens in Edit with two mode
+segments; at 1440x900 with the rail and panel each open and
 shut, the toolbar's centre is the centre between the rail and the panel, and
 no painted or bordered element wraps the button group; at 390x844 it is
 centred on the screen and above the sheet.

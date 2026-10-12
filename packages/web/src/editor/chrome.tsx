@@ -6,7 +6,7 @@
  * The Every deck link joins the rail toggle only when the workspace asks for it
  * (`[editor] show_deck_list = true` in folio.toml).
  */
-import { LayoutGrid, MessageSquarePlus, MousePointer2, PanelRight, PencilLine, Rows3 } from "lucide-react";
+import { Eye, LayoutGrid, PanelRight, PencilLine, Rows3 } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
@@ -82,14 +82,13 @@ export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () =>
   );
 }
 
-/** Edit, Comment and View. */
+/** Edit (text and comments) and View. */
 export function ModePill({ store, state, railOpen }: { store: DeckStore; state: DeckState; railOpen: boolean }) {
   return (
     <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined}>
       <Segmented label="Mode" className="glass items-center" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
-        { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, title: "Type into any text slot" },
-        { value: "comment", label: <><MessageSquarePlus /><span className="hidden md:inline">Comment</span></>, title: "Select a region or draw, then write a comment" },
-        { value: "view", label: <><MousePointer2 /><span className="hidden md:inline">View</span></>, title: "Look without changing anything" },
+        { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, title: "Type into text slots and comment on the slide" },
+        { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, title: "Look without changing anything" },
       ]} />
     </div>
   );

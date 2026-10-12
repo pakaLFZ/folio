@@ -17,7 +17,7 @@ const BUBBLE_WIDTH = 320;
 const DOCK_BELOW_PX = 900;
 const EDGE = 12;
 const TOP_ROW = 60;
-const STAYS_WITH_DRAFT = 'main .folio-slide, [data-chrome="sketch-toolbar"], [data-chrome="zoom"], [data-pan-hand]';
+const STAYS_WITH_DRAFT = '[data-sketch-input], [data-chrome="sketch-toolbar"], [data-chrome="zoom"], [data-pan-hand]';
 const ON_THE_SLIDE = "[&_div:has(>textarea)]:shadow-[var(--glass-lift)] [&_p]:w-fit [&_p]:rounded-chip [&_p]:border [&_p]:border-line [&_p]:bg-raised [&_p]:py-0.5";
 
 /** The anchor box on screen, from the slide's drawn rectangle. */
@@ -107,12 +107,12 @@ function useClickAway(ref: RefObject<HTMLElement | null>, leave: (target: Elemen
 }
 
 /**
- * The bubble, shown in comment mode while this slide has a draft.
+ * The bubble, shown in Edit while this slide has a draft.
  *
  * @param props.model - the comments model; the draft is its draft.
  */
 export function CommentBubble({ model, state, pack }: { model: CommentsModel; state: DeckState; pack: Pack }) {
-  const draft = state.mode === "comment" && model.draft?.slide === state.current ? model.draft : null;
+  const draft = state.mode === "edit" && model.draft?.slide === state.current ? model.draft : null;
   const anchor = draft ? (draft.region ?? marksBounds(draft.marks)) : null;
   if (!draft || (!anchor && !draft.text && !draft.uploads.length)) return null;
   return <Bubble model={model} draft={draft} anchor={anchor ?? [pack.canvas.w, 0, 0, 0]} canvas={pack.canvas} />;

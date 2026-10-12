@@ -1,4 +1,4 @@
-// Browser check: in Comment mode the sketch toolbar is centred on the deck display area (between
+// Browser check: an old ?mode=comment link opens in Edit (two mode segments); in Edit the sketch toolbar is centred on the deck display area (between
 // the rail and the panel, as the scene fits the slide) with the rail and panel each open or shut,
 // and carries no shell (no painted wrapper around the button group). At 390x844 it is centred on
 // the screen and stands above the bottom sheet. Needs a server on port 4390 serving decks/example-b.
@@ -27,9 +27,10 @@ async function setOpen(page, name, open) {
 
 async function open(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
-  await page.getByRole("radio", { name: /Comment/ }).click();
+  await page.goto("http://localhost:4390/7d2e0f16/?slide=s001&mode=comment", { waitUntil: "load" });
   await page.waitForSelector(group);
+  const modes = await page.locator('[data-chrome="mode"] [role="radio"]').count();
+  if (modes !== 2 || (await page.locator('[data-chrome="mode"] [role="radio"]').first().getAttribute("aria-checked")) !== "true") failures.push(`?mode=comment at ${width}: ${modes} mode segments, Edit not checked`);
   return page;
 }
 
@@ -62,5 +63,5 @@ async function phone() {
 await wide();
 await phone();
 await browser.close();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS sketch toolbar centred on the deck display area, no shell, above the phone sheet");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS ?mode=comment lands in Edit; sketch toolbar centred on the deck display area, no shell, above the phone sheet");
 process.exit(failures.length ? 1 : 0);

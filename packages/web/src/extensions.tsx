@@ -51,7 +51,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
-    focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "comment" ? "comments:mode" : null,
+    focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "edit" ? "comments:tool" : null,
     totals: warnings.totals,
     warned: warnings.warned,
     tabs: [
@@ -89,13 +89,14 @@ function useUnread(): number {
 }
 
 /**
- * Arriving from a comment link puts the editor in comment mode on its slide.
+ * Arriving from a comment link puts the editor in Edit on its slide, where
+ * the comment's region and marks show.
  *
  * @param focus - the comment id from the URL, if any.
  */
 function useArrival(store: DeckStore, focus: string | null): void {
   const [arrival] = useState(focus);
   useEffect(() => {
-    if (arrival) store.set((s) => ({ ...s, mode: "comment" }));
+    if (arrival) store.set((s) => ({ ...s, mode: "edit" }));
   }, [arrival, store]);
 }

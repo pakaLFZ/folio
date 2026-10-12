@@ -10,7 +10,8 @@ import { at } from "../boot";
 import { useDeck, type DeckStore } from "../editor/deckState";
 import { subscribe } from "../stream/client";
 
-export type Tool = "region" | "pen" | "rect" | "arrow";
+/** The sketch toolbar's tools: `edit` types into text slots, the others comment. */
+export type Tool = "edit" | "region" | "pen" | "rect" | "arrow";
 
 export interface Upload {
   id: string;
@@ -62,7 +63,7 @@ export function useComments(store: DeckStore): CommentsModel {
   const token = useDeck(store).token;
   const [comments, setComments] = useCommentList(token);
   const [focus, setFocus, step, setStep] = useFocus();
-  const [tool, setTool] = useState<Tool>("region");
+  const [tool, setTool] = useState<Tool>("edit");
   const { draft, setDraft, editDraft } = useDraft(store, token);
   return useMemo(() => {
     const discardDraft = async () => {
@@ -184,7 +185,7 @@ function useDraftRestore(token: string, setDraft: (d: DraftState) => void, store
       const d = r.drafts.find((x) => x.id === id);
       if (!d) return;
       setDraft({ ...d, uploads: d.uploadsMeta ?? [] });
-      store.set((s) => ({ ...s, current: d.slide, mode: "comment" }));
+      store.set((s) => ({ ...s, current: d.slide, mode: "edit" }));
     });
   }, [token, setDraft, store]);
 }
