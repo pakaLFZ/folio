@@ -19,6 +19,8 @@ export * from "./hooks/trace.js";
 export * from "./hooks/direct.js";
 export * from "./hooks/tablefiles.js";
 export * from "./hooks/slottrace.js";
+export * from "./hooks/figurefiles.js";
+export * from "./slotbox.js";
 export * from "./comments/store.js";
 export * from "./comments/service.js";
 export * from "./comments/shots.js";

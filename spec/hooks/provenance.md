@@ -18,6 +18,13 @@
   below (hooked tables traced as figures are, `.table.json` files with their
   hash and an optional source block, a note on typed-in numbers) was approved:
   "Implement" *(user, 2026-10-13, relayed)*.
+- "Try use folio with some freeform plots ... push the limit and interate";
+  "It must be easy to learn and use for agents" *(user, 2026-10-13)*. The
+  dogfood of that day drew a flow diagram and a bar chart with a script
+  (the pack's only plot hook is `line-plot`), sized by hand from the pt box
+  in `folio prompt`, and got only `FOLIO-FIG-002`: a one-off figure had no
+  traced route, as tables have `write_table`, and its size had to be worked
+  out by hand.
 
 ## Behaviour
 
@@ -117,6 +124,52 @@
   `1.5 kJ mol^{-1}`, `25 °C`. Not numbers: `CO_{2}`, `end-on`,
   `0.674 to 0.686 eV`, `2026-10-13`, `N/A` (core `isNumericCell`).
 
+### Figures drawn by a script
+
+A one-off figure (a diagram, a chart no hook draws) is traced the way a
+`write_table` file is: by what the script that made it says.
+
+- `folio box <deck>/<slide> <slot> [--json]` prints the slot's box as the
+  slide lays it out now: the layout's box with the slide's overrides, and a
+  flowed slot's last measured height. `fig:a on s004: 439.6 x 360.2 pt
+  (6.106 x 5.003 in)`; `--json` gives `{slide, slot, w, h, inches: [w, h],
+  flowed}`. An unknown slot is refused, naming the slots that exist.
+- Python: `folio_hook.slot_size("decks/talk", "s004", "fig:a")` runs
+  `folio box ... --json` (so overrides and flowed heights count) and returns
+  a `SlotSize` with `w_pt`, `h_pt` and `figsize` (inches, for
+  `plt.figure(figsize=...)`).
+- Python: `folio_hook.save_traced(fig, "decks/talk/fig/loop.png",
+  script=__file__, inputs=[...], dpi=200, command=None)` saves the figure at
+  its own size (never `bbox_inches="tight"`, a raster sized as
+  `save_figure` sizes it, so the pixels are exactly the pt box at the dpi)
+  and writes `loop.png.trace.json` beside it, both atomically:
+  `{"trace": 1, "kind": "figure-file", "file": "loop.png", "box": {"w", "h"},
+  "dpi", "format", "cwd", "source": {"script", "command", "inputs": [{"path",
+  "sha256"}], "at"}, "output": {"sha256", "bytes"}}`. The format comes from
+  the file's suffix (png, svg, pdf). The source block has the shape of a
+  table file's.
+- A figure slot whose image has a valid trace file is **traced by its
+  file**: no `FOLIO-FIG-002`; `folio trace` prints the file, its sha256 and
+  whether it is still the one `save_traced` wrote, the box it was drawn at
+  and the slot's box now, the script, command and inputs with their hashes,
+  and `regenerate: cd <cwd> && <command>`; the Slide tab says "From
+  <file>" and "Written by <script>" as for a table file; `/FolioTrace`
+  carries `{file, sha256}`.
+- `folio check`:
+  - `FOLIO-FIG-002` (note) for an image with no trace file; its message
+    names the fix: draw it with a hook (`folio hook list`) or save it with
+    `folio_hook.save_traced(fig, path, script=__file__, inputs=[...])`.
+  - `FOLIO-FIG-003` (warning) when a traced image was drawn at a box more
+    than 0.5 pt off the slot's box now (an override, a layout edit, a
+    flowed height), naming both sizes and the line that redraws it.
+  - `FOLIO-FIG-004` (note) when the trace file does not describe the image:
+    the image changed after it was saved, or the trace file is not the
+    shape above (the reason names the path). Saving again with
+    `save_traced` clears it.
+- A script-drawn image is shown as any plain image is (fitted into the
+  slot); `FOLIO-FIG-003` is what says it is the wrong size. folio never
+  reruns the script itself.
+
 ### Calling a hook without a deck
 
 - `folio hook list` prints every hook of every pack:
@@ -203,6 +256,8 @@
 - Data files copied into the trace, or a trace that rewrites the inputs.
 - Untraced pictures, or typed-in numeric tables, raised as warnings before
   the user decides.
+- A script-drawn figure folio redraws by running the script on its own,
+  or a trace file folio writes for an image it did not see saved.
 - Tracing text hooks: they format text (subscripts, case) and are out of
   this scope; a text slot gets no "Made by" line, no untraced note and no
   `/FolioTrace` entry (their cache record exists only because the cache is
@@ -228,7 +283,11 @@ regenerate line, units, `/FolioTrace` and the PDF incremental update),
 version), `hooks/direct.ts` (calling a hook without a deck, the shared
 cache lookup), `hooks/slots.ts` (`hookJob`, flowed heights),
 `hooks/slottrace.ts` (what a slot shows, `/FolioTrace` pages),
-`hooks/tablefiles.ts` (drawn hashes, source), `hooks/routes.ts` (`/trace`),
+`hooks/tablefiles.ts` (drawn hashes, source),
+`packages/core/src/figuretrace.ts` and `hooks/figurefiles.ts` (script-drawn
+figures: the trace file, box now, `FOLIO-FIG-003/004`), `slotbox.ts` and
+`packages/cli/src/boxcmd.ts` (`folio box`), `python/folio_hook/figures.py`
+(`save_traced`, `slot_size`), `hooks/routes.ts` (`/trace`),
 `routes-deck.ts` (files route records a drawn table), `pdf.ts`, `packages/cli/src/hookcmds.ts`
 (`hook list|show|run`, `trace`), `python/folio_hook/call.py`, `tables.py`,
 `packages/web/src/editor/FigureTrace.tsx`, `slide/FigureSlot.tsx`,
@@ -251,5 +310,8 @@ run from a trace gives the same sha256; `hook run` and a deck slot share one
 key and one cache; an override box, a layout change and a flowed height give
 new keys and a queued redraw), `python/tests/test_line_plot_sizes.py`
 (exact pixel size, no text under 7 pt, labels inside and apart at several
-sizes), `e2e/plot-trace.mjs` (an override box redraws at the new pixel size;
+sizes), `packages/core/test/figuretrace.test.ts`, `packages/server/test/figuretrace.test.ts`
+(no FIG-002 for a traced file, FIG-003 on an override box, FIG-004 on a
+changed image), `python/tests/test_save_traced.py`, `e2e/plot-trace.mjs` (`folio box`,
+`save_traced` from a script and its trace, and an override box redraws at the new pixel size;
 `folio trace`; the regenerate command matches; the "Made by" line).

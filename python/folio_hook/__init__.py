@@ -33,10 +33,19 @@ Any hook can also be called without a deck, through folio's own cache:
 A script that computes a table writes it with its source, so it stays traced:
 
     write_table("decks/talk/barriers.table.json", columns, rows, script=__file__, inputs=["summary.csv"])
+
+A figure no hook draws is drawn at its slot's size and saved with its trace:
+
+    fig = plt.figure(figsize=slot_size("decks/talk", "s004", "fig:a").figsize)
+    save_traced(fig, "decks/talk/fig/loop.png", script=__file__, inputs=["summary.csv"])
 """
 from .api import HookFailure, fail, read_request, run, save_figure, warn
 from .call import call
+from .figures import SlotSize, save_traced, slot_size
 from .tables import write_table
 from .request import Request, SlotRequest, parse_request
 
-__all__ = ["HookFailure", "Request", "SlotRequest", "call", "fail", "parse_request", "read_request", "run", "save_figure", "warn", "write_table"]
+__all__ = [
+    "HookFailure", "Request", "SlotRequest", "SlotSize", "call", "fail", "parse_request", "read_request", "run", "save_figure", "save_traced",
+    "slot_size", "warn", "write_table",
+]

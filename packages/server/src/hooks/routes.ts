@@ -8,6 +8,7 @@ import { deckOr404 } from "../routes-deck.js";
 import type { HookService } from "./service.js";
 import { deckHookState, hooksDir, slotView, type SlotState } from "./state.js";
 import { slotTrace } from "./slottrace.js";
+import { slotBox } from "../slotbox.js";
 
 /**
  * Register the hook routes.
@@ -30,7 +31,9 @@ export function hookRoutes(router: Router, app: FolioApp, hooks: HookService | n
   });
   router.on("GET", "/:deck/trace/:slide/:slot", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
-    if (store) sendJson(res, 200, slotTrace(store, p.slide!, p.slot!));
+    if (!store) return;
+    const box = slotBox(app.workspace, store, p.slide!, p.slot!, app.warnings.lastMeasured(store, p.slide!));
+    sendJson(res, 200, slotTrace(store, p.slide!, p.slot!, box.ok ? { w: box.w, h: box.h } : null));
   });
   router.on("POST", "/:deck/presence", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);

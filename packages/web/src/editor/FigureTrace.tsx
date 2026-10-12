@@ -1,8 +1,9 @@
 /**
  * What made the selected figure or table, in the Slide tab: a quiet "Made by
  * <hook> v<version>" line, the inputs behind a disclosure, and a button that
- * copies the command which makes it again. A table read from a file names the
- * file and, when the file says so, the script that wrote it. A plain image
+ * copies the command which makes it again. A table read from a file, or an
+ * image a script saved with `save_traced`, names the file and, when it says
+ * so, the script that wrote it. A plain image
  * reads "Untraced: a plain image", a typed table "Untraced: inline table".
  */
 import { useEffect, useState } from "react";
@@ -53,7 +54,7 @@ function useSlotTrace(token: string, slide: string, slot: string): SlotTrace | n
     load();
     return subscribe([token], (m) => {
       const d = m.data as { slide?: string; slot?: string } | undefined;
-      if ((m.type === "hook" && d?.slide === slide && d.slot === slot) || (m.type === "slide" && (d as { id?: string })?.id === slide) || (m.type === "file" && String((d as { path?: string })?.path).endsWith(".table.json"))) load();
+      if ((m.type === "hook" && d?.slide === slide && d.slot === slot) || (m.type === "slide" && (d as { id?: string })?.id === slide) || (m.type === "file" && /\.(table|trace)\.json$/.test(String((d as { path?: string })?.path)))) load();
     });
   }, [token, slide, slot]);
   return trace;

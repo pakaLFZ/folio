@@ -11,6 +11,7 @@ import {
   callOfTrace, dropFresh, findHook, findWorkspace, loadConfig, matchesTrace, runDirect, sha256File, slotTrace, tracePath, workspaceCache, Workspace, writeOutput,
   type DirectCall, type DirectResult, type HookCache, type LoadedHook, type TableFileTrace,
 } from "@folio/server";
+import { boxOf, figureLines } from "./boxcmd.js";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 const here = () => new Workspace(loadConfig(findWorkspace(".")));
@@ -150,9 +151,10 @@ export async function traceCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
   if (!positionals[0] || !positionals[1]) throw new Error("usage: folio trace <deck>/<slide> <slot> [--json]");
   const { deck, slide } = splitSlideRef(positionals[0]);
-  const { store } = openDeck(deck);
+  const { workspace, store } = openDeck(deck);
   const slot = positionals[1];
-  const t = slotTrace(store, slide, slot);
+  const box = boxOf(workspace, store, slide, slot);
+  const t = slotTrace(store, slide, slot, box.ok ? { w: box.w, h: box.h } : null);
   if (values.json) {
     process.stdout.write(`${JSON.stringify(t)}\n`);
     return 0;
@@ -161,7 +163,7 @@ export async function traceCommand(args: string[]): Promise<number> {
   if (t.state === "untraced") lines.push(t.path === "inline table" ? `untraced: inline table; ${slot} holds rows typed into the slide` : `untraced: ${slot} shows ${t.path}, a plain image no hook made`);
   if (t.state === "none") lines.push(`${slot} on ${slide} shows no hook output yet${t.phase ? ` (${t.phase})` : ""}`);
   if (t.state === "traced" && t.phase && t.phase !== "ok") lines.push(`note: the slot is ${t.phase}; this is the output it shows now`);
-  if (t.file) lines.push(...fileLines(t.file));
+  if (t.file) lines.push(...("kind" in t.file ? figureLines(t.file) : fileLines(t.file)));
   if (t.trace) lines.push(JSON.stringify(t.trace, null, 2), "", `regenerate: ${t.command}`);
   process.stdout.write(`${lines.join("\n")}\n`);
   return 0;
