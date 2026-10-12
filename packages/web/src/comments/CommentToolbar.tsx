@@ -21,7 +21,7 @@ export function CommentToolbar({ model, state }: { model: CommentsModel; state: 
   const focused = model.comments.find((c) => c.id === model.focus && c.slide === state.current);
   const steps = focused ? revisionSteps(focused) : [];
   const currentRev = state.current ? state.slides[state.current]?.rev : undefined;
-  const moved = focused && (steps.length > 1 || steps[0]?.rev !== currentRev);
+  const moved = state.mode === "comment" && focused && (steps.length > 1 || steps[0]?.rev !== currentRev);
   const draft = model.draft?.slide === state.current ? model.draft : null;
   const undo = () => model.editDraft((d) => (d.marks.length ? { ...d, marks: d.marks.slice(0, -1) } : { ...d, region: null }));
   return (

@@ -87,6 +87,21 @@ export function boardOrder(a: Pick<InboxRow, "view" | "rank" | "updatedAt">, b: 
   return a.updatedAt < b.updatedAt ? 1 : -1;
 }
 
+/**
+ * Comments in the order agents work them: the board's columns left to right
+ * (Queue, In progress, Review, Held, Done), each in its board order, so the
+ * Queue comes top first as `folio comment next` claims it.
+ *
+ * @returns a new array; the input is not changed.
+ */
+export function executionOrder<C extends FolioComment>(comments: C[], user = "user"): C[] {
+  const column = (v: InboxView) => BOARD_COLUMNS.indexOf(v as (typeof BOARD_COLUMNS)[number]);
+  return comments
+    .map((comment) => ({ comment, view: viewOf(comment, user), rank: rankOf(comment), updatedAt: comment.updatedAt }))
+    .sort((a, b) => column(a.view) - column(b.view) || boardOrder(a, b))
+    .map((k) => k.comment);
+}
+
 export interface InboxQuery {
   view?: InboxView | "all" | "open" | "board";
   deck?: string;
