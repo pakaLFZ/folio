@@ -1,0 +1,160 @@
+/**
+ * The PDF of a deck: the print page printed by headless Chromium, the same
+ * renderer and fonts as the live view, at the pack's canvas size. `folio pdf`
+ * and the editor's export button both call `printDeck`; the default file is
+ * named after the deck's folder, beside it, and never overwrites one.
+ */
+import { writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { isActive, type FolioWarning, type MeasuredSlot } from "@folio/core";
+import type { FolioApp } from "./app.js";
+import type { DeckStore } from "./deckstore.js";
+import { sendJson, sendProblem, type Router } from "./httpkit.js";
+import { deckOr404 } from "./routes-deck.js";
+
+type Browser = import("playwright").Browser;
+type Page = import("playwright").Page;
+export type Measured = Record<string, { rev: string; slots: MeasuredSlot[] }>;
+
+const PX_PER_PT = 4 / 3;
+export const FIGURE_WAIT_MS = 120_000;
+
+/**
+ * Open a deck's print page and wait until every slide is laid out.
+ *
+ * @param base - the address of a server for the deck's workspace.
+ * @param slides - limit to these slide ids; all when omitted.
+ * @returns the open page and the measurements it published.
+ */
+export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000): Promise<{ page: Page; measured: Measured }> {
+  const page = await browser.newPage();
+  const query = slides?.length ? `&slides=${slides.join(",")}` : "";
+  await page.goto(`${base}/${token}/?print=1${query}`, { waitUntil: "load" });
+  await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs });
+  const error = await page.evaluate(() => window.__FOLIO_ERROR__);
+  if (error) throw new Error(`print page failed: ${error}`);
+  const measured = await page.evaluate(() => window.__FOLIO_MEASURE__ ?? {});
+  return { page, measured };
+}
+
+export interface PrintedDeck {
+  pdf: Buffer;
+  measured: Measured;
+  warnings: FolioWarning[];
+}
+
+/**
+ * Print a deck to PDF bytes, with the warnings the same page measured.
+ *
+ * @param base - the address of a server for the deck's workspace.
+ * @param slides - limit to these slide ids; all when omitted.
+ */
+export async function printDeck(app: FolioApp, store: DeckStore, browser: Browser, base: string, slides?: string[], timeoutMs = 60_000): Promise<PrintedDeck> {
+  const pack = app.workspace.packOf(store);
+  if (!pack) throw new Error(`pack ${store.deck.template} is not installed`);
+  const { page, measured } = await openPrintPage(browser, base, store.token, slides, timeoutMs);
+  try {
+    const { w, h } = pack.pack.canvas;
+    const pdf = await page.pdf({ width: `${w * PX_PER_PT}px`, height: `${h * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
+    const warnings = store.slideIds().flatMap((id) => app.warnings.slideWarnings(store, id, measured[id] ?? null));
+    return { pdf, measured, warnings };
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Where a deck's PDF goes by default: the deck folder's name, in the folder
+ * that holds it (`decks/example/` gives `decks/` and `example`).
+ */
+export function pdfTarget(deckDir: string): { dir: string; stem: string } {
+  return { dir: dirname(deckDir), stem: basename(deckDir) };
+}
+
+/**
+ * Write bytes to `<stem>.pdf`, or the first free `<stem>-<n>.pdf`, never
+ * replacing a file: each name is claimed by an exclusive create.
+ *
+ * @returns the path written.
+ */
+export function writeFreshPdf(dir: string, stem: string, bytes: Uint8Array): string {
+  for (let n = 0; ; n += 1) {
+    const path = join(dir, `${n ? `${stem}-${n}` : stem}.pdf`);
+    try {
+      writeFileSync(path, bytes, { flag: "wx" });
+      return path;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
+}
+
+export interface PdfExport {
+  file: string;
+  path: string;
+  slides: number;
+  warnings: number;
+  stale: string[];
+}
+
+/**
+ * Export a deck the way `folio pdf` does without `--out`: wait for its
+ * figures, print it, write it beside the deck folder under a free name.
+ *
+ * @param waitForFigures - resolves with the slots still drawing when the wait ended.
+ * @param print - prints the deck (`printDeck` with a browser and address bound).
+ */
+export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: string) => Promise<string[]>, print: (store: DeckStore) => Promise<PrintedDeck>): Promise<PdfExport> {
+  const stale = await waitForFigures(store.token);
+  const printed = await print(store);
+  const { dir, stem } = pdfTarget(store.dir);
+  const path = writeFreshPdf(dir, stem, printed.pdf);
+  return { file: basename(path), path, slides: Object.keys(printed.measured).length, warnings: printed.warnings.filter(isActive).length, stale };
+}
+
+/**
+ * The editor's export button: `POST /<deck>/export-pdf`.
+ *
+ * @param exportPdf - `exportDeckPdf` bound to this server's queue and printer.
+ */
+export function pdfRoutes(router: Router, app: FolioApp, exportPdf: (store: DeckStore) => Promise<PdfExport>): void {
+  router.on("POST", "/:deck/export-pdf", async (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    try {
+      sendJson(res, 200, await exportPdf(store));
+    } catch (error) {
+      sendProblem(res, 500, "PDF export failed", (error as Error).message.split("\n")[0]!);
+    }
+  });
+}
+
+/** One headless Chromium, launched on first use and kept for later exports. */
+export class PdfBrowser {
+  private browser: Promise<Browser> | null = null;
+
+  /** The browser, launched on first call; refuses naming how to install it. */
+  get(): Promise<Browser> {
+    this.browser ??= import("playwright")
+      .then((p) => p.chromium.launch())
+      .catch((error: Error) => {
+        this.browser = null;
+        throw new Error(`PDF export needs Playwright's Chromium: pnpm exec playwright install chromium (${error.message.split("\n")[0]})`);
+      });
+    return this.browser;
+  }
+
+  /** Close the browser if it was launched. */
+  async close(): Promise<void> {
+    const b = await this.browser?.catch(() => null);
+    await b?.close();
+  }
+}
+
+declare global {
+  interface Window {
+    __FOLIO_READY__?: boolean;
+    __FOLIO_ERROR__?: string;
+    __FOLIO_MEASURE__?: Record<string, { rev: string; slots: MeasuredSlot[] }>;
+  }
+}

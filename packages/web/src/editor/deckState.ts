@@ -8,6 +8,7 @@ import { applySlidePatch, setSlotOp, type MeasuredSlot, type PatchOp, type Strea
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
+import type { NoticeMessage, NoticeTone } from "../ui/notice";
 
 export type EditorMode = "edit" | "view";
 
@@ -35,7 +36,7 @@ export interface DeckState {
   overflow: Record<string, Record<string, MeasuredSlot>>;
   conflicts: Record<string, Conflict>;
   connected: boolean;
-  notice: { text: string; at: number; tone: "ok" | "error" } | null;
+  notice: NoticeMessage | null;
 }
 
 type Updater = (s: DeckState) => DeckState;
@@ -63,9 +64,9 @@ export class DeckStore {
     this.subs.forEach((fn) => fn());
   }
 
-  /** Show a transient notice at the foot of the window. */
-  notify(text: string, tone: "ok" | "error" = "ok"): void {
-    this.set((s) => ({ ...s, notice: { text, at: Date.now(), tone } }));
+  /** Show a transient notice at the foot of the window; `ms` overrides how long it stays. */
+  notify(text: string, tone: NoticeTone = "ok", ms?: number): void {
+    this.set((s) => ({ ...s, notice: { text, at: Date.now(), tone, ...(ms ? { ms } : {}) } }));
   }
 
   /**

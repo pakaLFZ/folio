@@ -1,11 +1,11 @@
 /**
- * The services attached to an app: the hook queue and the comments, their
- * routes, and the text they add to `check`, `status` and `pdf`.
+ * The services attached to an app: the hook queue, the comments and (in the
+ * serving process) the PDF export, their routes, and the text they add to `check`, `status` and `pdf`.
  */
 import { join, relative } from "node:path";
 import { commentLink, commentTurn, rankOf } from "@folio/core";
 import {
-  CommentService, HookService, PlaywrightShots, commentRoutes, hookRoutes, listComments, shotsDir,
+  CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, commentRoutes, exportDeckPdf, hookRoutes, listComments, pdfRoutes, printDeck, shotsDir,
   type DeckStore, type FolioApp, type Router,
 } from "@folio/server";
 
@@ -23,8 +23,8 @@ const attached = new WeakMap<FolioApp, Services>();
  * Attach the services to an app.
  *
  * @param app - the app.
- * @param run - true in `folio serve`: the hook queue runs and comment
- *   screenshots are taken. False for `check`, `status` and headless pages.
+ * @param run - true in `folio serve`: the hook queue runs, comment
+ *   screenshots are taken and the editor's PDF export is served. False for `check`, `status` and headless pages.
  * @returns the services.
  */
 export function attachServices(app: FolioApp, run: boolean): Services {
@@ -34,6 +34,7 @@ export function attachServices(app: FolioApp, run: boolean): Services {
   const comments = new CommentService(app);
   let base = `http://127.0.0.1:${app.config.port}`;
   const shots = run ? new PlaywrightShots(() => base) : null;
+  const pdfBrowser = run ? new PdfBrowser() : null;
   comments.shots = shots;
   if (run) hooks.start();
   app.deckSummary = (store) => {
@@ -47,11 +48,13 @@ export function attachServices(app: FolioApp, run: boolean): Services {
     routes: (router) => {
       hookRoutes(router, app, run ? hooks : null);
       commentRoutes(router, app, comments);
+      if (pdfBrowser) pdfRoutes(router, app, (store) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeck(app, s, await pdfBrowser.get(), base)));
     },
     setBase: (b) => void (base = b),
     close: async () => {
       hooks.close();
       await shots?.close();
+      await pdfBrowser?.close();
     },
   };
   attached.set(app, services);
