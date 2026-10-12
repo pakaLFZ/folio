@@ -19,6 +19,13 @@
   zoom go below fit.
 - "right click drag is drag page" *(user, 2026-10-12)*. Read as: a right-button
   drag pans the slide, the same as Shift-drag, without needing Shift held.
+- Screenshot at 134%: the slide is wider than the scene and cut off at the
+  right, but fits vertically. "e.g. in this case right click I can only move
+  it left and right. no I want freedom to move any direction I want."
+  *(user, 2026-10-12)*. Read as: panning (Shift-drag, right-drag, middle-drag,
+  Shift/sideways wheel) must move the slide freely in both x and y at any zoom
+  at or above fit, including the axis the slide already fits inside the scene
+  — not only the axis that overflows.
 
 ## Behaviour
 
@@ -27,7 +34,11 @@
   a factor over fit, from 0.25 (a quarter of fit) to 8. Below 0.25 stops at
   0.25; above 8 stops at 8. Below fit, the slide is smaller than the free
   scene and sits centred in it, as it does at fit; panning does nothing
-  there, since there is no overflow to pan through.
+  there, since the whole slide is already visible with room to spare. At fit
+  itself, panning is free, in either direction, on either axis — fit is not
+  singled out as a second no-pan level, since the user asked for "freedom to
+  move any direction" and fit is the zoom level people spend the most time
+  nudged around at.
 - **Zoom.** Over the scene (the slide or the empty page around it), every
   step is the same fixed factor (`STEP = 1.05`, about 5%), never scaled by
   the speed or size of the wheel delta:
@@ -44,7 +55,8 @@
   - `+` (or `=`) and `-` zoom by the same `STEP` (1.05x in, 1/1.05x out)
     about the centre of the free scene, when no text slot, input or menu has
     the focus and no modifier is held; two presses are two steps.
-- **Pan: Shift is the pan mode.** While zoomed beyond fit:
+- **Pan: Shift is the pan mode, and it is free in every direction.** At fit or
+  beyond:
   - holding Shift over the scene turns the cursor into a grab hand
     (`grab`); a left-button drag with Shift held pans the slide, with the
     cursor `grabbing` while it moves. This works in Edit, Comment and View,
@@ -54,25 +66,35 @@
   - **except in text:** while the caret is in a text slot (or any text
     field), Shift keeps extending the text selection; pan mode is suspended
     and no hand is shown until the caret leaves;
-  - at fit or below it, Shift does nothing: no hand and no pan, since the
-    whole slide already fits (or sits smaller than) the free scene, and a
-    hand that moves nothing would be a false promise;
+  - below fit, Shift does nothing: no hand and no pan, since the whole slide
+    already fits with room to spare, and a hand that moves nothing would be a
+    false promise;
   - a right-button drag pans the slide the same way, with no Shift needed: the
     cursor is `grabbing` while it moves, the same clamping applies, and it
     works starting over a text slot too, without moving the caret or the
-    selection. It does nothing at or below fit, matching Shift. If the
-    right-button press moved more than about 4 px before release, the
-    following browser context menu is suppressed for that press
-    (`preventDefault` on the `contextmenu` event); a plain right-click with no
-    movement opens the menu as before. This applies only to a press inside
-    the scene/slide area — the rail's own right-click menu, outside the
-    scene, is unaffected;
+    selection. It does nothing below fit, matching Shift. If the right-button
+    press moved more than about 4 px before release, the following browser
+    context menu is suppressed for that press (`preventDefault` on the
+    `contextmenu` event); a plain right-click with no movement opens the menu
+    as before. This applies only to a press inside the scene/slide area — the
+    rail's own right-click menu, outside the scene, is unaffected;
   - extras, not the documented way: a middle-button drag pans, and wheel
     motion with Shift or sideways (`deltaX`) pans.
-  The pan is the scene's own scroll position, so it is clamped: the slide may
-  be panned only until its edge meets the edge of the free scene where it
-  stood at fit, never off-screen; while zoomed it passes under the rail and
-  the panel's glass.
+  - **the pan moves freely in both x and y, on whichever axis the drag or
+    wheel asks for it, even the axis the slide already fits inside the
+    scene** — a drag or wheel component is never dropped just because that
+    axis has no overflow at the current zoom. The pan is not the scene's
+    native scroll (whose range is only as wide as the overflow, which is why
+    a slide that fits vertically used to move only left and right); it is a
+    2D offset `useZoom` owns and renders as its own CSS translate on the
+    sheet, so it can move the slide in a direction the scene itself has no
+    scrollable room for.
+  - **the bound is loose, not the scene's edge.** The offset is clamped per
+    axis so at least 48 px of the slide, or a tenth of that axis's own size
+    (whichever is larger), stays inside the free scene; past that the slide
+    may be panned under the rail and the panel's glass, and mostly out of
+    view, but never dragged entirely off-screen. (`panBound` /
+    `clampAxis` in `zoom.ts`.)
 - **Back to fit.**
   - a double-click on the empty page around the slide (not on the slide,
     where a double-click selects a word);
@@ -92,8 +114,10 @@
   comment regions and sketch marks, comment pins, the selected-slot outline,
   the overflow outlines, figures and the text caret. Typing into a text slot
   works at any zoom. The new-comment bubble reads the slide's drawn rectangle
-  and re-places itself when the slide's size changes and when the scene
-  scrolls, so it stays beside its region through zoom and pan.
+  and re-places itself when the slide's size changes and when the scene pans
+  (the scene dispatches a `scroll` event on every pan change, for the bubble's
+  own listener, even though the pan is no longer the scene's native scroll),
+  so it stays beside its region through zoom and pan.
 - **Comment tools at any zoom.** In Edit, with the Region tool a drag still
   sets the region, and the pen, rectangle and arrow draw, at any zoom
   (*superseded 2026-10-12: "Comment mode at any zoom"; Comment mode merged
@@ -123,20 +147,24 @@
 - A zoom chip shown at fit.
 - Space-drag as the way to pan (proposed first; the user chose Shift).
 - Shift taking over a drag while the caret is in a text slot.
+- Pan locked to the axis that overflows: a drag or wheel pan moves the slide
+  on both x and y together, never only the axis the current zoom happens to
+  push past the scene's own edge on.
 
 ## Where it lives
 
-`packages/web/src/editor/Scene.tsx` (the scene as the scroll container, the
-chip), `packages/web/src/editor/useZoom.ts` (wheel, drag, keys, the
-pointer-anchored zoom), `packages/web/src/editor/zoom.ts` (the pure rules:
-clamp, wheel intent, key step).
+`packages/web/src/editor/Scene.tsx` (the free scene, the slide's translate,
+the chip), `packages/web/src/editor/useZoom.ts` (wheel, drag, keys, the
+pointer-anchored zoom, the 2D pan offset and its clamp), `packages/web/src/editor/zoom.ts`
+(the pure rules: clamp, wheel intent, key step, the pan bound).
 
 ## Checks
 
 `packages/web/test/zoom.test.ts` (clamping to 0.25-8, the fixed-step wheel
 mapping including a discrete mouse notch, trackpad accumulation and a fast
 flick stepping no further than the same distance spread out, pinch's own
-threshold, delta normalisation). `e2e/zoom.mjs` (1440x900, `decks/example-b`):
+threshold, delta normalisation, the pan bound's 48px/10% floor and its clamp).
+`e2e/zoom.mjs` (1440x900, `decks/example-b`):
 the chip is absent at fit; a wheel step over a point keeps that point under
 the pointer within 2 px and shows the chip; the selected-slot outline and an
 overflow outline scale with the slide; the slot's line count is unchanged;
@@ -149,4 +177,6 @@ the drag and draws no region; with the caret in a text slot Shift shows no
 hand and a Shift-click does not pan; a right-drag pans the same way with
 `grabbing` while it moves and draws no region, and suppresses the following
 context menu, while a plain right-click with no movement leaves the context
-menu alone; zoom resets on the next slide.
+menu alone; a right-drag still moves the slide vertically after zooming to a
+level that overflows the scene's width but still fits its height (the one the
+user's screenshot showed stuck); zoom resets on the next slide.
