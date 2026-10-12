@@ -37,6 +37,10 @@
   aways from the hidden slide position" — "I mean left panel"
   *(user, 2026-10-13)*. This supersedes the horizontal insertion line asked
   for on 2026-10-12.
+- "Enable shapes insertion like arrows and sqiare and circle"
+  *(user, 2026-10-13)*. Read with the shape model (`shapes.md`, written
+  beside this): the editor inserts and edits shapes; it is the one on-slide
+  geometry control, and it touches shapes only.
 
 ## Behaviour
 
@@ -189,12 +193,59 @@
 - These are the editor's only way to duplicate or archive a slide: the panel
   has no "This slide" section.
 
+### Shapes in the editor
+
+- **What a shape is.** An added slot `shape:<x>` of role `shape` in the
+  slide's overrides (`overrides.slots.shape:a = {"role": "shape", "box":
+  [x, y, w, h]}`, pt on the canvas) and its content in the slide prop of the
+  same name: `{"kind": "rect" | "ellipse" | "arrow" | "line", "fill",
+  "stroke", "strokeWidth", "dash", "heads", "from", "to", "text"}`, with
+  `from` and `to` in pt from the box's top-left corner. A circle is an
+  ellipse in a square box. The model and the drawing are `shapes.md`'s.
+- **Insert.** In Edit, the top row carries an Insert shape group one gutter
+  right of the mode switch: Rectangle, Ellipse, Arrow, Line (Lucide `Square`,
+  `Circle`, `MoveRight`, `Minus`). Keys: S rectangle, O ellipse, L line,
+  Shift+L arrow, live where the comment tool keys are (Edit, focus outside a
+  text slot, an input or a menu). The comment tools keep R, B, A, P, E and V,
+  and their own toolbar at the foot of the scene: a comment sketch is a mark
+  on a comment, a shape is slide content. Picking a shape tool puts the
+  comment tool back to Cursor, and picking a comment tool drops the shape
+  tool.
+- With a shape tool chosen, a drag on the slide draws the shape; Shift keeps
+  a rectangle or ellipse square (a circle) and snaps an arrow or line to 45
+  degrees. Release writes the slot and its content in one write, under the
+  next free name (`shape:a` ... `shape:z`, then `shape:aa`), selects the new
+  shape and goes back to the Cursor. A drag under 4 pt draws nothing.
+  Escape cancels the drag, then the tool.
+- **Select and edit** (Cursor tool). Clicking a shape selects it: its box
+  shows a 1 px ink outline with eight square handles (rectangle, ellipse), or
+  a handle at each end (arrow, line). Dragging the shape moves it; a handle
+  resizes (Shift keeps a rectangle or ellipse's proportions); an end handle
+  moves that end (Shift snaps to 45 degrees). Delete or Backspace removes the
+  shape: its override slot and its prop, in one write; the slide is not
+  archived. Arrow keys nudge it 1 pt, Shift+arrow 10 pt, instead of moving
+  between slides. Escape or a click on the empty slide deselects it.
+- **The Shape section** of the Slide tab, while a shape is selected: fill
+  (colour, or None: no paint), stroke colour, stroke width (pt), dash
+  (solid, dashed, dotted), heads for an arrow (none, end, start, both) and the text
+  inside a rectangle or ellipse. Each change is one write.
+- **Writes.** Every edit is one PATCH carrying the overrides and the shape's
+  prop together, against the revision the slide has. Edits are sent one at a
+  time, each built from the slide as the last one left it. If a worker moved
+  the slide meanwhile and the shape is as the user last saw it, the edit is
+  rebuilt on the newer revision and sent again; if the shape itself changed,
+  the newer version is kept and a notice says the edit was not saved.
+- **Zoom.** Pointer positions are read through the slide canvas's own
+  transform, so drawing, moving and resizing land on the same pt at any zoom
+  and pan (`spec/chrome/zoom.md`).
+
 ## Never
 
 - ~~Moving or resizing a box, or changing a font or size, on one slide.~~
   *Superseded (user, 2026-10-13, `overrides.md`): a slide may carry
   overrides; the editor lists and resets them in the Slide tab but has no
-  drag-to-resize or font controls yet.*
+  drag-to-resize or font controls yet. Shapes (2026-10-13) are the
+  exception: they are drawn, moved and resized on the slide.*
 - Saving against the revision the slide had at save time: a worker's edit that
   arrived during typing was silently overwritten that way.
 - Rich paste: pasted HTML would bring formatting the markup cannot hold.
@@ -229,6 +280,10 @@
   the order, racing workers in between.
 - The "This slide" section in the panel, and its Duplicate and Archive
   buttons: they live in the rail's right-click menu and key bindings.
+- Shape tools inside the comment toolbar, or sharing its keys: a shape is
+  slide content, a sketch is a comment mark.
+- A shape written in two requests (override, then prop): a failure between
+  them would leave an empty slot or an unknown prop.
 - The Insert heading (and its "after N") in the panel.
 
 ## Where it lives
@@ -239,7 +294,8 @@
 `SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `railSelection.ts`,
 `RailDrop.tsx`, `railGap.ts` (the slots during a drag), `.rail-thumb` in
 `styles.css`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
-`packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
+`ShapeTools.tsx`, `ShapeLayer.tsx`, `ShapeSection.tsx`, `shapeModel.ts`,
+`shapeWrites.ts`, `packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
 `insertSlides`), `packages/server/src/deckstore.ts` (`moveSlides`,
 `pasteSlides`, `archiveSlides`), `routes-deck.ts`.
 
@@ -262,4 +318,8 @@ whole slots, no highlighted thumbnail; a dragged pair landing together with
 every thumbnail back in its own slot; in a nine-slide deck, thumbnails more
 than 3 slots from the gap empty during a drag and drawn again after it; the menu's rows and
 keys; Ctrl+X, Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
-`packages/web/test/railSelection.test.ts`, `packages/web/test/railGap.test.ts`.
+`packages/web/test/railSelection.test.ts`, `packages/web/test/railGap.test.ts`,
+`packages/web/test/shapeModel.test.ts` (drawn boxes with and without
+Shift, next free name, one-write insert and delete ops, move, resize and end
+drags), `e2e/shape-editor.mjs` (a rectangle, a Shift circle and an arrow
+drawn; one moved; one deleted; the slide file holds exactly what was drawn).

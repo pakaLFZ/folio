@@ -1,0 +1,93 @@
+// Browser check for shapes in the editor (spec/slides/editing.md, "Shapes in the editor"), on its own
+// workspace with one canvas slide on the built-in plain pack: the top row's Rectangle tool draws a box by
+// dragging, the Ellipse tool with Shift draws a circle (a square box) while the slide is zoomed, the Arrow
+// tool draws an arrow with its ends inside its box; a shape dragged with the Cursor moves by the drag in pt;
+// an arrow key nudges it 10 pt with Shift; Delete removes one shape (override and prop) and archives no slide.
+// Every step is asserted on the slide file on disk.
+import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { settle, still } from "./lib/page.mjs";
+import { bin, start, until, workspace } from "./lib/server.mjs";
+
+const root = workspace({ decks: [] });
+const results = [];
+const check = (name, ok, detail) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}`));
+const folio = (...args) => execFileSync("node", [bin, ...args], { cwd: root, encoding: "utf8" });
+folio("init-deck", "decks/pitch", "--title", "Pitch");
+folio("new", "decks/pitch", "--template", "canvas");
+const props = () => JSON.parse(readFileSync(join(root, "decks/pitch/slides/s001.json"), "utf8")).elements.s.props;
+const slots = () => props().overrides?.slots ?? {};
+const near = (got, want, tol = 1.5) => Array.isArray(got) && got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) <= tol);
+
+const server = await start(root);
+const token = server.token("pitch");
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.on("pageerror", (e) => console.log("pageerror", e.message));
+page.on("response", async (r) => r.request().method() === "PATCH" && !r.ok() && console.log("refused", r.status(), (await r.text()).slice(0, 300)));
+await page.goto(`${server.base}/${token}/?slide=s001&mode=edit`, { waitUntil: "load" });
+await still(page);
+const canvas = await page.evaluate(() => {
+  const el = document.querySelector("main .folio-slide");
+  return { w: parseFloat(el.style.width), h: parseFloat(el.style.height) };
+});
+
+/** The screen point of a canvas point, read from the slide's own box at the time of asking. */
+async function screen([x, y]) {
+  const box = await page.locator("main .folio-slide").boundingBox();
+  return [box.x + (x * box.width) / canvas.w, box.y + (y * box.height) / canvas.h];
+}
+async function drag(a, b, { shift = false } = {}) {
+  const [p, q] = [await screen(a), await screen(b)];
+  await page.mouse.move(p[0], p[1]);
+  if (shift) await page.keyboard.down("Shift");
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++) await page.mouse.move(p[0] + ((q[0] - p[0]) * i) / 5, p[1] + ((q[1] - p[1]) * i) / 5);
+  await page.mouse.up();
+  if (shift) await page.keyboard.up("Shift");
+}
+const tool = (name) => page.getByRole("radio", { name, exact: true }).click();
+
+await tool("Rectangle");
+await drag([100, 100], [300, 200]);
+const rect = await until(() => slots()["shape:a"]);
+check("a rectangle dragged on the slide is written as slot shape:a with its box", rect?.role === "shape" && near(rect.box, [100, 100, 200, 100]), JSON.stringify(rect));
+check("its content names the kind", props()["shape:a"]?.kind === "rect", JSON.stringify(props()["shape:a"]));
+check("the new shape is selected, with eight handles", (await page.locator('[data-shape-selected="shape:a"] [data-shape-handle]').count()) === 8, "handles");
+
+await page.keyboard.press("=");
+await settle(page);
+await tool("Ellipse");
+await drag([400, 120], [480, 150], { shift: true });
+const circle = await until(() => slots()["shape:b"]);
+check("Shift keeps the ellipse in a square box (a circle), drawn while zoomed", props()["shape:b"]?.kind === "ellipse" && near(circle?.box, [400, 120, 80, 80]), JSON.stringify(circle));
+await page.keyboard.press("0");
+await still(page);
+
+await page.keyboard.press("Shift+L");
+await drag([600, 300], [500, 400]);
+const arrow = await until(() => slots()["shape:c"] && props()["shape:c"]);
+const arrowBox = slots()["shape:c"]?.box;
+check("an arrow keeps its ends inside its box, tail first", arrow?.kind === "arrow" && near(arrowBox, [500, 300, 100, 100]) && near(arrow.from, [100, 0]) && near(arrow.to, [0, 100]), JSON.stringify({ box: arrowBox, ...arrow }));
+
+const before = slots()["shape:a"].box;
+await page.keyboard.press("Escape");
+await drag([200, 150], [240, 190]);
+const movedBox = await until(() => (near(slots()["shape:a"]?.box, [before[0] + 40, before[1] + 40, before[2], before[3]]) ? slots()["shape:a"].box : null));
+check("dragging a shape with the Cursor moves it by the drag, in pt", !!movedBox, JSON.stringify(slots()["shape:a"]?.box));
+await page.keyboard.press("Shift+ArrowRight");
+const nudged = await until(() => (near(slots()["shape:a"]?.box, [before[0] + 50, before[1] + 40, before[2], before[3]], 0.2) ? true : null));
+check("Shift+ArrowRight nudges the selected shape 10 pt and keeps the slide", !!nudged && new URL(page.url()).searchParams.get("slide") === "s001", JSON.stringify(slots()["shape:a"]?.box));
+
+await page.locator('[data-shape-hit="shape:b"]').click({ force: true });
+await page.keyboard.press("Delete");
+const deleted = await until(() => !slots()["shape:b"] && !("shape:b" in props()));
+check("Delete removes the shape's slot and prop", !!deleted, JSON.stringify(Object.keys(props())));
+const left = Object.keys(slots()).sort();
+check("the other shapes stay and no slide was archived", left.join() === "shape:a,shape:c" && JSON.parse(readFileSync(join(root, "decks/pitch/deck.json"), "utf8")).order.includes("s001"), left.join());
+
+await browser.close();
+await server.stop();
+process.exit(results.every(Boolean) ? 0 : 1);
