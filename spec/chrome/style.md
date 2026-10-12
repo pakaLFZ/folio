@@ -72,6 +72,9 @@
 - Of the rail toggle's icon (Rows3), circled: "use left panel icon, just like
   right panel uses right panel icon" *(user, 2026-10-12)*: the rail toggle
   takes lucide `PanelLeft`, the mirror of the panel toggle's `PanelRight`.
+- "add an export button ... add this button next to the circled position"
+  *(user, 2026-10-12)*, circled on the empty spot left of the inbox icon in
+  the panel header. See `spec/slides/pdf.md`.
 - "ok this is poor alignement as button shifts" *(user, 2026-10-12)*, of a
   screenshot with the panes closed: the rail toggle pill, the mode switch and
   the panel toggle pill stood at three different tops and heights instead of
@@ -89,8 +92,9 @@
   control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
   cavitas: the rail's header holds the rail toggle alone, one corner button;
-  the panel's header holds, right-aligned, the inbox, the theme switch and
-  the panel toggle, and nothing else: no deck title, no totals line and no
+  the panel's header holds, right-aligned, the PDF export button, the inbox,
+  the theme switch and the panel toggle, and nothing else (the export button
+  `--corner-gap` left of the inbox, its size and hover; *user, 2026-10-12*): no deck title, no totals line and no
   live dot. The header row is one `--corner-btn` less one `--glass-edge-w`
   (the pane's own hairline, counted once since the toggle floats above it,
   outside the border): it ends at the toggles' bottom edge, so the toggle's

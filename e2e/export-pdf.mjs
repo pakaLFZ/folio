@@ -1,0 +1,51 @@
+// Export button checks (spec/slides/pdf.md) against decks/example-b on the server at FOLIO_BASE (default port 4390):
+// the button sits left of the inbox, a click shows "Exporting PDF…" and then "Saved <name>.pdf", the file lands beside
+// the deck folder, a second click writes <name>-1.pdf and leaves the first untouched. Removes only the files it wrote.
+import { chromium } from "playwright";
+import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+const base = process.env.FOLIO_BASE ?? "http://localhost:4390";
+const deck = (await (await fetch(`${base}/api/decks`)).json()).decks.find((d) => d.dir.endsWith("/decks/example-b"));
+const folder = dirname(deck.dir);
+const stem = basename(deck.dir);
+const before = new Set(readdirSync(folder));
+const results = [];
+const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto(`${base}/${deck.token}/`, { waitUntil: "load" });
+const button = page.getByRole("button", { name: "Export PDF" });
+const inbox = page.locator('a[aria-label^="Inbox"]');
+await button.waitFor();
+const [b, i] = [await button.boundingBox(), await inbox.boundingBox()];
+check("the export button stands just left of the inbox, the same size", b.x + b.width <= i.x && i.x - (b.x + b.width) < 8 && Math.abs(b.y - i.y) < 1 && Math.abs(b.width - i.width) < 1, `gap ${(i.x - b.x - b.width).toFixed(1)} px`);
+
+const status = page.locator('[role="status"]');
+const exportOnce = async () => {
+  await button.click();
+  const busy = await status.textContent();
+  const disabled = await button.isDisabled();
+  await page.waitForFunction(() => /Saved|failed/.test(document.querySelector('[role="status"]')?.textContent ?? ""), null, { timeout: 180_000 });
+  return { busy, disabled, done: await status.textContent() };
+};
+
+const first = await exportOnce();
+check("a click shows the exporting toast and disables the button", first.busy.includes("Exporting PDF") && first.disabled, `"${first.busy}", disabled ${first.disabled}`);
+const firstFile = `${stem}.pdf`;
+const firstMade = !before.has(firstFile);
+const expectedFirst = firstMade ? firstFile : null;
+check("the toast names the file written", expectedFirst ? first.done.includes(`Saved ${expectedFirst}`) : /Saved .*-\d+\.pdf/.test(first.done), `"${first.done}"`);
+const written = first.done.match(/Saved (\S+\.pdf)/)?.[1];
+check("the file is beside the deck folder", !!written && existsSync(join(folder, written)) && statSync(join(folder, written)).size > 1000, written ?? "none");
+const firstSize = written ? statSync(join(folder, written)).size : 0;
+
+const second = await exportOnce();
+const secondFile = second.done.match(/Saved (\S+\.pdf)/)?.[1];
+check("a second export takes the next free number", !!secondFile && secondFile !== written && /-\d+\.pdf$/.test(secondFile) && existsSync(join(folder, secondFile)), `"${second.done}"`);
+check("the first file is untouched", !!written && statSync(join(folder, written)).size === firstSize, written ?? "none");
+await browser.close();
+
+for (const f of [written, secondFile]) if (f && !before.has(f)) rmSync(join(folder, f), { force: true });
+console.log(`${results.filter(Boolean).length}/${results.length} passed`);
+process.exit(results.every(Boolean) ? 0 : 1);

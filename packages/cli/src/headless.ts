@@ -5,8 +5,7 @@
  */
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import type { MeasuredSlot } from "@folio/core";
-import { createFolioServer, FolioApp, loadConfig, type WorkspaceConfig } from "@folio/server";
+import { createFolioServer, FolioApp, loadConfig, openPrintPage, type Measured, type WorkspaceConfig } from "@folio/server";
 
 type Browser = import("playwright").Browser;
 type Page = import("playwright").Page;
@@ -55,29 +54,12 @@ export async function startHeadless(root: string, configure?: (app: FolioApp) =>
 }
 
 /**
- * Open a deck's print page and wait until every slide is laid out.
+ * Open a deck's print page on the headless server and wait until every slide
+ * is laid out.
  *
- * @param headless - from `startHeadless`.
- * @param token - the deck token.
  * @param slides - limit to these slide ids; all when omitted.
- * @param timeoutMs - how long to wait for the page.
  * @returns the open page and the measurements it published.
  */
-export async function openPrint(headless: Headless, token: string, slides?: string[], timeoutMs = 60_000): Promise<{ page: Page; measured: Record<string, { rev: string; slots: MeasuredSlot[] }> }> {
-  const page = await headless.browser.newPage();
-  const query = slides?.length ? `&slides=${slides.join(",")}` : "";
-  await page.goto(`${headless.base}/${token}/?print=1${query}`, { waitUntil: "load" });
-  await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs });
-  const error = await page.evaluate(() => window.__FOLIO_ERROR__);
-  if (error) throw new Error(`print page failed: ${error}`);
-  const measured = await page.evaluate(() => window.__FOLIO_MEASURE__ ?? {});
-  return { page, measured };
-}
-
-declare global {
-  interface Window {
-    __FOLIO_READY__?: boolean;
-    __FOLIO_ERROR__?: string;
-    __FOLIO_MEASURE__?: Record<string, { rev: string; slots: MeasuredSlot[] }>;
-  }
+export function openPrint(headless: Headless, token: string, slides?: string[], timeoutMs = 60_000): Promise<{ page: Page; measured: Measured }> {
+  return openPrintPage(headless.browser, headless.base, token, slides, timeoutMs);
 }
