@@ -239,7 +239,19 @@
   }
 
   .corner-right {
+    right: calc(var(--corner-x) + var(--corner-btn) + var(--gutter));
+  }
+
+  /*
+   * The panel toggle, standalone: it sits on the panel's own glass, with no
+   * well or selected fill around it, the mirror of the rail toggle on the
+   * left. It keeps the well's row position (top, height) but its own inset
+   * from the pane's right edge, --corner-x, same as the rail toggle's from
+   * the left.
+   */
+  .corner-right-toggle {
     right: var(--corner-x);
+    background: transparent;
   }
 
   /*
@@ -251,7 +263,8 @@
   }
 
   @media (width < 900px) {
-    .corner-right[data-open="true"] {
+    .corner-right[data-open="true"],
+    .corner-right-toggle[data-open="true"] {
       top: calc(55vh + var(--glass-edge-w) + var(--panel-header-pad));
     }
   }
