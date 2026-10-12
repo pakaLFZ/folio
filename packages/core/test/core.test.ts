@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   applyAcks, applySlidePatch, buildCatalog, deckToken, diffWarnings, loadPack, makeSlideSpec, makeWarning,
-  nextSlideId, overflowWarnings, parseMarkup, plainText, serializeMarkup, setSlotOp, slideContentWarnings, summarize, textSlots,
+  nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slideContentWarnings, summarize, textSlots,
 } from "../src/index.js";
 
 const AT = "2026-10-12T00:00:00.000Z";
@@ -18,6 +18,38 @@ describe("pack", () => {
     bad.layouts["note-figure"].slots.note.style = "nope";
     const r = loadPack(bad);
     expect(r.ok).toBe(false);
+  });
+  it("keeps a slot's placeholder and accepts a pack without any", () => {
+    expect(pack.layouts["three-figures"]!.slots.subtitle!.placeholder).toBe("One sentence on what the three figures show");
+    const old = structuredClone(packJson);
+    for (const layout of Object.values(old.layouts) as { slots: Record<string, { placeholder?: string }> }[]) {
+      for (const slot of Object.values(layout.slots)) delete slot.placeholder;
+    }
+    const r = loadPack(old);
+    expect(r.ok && r.pack.layouts.title!.slots.title!.placeholder).toBe(null);
+  });
+  it("names the field and the fix for a bad placeholder", () => {
+    const bad = structuredClone(packJson);
+    bad.layouts["note-figure"].slots.caption.placeholder = "  ";
+    bad.layouts["note-figure"].slots.note.placeholder = 7;
+    const r = loadPack(bad);
+    expect(r.ok).toBe(false);
+    const problems = r.ok ? [] : r.problems;
+    expect(problems).toContainEqual(expect.stringMatching(/^layouts\.note-figure\.slots\.caption\.placeholder: placeholder is empty: .*remove the field/));
+    expect(problems).toContainEqual(expect.stringMatching(/^layouts\.note-figure\.slots\.note\.placeholder: placeholder must be a string/));
+  });
+  it("falls back to a placeholder by role, and Author by name", () => {
+    const slots = pack.layouts.title!.slots;
+    const bare = (name: string) => ({ ...slots[name]!, placeholder: null });
+    expect(placeholderOf("title", slots.title!)).toBe("Title of the talk");
+    expect(placeholderOf("title", bare("title"))).toBe("Title");
+    expect(placeholderOf("subtitle", bare("subtitle"))).toBe("Subtitle");
+    expect(placeholderOf("author", bare("author"))).toBe("Author");
+    const figure = pack.layouts["three-figures"]!.slots["fig:a"]!;
+    expect(placeholderOf("fig:a", { ...figure, placeholder: null })).toBe("Figure");
+    expect(placeholderOf("note", { ...figure, role: "note", placeholder: null })).toBe("Text");
+    expect(placeholderOf("label:a", { ...figure, role: "label", placeholder: null })).toBe("Label");
+    expect(placeholderOf("caption", { ...figure, role: "caption", placeholder: null })).toBe("Caption");
   });
   it("derives a line limit from the box height", () => {
     const note = textSlots(pack, pack.layouts["note-figure"]!).find((t) => t.name === "note")!;

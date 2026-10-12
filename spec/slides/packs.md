@@ -15,6 +15,7 @@
   its geometry and style by hand; do not import it. A pptx importer is a later
   step and needs the user's go-ahead. *(user)*
 - Build on json-render core; learn its style. *(user)*
+- "empty template should have sample text, like ppt" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -31,6 +32,21 @@
   height, alignment, anchor, case and colour; a named style profile (`style`)
   covers an exception such as a cover title, and is still defined once in the
   pack.
+- A slot may carry an optional `placeholder`: the sample text the editor
+  shows while the slot is empty, as PowerPoint's "Click to add title", but
+  written as a hint of what belongs there ("One sentence on what the three
+  figures show"). It is a non-empty string of at most 200 characters; a bad
+  one is refused with its path and the fix
+  (`layouts.note-figure.slots.caption.placeholder: placeholder is empty:
+  write the sample text, or remove the field to show the role's default`).
+  A pack without placeholders stays valid. A slot without one shows the
+  default of its role: title "Title", subtitle "Subtitle", body and note
+  "Text", label "Label", caption "Caption", figure "Figure"; a slot named
+  `author` shows "Author" (core `placeholderOf`). `folio prompt` prints a
+  declared placeholder after the slot (`Placeholder: "..."`) as a hint for
+  agents; defaults are not printed. How the editor shows it is in
+  `editing.md`.
+- `nus-icl` declares a placeholder for every slot of its three layouts.
 - Background variants are part of the theme (`plain`, `smoke`, `khaki`,
   `black` in `nus-icl`); a slide switches variant, never paints a fill.
   Decorations (marks, a wordmark) belong to a layout and may be limited to
@@ -61,6 +77,9 @@
   recreates the "many standards" problem the user rejected on 2026-10-09.
 - Theme values compiled into folio (no built-in canvas, font or colour).
 - Deck-specific code in a pack, or a pptx importer before the user says so.
+- Placeholder text saved into the slide: a placeholder lives in the pack and
+  is shown by the editor; it is never slide content.
+- Placeholders in View mode or the PDF (see `editing.md`).
 
 ## Status
 
@@ -74,5 +93,6 @@
 
 ## Checks
 
-`packages/core/test/core.test.ts` (pack load, line limits, golden
+`packages/core/test/core.test.ts` (pack load, placeholder field, defaults
+and refusals, line limits, golden
 `catalog.prompt()`), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`.

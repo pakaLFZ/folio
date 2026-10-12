@@ -18,6 +18,7 @@
 - The "Slide" section with the background swatches (plain, smoke, khaki,
   black): "remove this as the background should be part of the deck
   template". *(user, 2026-10-12)*
+- "empty template should have sample text, like ppt" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -61,6 +62,26 @@
   small mono type. A card is a button named "Insert <layout> slide";
   pressing it (pointer or keyboard) inserts a new slide of that layout right
   after the current slide and selects it.
+- **Placeholders**, as in PowerPoint. In Edit mode an empty text slot shows
+  its placeholder (the slot's `placeholder` in the pack, else the default of
+  its role; see `packs.md`) in the slot's own font, size, case, alignment and
+  anchor, at 40% of the slide's ink, so it previews the real look. Clicking
+  the slot, on the text line or anywhere in its box, puts the caret at the
+  start. The first keystroke hides it; emptying the slot brings it back. It is
+  drawn by the stylesheet from an attribute, never typed into the slot, so it
+  is never saved into the slide JSON, never measured for overflow and never
+  sent to the server.
+- An empty figure slot in Edit and Comment mode is a faint dashed frame in
+  the slide's ink with its placeholder centred in the pack's caption face,
+  and under it the slot name and box size in small mono ("fig:a 290.9 x 239
+  pt"); the size line is dropped in a slot under 40 pt tall. Pressing it
+  selects the slot, which opens the Figure section of the Slide tab.
+- **Where placeholders show**: Edit mode and the rail thumbnails. A thumbnail
+  shows them faintly (text and figure prompt, no size line), because a fresh
+  slide is otherwise a blank white card and the rail is where the user tells
+  slides apart. They never show in View mode, in Comment mode's text slots,
+  on the print page (PDF) or in comment screenshots, so the slide looks like
+  its output.
 - The Slide tab lists no slots and prints no slide id, layout or revision. An
   overflowing slot reaches the user through its red outline on the slide, the
   danger dot on its rail thumbnail and the Warnings tab; agents read the id,
@@ -85,10 +106,14 @@
   deck's template.
 - The slide id/layout/rev text in the panel: agents' bookkeeping, read with
   `folio show`, not the researcher's.
+- Placeholder text saved into the slide: it is a hint, not content, and an
+  agent or the PDF would take it for the slide's words.
+- Placeholders in View mode or the PDF: the slide must look like its output.
 
 ## Where it lives
 
-`packages/web/src/slide/TextSlot.tsx`, `markupDom.ts`,
+`packages/web/src/slide/TextSlot.tsx`, `FigureSlot.tsx`, `styles.css`
+(`.folio-text[data-placeholder]`), `markupDom.ts`,
 `packages/web/src/editor/deckState.ts` (`beginEdit`, `commit`, conflicts),
 `SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `packages/core/src/markup.ts`, `patch.ts`,
 `packages/server/src/deckstore.ts`.
@@ -99,4 +124,8 @@
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
 (duplicate, archive, no background picker in the panel; a layout card inserts one slide of its
 layout at the current position + 1 and selects it; the Slide tab holds no
-slot rows and no id or revision text).
+slot rows and no id or revision text), `e2e/placeholders.mjs` (a new
+three-figures slide shows faint placeholders in the slot's font and a figure
+prompt with its size; typing hides and emptying restores one; nothing is
+saved or marked overflowing; none in View or on the print page; the rail
+thumbnail shows them).

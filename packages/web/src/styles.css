@@ -290,6 +290,21 @@
     overflow-wrap: break-word;
   }
 
+  .folio-text[data-placeholder] {
+    position: relative;
+  }
+
+  .folio-text[data-placeholder][data-empty]::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    inset: 0 0 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.4;
+    pointer-events: none;
+    user-select: none;
+  }
+
   .folio-text sub,
   .folio-text sup {
     font-size: 0.65em;
