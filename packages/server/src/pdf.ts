@@ -11,7 +11,7 @@ import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { sendJson, sendProblem, type Router } from "./httpkit.js";
 import { deckOr404 } from "./routes-deck.js";
-import { pageTraces } from "./hooks/trace.js";
+import { pageTraces } from "./hooks/slottrace.js";
 import { deckHookState } from "./hooks/state.js";
 
 type Browser = import("playwright").Browser;

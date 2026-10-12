@@ -68,6 +68,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-FIG-001": { severity: "warning", kind: "fail", source: "figure", template: "Figure file {path} does not exist." },
   "FOLIO-FIG-002": { severity: "note", kind: "open", source: "figure", template: "Figure {path} is a plain image that no hook made; it cannot be traced." },
   "FOLIO-TAB-001": { severity: "warning", kind: "fail", source: "figure", template: "Table file {path} cannot be used: {reason}." },
+  "FOLIO-TAB-002": { severity: "note", kind: "open", source: "figure", template: "Table {slot} holds numbers typed into the slide, which nothing traces; use a table hook or a .table.json file with a source block." },
   "FOLIO-HOOK-001": { severity: "error", kind: "fail", source: "hook", template: "Hook input fails schema at {jsonPath}: {reason}." },
   "FOLIO-HOOK-002": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} exited with code {exit}." },
   "FOLIO-HOOK-003": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} timed out after {seconds} s." },

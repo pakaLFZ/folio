@@ -6,10 +6,9 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { dataCandidates, inputsHash, regenerateLine, slideRoot, type Job, type PageTrace, type TraceRecord } from "@folio/core";
-import type { DeckStore } from "../deckstore.js";
+import { dataCandidates, type Job, type TraceRecord } from "@folio/core";
 import { atomicWrite, formatJson, readJson } from "../fsutil.js";
-import { hooksDir, readSlideState, type HookCache } from "./state.js";
+import { hooksDir, type HookCache } from "./state.js";
 import type { LoadedHook } from "./runner.js";
 
 /** How a run went, as far as the trace needs it. */
@@ -81,9 +80,11 @@ export function dataFiles(base: string, inputs: unknown): TraceRecord["data"] {
  *
  * @param cache - the cache the output is in.
  * @param output - the cached file.
+ * @param response - a text or table hook's output as `folio hook run` writes
+ *   it; its sha256 is the one recorded, so a regenerated output compares.
  * @returns the record written.
  */
-export function writeTrace(cache: HookCache, job: Job, hook: LoadedHook, ctx: TraceContext, output: string): TraceRecord {
+export function writeTrace(cache: HookCache, job: Job, hook: LoadedHook, ctx: TraceContext, output: string, response?: string): TraceRecord {
   const stamp = job.stamp.split(":");
   const record: TraceRecord = {
     trace: 1,
@@ -100,7 +101,7 @@ export function writeTrace(cache: HookCache, job: Job, hook: LoadedHook, ctx: Tr
     runtime: { name: hook.runtime, exe: ctx.exe, version: runtimeVersion(ctx.exe), mode: ctx.mode },
     at: new Date().toISOString(),
     seconds: Math.round(ctx.seconds * 1000) / 1000,
-    output: { file: basename(output), sha256: sha256File(output), bytes: statSync(output).size },
+    output: { file: basename(output), ...(response === undefined ? { sha256: sha256File(output), bytes: statSync(output).size } : { sha256: createHash("sha256").update(response).digest("hex"), bytes: Buffer.byteLength(response) }) },
   };
   atomicWrite(tracePath(cache, job.key), formatJson(record));
   return record;
@@ -118,56 +119,4 @@ export function tracePath(cache: HookCache, key: string): string {
  */
 export function readTrace(cache: HookCache, key: string | null): TraceRecord | null {
   return key ? readJson<TraceRecord | null>(tracePath(cache, key), null) : null;
-}
-
-/** What `folio trace` and the editor show for one slot. */
-export interface SlotTrace {
-  state: "traced" | "untraced" | "none";
-  phase: string | null;
-  path?: string;
-  trace: TraceRecord | null;
-  tracePath: string | null;
-  command: string | null;
-}
-
-/**
- * The trace of the figure a slot shows.
- *
- * @param store - the deck.
- * @param slide - the slide id.
- * @param slot - the slot name.
- * @returns `traced` with the record of its last good output and the line that
- *   makes it again; `untraced` for a plain image; `none` for an empty slot or
- *   a hook that has not drawn yet.
- */
-export function slotTrace(store: DeckStore, slide: string, slot: string): SlotTrace {
-  const spec = store.readSlide(slide)?.spec;
-  const value = spec ? slideRoot(spec)?.props[slot] : undefined;
-  if (typeof value === "string" && value) return { state: "untraced", phase: null, path: value, trace: null, tracePath: null, command: null };
-  const state = readSlideState(store, slide)[slot];
-  const trace = readTrace(store, state?.goodKey ?? null);
-  if (!trace || !state?.goodKey) return { state: "none", phase: state?.phase ?? null, trace: null, tracePath: null, command: null };
-  const path = tracePath(store, state.goodKey);
-  return { state: "traced", phase: state.key === state.goodKey ? state.phase : state.phase === "ok" ? "drawing" : state.phase, trace, tracePath: path, command: regenerateLine(trace, path) };
-}
-
-/**
- * What `/FolioTrace` lists for each printed page.
- *
- * @param slides - the slide ids printed, in order.
- * @returns one entry per page: each figure slot's hook, version, key and
- *   inputs hash, or the path of a plain image.
- */
-export function pageTraces(store: DeckStore, slides: string[]): PageTrace[] {
-  return slides.map((slide) => {
-    const spec = store.readSlide(slide)?.spec;
-    const props = (spec ? slideRoot(spec)?.props : undefined) ?? {};
-    const slots: PageTrace["slots"] = {};
-    for (const slot of Object.keys(props).filter((k) => k.startsWith("fig"))) {
-      const t = slotTrace(store, slide, slot);
-      if (t.state === "untraced") slots[slot] = { untraced: t.path! };
-      else if (t.trace) slots[slot] = { hook: `${t.trace.hook.pack ? `${t.trace.hook.pack}/` : ""}${t.trace.hook.name}@${t.trace.hook.version}`, key: t.trace.key, inputs: inputsHash(t.trace.inputs) };
-    }
-    return { slide, slots };
-  });
 }

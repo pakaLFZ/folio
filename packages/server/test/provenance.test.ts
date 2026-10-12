@@ -11,7 +11,8 @@ import { adoptCached, callOfTrace, directJob, dropFresh, matchesTrace, runDirect
 import { runSpawn } from "../src/hooks/runner.js";
 import { HookService } from "../src/hooks/service.js";
 import { hookedSlots } from "../src/hooks/slots.js";
-import { readTrace, slotTrace } from "../src/hooks/trace.js";
+import { readTrace } from "../src/hooks/trace.js";
+import { slotTrace } from "../src/hooks/slottrace.js";
 import { loadPackDir, Workspace } from "../src/workspace.js";
 
 const python = [process.env.FOLIO_PYTHON, "/home/li.fuzhi/venv312-gpu/bin/python3", "/usr/bin/python3"].find((p) => p && existsSync(p));

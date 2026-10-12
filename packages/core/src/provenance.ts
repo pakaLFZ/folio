@@ -125,7 +125,7 @@ export function exampleOf(schema: unknown): unknown {
 /** One printed page of a deck, for `/FolioTrace`. */
 export interface PageTrace {
   slide: string;
-  slots: Record<string, { hook: string; key: string; inputs: string } | { untraced: string }>;
+  slots: Record<string, { hook: string; key: string; inputs: string; file?: string; sha256?: string } | { file: string; sha256: string } | { untraced: string }>;
 }
 
 /**

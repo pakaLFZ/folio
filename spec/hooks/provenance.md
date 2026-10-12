@@ -14,6 +14,10 @@
   3. **Auto-adjusts to size**: any change of a slot's box redraws the figure
      at the new size, never rescaled; the old figure stays, faded, with the
      "drawing" mark, until the new one is ready.
+- "should table be traced as well?" *(user, 2026-10-13)*; the plan for tables
+  below (hooked tables traced as figures are, `.table.json` files with their
+  hash and an optional source block, a note on typed-in numbers) was approved:
+  "Implement" *(user, 2026-10-13, relayed)*.
 
 ## Behaviour
 
@@ -71,6 +75,47 @@
   one page per slide in print order; an untraced figure is
   `{"untraced":"plots/a.png"}`. It is appended as an incremental update, so
   the printed pages are byte-for-byte the renderer's.
+
+### Tables
+
+- **A table made by a table hook** is traced as a figure is: the record
+  beside its cached output (`kind: "table"`, the rows it received as
+  `inputs`, the box), `folio trace <deck>/<slide> table:b` with a regenerate
+  line, "Made by <hook> vN" in the Slide tab's **Table** section when a table
+  slot is selected, and an entry in `/FolioTrace`. The record's
+  `output.sha256` is of the output as `folio hook run` writes it
+  (`{"columns", "rows"}`, two-space JSON), so the regenerated file compares.
+- **A table read from `{"src": "<subject>.table.json"}`**:
+  - each time a page reads the file (live view, print page, `folio check`,
+    `folio pdf`), its sha256 and the time are recorded
+    (`.folio/tables/<path>.json`); `folio trace` prints the file, its current
+    sha256, the one last drawn and whether they still match (`CHANGED since
+    drawn` when not); the PDF entry is `{"file", "sha256"}`;
+  - the file may carry `"source": {"script", "command"?, "inputs"?:
+    [{"path", "sha256"}], "at"?}`, written by the script that made it. folio
+    checks its shape (`script` non-empty, each `sha256` 64 lowercase hex, no
+    other keys; a bad block is `FOLIO-TAB-001` naming `source.<path>`),
+    prints it in `folio trace` and the Slide tab ("Written by <script>"),
+    and never guesses one ("No source recorded in the file");
+  - changing the file redraws the slide live, and a hooked file table runs
+    its hook again, without any edit of the slide.
+  - Python: `folio_hook.write_table(path, columns, rows, script=__file__,
+    inputs=[...], command=None)` writes the file atomically with its source
+    block (each input's sha256, the command line, the time).
+- **A table typed into the slide** (inline rows, no table hook) is
+  `untraced: inline table` in `folio trace` and the Slide tab. If any body
+  cell is numeric, `folio check` gives the note `FOLIO-TAB-002` ("holds
+  numbers typed into the slide ...; use a table hook or a .table.json file
+  with a source block"), never a warning; a table of words gets nothing.
+- **Numeric cell**, precisely: after `**` is removed and `_{x}` / `^{x}`
+  become `^x`, the trimmed cell is an optional sign (`+`, `-`, U+2212), then
+  digits with an optional `.digits` (thousands written `1,234`), or `.digits`,
+  then an optional exponent (`e-3`, `E+5`), then optionally `%` or one to
+  three space-separated unit words, each starting with a letter, `°`, `µ` or
+  `Å` and going on with letters, digits, `/`, `^`, `-`, U+2212 or `·`.
+  Numbers: `0.674`, `-1.2e-3`, `12 %`, `0.68 eV`, `300 K`,
+  `1.5 kJ mol^{-1}`, `25 °C`. Not numbers: `CO_{2}`, `end-on`,
+  `0.674 to 0.686 eV`, `2026-10-13`, `N/A` (core `isNumericCell`).
 
 ### Calling a hook without a deck
 
@@ -156,7 +201,14 @@
 - A reuse path that differs from deck rendering: its own key, cache, runner,
   request envelope or output check.
 - Data files copied into the trace, or a trace that rewrites the inputs.
-- Untraced pictures raised as warnings before the user decides.
+- Untraced pictures, or typed-in numeric tables, raised as warnings before
+  the user decides.
+- Tracing text hooks: they format text (subscripts, case) and are out of
+  this scope; a text slot gets no "Made by" line, no untraced note and no
+  `/FolioTrace` entry (their cache record exists only because the cache is
+  shared).
+- A guessed source block: folio records what the file says made it, or
+  says nothing was recorded.
 
 ## Status
 
@@ -169,13 +221,16 @@
 
 ## Where it lives
 
-`packages/core/src/provenance.ts` (record shape, data candidates, the
+`packages/core/src/tabletrace.ts` (`readTableFile`, the source block,
+`isNumericCell`), `packages/core/src/provenance.ts` (record shape, data candidates, the
 regenerate line, units, `/FolioTrace` and the PDF incremental update),
 `packages/server/src/hooks/trace.ts` (writing records, file hashes, runtime
 version), `hooks/direct.ts` (calling a hook without a deck, the shared
 cache lookup), `hooks/slots.ts` (`hookJob`, flowed heights),
-`hooks/routes.ts` (`/trace`), `pdf.ts`, `packages/cli/src/hookcmds.ts`
-(`hook list|show|run`, `trace`), `python/folio_hook/call.py`,
+`hooks/slottrace.ts` (what a slot shows, `/FolioTrace` pages),
+`hooks/tablefiles.ts` (drawn hashes, source), `hooks/routes.ts` (`/trace`),
+`routes-deck.ts` (files route records a drawn table), `pdf.ts`, `packages/cli/src/hookcmds.ts`
+(`hook list|show|run`, `trace`), `python/folio_hook/call.py`, `tables.py`,
 `packages/web/src/editor/FigureTrace.tsx`, `slide/FigureSlot.tsx`,
 `templates/nus-icl/hooks/line-plot/style.py`.
 
@@ -183,6 +238,14 @@ cache lookup), `hooks/slots.ts` (`hookJob`, flowed heights),
 
 `packages/core/test/provenance.test.ts` (units, data candidates, regenerate
 line, PDF info update readable and pages untouched),
+`packages/core/test/tabletrace.test.ts` (table files with and without a
+source, refusals by path, numeric and non-numeric cells),
+`packages/server/test/tabletrace.test.ts` (a table hook's record and its
+regenerated rows by sha256; a file's drawn hash, source and change; the
+note on numbers only; a file edit rerunning the hook),
+`e2e/table-trace.mjs` (trace and regenerate a hooked table, "Made by", a
+`write_table` file traced with its source, a live redraw on a file edit,
+both tables in `/FolioTrace`, `FOLIO-TAB-002` on numbers only),
 `packages/server/test/provenance.test.ts` (the record's contents; a fresh
 run from a trace gives the same sha256; `hook run` and a deck slot share one
 key and one cache; an override box, a layout change and a flowed height give

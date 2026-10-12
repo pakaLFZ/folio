@@ -4,9 +4,10 @@
  * caches and run by the same runner, so a figure made here is the figure a
  * deck would show, and either side reuses what the other drew.
  */
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { formatJson, readJson } from "../fsutil.js";
 import { isTrace, validateHookInputs, type Job, type RunRecord, type TraceRecord } from "@folio/core";
 import type { Workspace } from "../workspace.js";
 import { runSpawn, type LoadedHook } from "./runner.js";
@@ -124,6 +125,18 @@ export async function runDirect(o: { workspace: Workspace; hook: LoadedHook; cal
 export function dropFresh(result: DirectResult): void {
   const dir = result.file ? join(result.file, "..", "..") : null;
   if (dir && /folio-fresh-[^/]+$/.test(dir)) rmSync(dir, { recursive: true, force: true });
+}
+
+/**
+ * Write a direct call's output where the caller asked: a figure's bytes, or a
+ * text or table hook's output as JSON (`{"text"}`, `{"columns", "rows"}`).
+ *
+ * @param out - the file to write.
+ */
+export function writeOutput(result: DirectResult, out: string): void {
+  mkdirSync(dirname(out), { recursive: true });
+  if (result.trace && result.trace.kind !== "figure") writeFileSync(out, formatJson((readJson<{ output: unknown }>(result.file!, { output: null })).output));
+  else copyFileSync(result.file!, out);
 }
 
 /**

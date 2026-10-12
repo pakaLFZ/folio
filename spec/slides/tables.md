@@ -14,6 +14,9 @@
   background rule: "top prioritiy is customized overwrite > slide's own style"
   *(user, 2026-10-13)*.
 - Text never shrinks (see `overflow.md`).
+- "should table be traced as well?" *(user, 2026-10-13)*, plan approved:
+  tables are traced as figures are; how is in `spec/hooks/provenance.md`
+  (Tables).
 
 ## Behaviour
 
@@ -54,7 +57,9 @@
   A row with the wrong number of cells, a `src` not ending in `.table.json`,
   an unknown style name, or any other key (colours, fonts) is a spec warning
   (`FOLIO-SPEC-001`) naming it. A `src` file that is missing or not that
-  shape is `FOLIO-TAB-001`.
+  shape is `FOLIO-TAB-001`. The file may also carry a `source` block saying
+  what made it, and an edit of the file redraws the slide live
+  (`provenance.md`). An inline table of numbers is the note `FOLIO-TAB-002`.
 - The table is drawn at the box's x, y and width. Its height is the header
   row plus one row per body row, each row one line: row height = `size x
   lineHeight + cellPad top + bottom` (24 pt for nus-icl's `default`). The

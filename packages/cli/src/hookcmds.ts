@@ -3,13 +3,13 @@
  * a deck, through the deck's own key, cache and runner, and the record of what
  * made the figure a slot shows.
  */
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { exampleOf, isTrace, parseSize, pngSize, traceExt, type TraceRecord } from "@folio/core";
 import {
-  callOfTrace, dropFresh, findHook, findWorkspace, loadConfig, matchesTrace, runDirect, sha256File, slotTrace, tracePath, workspaceCache, Workspace,
-  type DirectCall, type DirectResult, type HookCache, type LoadedHook,
+  callOfTrace, dropFresh, findHook, findWorkspace, loadConfig, matchesTrace, runDirect, sha256File, slotTrace, tracePath, workspaceCache, Workspace, writeOutput,
+  type DirectCall, type DirectResult, type HookCache, type LoadedHook, type TableFileTrace,
 } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
@@ -131,8 +131,7 @@ function report(result: DirectResult, values: { out?: string; json?: boolean }, 
   }
   const made = result.trace;
   const out = resolve(values.out ?? `${made?.key ?? "output"}.${made ? traceExt(made) : "out"}`);
-  mkdirSync(dirname(out), { recursive: true });
-  copyFileSync(result.file, out);
+  writeOutput(result, out);
   const sha256 = sha256File(out);
   const matches = matchesTrace(out, trace);
   const kept = made && !result.file.includes("folio-fresh-") ? tracePath(cache, made.key) : null;
@@ -158,11 +157,26 @@ export async function traceCommand(args: string[]): Promise<number> {
     process.stdout.write(`${JSON.stringify(t)}\n`);
     return 0;
   }
-  if (t.state === "untraced") process.stdout.write(`untraced: ${slot} shows ${t.path}, a plain image no hook made\n`);
-  else if (t.state === "none") process.stdout.write(`${slot} on ${slide} shows no hook output yet${t.phase ? ` (${t.phase})` : ""}\n`);
-  else {
-    if (t.phase && t.phase !== "ok") process.stdout.write(`note: the slot is ${t.phase}; this is the figure it shows now\n`);
-    process.stdout.write(`${JSON.stringify(t.trace, null, 2)}\n\nregenerate: ${t.command}\n`);
-  }
+  const lines: string[] = [];
+  if (t.state === "untraced") lines.push(t.path === "inline table" ? `untraced: inline table; ${slot} holds rows typed into the slide` : `untraced: ${slot} shows ${t.path}, a plain image no hook made`);
+  if (t.state === "none") lines.push(`${slot} on ${slide} shows no hook output yet${t.phase ? ` (${t.phase})` : ""}`);
+  if (t.state === "traced" && t.phase && t.phase !== "ok") lines.push(`note: the slot is ${t.phase}; this is the output it shows now`);
+  if (t.file) lines.push(...fileLines(t.file));
+  if (t.trace) lines.push(JSON.stringify(t.trace, null, 2), "", `regenerate: ${t.command}`);
+  process.stdout.write(`${lines.join("\n")}\n`);
   return 0;
+}
+
+/** What `folio trace` says of a table file. */
+function fileLines(f: TableFileTrace): string[] {
+  const drawn = !f.drawn ? "not drawn yet" : f.matches ? `the file drawn ${f.drawn.at}` : `CHANGED since drawn ${f.drawn.at} (drawn sha256 ${f.drawn.sha256})`;
+  const lines = [`file: ${f.path}`, `sha256: ${f.sha256 ?? "(missing)"}: ${drawn}`];
+  if (f.problem) lines.push(`problem: ${f.problem}`);
+  if (!f.source) lines.push("source: none (the file has no source block; folio does not guess one)");
+  else {
+    lines.push(`source: ${f.source.script}${f.source.at ? ` at ${f.source.at}` : ""}`);
+    if (f.source.command) lines.push(`  command: ${f.source.command}`);
+    for (const i of f.source.inputs ?? []) lines.push(`  input: ${i.path} sha256 ${i.sha256}`);
+  }
+  return lines;
 }

@@ -100,7 +100,7 @@ export function acceptOutput(store: HookCache, job: Job, hook: LoadedHook, out: 
     if (!checked.ok) return { status: "output", detail: checked.reason };
     const file = figurePath(store, job.key, OUTPUT_EXT);
     atomicWrite(file, formatJson({ input: job.inputs, output: checked.output }));
-    writeTrace(store, job, hook, trace, file);
+    writeTrace(store, job, hook, trace, file, formatJson(checked.output));
     return null;
   }
   const problem = verifyOutput(out, job, hook, trace.format);

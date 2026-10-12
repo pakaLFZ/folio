@@ -7,7 +7,7 @@ import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpk
 import { deckOr404 } from "../routes-deck.js";
 import type { HookService } from "./service.js";
 import { deckHookState, hooksDir, slotView, type SlotState } from "./state.js";
-import { slotTrace } from "./trace.js";
+import { slotTrace } from "./slottrace.js";
 
 /**
  * Register the hook routes.

@@ -59,7 +59,7 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     limits: limitsOf(pack, layout, root?.props),
     selectedSlot: mode === "edit" ? state.selectedSlot : null,
     figure: (slot, value) => figure(id, slot, value),
-    fileUrl: (path) => deckFileUrl(state.token, path),
+    fileUrl: (path) => `${deckFileUrl(state.token, path)}${state.files?.[path] ? `?v=${state.files[path]}` : ""}`,
     onSlotMeasured: mode === "thumb" ? undefined : (m) => store.measured(id, m),
     onCommit: (slot, value) => void store.commit(id, slot, value === "" ? null : value),
     onSelectSlot: (slot) => store.set((s) => ({ ...s, selectedSlot: slot })),
