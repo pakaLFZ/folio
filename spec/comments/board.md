@@ -17,6 +17,15 @@
   a worker", "The agent answered; your turn", "Parked; agents leave these",
   "Resolved and archived") struck through in red: remove them.
   *(user, 2026-10-12)*
+- On a marked-up screenshot of the board's top bar: remove the Author input
+  and the Following toggle; the "Every deck" and "Any slot" selects are
+  native-looking and out of place, redesign them as chrome filter controls in
+  cavitas's style: pill triggers that open a small glass menu, keyboard
+  friendly, showing the active value with a clear way back to "all".
+  *(user, 2026-10-12)*
+- On opening the deck filter's native dropdown: "this is pure ugly. properly
+  design and implement this" *(user, 2026-10-12)*
+- On the "Any slot" filter, struck out: "remove this" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -62,9 +71,19 @@
   under prefers-reduced-motion.
 - Every move has buttons on the card (up, down, hold or release, resolve) that
   appear on hover or keyboard focus and always on touch screens.
-- Filters: search over messages and slots, deck, slot role, author,
-  Following; Drafts open from a toggle above the board. The filter lives in
-  the URL.
+- The top bar holds, after the title: Search, the deck filter and Drafts,
+  all 32 px high with one 8 px gap. Drafts open from a toggle above the
+  board. The filter lives in the URL.
+- The deck filter is the chrome's `Select`: a pill naming the current deck
+  (or "Every deck") with a small chevron, its hairline darker while a deck is
+  set. It opens a glass menu (16 px radius, hairline edge, soft lift) with a
+  120 ms fade and scale, none under reduced motion, at least as wide as the
+  pill. Rows are 13 px, 32 px high; the chosen row has a check, the
+  highlighted row a faint ink fill. "Every deck" sits apart at the top and
+  returns the board to every deck. Each row carries a mono count of the
+  board's cards (under the current search) in that deck. Arrows, Home, End,
+  typeahead and Enter work; Esc closes and returns focus to the pill.
+  Picking filters exactly as the `deck` query key does.
 - Columns are equal on a desktop and scroll one by one on a phone.
 - **Board settings**: an icon button ("Board settings") at the far right of
   the top bar opens a small glass popover, operable by keyboard and closed by
@@ -98,6 +117,14 @@
   @dnd-kit).
 - Column subtitles: a one-line description under each column title (removed
   2026-10-12; the column names say it).
+- An Author filter on the board (removed 2026-10-12; `folio inbox` and the
+  API keep their own query).
+- A Following filter on the board (removed 2026-10-12); a comment is still
+  followed from its thread card.
+- A slot filter ("Any slot") on the board (removed 2026-10-12); agents
+  filter by slot with `folio comment search --slot`.
+- A native `<select>` anywhere in the chrome: its OS list, blue highlight and
+  system font are not the chrome.
 
 ## Where it lives
 
@@ -105,10 +132,9 @@
 `comments.ts` (`rankBetween`), `packages/server/src/comments/service.ts`
 (`move`, `claimNext`), `routes.ts` (`/api/inbox/*`),
 `packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`,
-`BoardSettings.tsx`), `packages/web/src/ui/settings.tsx` (`SettingsList`,
-`Toggle`).
-`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`;
-the dragging in `boardDnd.tsx` and `boardDndParts.tsx`).
+`BoardSettings.tsx`; the dragging in `boardDnd.tsx` and `boardDndParts.tsx`),
+`packages/web/src/ui/settings.tsx` (`SettingsList`, `Toggle`),
+`packages/web/src/ui/select.tsx`.
 
 ## Checks
 
@@ -119,11 +145,12 @@ reorders the queue; each column header holds only its title and count, and
 no former subtitle appears on the page; `folio comment next` claims the
 top card and it moves to In progress; a held card raises no note and agents
 skip it; dragging back releases it; dragging to Done archives it; no card
-renders its comment's slot list; the settings button opens its popover; turning "Show Done column" off removes
-Done while the other four stay, the choice survives a reload, and turning it
-on brings Done back with its count.
-skip it; dragging back releases it; dragging to Done archives it; Space,
-ArrowRight, Space moves a card one column; a refused move returns with a
-note; a plain click still opens the card.
+renders its comment's slot list; the settings button opens its popover;
+turning "Show Done column" off removes Done while the other four stay, the
+choice survives a reload, and turning it on brings Done back with its count;
+Space, ArrowRight, Space moves a card one column; a refused move returns with
+a note; a plain click still opens the card; no Author input, Following
+toggle, slot filter or native `<select>` on the bar; picking a deck from the
+keyboard shows only its cards; "Every deck" restores the full count.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
 matches the page, bulk resolve.
