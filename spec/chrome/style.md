@@ -46,6 +46,10 @@
 - Of the deck title and the "0 err 0 warn 1 note" line in the panel header,
   struck in red: "remove them" *(user, 2026-10-12)*. The header keeps only its
   buttons; the counts reach the user through the Warnings tab's count.
+- "in view dont show selection and comments or notation" *(user,
+  2026-10-12)*, of a View-mode screenshot that still showed a comment's dashed
+  region, the red overflow outlines, faint slot boundaries and the Comments
+  tab with its composer.
 
 ## Behaviour
 
@@ -123,6 +127,14 @@
 
 - Chrome drawn inside the slide (a figure's state) keeps 11 px on screen at
   any zoom. An overflowing slot shows only its thin danger outline.
+- **View mode shows the slide as the PDF does.** Nothing is drawn over it: no
+  comment region, sketch mark or draft, no slot outline, no overflow outline,
+  no selected-slot highlight, no figure state badge or empty-figure
+  placeholder. The rail's warning dot and the Warnings tab stay. The Comments
+  tab stays readable but read-only: an issue can be selected to read its
+  chat, with no input bar and no Resolve, and selecting it stays in View and
+  draws nothing on the slide *(chosen 2026-10-12: View promises to look
+  without changing anything, so the list keeps reading and loses writing)*.
 - Below 900 px the panel also closes by default and open as sheets (the
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
@@ -199,6 +211,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   page that takes the dark set.
 - A shadow inside a pane; a second filled surface inside a filled surface.
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
+- Anything but the slide drawn in View mode: comment regions, marks, drafts,
+  slot outlines, overflow outlines, a selected-slot highlight, figure badges.
+  *(user, 2026-10-12)*
 - A screen gutter that differs between the left, the right and the top; a
   pane's padding different from the other pane's; a number column beside the
   thumbnail that the right side does not balance; a highlight wider on one
@@ -236,6 +251,8 @@ height the header row and its centre the toggles' centre);
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 
+`e2e/comments.mjs` (View mode: no region and no outlined slot on the slide;
+the Comments tab lists the issue with no input bar and no Resolve).
 `e2e/rail-spacing.mjs` (at 1440x900 and 390x844, rail open: the three
 gutters, every thumbnail's left and right inset, the gaps between thumbnails,
 and the selected highlight's four paddings, each within 1 px);

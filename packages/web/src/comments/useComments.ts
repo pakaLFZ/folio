@@ -79,6 +79,7 @@ export function useComments(store: DeckStore): CommentsModel {
     const reply = async (cid: string, text: string, uploads: Upload[]) => void (await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
     const setStatus = async (cid: string, status: "open" | "resolved") => {
       await call(`${token}/comments/${cid}/status`, { method: "POST", json: { status } });
+      if (status === "resolved" && focus === cid) setFocus(null);
       store.notify(status === "resolved" ? "Resolved and moved to the archive" : "Reopened");
     };
     const upload = (file: File) => uploadFile(token, file);

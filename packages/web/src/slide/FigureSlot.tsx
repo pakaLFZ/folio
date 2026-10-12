@@ -1,7 +1,8 @@
 /**
  * A figure slot: a picture drawn at exactly its box, from a deck file or a hook.
  * While a hook draws, the last good figure stays with a quiet "drawing" mark; a
- * failed hook keeps the last good figure and shows a danger badge.
+ * failed hook keeps the last good figure and shows a danger badge. In View,
+ * print and thumbnails nothing but the picture is drawn.
  */
 import type { Slot } from "@folio/core";
 import { useSlideEnv } from "./env";
@@ -19,7 +20,7 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
   const env = useSlideEnv();
   const [x, y, w, h] = slot.box;
   const figure = env.figure(name, value);
-  const chrome = env.mode !== "print" && env.mode !== "thumb";
+  const chrome = env.mode === "edit" || env.mode === "comment";
   const selected = env.selectedSlot === name;
   const danger = figure.state === "failed" || figure.state === "paused" || figure.state === "stale" || figure.state === "missing";
   return (

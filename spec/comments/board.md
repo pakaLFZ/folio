@@ -131,7 +131,7 @@
 - An Author filter on the board (removed 2026-10-12; `folio inbox` and the
   API keep their own query).
 - A Following filter on the board (removed 2026-10-12); a comment is still
-  followed from its thread card.
+  followed by the bell in the board's chat panel.
 - A slot filter ("Any slot") on the board (removed 2026-10-12); agents
   filter by slot with `folio comment search --slot`.
 - An Every deck grid link on the board (replaced 2026-10-12 by the return

@@ -50,7 +50,7 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
   const over = env.overflow[text.name];
   const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
   const overflow = overflowing ? (over.lines > text.lineLimit ? "lines" : "width") : undefined;
-  const outline = env.mode === "print" || env.mode === "thumb" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
+  const outline = env.mode === "print" || env.mode === "thumb" || env.mode === "view" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
   return (
     <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}>
       <div ref={textRef} className="folio-text" style={textStyle(text, fontFamilyOf(env.pack, text.style), ink)} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />

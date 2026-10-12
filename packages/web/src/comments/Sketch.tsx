@@ -1,9 +1,10 @@
 /**
- * The comment layer over the slide, in canvas units. In comment mode a drag
- * sets the region (a click takes the slot under the pointer) and the pen,
- * rectangle and arrow tools draw marks, and numbered pins mark the slide's
- * open comments; the comment in focus shows its region and marks, or one of its
- * earlier screenshots when a "then" step is chosen.
+ * The comment layer over the slide, in canvas units, drawn only in Comment
+ * mode. A drag sets the region (a click takes the slot under the pointer) and
+ * the pen, rectangle and arrow tools draw marks. Of the existing comments only
+ * the selected one shows, with its region and marks, or one of its earlier
+ * screenshots when a "then" step is chosen; with none selected nothing of
+ * them is drawn. No pins.
  */
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import { revisionSteps, type Box, type Layout, type Mark, type Pack } from "@folio/core";
@@ -39,7 +40,6 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const svg = useRef<SVGSVGElement>(null);
   const slide = state.current;
   const active = state.mode === "comment";
-  const onSlide = model.comments.filter((c) => c.slide === slide && c.status !== "resolved");
   const focused = model.comments.find((c) => c.id === model.focus && c.slide === slide);
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
@@ -47,20 +47,15 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const { live, setLive, down, move, up } = usePointerSketch(svg, model, active, layout);
   const steps = focused ? revisionSteps(focused) : [];
   const then = focused && model.step >= 0 && model.step < steps.length ? steps[model.step] : null;
+  if (!active) return null;
   return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: active ? "auto" : "none", cursor: active ? (model.tool === "region" ? "crosshair" : "cell") : "default" }}>
+    <div style={{ position: "absolute", inset: 0, cursor: model.tool === "region" ? "crosshair" : "cell" }}>
       {then?.shots ? <img src={model.shotUrl(focused!.id, then.shots.slide)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
       {focused && !then ? <MarksLayer canvas={pack.canvas} region={focused.region} marks={focused.marks} /> : null}
       {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} marks={draft.marks} /> : null}
       <svg ref={svg} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
         {live && live.tool === "region" && live.points.length > 1 ? <rect {...rectOf(spanBox(live.points[0]!, live.points[live.points.length - 1]!))} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeDasharray="5 4" strokeWidth={1.25} vectorEffect="non-scaling-stroke" /> : null}
         {live && live.tool !== "region" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
-        {active ? onSlide.map((c, i) => (
-          <g key={c.id} data-pin={c.id} style={{ cursor: "pointer", pointerEvents: "auto", opacity: focused && focused.id !== c.id ? 0.45 : 1 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => model.setFocus(c.id)}>
-            <circle cx={c.region[0]} cy={c.region[1]} r={9} fill={MARK_INK} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-            <text x={c.region[0]} y={c.region[1] + 3.6} textAnchor="middle" fontSize={10} fontFamily="ui-monospace, monospace" fill="#fff">{i + 1}</text>
-          </g>
-        )) : null}
       </svg>
     </div>
   );

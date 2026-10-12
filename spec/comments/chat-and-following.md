@@ -11,6 +11,12 @@
   the textarea's resize grip, the word "Attach", "or paste, or drop files", a
   thread's slot-list row and each message's author-and-time line. Following
   stays (asked for above), so the bell moves to the thread's header row.
+  *(Superseded 2026-10-12: the header row and its bell are gone from the
+  Comments tab, see below.)*
+- "just make all the issues default show first msg. delete red part that I
+  select" *(user, 2026-10-12)*, with the number circles and follow bells of
+  the Comments tab struck out in red. Following stays on the board's chat
+  panel.
 
 ## Behaviour
 
@@ -26,9 +32,11 @@
 - A message bubble carries no visible author or time line: the side says who
   wrote it (the user right, agents left) and hovering the bubble shows the
   author and the time as its title.
-- A thread card in the Comments tab has one header row: its number, the first
-  message, the status ("waiting on agent", "your turn", ...) and the follow
-  bell as a small icon button. No slot-list row.
+- An issue in the Comments tab is its first message as a bubble; selected,
+  it adds the rest of the chat, the input bar and Resolve (see
+  `region-comments.md`). It has no header row, so no number, status or bell
+  *(superseded 2026-10-12: the header row with the bell)*. The bell lives in
+  the board's chat panel header, and `folio comment follow` works as before.
 
 - Clicking a card on the board opens the comment as a chat panel beside the
   board (over it on a phone): bubbles in order, the user's on the right in ink,
@@ -63,6 +71,8 @@
 - A second composer: every place a message is typed uses `InputBar`; no
   component keeps its own textarea and send row.
 - The slot list ("title, subtitle, note, ...") as a row in a thread card.
+- A follow bell, a number or a status text in a Comments tab issue.
+  *(user, 2026-10-12)*
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -71,7 +81,7 @@
 ## Where it lives
 
 `packages/web/src/ui/InputBar.tsx`, `packages/web/src/comments/Chat.tsx`,
-`Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the thread card), `packages/web/src/inbox/ChatPanel.tsx`,
+`Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the issue list), `packages/web/src/inbox/ChatPanel.tsx`,
 `notify.ts`, `packages/server/src/comments/service.ts` (`follow`),
 `packages/cli/src/watchcmd.ts`, `packages/core/src/comments.ts`
 (`withFollower`), `inbox.ts` (`following`).
@@ -84,5 +94,6 @@ on the agent's side; after unfollowing, a new message leaves the unread total
 and the dot unchanged. The input bar: empty, its field is one line high
 (within 2 px); three lines make it about three lines high; cleared, one line
 again; it is the thread reply in the Comments tab and the board's chat; Enter
-sends and Shift+Enter does not; the bell in a thread card's header follows and
-unfollows.
+sends and Shift+Enter does not; the bell in the board's chat panel follows
+and unfollows. `e2e/comments.mjs`: a Comments tab issue has no bell or status
+text.

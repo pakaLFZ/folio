@@ -18,6 +18,17 @@
 - "for the selected region screenshot, auto hide the selection border in the
   selection screenshot" *(user, 2026-10-12)*: the user circled two inbox cards
   whose previews were all dashed border.
+- On two marked-up screenshots of the Comments tab and the slide in Comment
+  mode, with the number circles, the follow bells, each issue's header row
+  ("1 Third in the queue. waiting on agent") and the three numbered pins on
+  the slide struck out in red: "just make all the issues default show first
+  msg. delete red part that I select. make the display order natually be the
+  order of execution. on the slide, only show the selected issue's selection
+  and draft" *(user, 2026-10-12)*. Of the misaligned expanded card: "this is
+  weird" *(user, 2026-10-12)*.
+- On the Comments tab, the hint line "Draw a region on the slide to comment",
+  the divider under it, the section label "This slide" and the "Show
+  resolved" toggle struck out in red: "remove them" *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -34,14 +45,41 @@
   it flips to the left, then below, then above. It never covers the selection.
   A redrawn region moves it and keeps the typed text; it follows the slide's
   zoom and the window's size. The pen, rectangle and arrow keep drawing while
-  it is open, and their marks join this comment. Send closes it and the pin
-  appears; Esc or its close button discards the draft. Below 900 px it docks
+  it is open, and their marks join this comment. Send closes it and selects
+  the new issue; Esc or its close button discards the draft. Below 900 px it docks
   to the foot of the window as a sheet.
 - The bubble's composer is the shared input bar (one line, the paperclip,
   Send; see `chat-and-following.md`), with no hint line. *(user, 2026-10-12:
   "red means remove (for simplicity)")*
-- Entering comment mode opens the Comments tab: this slide's threads, with the
-  hint "Draw a region on the slide to comment" while nothing is selected.
+- **The Comments tab** is one plain list of the current slide's open issues,
+  with no hint line, no divider, no section label and no "Show resolved"
+  toggle; entering comment mode opens it. Resolved issues are reached on the
+  board's Done column and by `folio comment search`. With no open issue the
+  tab says "No comments on this slide."
+- **Every issue shows its first message** as a chat bubble, in the chat's
+  bubble style (the user's in ink on the right), with its files and the
+  region's screenshot as thumbnails. Pressing the bubble (or anywhere on the
+  issue) selects it; pressing the selected bubble again clears the selection.
+  The selected issue adds, under the first bubble, the rest of the thread,
+  the shared input bar and Resolve, on a faint fill. Every issue, selected or
+  not, has the same padding, so all share one left and one right edge, and
+  the input bar's Send never runs past the issue's right edge. An issue has no
+  header row: no number, no truncated title, no status text, no bell.
+  Whose turn it is shows in the selected thread itself (the last bubble's
+  side), so there is no status line *(chosen 2026-10-12: a "your turn" line
+  would repeat what the last bubble says)*.
+- **Order of execution.** The list is in the order agents work the issues
+  (`executionOrder` in core): the board's columns left to right, each in its
+  board order. Queue first, by rank, top first: the order `folio comment
+  next` claims them; then In progress, Review and Held. Dragging a card on the
+  board changes its rank, and the list follows live.
+- **On the slide, only the selected issue.** In Comment mode the slide shows
+  the selected issue's region (dashed) and its sketch marks, and the user's
+  own draft while composing. Other issues draw nothing; with none selected,
+  nothing of the existing comments is drawn. Selecting an issue in the list,
+  or opening one by its address (`?comment=`), draws it and scrolls the tab
+  to it. Clicking empty slide space still starts a new region and the bubble.
+  Resolving the selected issue clears the selection.
 - **The record** is one file, `comments/<cid>.json`: slide, the slide's
   revision, region, marks, the covered slots as they were (text, figure path, or
   hook with its inputs and last run, and overflow), the thread, status,
@@ -59,10 +97,15 @@
   server or headless. A pair whose slide has changed since it was taken is
   kept and named, so an old pair never silently shows today's slide; `--force`
   re-takes it from today's slide.
-- Open comments show as numbered ink pins at their region's corner, **only in
-  Comment mode**; Edit and View draw no pins. Opening a comment from the inbox
-  or the Comments tab switches to Comment mode, so its pin, region and sketch
-  show.
+- **Screenshots** are rendered on the server through the print page with the
+  region and the sketch drawn on it: `shot-slide.png` and `shot-region.png` (at
+  2x), in `comments/<cid>/`. A reply on a slide that changed since adds a new
+  pair.
+- No pins, in any mode *(superseded 2026-10-12: numbered pins were drawn in
+  Comment mode only)*. Edit and View draw no comment region, mark or draft.
+  Opening a comment from the inbox, or selecting one in the tab from Edit
+  mode, switches to Comment mode, so its region and sketch show. In View mode
+  the tab is read-only (see `spec/chrome/style.md`).
 - **Agents** see comments every time they compile: `folio status`, `check` and
   `pdf` print the open-comment table first (id, slide, slots, whose turn, the
   last message, screenshot path, link). `folio comments <deck> [--json]` lists
@@ -85,6 +128,20 @@
   composer; a resize grip, the word "Attach" or "or paste, or drop files"
   there; a composer with its own textarea instead of the shared input bar.
 - Comment pins drawn on the slide in Edit or View mode. *(user, 2026-10-12)*
+- Numbered pins on the slide, in any mode. *(user, 2026-10-12)*
+- Per-issue header rows in the Comments tab: a number circle, a truncated
+  first message, a status ("waiting on agent", "your turn") or a follow bell.
+  *(user, 2026-10-12)*
+- Collapsed one-line rows that expand into the chat; a selected issue
+  indented differently from the others. *(user, 2026-10-12: "this is weird")*
+- Drawing every issue's region at once; any issue's region or marks other
+  than the selected one's. *(user, 2026-10-12)*
+- A second ordering of comments for the tab: it reuses the board's
+  (`viewOf`, `boardOrder`, through `executionOrder`).
+- In the Comments tab, "remove them" *(user, 2026-10-12)*: the hint line "Draw
+  a region on the slide to comment", the divider under it, the section label
+  "This slide", and the "Show resolved" toggle. Also an "Other slides" section
+  (dropped with them: the tab is one plain list for the current slide).
 - The new-comment composer only in the side panel, far from the region it is
   about; and two composers for one draft.
 - The selection border in a screenshot: the dashed region rectangle, its
@@ -93,7 +150,8 @@
 
 ## Where it lives
 
-`packages/core/src/comments.ts`, `packages/server/src/comments/`
+`packages/core/src/comments.ts`, `packages/core/src/inbox.ts`
+(`executionOrder`), `packages/server/src/comments/`
 (`service.ts`, `store.ts`, `shots.ts`, `routes.ts`),
 `packages/web/src/comments/` (`Sketch.tsx`, `marks.tsx`, `CommentToolbar.tsx`,
 `CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`),
@@ -108,5 +166,10 @@ region and not over it, on screen at 1440x900 and 390x844, with its text field
 focused; Esc discards it; Send closes it; a region over the note and the figure
 lists both slots;
 both screenshots exist; the arrow and the attachment are kept; `folio status`
-prints the comment first; a worker's reply appears live; its pin shows in
-Comment mode and no pin shows in Edit mode; Resolve archives it.
+prints the comment first; a worker's reply appears live; the selected issue
+is its first bubble with no bell or status and its Send inside the card; no
+pin is drawn; the selected issue's region shows and clearing the selection
+removes it; Edit and View draw no region, and View draws no slot outline and
+lists the issue without an input bar or Resolve; Resolve archives it.
+`packages/core/test/pure.test.ts`: execution order (queue by rank, then
+In progress, Review, Held, Done).

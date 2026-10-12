@@ -158,15 +158,15 @@ export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, di
     if (held.files === undefined) setFiles([]);
   };
   return (
-    <div data-testid="input-bar" className="space-y-1" {...drop}>
+    <div data-testid="input-bar" className="min-w-0 space-y-1" {...drop}>
       {files.length ? <FileChips files={files} url={uploadUrl} onRemove={(id) => setFiles(files.filter((f) => f.id !== id))} /> : null}
       {busy ? <p className="num px-2 text-[11px] text-ink-faint">Uploading {busy}</p> : null}
       {error ? <p className="px-2 text-[12px] text-danger">{error}</p> : null}
-      <div className={cn("flex items-end gap-1 rounded-control border border-line bg-raised p-[3px] focus-within:border-ink", over && "border-line-strong bg-whisper")}>
+      <div className={cn("flex min-w-0 items-end gap-1 rounded-control border border-line bg-raised p-[3px] focus-within:border-ink", over && "border-line-strong bg-whisper")}>
         <input ref={picker} type="file" multiple hidden onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ""))} />
-        <Button size="iconSm" aria-label="Attach files" title="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>
+        <Button size="iconSm" className="shrink-0" aria-label="Attach files" title="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>
         <Field field={field} text={text} onText={setText} onEnter={() => void send()} onPaste={onPaste} placeholder={placeholder} autoFocus={autoFocus} disabled={disabled} />
-        <Button size="sm" variant="solid" disabled={!ready} onClick={() => void send()}>Send</Button>
+        <Button size="sm" variant="solid" className="shrink-0" disabled={!ready} onClick={() => void send()}>Send</Button>
       </div>
     </div>
   );

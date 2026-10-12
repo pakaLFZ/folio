@@ -6,7 +6,7 @@
  * a browser notification.
  */
 import { Bell, BellOff } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { FolioComment } from "@folio/core";
 import { call } from "../api";
 import { at } from "../boot";
@@ -41,15 +41,43 @@ export function FollowBell({ comment }: { comment: FolioComment }) {
   );
 }
 
+type Message = FolioComment["thread"][number];
+
+/** The bubble's look: the user's in ink on the right, an agent's in white on the left. */
+export function bubbleClass(mine: boolean): string {
+  return cn("whitespace-pre-wrap rounded-menu px-3 py-1.5 text-left text-[12px] leading-snug [overflow-wrap:anywhere]", mine ? "rounded-br-chip bg-ink text-on-ink" : "rounded-bl-chip bg-surface outline outline-1 outline-line");
+}
+
+/**
+ * One message: its bubble, then its files and screenshots.
+ *
+ * @param props.index - its place in the thread; the first one's screenshot is "region when written".
+ * @param props.bubble - drawn instead of the plain text bubble (the Comments tab makes it a button).
+ */
+export function MessageItem({ comment, message: m, index, bubble }: { comment: FolioComment; message: Message; index: number; bubble?: ReactNode }) {
+  const mine = m.author === USER;
+  const file = (name: string) => at(`${comment.deck}/comments/${comment.id}/${name}`);
+  return (
+    <li title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex min-w-0 max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
+      {bubble ?? (m.text ? <p className={bubbleClass(mine)}>{m.text}</p> : null)}
+      <AttachmentList items={[
+        ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: file(a.file) })),
+        ...(m.shots ? [{ key: m.shots.region, name: index === 0 ? "region when written" : "region at this message", type: "image/png", bytes: 0, url: file(m.shots.region) }] : []),
+      ]} />
+    </li>
+  );
+}
+
 /**
  * The chat.
  *
  * @param props.comment - the comment, kept live by the caller.
- * @param props.compact - smaller bubbles for the editor panel.
+ * @param props.compact - no scroll box of its own, for the editor panel.
+ * @param props.from - the first message drawn; the Comments tab draws the first one itself.
+ * @param props.reply - false leaves out the input bar (the read-only list in View mode).
  */
-export function Chat({ comment, compact = false }: { comment: FolioComment; compact?: boolean }) {
+export function Chat({ comment, compact = false, from = 0, reply = true }: { comment: FolioComment; compact?: boolean; from?: number; reply?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
-  const file = (name: string) => at(`${comment.deck}/comments/${comment.id}/${name}`);
   useLayoutEffect(() => {
     void end.current?.scrollIntoView({ block: "nearest" });
   }, [comment.thread.length]);
@@ -58,23 +86,12 @@ export function Chat({ comment, compact = false }: { comment: FolioComment; comp
   }, [comment.id, comment.thread.length]);
   const send = async (text: string, uploads: Upload[]) => void (await call(`${comment.deck}/comments/${comment.id}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div className="flex min-h-0 min-w-0 flex-col gap-2">
       <ol className={cn("flex flex-col gap-2", compact ? "" : "min-h-0 flex-1 overflow-y-auto px-1")} aria-live="polite">
-        {comment.thread.map((m, i) => {
-          const mine = m.author === USER;
-          return (
-            <li key={i} title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
-              {m.text ? <p className={cn("whitespace-pre-wrap rounded-menu px-3 py-1.5 text-[12px] leading-snug", mine ? "rounded-br-chip bg-ink text-on-ink" : "rounded-bl-chip bg-surface outline outline-1 outline-line")}>{m.text}</p> : null}
-              <AttachmentList items={[
-                ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: file(a.file) })),
-                ...(m.shots ? [{ key: m.shots.region, name: i === 0 ? "region when written" : "region at this message", type: "image/png", bytes: 0, url: file(m.shots.region) }] : []),
-              ]} />
-            </li>
-          );
-        })}
+        {comment.thread.slice(from).map((m, i) => <MessageItem key={from + i} comment={comment} message={m} index={from + i} />)}
         <div ref={end} />
       </ol>
-      {comment.status !== "resolved" ? (
+      {!reply ? null : comment.status !== "resolved" ? (
         <InputBar placeholder="Message the agent" onSend={send} upload={(f) => uploadFile(comment.deck, f)} uploadUrl={(u) => at(`${comment.deck}/uploads/${u.file}`)} />
       ) : (
         <p className="text-center text-[11px] text-ink-faint">Resolved. Reopen it to write again.</p>

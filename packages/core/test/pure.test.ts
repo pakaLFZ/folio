@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  breakerState, canonicalJson, coalesce, commentLink, commentTurn, encodeCursor, expectedPixels, filterInbox, hookCacheKey,
+  breakerState, canonicalJson, coalesce, commentLink, commentTurn, encodeCursor, executionOrder, expectedPixels, filterInbox, hookCacheKey,
   inboxIndex, intersectingSlots, marksBounds, nextJobs, parseCommentLink, parseCursor, pngSize, rankBetween, replayFrom, resolveAliases,
   revisionSteps, rolloutStep, validateHookInputs, viewOf, withFollower, type FolioComment, type Job, type StreamMessage,
 } from "../src/index.js";
@@ -54,6 +54,14 @@ describe("board", () => {
     const rows = inboxIndex([{ comment: comment({ id: "a", rank: 5 }), deckTitle: "D", orphaned: null }, { comment: comment({ id: "b", rank: 1, followers: ["w1"] }), deckTitle: "D", orphaned: null }], {});
     expect(rows.map((r) => r.id)).toEqual(["b", "a"]);
     expect(filterInbox(rows, { following: true }).map((r) => r.id)).toEqual(["a"]);
+  });
+  it("lists comments in execution order: queue by rank, then the other columns", () => {
+    const later = (id: string, over: Partial<FolioComment>) => comment({ id, ...over });
+    const list = [
+      later("held", { status: "held" }), later("done", { status: "resolved" }), later("q2", { rank: 9 }),
+      later("review", { status: "answered" }), later("progress", { assignee: "w1", rank: 1 }), later("q1", { rank: 3 }),
+    ];
+    expect(executionOrder(list).map((c) => c.id)).toEqual(["q1", "q2", "progress", "review", "held", "done"]);
   });
 });
 

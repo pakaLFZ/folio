@@ -14,8 +14,10 @@
 - Every comment has one address, `/<deck8>/?slide=<id>&comment=<cid>`, printed
   by `folio comments` and the status table and used by the board.
 - Opening it puts the editor on that slide in comment mode, draws the
-  comment's region and sketch exactly as drawn, opens its thread in the
-  Comments tab, marks it read, and dims the slide's other pins.
+  comment's region and sketch exactly as drawn, selects it in the Comments
+  tab with its thread open, and marks it read. No other comment of the slide
+  is drawn *(superseded 2026-10-12: it dimmed the other pins; there are no
+  pins)*.
 - **Then and now.** When the slide has changed since the comment, a control
   above the toolbar steps from "Then" (the screenshot taken with the comment)
   through each reply that carried new screenshots to "Now" (the live slide).
