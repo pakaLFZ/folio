@@ -49,7 +49,6 @@ export function BoardCard({ row, filter, onMove, onDragStart, onOpen, dragging }
           <span className="num shrink-0">{row.slide}</span>
           <span className="num ml-auto shrink-0">{ago(row.updatedAt)}</span>
         </span>
-        {row.slots.length ? <span className="num block truncate text-[10px] text-ink-faint">{row.slots.join(", ")}</span> : null}
         <span className="mt-1 line-clamp-3 text-[12px] leading-snug">
           <span className="num text-[10px] text-ink-muted">{row.lastAuthor} </span>
           {row.lastMessage || "(attachment)"}
