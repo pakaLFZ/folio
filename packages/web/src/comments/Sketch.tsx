@@ -1,8 +1,8 @@
 /**
  * The comment layer over the slide, in canvas units. In comment mode a drag
  * sets the region (a click takes the slot under the pointer) and the pen,
- * rectangle and arrow tools draw marks. Numbered pins mark the slide's open
- * comments; the comment in focus shows its region and marks, or one of its
+ * rectangle and arrow tools draw marks, and numbered pins mark the slide's
+ * open comments; the comment in focus shows its region and marks, or one of its
  * earlier screenshots when a "then" step is chosen.
  */
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
@@ -55,12 +55,12 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
       <svg ref={svg} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
         {live && live.tool === "region" && live.points.length > 1 ? <rect {...rectOf(spanBox(live.points[0]!, live.points[live.points.length - 1]!))} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeDasharray="5 4" strokeWidth={1.25} vectorEffect="non-scaling-stroke" /> : null}
         {live && live.tool !== "region" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
-        {onSlide.map((c, i) => (
-          <g key={c.id} style={{ cursor: "pointer", pointerEvents: "auto", opacity: focused && focused.id !== c.id ? 0.45 : 1 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => model.setFocus(c.id)}>
+        {active ? onSlide.map((c, i) => (
+          <g key={c.id} data-pin={c.id} style={{ cursor: "pointer", pointerEvents: "auto", opacity: focused && focused.id !== c.id ? 0.45 : 1 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => model.setFocus(c.id)}>
             <circle cx={c.region[0]} cy={c.region[1]} r={9} fill={MARK_INK} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             <text x={c.region[0]} y={c.region[1] + 3.6} textAnchor="middle" fontSize={10} fontFamily="ui-monospace, monospace" fill="#fff">{i + 1}</text>
           </g>
-        ))}
+        )) : null}
       </svg>
     </div>
   );

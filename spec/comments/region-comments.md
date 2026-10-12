@@ -11,6 +11,8 @@
   rectangles, draw arrows to help commentin" *(user, 2026-10-12)*
 - Only the user resolves; a worker may mark a comment answered.
   *(user, 2026-10-12)*
+- "remove red bit": the user struck through the numbered pins drawn on the
+  slide in Edit mode. *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -29,7 +31,10 @@
   region and the sketch drawn on it: `shot-slide.png` and `shot-region.png` (at
   2x), in `comments/<cid>/`. A reply on a slide that changed since adds a new
   pair.
-- Open comments show as numbered ink pins at their region's corner.
+- Open comments show as numbered ink pins at their region's corner, **only in
+  Comment mode**; Edit and View draw no pins. Opening a comment from the inbox
+  or the Comments tab switches to Comment mode, so its pin, region and sketch
+  show.
 - **Agents** see comments every time they compile: `folio status`, `check` and
   `pdf` print the open-comment table first (id, slide, slots, whose turn, the
   last message, screenshot path, link). `folio comments <deck> [--json]` lists
@@ -48,6 +53,7 @@
 - Comments inside the slide source (open-slide stores base64 markers in JSX).
 - A worker resolving a comment.
 - Red pins: danger red is for warnings only; pins are ink.
+- Comment pins drawn on the slide in Edit or View mode. *(user, 2026-10-12)*
 
 ## Where it lives
 
@@ -61,4 +67,5 @@
 
 `e2e/comments.mjs`: a region over the note and the figure lists both slots;
 both screenshots exist; the arrow and the attachment are kept; `folio status`
-prints the comment first; a worker's reply appears live; Resolve archives it.
+prints the comment first; a worker's reply appears live; its pin shows in
+Comment mode and no pin shows in Edit mode; Resolve archives it.

@@ -9,6 +9,9 @@
   a minimum size and then refusing input was rejected. *(user)*
 - No overlap and no wrap: labels and captions are one line, limits are
   enforced, not eyeballed. *(user, 2026-10-02, from `conventions.md`)*
+- "remove red bit": looking at the example deck's slide s002 in Edit mode, the
+  user struck through the red counters `24/22 lines` on the note and `+80 pt`
+  on the caption, and kept the thin red outline. *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -18,9 +21,11 @@
   is also measured for width.
 - More lines than the limit is `FOLIO-OVF-001`; a non-wrapping line wider than
   its box is `FOLIO-OVF-002`. The pack's character rules give `FOLIO-TXT-001`.
-- In the editor the slot gets a danger outline and a counter such as
-  `25/22 lines` (or `+125 pt`), at a fixed screen size whatever the zoom; the
-  Slide tab lists every slot with `lines/limit`; the rail marks the slide.
+- In the editor an overflowing slot gets a thin danger outline and carries
+  `data-overflow` (`lines` or `width`); nothing else is drawn on the slide.
+  The numbers are in the Slide tab, which lists every slot with
+  `lines/limit`, and in the Warnings tab; the rail's thumbnail carries a red
+  dot. The print page and the PDF carry no outline.
 - The same routine measures in the live view, in `folio check` (headless
   Chromium on the server, the print page) and in `folio pdf`, with the same
   webfonts, so all three break lines identically. The live view does not draw
@@ -40,6 +45,8 @@
   main view of the text being typed overwrote each other in a loop (React
   error 185). Only the main view and the print page measure.
 - Measuring before the webfonts load.
+- An overflow badge drawn on the slide (the red `24/22 lines` or `+80 pt`
+  counter at the slot's corner), in any mode. *(user, 2026-10-12)*
 
 ## Status
 
@@ -54,6 +61,6 @@
 
 ## Checks
 
-`e2e/overflow-typing.mjs` (typing past the note's limit: outline and
-`27/22 lines`, font size unchanged), `e2e/pdf-lines.mjs`, unit tests for
+`e2e/overflow-typing.mjs` (typing past the note's limit: danger outline and
+`data-overflow`, no badge on the slide, the rail's dot, font size unchanged), `e2e/pdf-lines.mjs`, unit tests for
 `overflowWarnings`.

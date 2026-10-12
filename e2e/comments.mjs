@@ -50,6 +50,12 @@ cli(["comment", "reply", comment.id, "Changed the note to 0.74 eV", "--worker", 
 const live = await page.waitForSelector("text=Changed the note to 0.74 eV", { timeout: 5000 }).then(() => true, () => false);
 check("a worker's reply appears in the browser live", live, `attachment chip shown: ${await page.locator("text=attach-reply.txt").count()}`);
 await page.screenshot({ path: join(repo, "scratch/comment-thread.png") });
+const pinsInComment = await page.locator(`main [data-pin="${comment.id}"]`).count();
+await page.getByRole("radio", { name: /Edit/ }).click();
+const pinsInEdit = await page.locator("main [data-pin]").count();
+const badgesInEdit = await page.locator("main .folio-slide [data-slot]:has(> .folio-text) > :not(.folio-text)").count();
+await page.getByRole("radio", { name: /Comment/ }).click();
+check("pins show in Comment mode only; Edit mode draws no pin or badge", pinsInComment === 1 && pinsInEdit === 0 && badgesInEdit === 0, `comment mode ${pinsInComment}, edit mode ${pinsInEdit} pins and ${badgesInEdit} badges`);
 await page.getByRole("button", { name: "Resolve", exact: true }).click();
 await page.waitForTimeout(800);
 const day = new Date().toISOString().slice(0, 10);
