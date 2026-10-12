@@ -1,0 +1,13 @@
+# Workspace configuration. Machine-specific values (interpreter paths) go in
+# folio.local.toml beside this file, which git ignores.
+[workspace]
+decks = "decks"
+templates = "templates"
+
+[server]
+host = "127.0.0.1"
+port = 4310
+
+[queue]
+concurrency = 4
+per_hook = 2

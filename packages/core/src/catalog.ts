@@ -1,0 +1,104 @@
+/**
+ * The json-render catalog of a pack: one component per layout, generated at load
+ * time, so a new pack or layout needs no code.
+ */
+import { defineCatalog, type PromptContext } from "@json-render/core";
+import { z } from "zod";
+import type { HookDef } from "./hookdef.js";
+import type { Layout, Pack } from "./pack.js";
+import { defineSlideSchema, figureValueSchema } from "./schema.js";
+import { textSlots } from "./theme.js";
+
+/** What the prompt template needs beyond json-render's catalog data. */
+interface PromptExtras {
+  pack: Pack;
+  hooks: Record<string, HookDef>;
+}
+
+/**
+ * The zod props schema of one layout.
+ *
+ * @param pack - the pack, for its background names.
+ * @param layout - the layout whose slots become props.
+ * @returns a strict object: every slot is nullable text or a figure value, plus
+ *   `background`. Unknown keys are rejected so a misspelt slot is caught.
+ */
+export function layoutPropsSchema(pack: Pack, layout: Layout) {
+  const shape: Record<string, z.ZodType> = {};
+  for (const [name, slot] of Object.entries(layout.slots)) {
+    shape[name] = slot.role === "figure" ? figureValueSchema : z.string().nullable();
+  }
+  const backgrounds = Object.keys(pack.backgrounds) as [string, ...string[]];
+  shape.background = z.enum(backgrounds).nullable();
+  return z.object(shape).partial().strict();
+}
+
+/**
+ * Describe one layout for agents: each slot with its role, size and limit.
+ *
+ * @param pack - the layout's pack.
+ * @param name - the layout name.
+ * @param layout - the layout.
+ * @param hooks - the pack's hooks, to print the inputs of hooked figure slots.
+ * @returns plain text lines, one per slot.
+ */
+export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: Record<string, HookDef>): string[] {
+  const lines = [`### ${name}`, layout.description];
+  const limits = new Map(textSlots(pack, layout).map((t) => [t.name, t]));
+  for (const [slotName, slot] of Object.entries(layout.slots)) {
+    const text = limits.get(slotName);
+    const [, , w, h] = slot.box;
+    if (text) {
+      const chars = pack.rules.maxChars[slot.role];
+      const charNote = chars ? `, at most ${chars} characters` : "";
+      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote})${slot.description ? `: ${slot.description}` : ""}`);
+    } else {
+      const hook = slot.hook ? hooks[slot.hook] : undefined;
+      const hookNote = hook ? `; or {"hook": "${hook.name}", "inputs": ...} with inputs ${JSON.stringify(hook.inputs)}` : "";
+      lines.push(`- \`${slotName}\` (figure, ${w} x ${h} pt): a file path relative to the deck, drawn at exactly this size${hookNote}`);
+    }
+  }
+  return lines;
+}
+
+/**
+ * Generate the agent instructions for a pack's catalog.
+ *
+ * @param context - json-render's prompt context, plus the folio extras bound in.
+ * @returns the full prompt text. Called through `catalog.prompt()`.
+ */
+function slidePrompt(context: PromptContext, extras: PromptExtras): string {
+  const { pack, hooks } = extras;
+  const out = [
+    context.options.system ?? `You write slides for the folio template pack "${pack.name}@${pack.version}".`,
+    "",
+    "A slide is one JSON file: {\"root\": \"s\", \"elements\": {\"s\": {\"type\": LAYOUT, \"props\": {SLOT: CONTENT}, \"children\": []}}}.",
+    "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
+    "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
+    `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`, default ${pack.defaultBackground}).`,
+    "",
+    "## Layouts",
+  ];
+  for (const [name, layout] of Object.entries(pack.layouts)) out.push(...describeLayout(pack, name, layout, hooks), "");
+  const rules = [...pack.rules.guidance, ...(context.options.customRules ?? [])];
+  if (rules.length) out.push("## Rules", ...rules.map((r) => `- ${r}`));
+  return out.join("\n").trimEnd() + "\n";
+}
+
+/**
+ * Build the json-render catalog of a pack.
+ *
+ * @param pack - a loaded pack.
+ * @param hooks - the pack's hooks by name (may be empty).
+ * @returns a json-render `Catalog`; `catalog.prompt()` gives the agent
+ *   instructions and `catalog.validate(spec)` checks a slide.
+ */
+export function buildCatalog(pack: Pack, hooks: Record<string, HookDef> = {}) {
+  const schema = defineSlideSchema((context) => slidePrompt(context, { pack, hooks }));
+  const components: Record<string, { props: z.ZodType; description: string }> = {};
+  for (const [name, layout] of Object.entries(pack.layouts)) {
+    components[name] = { props: layoutPropsSchema(pack, layout), description: layout.description };
+  }
+  return defineCatalog(schema, { components });
+}
+export type FolioCatalog = ReturnType<typeof buildCatalog>;

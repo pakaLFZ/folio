@@ -1,0 +1,143 @@
+/**
+ * The folio warning record and its code catalog.
+ *
+ * Field names map onto LSP `Diagnostic` and SARIF 2.1.0 `result`: `severity` is
+ * SARIF `level`, `kind` is SARIF `kind`, `state` is SARIF `baselineState`, `id`
+ * is `partialFingerprints["folio/v1"]`. A warning never fails a build; "error"
+ * is a severity label only. Codes are never reused or renumbered.
+ */
+import { blake2s } from "@noble/hashes/blake2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+
+export type FolioSeverity = "error" | "warning" | "note";
+export type FolioState = "new" | "unchanged" | "updated" | "absent";
+export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack";
+
+export interface FolioLocation {
+  deck: string;
+  slide: string;
+  slot?: string;
+  jsonPath?: string;
+}
+
+export interface FolioAck {
+  by: string;
+  reason: string;
+  at: string;
+  until?: string;
+  status: "accepted" | "underReview";
+}
+
+export interface FolioWarning {
+  id: string;
+  code: string;
+  severity: FolioSeverity;
+  kind: "fail" | "open";
+  source: FolioSource;
+  message: string;
+  args: Record<string, string | number>;
+  location: FolioLocation;
+  related?: { location: FolioLocation; message: string }[];
+  fix?: { description: string; applicability: "safe" | "review" | "placeholder"; edit?: unknown };
+  state: FolioState;
+  firstSeen: string;
+  lastSeen: string;
+  ack?: FolioAck;
+  docs: string;
+}
+
+interface CodeEntry {
+  severity: FolioSeverity;
+  kind: "fail" | "open";
+  source: FolioSource;
+  template: string;
+  deprecated?: boolean;
+}
+
+/** The single code catalog: default severity, kind, source and message template. */
+export const WARNING_CODES: Record<string, CodeEntry> = {
+  "FOLIO-OVF-001": { severity: "warning", kind: "fail", source: "overflow", template: "Slot {slot} holds {lines} lines at {pt} pt; limit is {limit}." },
+  "FOLIO-OVF-002": { severity: "warning", kind: "fail", source: "overflow", template: "Slot {slot} text runs {overPt} pt past its box width; the slot does not wrap." },
+  "FOLIO-TXT-001": { severity: "warning", kind: "fail", source: "rule", template: "Slot {slot} has {chars} characters; the pack allows {limit}." },
+  "FOLIO-SPEC-001": { severity: "error", kind: "fail", source: "spec", template: "Slide does not match layout {layout} at {jsonPath}: {reason}." },
+  "FOLIO-SPEC-002": { severity: "error", kind: "fail", source: "spec", template: "Layout {layout} is not in pack {pack}." },
+  "FOLIO-SPEC-003": { severity: "error", kind: "fail", source: "spec", template: "Slide file cannot be read: {reason}." },
+  "FOLIO-FIG-001": { severity: "warning", kind: "fail", source: "figure", template: "Figure file {path} does not exist." },
+  "FOLIO-HOOK-001": { severity: "error", kind: "fail", source: "hook", template: "Hook input fails schema at {jsonPath}: {reason}." },
+  "FOLIO-HOOK-002": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} exited with code {exit}." },
+  "FOLIO-HOOK-003": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} timed out after {seconds} s." },
+  "FOLIO-HOOK-004": { severity: "warning", kind: "fail", source: "hook", template: "Hook {hook} reported: {text}." },
+  "FOLIO-HOOK-005": { severity: "warning", kind: "fail", source: "hook", template: "Output is {w}x{h}; slot expects {ew}x{eh}." },
+  "FOLIO-HOOK-006": { severity: "error", kind: "fail", source: "hook", template: "Runtime {runtime} is not configured; set it under [runtimes] in folio.local.toml." },
+  "FOLIO-HOOK-007": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} is paused after {failures} failures in a row; run folio queue resume {hook}." },
+  "FOLIO-HOOK-008": { severity: "warning", kind: "fail", source: "hook", template: "Figure is stale: hook {hook} version {version} failed its canary run." },
+  "FOLIO-HOOK-009": { severity: "warning", kind: "fail", source: "hook", template: "Hook {hook} requires {requirement}, which runtime {runtime} cannot import." },
+  "FOLIO-HOOK-010": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} is not in pack {pack}." },
+  "FOLIO-HOOK-011": { severity: "note", kind: "open", source: "hook", template: "Figure is waiting for hook {hook} to draw it." },
+  "FOLIO-CMT-001": { severity: "note", kind: "open", source: "comment", template: "Comment {thread} by {author} awaits a reply." },
+  "FOLIO-CMT-002": { severity: "warning", kind: "open", source: "comment", template: "Comment {thread} is orphaned: {reason}." },
+  "FOLIO-ACK-001": { severity: "note", kind: "fail", source: "ack", template: "Acknowledgement of {target} is unused; the warning is gone." },
+};
+
+/**
+ * Fill a message template.
+ *
+ * @param template - text with `{name}` placeholders.
+ * @param args - values for the placeholders.
+ * @returns the message; an unknown placeholder is left as written.
+ */
+export function renderTemplate(template: string, args: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in args ? String(args[key]) : whole));
+}
+
+/**
+ * The stable fingerprint of a warning.
+ *
+ * @param code - the warning code.
+ * @param location - deck, stable slide id and slot.
+ * @param subject - what distinguishes two warnings of one code in one slot: the
+ *   JSON path, hook name or thread id; empty when nothing does.
+ * @returns 16 hex digits of blake2s over the joined parts. Measured values,
+ *   messages, slide positions and times are left out on purpose.
+ */
+export function fingerprint(code: string, location: FolioLocation, subject = ""): string {
+  const key = [code, location.deck, location.slide, location.slot ?? "", subject].join("\u001f");
+  return bytesToHex(blake2s(utf8ToBytes(key), { dkLen: 8 }));
+}
+
+/**
+ * Build a warning from its code.
+ *
+ * @param code - a key of `WARNING_CODES`.
+ * @param location - where the warning sits.
+ * @param args - template values.
+ * @param options - `subject` for the fingerprint, `at` as the time seen (ISO),
+ *   and an optional `fix` or `related` list.
+ * @returns a warning in state `new`; `diffWarnings` sets the real state.
+ */
+export function makeWarning(
+  code: string,
+  location: FolioLocation,
+  args: Record<string, string | number>,
+  options: { subject?: string; at: string; fix?: FolioWarning["fix"]; related?: FolioWarning["related"] },
+): FolioWarning {
+  const entry = WARNING_CODES[code];
+  if (!entry) throw new Error(`unknown warning code ${code}`);
+  const warning: FolioWarning = {
+    id: fingerprint(code, location, options.subject),
+    code,
+    severity: entry.severity,
+    kind: entry.kind,
+    source: entry.source,
+    message: renderTemplate(entry.template, args),
+    args,
+    location,
+    state: "new",
+    firstSeen: options.at,
+    lastSeen: options.at,
+    docs: `docs/warnings.md#${code.toLowerCase()}`,
+  };
+  if (options.fix) warning.fix = options.fix;
+  if (options.related) warning.related = options.related;
+  return warning;
+}

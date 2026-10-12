@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.folio/
+folio.local.toml
+__pycache__/
+*.egg-info/
+/scratch/

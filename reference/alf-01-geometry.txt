@@ -1,0 +1,561 @@
+size 960.0 540.0 slides 51
+--- 1 id=282 layout=Title Slide
+  PLACEHOLDER (14)       Title 1                [22.5,316.1,720.0,212.4] [] CO₂ MOVEMENT(EMPTY FRAMEWORK)
+  PLACEHOLDER (14)       Text Placeholder 3     [742.5,459.2,184.5,58.3] [] Jason Li
+--- 2 id=704 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] ABSTRACT
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Both windows are crossed end-on by 1 CO₂
+  TEXT_BOX (17)          label:a                [494.8,109.8,439.6,23.0] [14.0] (a) Energy profile of each window
+  PICTURE (13)           fig:a                  [494.8,132.8,439.6,360.2] [] 
+  TEXT_BOX (17)          note                   [25.7,109.8,439.6,400.0] [14.0] ALF has two large cavities (LC) and six small cavities (SC) in each un
+--- 3 id=701 layout=Title Slide Black
+  PLACEHOLDER (14)       Title 1                [22.5,316.1,720.0,212.4] [] BACKGROUND
+--- 4 id=702 layout=Title and Content
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] ALUMINUM FORMATE (ALF) STRUCTURE
+  PLACEHOLDER (14)       Subtitle 3             [25.7,48.8,908.7,29.3] [] The measured structure is shown in three views, with 0 CO₂ total
+  TEXT_BOX (17)          label:a                [25.7,159.0,290.9,23.0] [14.0] (a) Face a, down x
+  PICTURE (13)           fig:a                  [25.7,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          label:b                [334.6,159.0,290.9,23.0] [14.0] (b) Face b, down y
+  PICTURE (13)           fig:b                  [334.6,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          label:c                [643.5,159.0,290.9,23.0] [14.0] (c) Face c, down z
+  PICTURE (13)           fig:c                  [643.5,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Measured structure, a = 11.4477 Å. Viewed down x, y and z.
+--- 5 id=703 layout=Title and Content
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] ALUMINUM FORMATE (ALF) STRUCTURE
+  PLACEHOLDER (14)       Subtitle 3             [25.7,48.8,908.7,29.3] [] Two cavity sizes are present in the empty framework with 0 CO₂
+  TEXT_BOX (17)          label:a                [25.7,159.0,290.9,23.0] [14.0] (a) Face a, down x
+  PICTURE (13)           fig:a                  [25.7,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          label:b                [334.6,159.0,290.9,23.0] [14.0] (b) Face b, down y
+  PICTURE (13)           fig:b                  [334.6,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          label:c                [643.5,159.0,290.9,23.0] [14.0] (c) Face c, down z
+  PICTURE (13)           fig:c                  [643.5,182.0,290.9,239.0] [] 
+  PICTURE (13)           fig:k                  [810.0,44.0,124.4,38.0] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Measured structure, a = 11.4477 Å; the DFT model cell is 11.410 Å. LC:
+--- 6 id=705 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ IN SMALL CAVITIES
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Three patterns of CO₂ axes are shown, 1 CO₂ per SC, 6 CO₂ total
+  TEXT_BOX (17)          label:a                [25.7,159.0,290.9,23.0] [14.0] (a) Pattern a
+  PICTURE (13)           fig:a                  [25.7,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          label:b                [334.6,159.0,290.9,23.0] [14.0] (b) Pattern b
+  PICTURE (13)           fig:b                  [334.6,182.0,290.9,239.0] [] 
+  TEXT_BOX (17)          label:c                [643.5,159.0,290.9,23.0] [14.0] (c) Pattern c
+  PICTURE (13)           fig:c                  [643.5,182.0,290.9,239.0] [] 
+  PICTURE (13)           fig:k                  [810.0,44.0,124.4,38.0] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Pattern: how the CO₂ axes in the six SC are set. Viewed down z. LC: la
+--- 7 id=706 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In total, 1 CO₂ is moved through each window by CI-NEB
+  TEXT_BOX (17)          label:a                [380.0,109.8,554.4,23.0] [14.0] (a) Start of the band (SC to LC, rotation, then slide)
+  PICTURE (13)           fig:a                  [380.0,132.8,554.4,367.2] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Start of the band, viewed down y. Arrow: motion of the outlined CO₂.
+  TEXT_BOX (17)          note                   [25.7,109.8,330.0,383.2] [14.0] A single CO₂ was placed in an SC of one unit cell with its axis along 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID e46ffa92
+--- 8 id=707 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] CO₂ is slid SC to SC without rotation in a 1 CO₂ system
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.47, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 8fa04b90
+--- 9 id=708 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ is rotated, then slid from SC to SC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.61, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down z. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 5fc97e46
+--- 10 id=709 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ is rotated during a hop from SC to SC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.60, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 313f04ee
+--- 11 id=710 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ is slid from SC to SC, then rotated
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.39, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down z. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 1ccdd1ad
+--- 12 id=711 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In total, 1 CO₂ is moved SC to LC side-on without rotation
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.52, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID c29226d7
+--- 13 id=712 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ is rotated, then slid from SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.69, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down z. Outlined: 1 travelling CO₂ and the four formates that r
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID e46ffa92
+--- 14 id=713 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] A total of 1 CO₂ is rotated while it slides from SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.64, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 6665322e
+--- 15 id=714 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC to LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ is slid from SC to LC, then rotated
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.59, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 2a759f7c
+--- 16 id=715 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Energy barrier barely moved by order of rotation and slide; 1 CO₂
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy profile of each band
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] 1 CO₂, one unit cell, CI-NEB.
+  TEXT_BOX (17)          note                   [490.0,251.6,444.4,233.0] [14.0] Nearly the same energy barrier is obtained for the 4 SC to SC bands, w
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,50.0] [] 
+--- 17 id=716 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] 1 CO₂ HOP (SC TO LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] SC to LC energy barrier is raised by crossing side-on, with 1 CO₂
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy profile of each band
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] 1 CO₂, one unit cell, CI-NEB.
+  TEXT_BOX (17)          note                   [490.0,251.6,444.4,233.0] [14.0] When the SC to LC window is crossed side-on without rotation, the ener
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,50.0] [] 
+--- 18 id=717 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ is rotated in place in an SC and in an LC
+  TEXT_BOX (17)          label:a                [380.0,109.8,554.4,23.0] [14.0] (a) Start of the band (SC, rotated from z to y)
+  PICTURE (13)           fig:a                  [380.0,132.8,554.4,367.2] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: the rotating CO₂; arrow: O motion in the page
+  TEXT_BOX (17)          note                   [25.7,109.8,330.0,383.2] [14.0] A single CO₂ was rotated in place in an SC and in an LC, with its C fi
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 651555e3
+--- 19 id=718 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ in an SC is rotated end over end about a face diagonal
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.50, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: the rotating CO₂, alone in the cell; arrow on
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  PICTURE (13)           fig:legend             [477.0,215.0,457.4,24.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 4a81e9c6
+--- 20 id=719 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ in an SC is rotated from z to y
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 1.00, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: the rotating CO₂, alone in the cell; arrow on
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  PICTURE (13)           fig:legend             [477.0,215.0,457.4,24.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 651555e3
+--- 21 id=720 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In an SC, 1 CO₂ is rotated end over end about y
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.50, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: the rotating CO₂, alone in the cell; arrow on
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  PICTURE (13)           fig:legend             [477.0,215.0,457.4,24.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID d2ebd345
+--- 22 id=721 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In an SC, 1 CO₂ is rotated from z to x
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 1.00, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: the rotating CO₂, alone in the cell; arrow on
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  PICTURE (13)           fig:legend             [477.0,215.0,457.4,24.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 9e85497a
+--- 23 id=722 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] The 1 CO₂ in an LC is rotated about a body diagonal
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.23, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: the rotating CO₂, alone in the cell; arrow on
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  PICTURE (13)           fig:legend             [477.0,215.0,457.4,24.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 2b70c7d3
+--- 24 id=723 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In an LC, 1 CO₂ is rotated end over end about a face diagonal
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.50, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: the rotating CO₂, alone in the cell; arrow on
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  PICTURE (13)           fig:legend             [477.0,215.0,457.4,24.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 43a2b007
+--- 25 id=724 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (SC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] The energy barrier of a rotation in an SC with 1 CO₂ is axis-dependent
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy profile of each band
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] 1 CO₂, one unit cell, CI-NEB; [110]: rotation axis.
+  TEXT_BOX (17)          note                   [490.0,251.6,444.4,233.0] [14.0] A higher energy barrier is found for the two rotations about [010] tha
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,120.0] [] 
+--- 26 id=749 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ ROTATION IN PLACE (LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In an LC, 1 CO₂ is rotated at lower cost than in an SC
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy profile of each band
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] 1 CO₂, one unit cell, CI-NEB; [111]: rotation axis.
+  TEXT_BOX (17)          note                   [490.0,203.6,444.4,281.0] [14.0] The energy barrier for each rotation of a single CO₂ in an LC is lower
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,72.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 43a2b007, 2b70c7d3
+--- 27 id=725 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Bands are built with the CO₂ axis tilted at the window for 1 CO₂ total
+  TEXT_BOX (17)          label:a                [380.0,109.8,554.4,23.0] [14.0] (a) Start of the band (SC to LC, built at 45°)
+  PICTURE (13)           fig:a                  [380.0,132.8,554.4,367.2] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Start of the band, viewed down y. Arrow: motion of the outlined CO₂.
+  TEXT_BOX (17)          note                   [25.7,109.8,330.0,383.2] [14.0] For three single CO₂ hops, bands were built in which the CO₂ crosses t
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 54a0a8b9
+--- 28 id=726 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (30°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, 1 CO₂ is slid SC to SC without rotation
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.48, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 58b32961
+--- 29 id=727 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (45°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, CO₂ is slid SC to SC without rotation; 1 CO₂ total
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.45, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 296c99f0
+--- 30 id=728 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (60°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Tilted band, 1 CO₂ in total is slid SC to SC and its axis rotates
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.28, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID b84fc518
+--- 31 id=729 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (30°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, 1 CO₂ is rotated, then slid SC to SC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.58, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 6631722f
+--- 32 id=730 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (45°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, 1 CO₂ in total is rotated, then slid SC to SC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.57, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x, origin moved by (¼, ¼, ¼). Outlined: 1 travelling CO₂ a
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 9d2e0830
+--- 33 id=731 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (60°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, a total of 1 CO₂ is rotated then slid SC to SC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.52, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down x, origin moved by (¼, ¼, ¼). Outlined: 1 travelling CO₂ a
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 4b941376
+--- 34 id=732 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (30°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, 1 CO₂ in total is rotated, then slid SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.66, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 618df0bb
+--- 35 id=733 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (45°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, 1 CO₂ is rotated, then slid SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.56, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 54a0a8b9
+--- 36 id=734 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (60°)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Built tilted, 1 CO₂ in total is rotated, then slid from SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.46, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 40998d15
+--- 37 id=735 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Bands built tilted cross end-on with the same energy barrier for 1 CO₂
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy barrier against the built tilt
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,200.0] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Built: starting tilt; at top: CO₂ axis off its line of travel.
+  TEXT_BOX (17)          note                   [25.7,330.0,433.3,150.0] [14.0] At the highest image of each band built tilted, the axis of the single
+  TEXT_BOX (17)          table-label:b          [462.0,93.6,472.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [462.0,117.6,472.4,130.0] [] 
+--- 38 id=736 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] CO₂ TILT AT THE WINDOW (SINGLE-POINT ENERGIES)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Energy rises when only CO₂ axis is tilted at the highest image, 1 CO₂ 
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Single-point energy against the CO₂ axis angle
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Single-point energies, not NEB; CO₂ axis tilted in 5° steps.
+  TEXT_BOX (17)          note                   [490.0,116.6,444.4,330.0] [14.0] At the highest image of each end-on band and of the side-on band, only
+--- 39 id=737 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] The cell length is scaled and three hops are run again, with 1 CO₂ tot
+  TEXT_BOX (17)          label:a                [380.0,109.8,554.4,23.0] [14.0] (a) Start of the band (SC to LC, scale 1.02)
+  PICTURE (13)           fig:a                  [380.0,132.8,554.4,367.2] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Start of the band, viewed down y. Arrow: motion of the outlined CO₂.
+  TEXT_BOX (17)          note                   [25.7,109.8,330.0,383.2] [14.0] The energy barrier for a single CO₂ hop was tested against cell length
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 57b58ddd
+--- 40 id=738 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE (SCALE 0.99)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] In a 1 CO₂ system, the CO₂ is rotated, then slid from SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.70, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the two formates that ro
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID bf6a884e
+--- 41 id=739 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE (SCALE 1)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] The 1 CO₂ is rotated, then slid SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.64, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the four formates that r
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID c02db9e4
+--- 42 id=740 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE (SCALE 1.02)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] 1 CO₂ in total is rotated, then slid from SC to LC
+  TEXT_BOX (17)          label:a                [25.7,84.0,433.3,23.0] [14.0] (a) Energy profile
+  PICTURE (13)           fig:a                  [25.7,107.0,433.3,168.3] [] 
+  TEXT_BOX (17)          label:b                [25.7,287.3,290.9,23.0] [14.0] (b) Normalized path = 0.00, start
+  PICTURE (13)           fig:b                  [25.7,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:c                [334.6,287.3,290.9,23.0] [14.0] (c) Normalized path = 0.70, energy peak
+  PICTURE (13)           fig:c                  [334.6,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          label:d                [643.5,287.3,290.9,23.0] [14.0] (d) Normalized path = 1.00, end
+  PICTURE (13)           fig:d                  [643.5,310.3,290.9,189.7] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Viewed down y. Outlined: 1 travelling CO₂ and the five formates that r
+  PICTURE (13)           fig:k                  [477.0,150.0,130.0,40.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID 57b58ddd
+--- 43 id=741 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE (SC TO SC, NO ROTATION)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] SC to SC energy barrier falls as the cell grows with 1 CO₂ total
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy barrier against the cell length
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Scale 1 is 11.410 Å; cell length change: (scale − 1) × 100 %.
+  TEXT_BOX (17)          note                   [490.0,323.6,444.4,161.0] [14.0] The SC to SC energy barrier falls as the cell grows. A straight-line f
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,80.0] [] 
+--- 44 id=742 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE (SC TO SC, AFTER ROTATION)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] With 1 CO₂, SC to SC energy barrier is lowered as the cell grows
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy barrier against the cell length
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Scale 1 is 11.410 Å; cell length change: (scale − 1) × 100 %.
+  TEXT_BOX (17)          note                   [490.0,323.6,444.4,161.0] [14.0] After a rotation, the SC to SC energy barrier for a single CO₂ is foun
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,80.0] [] 
+--- 45 id=743 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] UNIT CELL SIZE (SC TO LC)
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] SC to LC energy barrier is lowered as cell grows with 1 CO₂ total
+  TEXT_BOX (17)          label:a                [25.7,93.6,433.3,23.0] [14.0] (a) Energy barrier against the cell length
+  PICTURE (13)           fig:a                  [25.7,116.6,433.3,383.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Scale 1 is 11.410 Å; cell length change: (scale − 1) × 100 %.
+  TEXT_BOX (17)          note                   [490.0,323.6,444.4,161.0] [14.0] The SC to LC energy barrier is found to fall along a straight line as 
+  TEXT_BOX (17)          table-label:b          [490.0,93.6,444.4,23.0] [14.0] (b) Energy barrier of each band
+  TABLE (19)             table:b                [490.0,117.6,444.4,80.0] [] 
+--- 46 id=744 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] SUMMARY
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] The energy barrier of every band is given for 1 CO₂ in total
+  TEXT_BOX (17)          note                   [25.7,491.6,908.7,15.9] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Single CO₂, one unit cell.
+  TEXT_BOX (17)          table-label:a          [25.7,93.6,908.7,20.0] [14.0] (a) Energy barrier of each band
+  TABLE (19)             table:a                [25.7,117.6,908.7,150.0] [] 
+--- 47 id=745 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] SUMMARY
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] Energy barrier is given for every band in a system with 1 CO₂
+  TEXT_BOX (17)          note                   [25.7,491.6,908.7,15.9] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Single CO₂, one unit cell.
+  TEXT_BOX (17)          table-label:a          [25.7,93.6,908.7,20.0] [14.0] (a) Energy barrier of each band
+  TABLE (19)             table:a                [25.7,117.6,908.7,150.0] [] 
+--- 48 id=746 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] SUMMARY
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] The energy barrier of every band is shown with 1 CO₂ in total
+  TEXT_BOX (17)          note                   [25.7,491.6,908.7,15.9] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Single CO₂, one unit cell.
+  TEXT_BOX (17)          table-label:a          [25.7,93.6,908.7,20.0] [14.0] (a) Energy barrier of each band
+  TABLE (19)             table:a                [25.7,117.6,908.7,150.0] [] 
+--- 49 id=747 layout=Title Only
+  PLACEHOLDER (14)       Title 1                [25.7,19.8,908.7,29.8] [] SUMMARY
+  PLACEHOLDER (14)       Subtitle 2             [25.7,48.8,908.7,29.3] [] For 1 CO₂ in total, the energy barrier of every band is shown
+  TEXT_BOX (17)          note                   [25.7,203.6,908.7,256.4] [] 
+  TEXT_BOX (17)          caption                [25.7,508.0,908.7,24.0] [14.0] Single CO₂, one unit cell.
+  TEXT_BOX (17)          table-label:a          [25.7,93.6,908.7,20.0] [14.0] (a) Energy barrier of each band
+  TABLE (19)             table:a                [25.7,117.6,908.7,30.0] [] 
+  TEXT_BOX (17)          set-id                 [651.0,8.0,300.0,18.0] [12.0] ID e1a8db9e, 57b58ddd
+--- 50 id=322 layout=Closing Slide Black
+  TEXT_BOX (17)          TextBox 9              [44.9,-34.2,0.0,0.0] [] 
+  PLACEHOLDER (14)       Title 23               [25.0,262.9,720.0,144.0] [] Thank you
+--- 51 id=748 layout=Section Header Black
+  PLACEHOLDER (14)       Title 1                [25.0,190.3,720.0,145.5] [] BIN
+  PLACEHOLDER (14)       Subtitle 2             [25.0,345.1,720.0,104.1] [] 
