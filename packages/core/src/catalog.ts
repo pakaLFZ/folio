@@ -62,7 +62,7 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
     if (text) {
       const chars = pack.rules.maxChars[slot.role];
       const charNote = chars ? `, at most ${chars} characters` : "";
-      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}`);
+      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}${textHookNote(slot, hooks)}`);
     } else {
       const hook = slot.hook ? hooks[slot.hook] : undefined;
       const hookNote = hook ? `; or {"hook": "${hook.name}", "inputs": ...} with inputs ${JSON.stringify(hook.inputs)}` : "";
@@ -70,6 +70,17 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
     }
   }
   return lines;
+}
+
+/**
+ * What an agent must know about a text slot whose layout names a hook.
+ *
+ * @returns `. Hook "name" rewrites ...` with the hook's description, or "".
+ */
+function textHookNote(slot: Slot, hooks: Record<string, HookDef>): string {
+  const hook = slot.hook ? hooks[slot.hook] : undefined;
+  if (!hook) return "";
+  return `. Hook "${hook.name}" rewrites this text before it is shown; write the plain text, the slide keeps it as written${hook.description ? ` (${hook.description})` : ""}`;
 }
 
 /**

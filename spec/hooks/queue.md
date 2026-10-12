@@ -10,7 +10,7 @@
 
 - **Derived, not stored.** At start and after every slide or pack change, the
   server computes each hooked slot's cache key and queues only the missing
-  figures. A restart loses nothing: the queue is rebuilt from the slides.
+  outputs. Text, figure and table hooks share this one queue (`hooks.md`). A restart loses nothing: the queue is rebuilt from the slides.
 - **Isolation.** Each run is a child process in its own process group, in a
   temporary folder, under `nice`, with an optional address-space cap
   (`[queue] memory_mb`). A timeout or a cancellation kills the whole group.

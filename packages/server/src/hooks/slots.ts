@@ -1,12 +1,12 @@
 /**
- * Which slots are hooked, with what key: read from the slides and the pack's
- * hooks. Also the warnings a hooked slot carries, from its stored state.
+ * Which slots are hooked, of any kind, with what key: read from the slides and
+ * the pack's hooks. Also the warnings a hooked slot carries, from its stored state.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
-  hashParts, hookCacheKey, resolveAliases, hookWarnings, makeWarning, slideRoot, stampOf, validateHookInputs,
-  type FolioWarning, type HookSlot, type SlideSpec,
+  hashParts, hookWarnings, makeWarning, resolveAliases, slideRoot, slotHookKey, slotKind, stampOf, validateHookInputs,
+  type FolioWarning, type HookKind, type HookSlot, type SlideSpec, type Slot,
 } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
 import type { LoadedPack } from "../workspace.js";
@@ -16,7 +16,8 @@ import { readSlideState } from "./state.js";
 export type FoundSlot =
   | { kind: "ok"; slot: HookSlot; hook: LoadedHook }
   | { kind: "invalid"; slot: string; hook: string; issues: { jsonPath: string; reason: string }[] }
-  | { kind: "unknown"; slot: string; hook: string };
+  | { kind: "unknown"; slot: string; hook: string }
+  | { kind: "mismatch"; slot: string; hook: string; reason: string };
 
 /**
  * A hash of every file in a hook folder, so editing the script makes a new stamp.
@@ -56,13 +57,31 @@ export function hookStamp(hook: LoadedHook): { text: string; hash: string } {
 }
 
 /**
- * Every hooked figure slot of a slide.
+ * The hook call a slot's content makes, if any.
+ *
+ * @param decl - the layout's slot.
+ * @param value - what the slide gives the slot.
+ * @returns a figure slot's `{hook, inputs}` from the slide, or the layout's hook
+ *   over a text or table slot's content; null when nothing is to run.
+ */
+function hookCall(decl: Slot, value: unknown): { hook: string; input: unknown } | null {
+  if (slotKind(decl.role) === "figure") {
+    const call = value as { hook?: string; inputs?: unknown } | null | undefined;
+    return call && typeof call === "object" && call.hook ? { hook: call.hook, input: call.inputs ?? {} } : null;
+  }
+  const empty = value === null || value === undefined || value === "";
+  return decl.hook && !empty ? { hook: decl.hook, input: value } : null;
+}
+
+/**
+ * Every hooked slot of a slide, of any kind.
  *
  * @param store - the deck.
  * @param slide - the slide id.
  * @param spec - the slide spec.
  * @param pack - the deck's pack with its hooks.
- * @returns each hooked slot: ready to run, invalid inputs, or an unknown hook.
+ * @returns each hooked slot: ready to run, invalid input, an unknown hook, or a
+ *   hook that makes another kind than the slot holds.
  */
 export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | null, pack: LoadedPack | undefined): FoundSlot[] {
   const root = spec ? slideRoot(spec) : null;
@@ -71,24 +90,24 @@ export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | n
   const props = resolveAliases(root.props, layout.aliases);
   const out: FoundSlot[] = [];
   for (const [name, decl] of Object.entries(layout.slots)) {
-    const value = props[name] as { hook?: string; inputs?: unknown } | undefined;
-    if (decl.role !== "figure" || !value || typeof value !== "object" || !value.hook) continue;
-    const hook = pack.hooks[value.hook];
-    if (!hook) {
-      out.push({ kind: "unknown", slot: name, hook: value.hook });
-      continue;
-    }
-    const issues = validateHookInputs(hook.inputs, value.inputs ?? {});
-    if (issues.length) {
-      out.push({ kind: "invalid", slot: name, hook: hook.name, issues });
-      continue;
-    }
-    const stamp = hookStamp(hook);
-    const box = { w: decl.box[2], h: decl.box[3], dpi: hook.dpi };
-    const key = hookCacheKey(value.inputs ?? {}, box, { name: hook.name, version: hook.version, scriptHash: stamp.hash });
-    out.push({ kind: "ok", hook, slot: { deck: store.token, slide, slot: name, hook: hook.name, stamp: stamp.text, key, inputs: value.inputs ?? {}, box } });
+    const call = hookCall(decl, props[name]);
+    if (call) out.push(foundSlot(store, slide, name, decl, call, pack));
   }
   return out;
+}
+
+/** One hooked slot, checked against its hook. */
+function foundSlot(store: DeckStore, slide: string, name: string, decl: Slot, call: { hook: string; input: unknown }, pack: LoadedPack): FoundSlot {
+  const hook = pack.hooks[call.hook];
+  if (!hook) return { kind: "unknown", slot: name, hook: call.hook };
+  const kind: HookKind = slotKind(decl.role);
+  if (hook.output !== kind) return { kind: "mismatch", slot: name, hook: hook.name, reason: `it makes a ${hook.output}, and ${name} is a ${kind} slot` };
+  const issues = validateHookInputs(hook.inputs, call.input);
+  if (issues.length) return { kind: "invalid", slot: name, hook: hook.name, issues };
+  const stamp = hookStamp(hook);
+  const box = { w: decl.box[2], h: decl.box[3], dpi: kind === "figure" ? hook.dpi : 0 };
+  const key = slotHookKey(kind, call.input, { name, role: decl.role, w: box.w, h: box.h }, hook.dpi, { name: hook.name, version: hook.version, scriptHash: stamp.hash });
+  return { kind: "ok", hook, slot: { deck: store.token, slide, slot: name, kind, role: decl.role, hook: hook.name, stamp: stamp.text, key, inputs: call.input, box } };
 }
 
 /**
@@ -108,6 +127,7 @@ export function hookSlotWarnings(store: DeckStore, slide: string, found: FoundSl
     const location = { deck: store.token, slide, slot: f.slot as string };
     if (f.kind === "unknown") out.push(makeWarning("FOLIO-HOOK-010", location, { hook: f.hook, pack: packName }, { at, subject: f.hook }));
     if (f.kind === "invalid") for (const i of f.issues) out.push(makeWarning("FOLIO-HOOK-001", location, { jsonPath: i.jsonPath, reason: i.reason }, { at, subject: i.jsonPath }));
+    if (f.kind === "mismatch") out.push(makeWarning("FOLIO-HOOK-012", location, { hook: f.hook, reason: f.reason }, { at, subject: f.hook }));
     if (f.kind !== "ok") continue;
     const state = states[f.slot.slot];
     if (!state || state.key !== f.slot.key) continue;

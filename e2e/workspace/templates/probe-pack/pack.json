@@ -1,9 +1,9 @@
 {
   "name": "probe-pack",
   "version": 1,
-  "description": "Test pack: a grid of hooked figure slots.",
+  "description": "Test pack: a grid of hooked figure slots, and a slide whose text slot carries a text hook.",
   "canvas": { "w": 960, "h": 540, "unit": "pt" },
-  "roles": { "title": { "size": 20, "lineHeight": 1.2, "wrap": false } },
+  "roles": { "title": { "size": 20, "lineHeight": 1.2, "wrap": false }, "body": { "size": 14, "lineHeight": 1.2 } },
   "backgrounds": { "plain": { "fill": "#FFFFFF", "ink": "#000000" } },
   "defaultBackground": "plain",
   "layouts": {
@@ -17,6 +17,15 @@
         "fig:d": { "role": "figure", "box": [20, 300, 300, 200] },
         "fig:e": { "role": "figure", "box": [330, 300, 300, 200] },
         "fig:f": { "role": "figure", "box": [640, 300, 300, 200] }
+      }
+    },
+    "notes": {
+      "description": "Title, a two-line note rewritten by the text-probe hook, a plain formula line, and one figure slot.",
+      "slots": {
+        "title": { "role": "title", "box": [20, 10, 920, 30], "lines": 1 },
+        "note": { "role": "body", "box": [20, 60, 600, 40], "lines": 2, "hook": "text-probe" },
+        "formula": { "role": "body", "box": [20, 120, 600, 20], "lines": 1 },
+        "fig:a": { "role": "figure", "box": [640, 60, 300, 200], "hook": "probe" }
       }
     }
   }

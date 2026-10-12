@@ -76,7 +76,7 @@ describe("board", () => {
 });
 
 describe("queue", () => {
-  const job = (hook: string, slot: string, priority = 4, at = 0): Job => ({ deck: "d", slide: "s", slot, hook, stamp: `${hook}@1:x`, key: slot, inputs: {}, box: { w: 1, h: 1, dpi: 72 }, priority, enqueuedAt: at, attempt: 0 });
+  const job = (hook: string, slot: string, priority = 4, at = 0): Job => ({ deck: "d", slide: "s", slot, hook, stamp: `${hook}@1:x`, key: slot, kind: "figure", role: "figure", inputs: {}, box: { w: 1, h: 1, dpi: 72 }, priority, enqueuedAt: at, attempt: 0 });
   it("shares slots round-robin across hooks within the caps", () => {
     const queued = [job("a", "1"), job("a", "2"), job("a", "3"), job("b", "4")];
     expect(nextJobs(queued, [], { global: 3, perHook: 2 }, new Set()).map((j) => j.slot)).toEqual(["1", "4", "2"]);

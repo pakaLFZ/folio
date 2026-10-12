@@ -82,9 +82,10 @@ export async function runHookCommand(args: string[]): Promise<number> {
   const { workspace, store } = openDeck(deck);
   const record = store.readSlide(slide);
   const found = hookedSlots(store, slide, record?.spec ?? null, workspace.packOf(store)).find((f) => (f.kind === "ok" ? f.slot.slot : f.slot) === slotName);
-  if (!found) throw new Error(`${slotName} on ${slide} is not a hooked figure slot (${record?.spec ? JSON.stringify(slideRoot(record.spec)?.props[slotName] ?? null) : "slide unreadable"})`);
+  if (!found) throw new Error(`${slotName} on ${slide} is not a hooked slot (${record?.spec ? JSON.stringify(slideRoot(record.spec)?.props[slotName] ?? null) : "slide unreadable"})`);
   if (found.kind === "unknown") throw new Error(`hook ${found.hook} is not in the deck's pack`);
   if (found.kind === "invalid") throw new Error(`inputs fail the schema: ${found.issues.map((i) => `${i.jsonPath} ${i.reason}`).join("; ")}`);
+  if (found.kind === "mismatch") throw new Error(`hook ${found.hook} cannot fill ${slotName}: ${found.reason}`);
   const runtime = resolveRuntime(found.hook, workspace.config.runtimes);
   if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured; set it under [runtimes] in folio.local.toml`);
   if (runtime.exe) {

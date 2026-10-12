@@ -150,7 +150,7 @@ describe("slides", () => {
 
 describe("catalog.prompt()", () => {
   it("matches the golden prompt", async () => {
-    const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] } };
+    const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", output: "figure" as const, inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] } };
     await expect(buildCatalog(pack, hooks).prompt()).toMatchFileSnapshot("./golden/prompt-nus-icl.txt");
   });
   it("prints each layout's usage note between its description and its slots", () => {

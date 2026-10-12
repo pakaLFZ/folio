@@ -1,10 +1,14 @@
 /**
  * One text slot: positioned at its box in pt, styled by its role, measured after
  * every layout, and editable in place in edit mode. The font size never changes.
+ * A slot whose layout names a text hook shows the hook's output for its raw
+ * text (the raw text while the hook runs or after it fails); editing edits the
+ * raw text.
  */
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
-import { fontFamilyOf, linePitch, placeholderOf, type ResolvedTextSlot } from "@folio/core";
-import { useSlideEnv } from "./env";
+import { fontFamilyOf, hookedTextOf, linePitch, placeholderOf, type ResolvedTextSlot } from "@folio/core";
+import { useSlideEnv, type FigureState } from "./env";
+import { HookBadge } from "./FigureSlot";
 import { domToMarkup, markupToHtml } from "./markupDom";
 import { measureText } from "./measure";
 
@@ -46,7 +50,9 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const [x, y, w, h] = text.slot.box;
-  const edit = useSlotEditing(text, value ?? "", textRef, boxRef);
+  const raw = value ?? "";
+  const hooked = text.slot.hook && raw ? env.figure(text.name, { hook: text.slot.hook, input: raw }) : null;
+  const edit = useSlotEditing(text, raw, hookedTextOf(raw, hooked?.output), textRef, boxRef);
   const over = env.overflow[text.name];
   const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
   const overflow = overflowing ? (over.lines > text.lineLimit ? "lines" : "width") : undefined;
@@ -55,20 +61,31 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
   return (
     <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
       <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink), minHeight: sample ? `${linePitch(text.style)}pt` : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
+      {hooked && env.mode === "edit" ? <HookBadge figure={textHookState(hooked, raw)} /> : null}
     </div>
   );
+}
+
+/**
+ * A hooked text slot's mark: a hook that reports "ok" but has no output for
+ * this raw text yet (the server has not seen the save) is still drawing.
+ */
+function textHookState(hooked: FigureState, raw: string): FigureState {
+  return hooked.state === "ok" && hooked.output?.input !== raw ? { ...hooked, state: "drawing" } : hooked;
 }
 
 /**
  * Measuring and in-place editing of one text slot.
  *
  * @param text - the slot.
- * @param shown - the stored markup.
+ * @param raw - the stored markup, which an edit changes.
+ * @param shown - what the slot shows when not being edited: a text hook's
+ *   output for `raw`, or `raw` itself.
  * @param textRef - the editable element; `boxRef` the slot box.
  * @returns the event handlers for the editable element. While it has focus,
  *   the DOM is the user's and is not overwritten by a re-render.
  */
-function useSlotEditing(text: ResolvedTextSlot, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>) {
+function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>) {
   const env = useSlideEnv();
   const [editing, setEditing] = useState(false);
   const measure = () => {
@@ -82,10 +99,11 @@ function useSlotEditing(text: ResolvedTextSlot, shown: string, textRef: RefObjec
   const onBlur = () => {
     setEditing(false);
     env.onEditing?.(null);
-    const next = textRef.current ? domToMarkup(textRef.current) : shown;
-    if (next !== shown) env.onCommit?.(text.name, next);
+    const next = textRef.current ? domToMarkup(textRef.current) : raw;
+    if (next !== raw) env.onCommit?.(text.name, next);
   };
   const onFocus = () => {
+    if (shown !== raw && textRef.current) textRef.current.innerHTML = markupToHtml(raw);
     setEditing(true);
     env.onEditing?.(text.name);
     env.onSelectSlot?.(text.name);
@@ -95,7 +113,7 @@ function useSlotEditing(text: ResolvedTextSlot, shown: string, textRef: RefObjec
     const plain = e.clipboardData.getData("text/plain");
     document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
   };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, shown, textRef.current, env.overflow[text.name]?.lines ?? 0);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, raw, textRef.current, env.overflow[text.name]?.lines ?? 0);
   return { onFocus, onBlur, onInput: measure, onPaste, onKeyDown };
 }
 

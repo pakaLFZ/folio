@@ -1,6 +1,7 @@
 /**
- * Hooked figures in the browser: each slot's state, kept live, turned into a
- * figure URL. While a hook draws, the last good figure stays on screen.
+ * Hooked slots in the browser: each slot's state, kept live, turned into a
+ * figure URL or, for a text or table hook, its last good output. While a hook
+ * runs, the last good figure stays on screen; a text slot shows its raw text.
  */
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api";
@@ -8,13 +9,14 @@ import { at } from "../boot";
 import type { DeckStore } from "../editor/deckState";
 import { useDeck } from "../editor/deckState";
 import { staticFigure, type FigureResolver } from "../editor/slideEnv";
-import type { FigureState } from "../slide/env";
+import type { FigureState, HookOutput } from "../slide/env";
 import { subscribe } from "../stream/client";
 
 export interface SlotView {
   phase: "ok" | "waiting" | "drawing" | "failed" | "paused" | "stale" | "invalid";
   goodKey: string | null;
   ext: string | null;
+  output?: HookOutput | null;
   message?: string;
 }
 
@@ -34,8 +36,8 @@ export function hookResolver(token: string, states: HookStates): FigureResolver 
     if (!value || typeof value !== "object") return staticFigure(token, value);
     const s = states[slide]?.[slot];
     if (!s) return { url: null, state: "drawing" };
-    const url = s.goodKey && s.ext ? at(`${token}/hookfig/${s.goodKey}.${s.ext}`) : null;
-    return { url, state: PHASE[s.phase], message: s.phase === "invalid" ? "inputs fail the hook's schema" : s.message };
+    const url = s.goodKey && (s.ext === "png" || s.ext === "svg") ? at(`${token}/hookfig/${s.goodKey}.${s.ext}`) : null;
+    return { url, state: PHASE[s.phase], output: s.output ?? null, message: s.phase === "invalid" ? "inputs fail the hook's schema" : s.message };
   };
 }
 
@@ -53,7 +55,7 @@ export function useHookStates(token: string, live: boolean): HookStates | null {
       if (m.type === "resync") void call<{ slides: HookStates }>(`${token}/hooks`).then((r) => setStates(r.slides));
       if (m.type !== "hook") return;
       const d = m.data as SlotView & { slide: string; slot: string };
-      setStates((prev) => ({ ...prev, [d.slide]: { ...prev?.[d.slide], [d.slot]: { phase: d.phase, goodKey: d.goodKey, ext: d.ext, ...(d.message ? { message: d.message } : {}) } } }));
+      setStates((prev) => ({ ...prev, [d.slide]: { ...prev?.[d.slide], [d.slot]: { phase: d.phase, goodKey: d.goodKey, ext: d.ext, output: d.output ?? null, ...(d.message ? { message: d.message } : {}) } } }));
     });
   }, [token, live]);
   return states;
