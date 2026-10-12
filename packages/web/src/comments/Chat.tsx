@@ -1,18 +1,20 @@
 /**
  * A comment as a tiny chat: bubbles in order, the user's on the right and the
- * agents' on the left, files and screenshots inline, a composer at the foot.
+ * agents' on the left, files and screenshots inline, the input bar at the foot.
+ * Who wrote a message and when is the bubble's tooltip.
  * The bell follows the thread: its new messages count as unread and can raise
  * a browser notification.
  */
 import { Bell, BellOff } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { FolioComment } from "@folio/core";
 import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { InputBar } from "../ui/InputBar";
 import { Tip } from "../ui/tooltip";
-import { AttachmentList, Composer } from "./Composer";
+import { AttachmentList } from "./Composer";
 import { uploadFile, type Upload } from "./useComments";
 
 export const USER = "user";
@@ -46,8 +48,6 @@ export function FollowBell({ comment }: { comment: FolioComment }) {
  * @param props.compact - smaller bubbles for the editor panel.
  */
 export function Chat({ comment, compact = false }: { comment: FolioComment; compact?: boolean }) {
-  const [text, setText] = useState("");
-  const [uploads, setUploads] = useState<Upload[]>([]);
   const end = useRef<HTMLDivElement>(null);
   const file = (name: string) => at(`${comment.deck}/comments/${comment.id}/${name}`);
   useLayoutEffect(() => {
@@ -56,15 +56,14 @@ export function Chat({ comment, compact = false }: { comment: FolioComment; comp
   useEffect(() => {
     void call("api/inbox/read", { method: "POST", json: { seen: { [comment.id]: comment.thread.length } } }).catch(() => {});
   }, [comment.id, comment.thread.length]);
-  const send = () => void call(`${comment.deck}/comments/${comment.id}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }).then(() => (setText(""), setUploads([])));
+  const send = async (text: string, uploads: Upload[]) => void (await call(`${comment.deck}/comments/${comment.id}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <ol className={cn("flex flex-col gap-2", compact ? "" : "min-h-0 flex-1 overflow-y-auto px-1")} aria-live="polite">
         {comment.thread.map((m, i) => {
           const mine = m.author === USER;
           return (
-            <li key={i} className={cn("flex max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
-              <span className="text-[10px] text-ink-faint"><span className="num text-ink-muted">{m.author}</span> {new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</span>
+            <li key={i} title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
               {m.text ? <p className={cn("whitespace-pre-wrap rounded-[14px] px-3 py-1.5 text-[12px] leading-snug", mine ? "rounded-br-[4px] bg-ink text-white" : "rounded-bl-[4px] bg-surface outline outline-1 outline-line")}>{m.text}</p> : null}
               <AttachmentList items={[
                 ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: file(a.file) })),
@@ -76,7 +75,7 @@ export function Chat({ comment, compact = false }: { comment: FolioComment; comp
         <div ref={end} />
       </ol>
       {comment.status !== "resolved" ? (
-        <Composer text={text} onText={setText} uploads={uploads} onUploads={setUploads} upload={(f) => uploadFile(comment.deck, f)} uploadUrl={(u) => at(`${comment.deck}/uploads/${u.file}`)} onSend={send} sendLabel="Send" placeholder="Message the agent" />
+        <InputBar placeholder="Message the agent" onSend={send} upload={(f) => uploadFile(comment.deck, f)} uploadUrl={(u) => at(`${comment.deck}/uploads/${u.file}`)} />
       ) : (
         <p className="text-center text-[11px] text-ink-faint">Resolved. Reopen it to write again.</p>
       )}

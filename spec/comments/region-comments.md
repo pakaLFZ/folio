@@ -19,8 +19,11 @@
   of the scene offers Region, Pen, Rectangle and Arrow, Undo and Clear. Marks
   are vectors in pt on the pack canvas, drawn in ink over the slide; they never
   change the slide. Without a region, the region is the sketch's bounding box.
-- Entering comment mode opens the Comments tab with the composer; it names the
-  slots the region covers.
+- Entering comment mode opens the Comments tab with the composer; once a region
+  or a sketch exists it names the slots the region covers. Before that it says
+  nothing: no hint line. The composer is the shared input bar (one line, the
+  paperclip, Send; see `chat-and-following.md`). *(user, 2026-10-12: "red
+  means remove (for simplicity)")*
 - **The record** is one file, `comments/<cid>.json`: slide, the slide's
   revision, region, marks, the covered slots as they were (text, figure path, or
   hook with its inputs and last run, and overflow), the thread, status,
@@ -48,6 +51,9 @@
 - Comments inside the slide source (open-slide stores base64 markers in JSX).
 - A worker resolving a comment.
 - Red pins: danger red is for warnings only; pins are ink.
+- The hint "No region yet: drag on the slide, or click a slot." in the
+  composer; a resize grip, the word "Attach" or "or paste, or drop files"
+  there; a composer with its own textarea instead of the shared input bar.
 
 ## Where it lives
 

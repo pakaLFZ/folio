@@ -19,17 +19,16 @@ function Thread({ c, n, model, open, onOpen }: { c: CommentView; n: number; mode
   const turn = c.status === "answered" ? "answered: yours to resolve" : commentTurn(c.thread) === "agent" ? "waiting on agent" : "your turn";
   return (
     <li className={cn("rounded-md", open ? "bg-whisper p-2" : "hover:bg-whisper")}>
-      <button className="flex w-full items-center gap-2 px-1 py-1 text-left" onClick={onOpen}>
-        <span className="num flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] text-white">{n}</span>
-        <span className="min-w-0 flex-1 truncate text-[12px]">{c.thread[0]?.text || "(attachment)"}</span>
-        <span className={cn("shrink-0 text-[11px]", c.status === "resolved" ? "text-ink-faint" : turn === "your turn" ? "text-ink" : "text-ink-muted")}>{c.status === "resolved" ? "resolved" : turn}</span>
-      </button>
+      <div className="flex items-center gap-1">
+        <button className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1 text-left" onClick={onOpen}>
+          <span className="num flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] text-white">{n}</span>
+          <span className="min-w-0 flex-1 truncate text-[12px]">{c.thread[0]?.text || "(attachment)"}</span>
+          <span className={cn("shrink-0 text-[11px]", c.status === "resolved" ? "text-ink-faint" : turn === "your turn" ? "text-ink" : "text-ink-muted")}>{c.status === "resolved" ? "resolved" : turn}</span>
+        </button>
+        <FollowBell comment={c} />
+      </div>
       {open ? (
         <div className="space-y-2 px-1 pt-1">
-          <div className="flex items-center gap-1">
-            <p className="num min-w-0 flex-1 truncate text-[11px] text-ink-faint">{c.components.map((k) => k.slot).join(", ") || "whole slide"}{c.assignee ? ` / ${c.assignee}` : ""}</p>
-            <FollowBell comment={c} />
-          </div>
           {c.orphaned ? <p className="text-[12px] text-danger">{c.orphaned}</p> : null}
           <Chat comment={c} compact />
           <div className="flex gap-1.5">
@@ -51,7 +50,7 @@ function NewComment({ model, state, pack }: { model: CommentsModel; state: DeckS
   const record = state.current ? state.slides[state.current] : undefined;
   const layout = record?.spec ? pack.layouts[record.spec.elements[record.spec.root]?.type ?? ""] : undefined;
   const slots = d?.region && layout ? intersectingSlots(d.region, layout) : [];
-  const where = d?.region ? (slots.length ? `Region over ${slots.join(", ")}` : "Region over no slot") : d?.marks.length ? "Region: around the sketch" : "No region yet: drag on the slide, or click a slot";
+  const where = d?.region ? (slots.length ? `Region over ${slots.join(", ")}` : "Region over no slot") : d?.marks.length ? "Region: around the sketch" : null;
   return (
     <Section title="New comment" aside={d ? <button className="text-[11px] text-ink-faint hover:text-ink" onClick={() => void model.discardDraft()}>Discard</button> : null}>
       <Composer
@@ -64,7 +63,7 @@ function NewComment({ model, state, pack }: { model: CommentsModel; state: DeckS
         onSend={() => void model.send()}
         sendLabel="Send"
         placeholder="What should change here?"
-        extra={<p className="text-[11px] text-ink-muted">{where}{d?.marks.length ? `, ${d.marks.length} mark${d.marks.length === 1 ? "" : "s"}` : ""}</p>}
+        extra={where ? <p className="text-[11px] text-ink-muted">{where}{d?.marks.length ? `, ${d.marks.length} mark${d.marks.length === 1 ? "" : "s"}` : ""}</p> : null}
       />
     </Section>
   );
