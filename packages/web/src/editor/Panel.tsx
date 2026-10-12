@@ -47,7 +47,7 @@ function TotalsLine({ totals }: { totals: Totals }) {
 export function Panel({ state, totals, tabs, tab, onTab, unread, className }: { state: DeckState; totals: Totals; tabs: PanelTab[]; tab: string; onTab: (t: string) => void; unread: number; className?: string }) {
   return (
     <aside aria-label="Deck panel" className={cn("glass flex flex-col overflow-hidden rounded-[24px]", className)}>
-      <header className="flex items-center gap-2 px-4 pb-1 pt-3">
+      <header className="flex items-center gap-2 px-[var(--panel-pad)] pb-1 pt-[var(--panel-pad)]">
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[13px] font-medium">{state.title}</h1>
           <div className="flex items-center gap-2">
@@ -66,7 +66,7 @@ export function Panel({ state, totals, tabs, tab, onTab, unread, className }: { 
       </header>
       <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
         {tabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="scroll-stable min-h-0 flex-1 px-4 pb-3 outline-none">
+          <TabsContent key={t.value} value={t.value} className="scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
             {t.body}
           </TabsContent>
         ))}

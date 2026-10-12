@@ -47,6 +47,12 @@
   --dur-fast: 120ms;
   --dur: 200ms;
   --panel-inset: 12px;
+  --gutter: 12px;
+  --panel-pad: 12px;
+  --thumb-pad: calc(var(--panel-pad) / 2);
+  --bar-h: 38px;
+  --chrome-top: calc(var(--gutter) * 2 + var(--bar-h));
+  --scrollbar-w: 10px;
   --panel-w: 328px;
   --rail-w: 176px;
   --z-scene: 0;
@@ -99,8 +105,8 @@
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: var(--scrollbar-w);
+    height: var(--scrollbar-w);
   }
 
   ::-webkit-scrollbar-thumb {
@@ -145,6 +151,15 @@
   .scroll-stable {
     overflow-y: auto;
     scrollbar-gutter: stable;
+  }
+
+  .rail-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+    padding: var(--panel-pad) max(0px, var(--panel-pad) - var(--scrollbar-w));
   }
 
   .section-title {

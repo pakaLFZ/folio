@@ -50,13 +50,13 @@ function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store:
       onDragLeave={() => setOver(false)}
       onDrop={(e) => (setOver(false), onDrop(e.dataTransfer.getData("text/folio-slide"), index))}
       onClick={() => store.set((s) => ({ ...s, current: id, selectedSlot: null }))}
-      className={cn("group flex w-full items-start gap-1.5 rounded-md p-1 text-left transition-colors duration-[120ms]", current ? "bg-ash" : "hover:bg-whisper", over && "outline outline-1 outline-line-strong")}
+      className={cn("group block shrink-0 rounded-md p-[var(--thumb-pad)] text-left transition-colors duration-[120ms]", current ? "bg-ash" : "hover:bg-whisper", over && "outline outline-1 outline-line-strong")}
       aria-current={current ? "page" : undefined}
       aria-label={`Slide ${index + 1}, ${id}`}
     >
-      <span className="num w-4 shrink-0 pt-0.5 text-right text-[10px] text-ink-faint">{index + 1}</span>
-      <span className="relative block outline outline-1 outline-line" style={{ width: THUMB_W, height: (THUMB_W * pack.canvas.h) / pack.canvas.w }}>
+      <span data-thumb className="relative block outline outline-1 outline-line" style={{ width: THUMB_W, height: (THUMB_W * pack.canvas.h) / pack.canvas.w }}>
         {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span className="block size-full bg-white" />}
+        <span className="num absolute bottom-1 left-1 rounded-xs bg-white/90 px-1 text-[10px] leading-[14px] text-ink-muted">{index + 1}</span>
         {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-white" aria-label="has warnings" /> : null}
       </span>
     </button>
@@ -74,7 +74,7 @@ export function Rail({ store, state, pack, figure, warned, className }: { store:
   };
   return (
     <nav aria-label="Slides" className={cn("glass flex flex-col overflow-hidden rounded-[24px]", className)}>
-      <div className="scroll-stable flex-1 space-y-1 px-1.5 py-2">
+      <div className="rail-list flex-1">
         {state.manifest.map((entry, i) => (
           <Thumb key={entry.id} store={store} state={state} pack={pack} figure={figure} id={entry.id} index={i} warn={warned.has(entry.id)} onDrop={onDrop} />
         ))}

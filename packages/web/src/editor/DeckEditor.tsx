@@ -87,10 +87,10 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? 208 : 0} insetRight={panelOpen && wide ? 340 : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? 200 : 0} insetRight={panelOpen && wide ? 340 : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
       <TopBar store={store} state={state} railOpen={railOpen} onRail={() => setRailOpen(!railOpen)} panelOpen={panelOpen} onPanel={() => setPanelOpen(!panelOpen)} />
-      {railOpen ? <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} className={wide ? "fixed bottom-3 left-3 top-[60px] z-[20] w-[196px]" : "fixed left-0 right-0 top-[56px] z-[25] max-h-[40vh]"} /> : null}
-      {panelOpen ? <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} className={wide ? "fixed bottom-3 right-3 top-[60px] z-[20] w-[328px]" : "fixed inset-x-0 bottom-0 z-[25] h-[45vh] rounded-b-none"} /> : null}
+      {railOpen ? <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} className={wide ? "fixed bottom-[var(--gutter)] left-[var(--gutter)] top-[var(--chrome-top)] z-[20] w-fit" : "fixed left-[var(--gutter)] right-[var(--gutter)] top-[var(--chrome-top)] z-[25] max-h-[40vh]"} /> : null}
+      {panelOpen ? <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} className={wide ? "fixed bottom-[var(--gutter)] right-[var(--gutter)] top-[var(--chrome-top)] z-[20] w-[328px]" : "fixed inset-x-0 bottom-0 z-[25] h-[45vh] rounded-b-none"} /> : null}
       {ext.chrome}
       <Notice notice={state.notice} />
     </>
@@ -127,7 +127,7 @@ function TopBar({ store, state, railOpen, onRail, panelOpen, onPanel }: { store:
   const index = state.manifest.findIndex((e) => e.id === state.current);
   const go = (d: number) => store.set((s) => ({ ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, index + d))]?.id ?? s.current, selectedSlot: null }));
   return (
-    <div className="fixed left-3 right-3 top-3 z-[20] flex items-center gap-1.5">
+    <div className="fixed left-[var(--gutter)] right-[var(--gutter)] top-[var(--gutter)] z-[20] flex items-center gap-1.5">
       <div className="glass flex items-center gap-0.5 rounded-full p-0.5">
         <Tip label="Every deck"><Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button></Tip>
         <Tip label={railOpen ? "Hide slides" : "Show slides"}><Button size="icon" onClick={onRail} aria-label="Toggle slides"><Rows3 /></Button></Tip>
