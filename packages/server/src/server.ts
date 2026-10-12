@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isToken, parseCursor } from "@folio/core";
@@ -158,7 +159,7 @@ export function createFolioServer(app: FolioApp, options: ServeOptions): Server 
  *
  * @param server - the server.
  * @param host - the bind address (loopback by default).
- * @param first - the first port of the band.
+ * @param first - the first port of the band; 0 lets the system pick a free port.
  * @returns the port bound. Throws when all four are taken.
  */
 export async function listenOnBand(server: Server, host: string, first: number): Promise<number> {
@@ -167,7 +168,7 @@ export async function listenOnBand(server: Server, host: string, first: number):
       server.once("error", () => resolve(false));
       server.listen(port, host, () => resolve(true));
     });
-    if (ok) return port;
+    if (ok) return (server.address() as AddressInfo).port;
   }
   throw new Error(`ports ${first} to ${first + PORT_BAND - 1} are all in use on ${host}`);
 }

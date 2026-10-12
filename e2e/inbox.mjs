@@ -1,21 +1,19 @@
-// Inbox checks (PLAN 4f and 8) against decks/example and decks/example-b on port 4390.
+// Inbox checks (PLAN 4f and 8) against its own copies of decks/example and decks/example-b.
 import { chromium } from "playwright";
-import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-const repo = new URL("..", import.meta.url).pathname;
-const base = "http://localhost:4390";
-const cli = (args) => execFileSync("node", [join(repo, "packages/cli/bin/folio.mjs"), ...args], { cwd: repo, encoding: "utf8" });
+import { serve, until } from "./lib/server.mjs";
+const server = await serve();
+const { base, cli } = server;
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
 const post = (path, body) => fetch(`${base}/${path}`, { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
-const decks = (await (await fetch(`${base}/api/decks`)).json()).decks;
-const a = decks.find((d) => d.dir.endsWith("/decks/example")).token;
-const b = decks.find((d) => d.dir.endsWith("/decks/example-b")).token;
-for (const t of [a, b]) for (const c of (await (await fetch(`${base}/${t}/comments`)).json()).comments) await post(`${t}/comments/${c.id}/status`, { status: "resolved" });
+const get = (path) => fetch(`${base}/${path}`).then((r) => r.json());
+const a = server.token("example");
+const b = server.token("example-b");
 const c1 = await post(`${a}/comments`, { slide: "s002", region: [25, 100, 440, 120], marks: [{ tool: "rect", points: [[40, 120], [300, 180]] }], text: "Shorten the first paragraph." });
 const c2 = await post(`${b}/comments`, { slide: "s001", region: null, marks: [{ tool: "arrow", points: [[600, 300], [500, 200]] }], text: "Is this figure final?" });
-await new Promise((r) => setTimeout(r, 2500));
+await until(async () => (await get(`${a}/comments/${c1.id}`)).shots && (await get(`${b}/comments/${c2.id}`)).shots, 20000);
 cli(["comment", "reply", c1.id, "Shortened it to two sentences.", "--worker", "w1"]);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1300, height: 850 } });
@@ -44,17 +42,14 @@ await page.goBack({ waitUntil: "load" });
 const backOnBoard = new URL(page.url()).pathname === "/inbox" && (await page.locator(`li[data-card="${c1.id}"]`).waitFor({ timeout: 5000 }).then(() => true, () => false));
 check("Back returns to the board", backOnBoard, `back at ${page.url()}`);
 await page.goForward({ waitUntil: "load" });
-await page.waitForTimeout(800);
-const rowAfter = (await (await fetch(`${base}/api/inbox?view=open`)).json()).rows.find((r) => r.id === c1.id);
+const rowOf = async () => (await get("api/inbox?view=open")).rows.find((r) => r.id === c1.id);
+await until(async () => (await rowOf())?.unread === 0);
+const rowAfter = await rowOf();
 check("opening a comment marks it read", rowAfter?.unread === 0, `unread now ${rowAfter?.unread}`);
 
-execFileSync("node", [join(repo, "packages/cli/bin/folio.mjs"), "patch", "decks/example/s002", "-", "--worker", "w1"], { cwd: repo, input: JSON.stringify([{ op: "add", path: "/elements/s/props/label:a", value: `(a) Energy profile of each window, ${new Date().toISOString().slice(11, 19)}` }]) });
+cli(["patch", "decks/example/s002", "-", "--worker", "w1"], JSON.stringify([{ op: "add", path: "/elements/s/props/label:a", value: `(a) Energy profile of each window, ${new Date().toISOString().slice(11, 19)}` }]));
 cli(["comment", "reply", c1.id, "Also reworded the label.", "--worker", "w1"]);
-for (let i = 0; i < 40; i += 1) {
-  const c = await (await fetch(`${base}/${a}/comments/${c1.id}`)).json();
-  if (c.thread[c.thread.length - 1]?.shots) break;
-  await new Promise((r) => setTimeout(r, 250));
-}
+await until(async () => (await get(`${a}/comments/${c1.id}`)).thread.at(-1)?.shots, 20000);
 await page.reload({ waitUntil: "load" });
 const thenTab = page.getByRole("radio", { name: "Then" });
 const hasThen = await thenTab.waitFor({ timeout: 6000 }).then(() => true, () => false);
@@ -71,7 +66,7 @@ await page.mouse.down();
 await page.mouse.move(box.x + 300 * k, box.y + 200 * k, { steps: 5 });
 await page.mouse.up();
 await page.locator('[aria-label="New comment"] :is(textarea, input:not([type=file]))').first().fill("Half-written thought about the title");
-await page.waitForTimeout(1800);
+await until(async () => (await get(`${b}/drafts`)).drafts.some((d) => d.text === "Half-written thought about the title" && d.region), 10000);
 await page.goto(`${base}/inbox?view=drafts`, { waitUntil: "load" });
 await page.getByRole("button", { name: /^Drafts/ }).waitFor();
 const draftLink = page.locator('li:has-text("Half-written thought about the title") a[href*="draft="]').last();
@@ -85,8 +80,10 @@ check("a draft reopens with its text and region", restored === "Half-written tho
 
 await post("api/inbox/bulk", { items: [{ deck: a, id: c1.id }, { deck: b, id: c2.id }], action: "resolve" });
 const day = new Date().toISOString().slice(0, 10);
-const archived = [join(repo, "decks/example/comments/.archive", day, `${c1.id}.json`), join(repo, "decks/example-b/comments/.archive", day, `${c2.id}.json`)].every(existsSync);
+const archived = [join(server.deckDir("example"), "comments/.archive", day, `${c1.id}.json`), join(server.deckDir("example-b"), "comments/.archive", day, `${c2.id}.json`)].every(existsSync);
 check("bulk resolve archives both", archived, `${c1.id}, ${c2.id}`);
 await browser.close();
-console.log(`${results.filter(Boolean).length}/${results.length} passed`);
+await server.stop();
 console.log(JSON.stringify({ a, b, c1: c1.id, c2: c2.id }));
+console.log(`${results.filter(Boolean).length}/${results.length} passed`);
+process.exit(results.every(Boolean) ? 0 : 1);

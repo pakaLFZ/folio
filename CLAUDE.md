@@ -12,8 +12,13 @@
 - Load the impeccable skill before UI work; the chrome follows
   `theme/cavitas/`, slide content follows its pack.
 - Never import `reference/pptx/01_co2-movement.pptx` (step 10 needs the user).
-- Checks: `e2e/run-all.sh` starts its own server on port 4390 and runs every
-  check; `e2e/hooks-queue.mjs` uses its own workspace on 4392. Leave 4310 to
-  the user's server. Stop a server by its PID and confirm with `ps -p`.
+- Checks: `bash e2e/run-all.sh` runs every check in parallel (cap
+  `FOLIO_E2E_JOBS`), one line each with passes and seconds, logs under
+  `scratch/e2e/`. Each check copies `e2e/fixtures/decks` into its own
+  workspace under `scratch/e2e/` and serves it on a free port (`e2e/lib/`),
+  so runs never share a port or touch `decks/`. One check alone:
+  `node e2e/<name>.mjs` or `bash e2e/run-all.sh <name> ...`. No check uses a
+  fixed port; leave 4310 to the user's server. Stop a server by its PID and
+  confirm with `ps -p`.
 - The web app must be rebuilt (`pnpm build:web`) before browser checks see a
   change.

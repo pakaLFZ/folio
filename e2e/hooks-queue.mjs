@@ -1,64 +1,36 @@
-// Hook and queue checks from PLAN section 8, against e2e/workspace on port 4392.
+// Hook and queue checks from PLAN section 8, against a fresh copy of e2e/workspace on a free port.
 // Each check prints PASS or FAIL with what it saw. Usage: node e2e/hooks-queue.mjs
-import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { bin, repo, sleep, start, until, workspace } from "./lib/server.mjs";
 
-const repo = new URL("..", import.meta.url).pathname;
-const ws = join(repo, "e2e/workspace");
+const ws = workspace({ decks: [], from: join(repo, "e2e/workspace") });
 const deckDir = join(ws, "decks/hooks");
-const base = "http://127.0.0.1:4392";
 const python = process.env.FOLIO_PYTHON ?? "/home/li.fuzhi/venv312-gpu/bin/python";
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const cli = (args, input) => execFileSync("node", [join(repo, "packages/cli/bin/folio.mjs"), ...args], { cwd: ws, input, encoding: "utf8" });
+const cli = (args, input) => execFileSync("node", [bin, ...args], { cwd: ws, input, encoding: "utf8" });
 
-if (existsSync(deckDir)) {
-  mkdirSync(join(ws, "decks/.archive"), { recursive: true });
-  renameSync(deckDir, join(ws, `decks/.archive/hooks-${Date.now()}`));
-}
 writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
-if (existsSync(join(ws, ".folio/queue-state.json"))) renameSync(join(ws, ".folio/queue-state.json"), join(ws, `.folio/queue-state.${Date.now()}.json`));
 cli(["init-deck", deckDir, "--template", "probe-pack@1", "--title", "Hook checks"]);
 cli(["new", deckDir, "--template", "grid", "--worker", "t"]);
 let server = null;
+let base = "";
 const startServer = async () => {
-  server = spawn("node", [join(repo, "packages/cli/bin/folio.mjs"), "serve", ws, "--port", "4392"], { stdio: ["ignore", "ignore", "pipe"] });
-  server.stderr.on("data", (d) => console.log(`server stderr: ${String(d).trim()}`));
-  server.on("exit", (code, signal) => console.log(`server exited: code ${code}, signal ${signal}`));
-  for (let i = 0; i < 50; i += 1) {
-    if (await fetch(`${base}/api/decks`).then((r) => r.ok, () => false)) return;
-    await sleep(100);
-  }
-  throw new Error("server did not start");
+  server = await start(ws);
+  base = server.base;
 };
 const stopServer = async () => {
-  const pid = server.pid;
-  server.kill("SIGKILL");
-  for (let i = 0; i < 50 && (await new Promise((r) => r(isAlive(pid)))); i += 1) await sleep(100);
-};
-const isAlive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
+  await server.stop("SIGKILL");
+  server = null;
 };
 const deckToken = async () => (await (await fetch(`${base}/api/decks`)).json()).decks.find((d) => d.dir === deckDir).token;
 const setFig = (slot, value, slide = "s001") => cli(["patch", `${deckDir}/${slide}`, "-", "--worker", "t"], JSON.stringify([{ op: "add", path: `/elements/s/props/${slot}`, value }]));
+const patchFig = (t, slot, value) => fetch(`${base}/${t}/slides/s001`, { method: "PATCH", headers: { "x-folio-worker": "t" }, body: JSON.stringify([{ op: "add", path: `/elements/s/props/${slot}`, value }]) });
 const states = async (t) => (await (await fetch(`${base}/${t}/hooks`)).json()).slides;
 const runs = () => (existsSync(join(deckDir, ".folio/hooks/log")) ? readdirSync(join(deckDir, ".folio/hooks/log")).flatMap((f) => readFileSync(join(deckDir, ".folio/hooks/log", f), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))) : []);
-const waitFor = async (fn, ms = 15000) => {
-  const until = Date.now() + ms;
-  while (Date.now() < until) {
-    const v = await fn();
-    if (v) return v;
-    await sleep(150);
-  }
-  return null;
-};
+const waitFor = (fn, ms = 15000) => until(fn, ms);
 const warningsOf = async (t, slide = "s001") => (await (await fetch(`${base}/${t}/warnings`)).json()).warnings.filter((w) => w.location.slide === slide && w.state !== "absent");
 
 await startServer();
@@ -80,8 +52,10 @@ check("a bad key is named by its path", !!bad && bad.some((w) => w.args.jsonPath
 
 setFig("fig:a", { hook: "probe", inputs: { label: "a", fail: true } });
 const failed = await waitFor(async () => (await states(t)).s001?.["fig:a"]?.phase === "failed" && (await states(t)).s001["fig:a"]);
-const checkOut = execFileSync("node", [join(repo, "packages/cli/bin/folio.mjs"), "check", deckDir], { cwd: ws, encoding: "utf8" });
+const checkOut = cli(["check", deckDir]);
 check("a failing script keeps the last good figure; check exits 0 and lists it", !!failed && failed.goodKey && /FOLIO-HOOK-002/.test(checkOut), `goodKey ${failed?.goodKey}; check lists HOOK-002: ${/FOLIO-HOOK-002/.test(checkOut)}`);
+setFig("fig:a", { hook: "probe", inputs: { label: "a" } });
+await waitFor(async () => (await states(t)).s001?.["fig:a"]?.phase === "ok");
 
 const n0 = runs().length;
 for (let i = 0; i < 10; i += 1) {
@@ -112,7 +86,7 @@ check("three failures pause the hook; other hooks keep running", !!paused && !!o
 const probeDraw = join(ws, "templates/probe-pack/hooks/probe/draw.py");
 const original = readFileSync(probeDraw, "utf8");
 for (const slot of ["fig:a", "fig:b", "fig:c", "fig:d"]) setFig(slot, { hook: "probe", inputs: { label: `rollout ${slot}`, sleep: 0.4 } });
-await waitFor(async () => Object.entries((await states(t)).s001 ?? {}).filter(([k, v]) => ["fig:a", "fig:b", "fig:c", "fig:d"].includes(k) && v.phase === "ok").length === 4, 30000);
+await waitFor(() => ["fig:a", "fig:b", "fig:c", "fig:d"].every((slot) => runs().some((r) => r.inputs?.label === `rollout ${slot}` && r.status === "ok")), 30000);
 const n2 = runs().length;
 writeFileSync(probeDraw, `${original}\n# canary edit ${Date.now()}\n`);
 await waitFor(async () => runs().slice(n2).filter((r) => r.hook === "probe" && r.status === "ok").length >= 4, 30000);
@@ -156,7 +130,7 @@ check("a warm worker that crashes is replaced", !!respawned, `fig:e after crash:
 const timeMode = async (hook, slot) => {
   const n = runs().length;
   for (let i = 0; i < 20; i += 1) {
-    setFig(slot, { hook, inputs: { label: `${hook} run ${i}` } });
+    await patchFig(t, slot, { hook, inputs: { label: `${hook} run ${i}` } });
     await waitFor(async () => runs().slice(n).filter((r) => r.hook === hook && r.status === "ok").length > i, 30000);
   }
   return runs().slice(n).filter((r) => r.hook === hook && r.status === "ok").map((r) => r.seconds);
@@ -171,7 +145,7 @@ check("warm is faster than spawn after its first run (20 runs each)", warmTimes.
   console.log("FAIL  the run stopped:", error?.stack ?? error);
   results.push(false);
 } finally {
-  if (server && isAlive(server.pid)) await stopServer();
+  if (server) await server.stop();
 }
 const summary = `${results.filter(Boolean).length}/${results.length} passed`;
 console.log(summary);

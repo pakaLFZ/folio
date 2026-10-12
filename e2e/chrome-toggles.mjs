@@ -2,9 +2,13 @@
 // mode pill stands one gap past the rail's toggles (rail shut) or past the rail (rail open) on one
 // top line. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place.
-// Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
+// Serves its own copy of decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
+import { serve } from "./lib/server.mjs";
+import { settle } from "./lib/page.mjs";
 const shots = process.argv[2];
+const server = await serve({ decks: ["example-b"] });
+const editor = `${server.base}/${server.token("example-b")}/?slide=s001`;
 const browser = await chromium.launch();
 const failures = [];
 const expect = (ok, what) => ok || failures.push(what);
@@ -19,12 +23,13 @@ async function measure(page) {
 async function setOpen(page, name, open) {
   const button = page.getByRole("button", { name });
   if ((await button.getAttribute("aria-expanded")) !== String(open)) await button.click();
-  await page.waitForTimeout(150);
+  await page.waitForFunction(([n, o]) => document.querySelector(`button[aria-label="${n}"]`)?.getAttribute("aria-expanded") === o, [name, String(open)]);
+  await settle(page);
 }
 
 async function check(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
+  await page.goto(editor, { waitUntil: "load" });
   await page.waitForSelector('[data-chrome="mode"]');
   const gap = await css(page, "--corner-gap");
   const states = {};
@@ -50,8 +55,7 @@ async function check(width, height) {
 
 async function remembered(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  const url = "http://localhost:4390/7d2e0f16/?slide=s001";
-  await page.goto(url, { waitUntil: "load" });
+  await page.goto(editor, { waitUntil: "load" });
   await page.waitForSelector('[data-chrome="mode"]');
   const toggle = page.getByRole("button", { name: "Toggle slides" });
   const fresh = await toggle.getAttribute("aria-expanded");
@@ -74,5 +78,6 @@ await remembered(390, 844);
 await check(1440, 900);
 await check(390, 844);
 await browser.close();
+await server.stop();
 console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, mode pill placed, rail shut by default and remembered");
 process.exit(failures.length ? 1 : 0);

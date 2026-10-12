@@ -1,18 +1,39 @@
 #!/bin/bash
-# Run every check. Starts its own server on port 4390 for the browser checks (refuses if one is
-# already there), stops it by PID afterwards, and prints one summary line per check.
-cd "$(dirname "$0")/.."
-if curl -s -m 2 localhost:4390/api/whoami >/dev/null; then echo "a server already answers on 4390; stop it first"; exit 2; fi
-node packages/cli/bin/folio.mjs serve . --port 4390 > /dev/null 2>&1 < /dev/null &
-SERVER=$!
-for i in $(seq 1 50); do curl -s -m 1 localhost:4390/api/whoami >/dev/null && break; sleep 0.2; done
-status=0
-run() { out=$(timeout 300 "$@" < /dev/null 2>&1); code=$?; [ $code -ne 0 ] && status=1; echo "$( [ $code -eq 0 ] && echo ok || echo FAILED )  $*  $(echo "$out" | grep -E 'passed|PASS|FAIL|saw|font|streams' | tail -1)"; }
-run npx vitest run
-for t in chrome-toggles multitab resume overflow-typing editing slide-actions comments inbox board chat comment-search flood pdf-lines theme rail-spacing; do run node e2e/$t.mjs; done
-run bash e2e/workers.sh
-kill $SERVER
-for i in $(seq 1 20); do ps -p $SERVER >/dev/null || break; sleep 0.25; done
-ps -p $SERVER >/dev/null && echo "server $SERVER did not stop" && status=1
-run node e2e/hooks-queue.mjs
-exit $status
+# Run every check at once, or only the checks named: bash e2e/run-all.sh [name ...]. Each check serves its own
+# copy of the fixture decks on a free port, so runs never share a server, a port or a deck. At most
+# FOLIO_E2E_JOBS checks run together (default: half the cores, at most 6). Prints one line per check as it
+# ends, with its pass count and wall time; full output goes to one log per check.
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REPO" || exit 2
+[ -f packages/web/dist/index.html ] || { echo "packages/web/dist is missing: run pnpm build:web"; exit 2; }
+CORES=$(nproc)
+JOBS=${FOLIO_E2E_JOBS:-$(( CORES / 2 < 6 ? (CORES / 2 > 0 ? CORES / 2 : 1) : 6 ))}
+LOGS=$REPO/scratch/e2e/logs-$(date +%Y%m%d-%H%M%S)-$$
+mkdir -p "$LOGS"
+CHECKS=(hooks-queue workers comments board inbox comment-search flood chat resume multitab vitest theme slide-actions editing chrome-toggles pdf-lines rail-spacing overflow-typing)
+[ $# -gt 0 ] && CHECKS=("$@")
+
+one() {
+  local name=${1#*-} log=$LOGS/$1.log start=$(date +%s.%N) code passes
+  case $name in
+    vitest) timeout 300 pnpm exec vitest run ;;
+    workers) timeout 300 bash e2e/workers.sh ;;
+    *) timeout 300 node "e2e/$name.mjs" ;;
+  esac < /dev/null > "$log" 2>&1
+  code=$?
+  passes=$(grep -oE 'Tests +[0-9]+ passed \([0-9]+\)' "$log" | sed -E 's/Tests +([0-9]+) passed \(([0-9]+)\)/\1\/\2/')
+  [ -z "$passes" ] && passes="$(grep -c '^PASS' "$log")/$(grep -cE '^(PASS|FAIL)' "$log")"
+  echo "$code" > "$LOGS/$1.status"
+  printf '%-8s %-16s %7s passed  %6.1f s\n' "$([ "$code" = 0 ] && echo ok || echo FAILED)" "$name" "$passes" "$(echo "$(date +%s.%N) - $start" | bc)"
+}
+export -f one
+export LOGS
+
+START=$(date +%s.%N)
+RUNS=()
+for i in "${!CHECKS[@]}"; do RUNS+=("$(printf '%02d' "$i")-${CHECKS[$i]}"); done
+printf '%s\n' "${RUNS[@]}" | xargs -P "$JOBS" -I{} bash -c 'one {}'
+failed=0
+for run in "${RUNS[@]}"; do [ "$(cat "$LOGS/$run.status" 2>/dev/null)" = 0 ] || { failed=$((failed + 1)); echo "  failed: ${run#*-}, log $LOGS/$run.log"; }; done
+printf '%d checks, %d failed, %d at a time, %.1f s wall; logs in %s\n' "${#CHECKS[@]}" "$failed" "$JOBS" "$(echo "$(date +%s.%N) - $START" | bc)" "$LOGS"
+[ "$failed" = 0 ]

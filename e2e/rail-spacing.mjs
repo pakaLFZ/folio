@@ -1,7 +1,10 @@
 // Browser check for the chrome's spacing: one screen gutter on the left, right and top; thumbnails
 // centred in the rail at a constant rhythm; the selected highlight padded equally on every side.
-// Needs a server on port 4390 serving decks/example-b. Optional: node e2e/rail-spacing.mjs OUT_DIR for screenshots.
+// Serves its own copy of decks/example-b. Optional: node e2e/rail-spacing.mjs OUT_DIR for screenshots.
 import { chromium } from "playwright";
+import { serve } from "./lib/server.mjs";
+import { settle } from "./lib/page.mjs";
+const server = await serve({ decks: ["example-b"] });
 const shots = process.argv[2];
 const near = (a, b) => Math.abs(a - b) <= 1;
 const failures = [];
@@ -26,12 +29,13 @@ const browser = await chromium.launch();
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   page.on("pageerror", (e) => failures.push(`pageerror ${e.message}`));
-  await page.goto("http://localhost:4390/7d2e0f16/", { waitUntil: "load" });
-  await page.locator("main").waitFor();
-  await page.waitForTimeout(500);
-  if (!(await page.locator('nav[aria-label="Slides"]').count())) await page.getByRole("button", { name: /toggle slides|show slides/i }).first().click();
+  await page.goto(`${server.base}/${server.token("example-b")}/`, { waitUntil: "load" });
+  await page.locator('[data-chrome="mode"]').waitFor();
+  await settle(page);
+  const railToggle = page.getByRole("button", { name: "Toggle slides" });
+  if ((await railToggle.getAttribute("aria-expanded")) !== "true") await railToggle.click();
   await page.locator('nav[aria-label="Slides"] [data-thumb]').first().waitFor();
-  await page.waitForTimeout(300);
+  await settle(page);
   const m = await page.evaluate(measure);
   console.log(`${w}x${h}`, JSON.stringify(m));
   const { left, right, top } = m.gutter;
@@ -44,5 +48,6 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.close();
 }
 await browser.close();
+await server.stop();
 console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS gutters, thumbnail insets, rhythm and highlight padding at 1440x900 and 390x844");
 process.exit(failures.length ? 1 : 0);

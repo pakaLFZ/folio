@@ -17,6 +17,8 @@
   process, bound to `127.0.0.1` on the first free port of 4310 to 4313, so one
   `ssh -L 4310:localhost:4310` (or VS Code's own forward) reaches everything.
   The port taken is recorded in `.folio/server.json` with the process id.
+  `--port N` starts the band at N instead; `--port 0` takes any free port the
+  system picks (the checks use it, so any number of servers run side by side).
 - Each deck is at `/<deck8>/`: 8 lowercase hex digits, the blake2s of a random
   id created once in `deck.json`. A restart, a rename or a move keeps the
   address; two decks with one token are refused, naming both folders.

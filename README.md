@@ -61,14 +61,15 @@ Python workers can use `folio_client` (`python/`), which speaks the same HTTP AP
 | `python/` | `folio_hook` for hook scripts, `folio_client` for Python workers |
 | `templates/nus-icl` | The first pack: theme, layouts, fonts, marks, the `line-plot` hook |
 | `decks/` | Decks: `deck.json`, `slides/<id>.json`, `comments/`, `.folio/` (state) |
-| `e2e/` | Browser and CLI checks; `e2e/workspace` is the hook test workspace |
+| `e2e/` | Browser and CLI checks; `e2e/fixtures/decks` are the decks they copy, `e2e/workspace` the hook test workspace |
 | `spec/` | Every feature as the user described it: demand, behaviour, rejected designs, status, checks |
 | `PLAN.md` | The design and every requirement in the user's words |
 
 ## Checks
 
 ```sh
+bash e2e/run-all.sh             # every check in parallel, each on its own workspace copy and free port
+bash e2e/run-all.sh board chat  # only the checks named
+node e2e/<name>.mjs             # one check alone; it serves its own copy of e2e/fixtures/decks
 pnpm test                       # core unit tests
-node e2e/hooks-queue.mjs        # hooks and queue, own server on 4392
-node e2e/<name>.mjs             # the rest expect a server on 4390: folio serve . --port 4390
 ```

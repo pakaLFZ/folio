@@ -1,14 +1,13 @@
-// Theme checks (spec/chrome/style.md) against decks/example-b on port 4390: an almost-white page by default,
+// Theme checks (spec/chrome/style.md) against its own copy of decks/example-b: an almost-white page by default,
 // Dark that persists, System that follows the scheme, an unthemed slide, and text contrast in both themes.
 import { chromium } from "playwright";
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-const repo = new URL("..", import.meta.url).pathname;
-const base = "http://localhost:4390";
-const editor = `${base}/7d2e0f16/`;
-const inbox = `${base}/inbox`;
-const shots = join(repo, "scratch");
-mkdirSync(shots, { recursive: true });
+import { serve } from "./lib/server.mjs";
+import { settle } from "./lib/page.mjs";
+const server = await serve({ decks: ["example-b"] });
+const editor = `${server.base}/${server.token("example-b")}/`;
+const inbox = `${server.base}/inbox`;
+const shots = server.root;
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
 
@@ -30,12 +29,13 @@ const fmt = (seen) => `theme ${seen.theme}, luminance ${seen.luminance.toFixed(3
 const open = async (page, url) => {
   await page.goto(url, { waitUntil: "load" });
   await page.waitForSelector(url === inbox ? 'section[aria-label="Queue"]' : "main .folio-slide");
-  await page.waitForTimeout(300);
+  await settle(page);
 };
 const choose = async (page, label) => {
   await page.getByRole("button", { name: "Theme" }).first().click();
   await page.getByRole("menuitemradio", { name: label }).click();
-  await page.waitForTimeout(200);
+  await page.getByRole("menuitemradio").first().waitFor({ state: "detached" });
+  await settle(page);
 };
 
 const browser = await chromium.launch();
@@ -69,7 +69,8 @@ await page.waitForSelector("main .folio-slide");
 await choose(page, "System");
 const systemDark = await readPage(page);
 await page.emulateMedia({ colorScheme: "light" });
-await page.waitForTimeout(200);
+await page.waitForFunction(() => document.documentElement.dataset.theme === "light", null, { timeout: 5000 }).catch(() => {});
+await settle(page);
 const systemLight = await readPage(page);
 await page.reload({ waitUntil: "load" });
 const systemReload = await page.evaluate(() => document.documentElement.dataset.theme);
@@ -81,5 +82,6 @@ const printed = await page.evaluate(() => document.documentElement.dataset.theme
 check("the print page is never themed, even with Dark chosen", printed === "none", `data-theme ${printed}`);
 
 await browser.close();
+await server.stop();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);
