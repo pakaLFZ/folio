@@ -1,106 +1,2251 @@
 {
-  "name": "nus-icl",
-  "version": 1,
-  "description": "16:9 research deck on the ICL theme with Deng group and NUS marks. Geometry copied by hand from a 960 x 540 pt PowerPoint deck.",
-  "usage": {
-    "when": "A research talk or group-meeting update from the Deng group at NUS, shown on a 16:9 screen.",
-    "how": "Open with a title slide, then give each result its own slide: note-figure when one figure needs explaining, three-figures when three results are compared. Change the mood with the background variant (plain, smoke, khaki, black), never with colour in the text."
+ "name": "nus-icl",
+ "version": 2,
+ "description": "16:9 research deck of the Deng group at NUS, measured from the 960 x 540 pt PowerPoint template and its week-7 pages: the master's base layouts and the house page kinds.",
+ "usage": {
+  "when": "A research talk or group-meeting update from the Deng group at NUS, shown on a 16:9 screen.",
+  "how": "Open with title, put separator before each part, tell each experiment in two pages (note-wide-figure, then plot-table or profile-pictures), close with summary-table and closing. Values go in tables, paragraphs explain causes. The master's other layouts are there for pages the house kinds do not cover."
+ },
+ "canvas": {
+  "w": 960,
+  "h": 540,
+  "unit": "pt"
+ },
+ "fontFallback": "Arial, Helvetica, sans-serif",
+ "fonts": [
+  {
+   "family": "Liberation Sans",
+   "file": "fonts/LiberationSans-Regular.ttf",
+   "weight": 400,
+   "style": "normal"
   },
-  "canvas": { "w": 960, "h": 540, "unit": "pt" },
-  "fontFallback": "Arial, Helvetica, sans-serif",
-  "fonts": [
-    { "family": "Liberation Sans", "file": "fonts/LiberationSans-Regular.ttf", "weight": 400, "style": "normal" },
-    { "family": "Liberation Sans", "file": "fonts/LiberationSans-Bold.ttf", "weight": 700, "style": "normal" },
-    { "family": "Liberation Sans", "file": "fonts/LiberationSans-Italic.ttf", "weight": 400, "style": "italic" },
-    { "family": "Liberation Sans", "file": "fonts/LiberationSans-BoldItalic.ttf", "weight": 700, "style": "italic" }
-  ],
-  "roles": {
-    "title": { "size": 26, "weight": 700, "lineHeight": 1.08, "transform": "uppercase", "wrap": false },
-    "subtitle": { "size": 26, "lineHeight": 1.08, "wrap": false },
-    "body": { "size": 20, "lineHeight": 1.26 },
-    "label": { "size": 14, "lineHeight": 1.26, "wrap": false },
-    "caption": { "size": 14, "lineHeight": 1.26, "wrap": false },
-    "note": { "size": 14, "lineHeight": 1.26, "align": "justify" },
-    "cover-title": { "size": 64, "weight": 700, "lineHeight": 1.08, "anchor": "bottom" },
-    "cover-subtitle": { "size": 48, "lineHeight": 1.08 },
-    "cover-author": { "size": 22, "weight": 700, "lineHeight": 1.26, "anchor": "bottom" },
-    "wordmark": { "size": 40, "weight": 700, "lineHeight": 1.26, "wrap": false }
+  {
+   "family": "Liberation Sans",
+   "file": "fonts/LiberationSans-Bold.ttf",
+   "weight": 700,
+   "style": "normal"
   },
-  "backgrounds": {
-    "plain": { "fill": "#FFFFFF", "ink": "#000000" },
-    "smoke": { "fill": "#F5F5F5", "ink": "#000000" },
-    "khaki": { "fill": "#FBF7DC", "ink": "#000000" },
-    "black": { "fill": "#000000", "ink": "#FFFFFF" }
+  {
+   "family": "Liberation Sans",
+   "file": "fonts/LiberationSans-Italic.ttf",
+   "weight": 400,
+   "style": "italic"
   },
-  "tables": {
-    "default": { "description": "PowerPoint's default table style, Medium Style 2 - Accent 1: a blue header row in white bold, banded light-blue body rows, white rules between cells.", "size": 14, "lineHeight": 1.2, "align": "left", "header": true, "headerWeight": 700, "headerFill": "#4472C4", "headerInk": "#FFFFFF", "fill": "#E9EBF5", "bandFill": "#CFD5EA", "ink": "#000000", "cellPad": [3.6, 7.2, 3.6, 7.2], "rule": { "color": "#FFFFFF", "width": 1, "outer": false, "rows": true, "columns": true } },
-    "minimal": { "description": "No fills: a bold header and thin rules between rows, in the slide's ink.", "size": 14, "lineHeight": 1.2, "align": "left", "header": true, "headerWeight": 700, "cellPad": [3.6, 7.2, 3.6, 7.2], "rule": { "color": "#7F7F7F", "width": 0.5, "outer": false, "rows": true, "columns": false } }
+  {
+   "family": "Liberation Sans",
+   "file": "fonts/LiberationSans-BoldItalic.ttf",
+   "weight": 700,
+   "style": "italic"
   },
-  "layouts": {
-    "title": {
-      "background": "plain",
-      "description": "Cover or section page: a large title, an optional subtitle and the author, with the group and university marks.",
-      "usage": {
-        "when": "The opening slide of a talk, or a break that starts a new part of it.",
-        "how": "title holds the talk or section name in at most two lines; subtitle adds one qualifying phrase and may stay empty; author names the speaker, with the affiliation or date on a second line. There are no figure slots: the group and NUS marks are drawn by the layout and switch to white on the black background."
-      },
-      "slots": {
-        "title": { "role": "title", "style": "cover-title", "box": [25.0, 190.3, 720.0, 145.5], "placeholder": "Title of the talk" },
-        "subtitle": { "role": "subtitle", "style": "cover-subtitle", "box": [25.0, 345.1, 720.0, 104.1], "placeholder": "What the talk answers, in one line" },
-        "author": { "role": "body", "style": "cover-author", "box": [26.0, 455.9, 439.3, 58.3], "placeholder": "Presenter, group and date" }
-      },
-      "decorations": [
-        { "text": "DENG GROUP", "style": "wordmark", "box": [26.1, 15.0, 305.1, 38.3] },
-        { "image": "images/deng-mark-black.svg", "box": [791.9, 15.0, 42.0, 38.3], "backgrounds": ["plain", "smoke", "khaki"] },
-        { "image": "images/nus-mark-black.svg", "box": [849.3, 15.0, 84.6, 38.3], "backgrounds": ["plain", "smoke", "khaki"] },
-        { "image": "images/deng-mark-white.svg", "box": [791.9, 15.0, 42.0, 38.3], "backgrounds": ["black"] },
-        { "image": "images/nus-mark-white.svg", "box": [849.3, 15.0, 84.6, 38.3], "backgrounds": ["black"] }
-      ]
-    },
-    "note-figure": {
-      "background": "plain",
-      "description": "A justified note on the left and one labelled figure on the right, with a one-line caption at the bottom.",
-      "usage": {
-        "when": "One result carried by one figure that needs a paragraph beside it: a method, a mechanism, or how to read a plot.",
-        "how": "title names the topic in one line and subtitle states the finding as one sentence. note holds the explanation, justified, up to its line limit. label:a names the figure in one line; fig:a takes a picture made at exactly its box size, or the line-plot hook. caption gives the source or the conditions in one line."
-      },
-      "slots": {
-        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1, "placeholder": "Title of the slide" },
-        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1, "placeholder": "One sentence on what the figure shows" },
-        "note": { "role": "note", "box": [25.7, 109.8, 439.6, 400.0], "placeholder": "The method and the result are described here, in the passive voice. The note is read beside the figure, so it states what was done and what is seen." },
-        "label:a": { "role": "label", "box": [494.8, 109.8, 439.6, 23.0], "lines": 1, "placeholder": "What the figure plots" },
-        "fig:a": { "role": "figure", "box": [494.8, 132.8, 439.6, 360.2], "hook": "line-plot", "placeholder": "Figure, drawn at its box size" },
-        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1, "placeholder": "One-line caption: the source of the data or the conditions" }
-      }
-    },
-    "three-figures": {
-      "background": "plain",
-      "description": "A row of three labelled figures, an optional key picture at the top right, and a one-line caption.",
-      "usage": {
-        "when": "Three parallel results side by side: one quantity across three systems, conditions or methods.",
-        "how": "title and subtitle work as on note-figure. label:a, label:b and label:c name the panels in one line each; fig:a, fig:b and fig:c take pictures made at exactly their box size, or the line-plot hook, so the three share one scale. fig:k is an optional key or legend for all three, at the top right. There is no body text: explain in the one-line caption, or use note-figure instead."
-      },
-      "slots": {
-        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1, "placeholder": "Title of the slide" },
-        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1, "placeholder": "One sentence on what the three figures show" },
-        "fig:k": { "role": "figure", "box": [810.0, 44.0, 124.4, 38.0], "description": "key or legend picture", "placeholder": "Key or legend" },
-        "label:a": { "role": "label", "box": [25.7, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(a) First case" },
-        "fig:a": { "role": "figure", "box": [25.7, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure a" },
-        "label:b": { "role": "label", "box": [334.6, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(b) Second case" },
-        "fig:b": { "role": "figure", "box": [334.6, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure b" },
-        "label:c": { "role": "label", "box": [643.5, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(c) Third case" },
-        "fig:c": { "role": "figure", "box": [643.5, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure c" },
-        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1, "placeholder": "One-line caption: the source of the data or the conditions" }
-      }
-    }
-  },
-  "rules": {
-    "maxChars": { "title": 90, "subtitle": 65, "caption": 125 },
-    "guidance": [
-      "Slide text is written in the passive voice.",
-      "A caption is one line.",
-      "The subtitle is one sentence-case sentence with no full stop.",
-      "Figures are drawn at exactly their box size; never crop or rescale a picture to fit."
-    ]
+  {
+   "family": "Roboto",
+   "file": "fonts/Roboto-Bold.ttf",
+   "weight": 700,
+   "style": "normal"
   }
+ ],
+ "roles": {
+  "title": {
+   "size": 26,
+   "weight": 700,
+   "lineHeight": 1.08,
+   "transform": "uppercase",
+   "wrap": false
+  },
+  "subtitle": {
+   "size": 26,
+   "lineHeight": 1.08,
+   "wrap": false
+  },
+  "body": {
+   "size": 20,
+   "lineHeight": 1.26
+  },
+  "label": {
+   "size": 14,
+   "lineHeight": 1.26,
+   "wrap": false
+  },
+  "caption": {
+   "size": 14,
+   "lineHeight": 1.26,
+   "wrap": false
+  },
+  "note": {
+   "size": 14,
+   "lineHeight": 1.26,
+   "align": "justify"
+  },
+  "body-18": {
+   "size": 18,
+   "lineHeight": 1.26
+  },
+  "footnote": {
+   "size": 8.5,
+   "lineHeight": 1.26,
+   "wrap": false
+  },
+  "set-id": {
+   "size": 12,
+   "lineHeight": 1.26,
+   "align": "right",
+   "wrap": false
+  },
+  "cover-title": {
+   "size": 64,
+   "weight": 700,
+   "lineHeight": 1.08,
+   "transform": "uppercase",
+   "anchor": "bottom"
+  },
+  "cover-subtitle": {
+   "size": 48,
+   "lineHeight": 1.08
+  },
+  "cover-author": {
+   "size": 22,
+   "weight": 700,
+   "lineHeight": 1.26,
+   "anchor": "bottom"
+  },
+  "cover-author-right": {
+   "size": 22,
+   "weight": 700,
+   "lineHeight": 1.26,
+   "anchor": "bottom",
+   "align": "right"
+  },
+  "closing-title": {
+   "size": 64,
+   "weight": 700,
+   "lineHeight": 1.08,
+   "anchor": "top"
+  },
+  "agenda-title": {
+   "size": 64,
+   "weight": 700,
+   "lineHeight": 1.08,
+   "transform": "uppercase"
+  },
+  "large-text": {
+   "size": 48,
+   "weight": 700,
+   "lineHeight": 1.08
+  },
+  "wordmark": {
+   "font": "Roboto",
+   "size": 40,
+   "weight": 700,
+   "lineHeight": 1.05,
+   "wrap": false
+  }
+ },
+ "backgrounds": {
+  "plain": {
+   "fill": "#FFFFFF",
+   "ink": "#000000"
+  },
+  "smoke": {
+   "fill": "#F5F5F5",
+   "ink": "#000000"
+  },
+  "khaki": {
+   "fill": "#FBF7DC",
+   "ink": "#000000"
+  },
+  "black": {
+   "fill": "#000000",
+   "ink": "#FFFFFF"
+  }
+ },
+ "tables": {
+  "default": {
+   "description": "PowerPoint Light Style 2 - Accent 1 with accent1 black: black header row with white bold text, a 1 pt black outer border and a rule between body rows, no vertical rules, no fills.",
+   "font": null,
+   "size": 14,
+   "lineHeight": 1.2,
+   "align": "left",
+   "header": true,
+   "headerWeight": 700,
+   "headerFill": "#000000",
+   "headerInk": "#FFFFFF",
+   "cellPad": [
+    3.6,
+    7.2,
+    3.6,
+    7.2
+   ],
+   "rule": {
+    "color": "#000000",
+    "width": 1,
+    "outer": true,
+    "rows": true,
+    "columns": false
+   }
+  }
+ },
+ "layouts": {
+  "title": {
+   "description": "Main title page: the talk name large at the bottom left, the presenter at the bottom right, group and university marks at the top.",
+   "usage": {
+    "when": "The first page of a deck.",
+    "how": "title holds the talk name in at most two lines, upper case; a qualifier goes on the second line in brackets. author holds the presenter's name, right-aligned. There is no subtitle."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      22.5,
+      316.1,
+      720.0,
+      212.4
+     ],
+     "style": "cover-title",
+     "lines": 2,
+     "placeholder": "TALK TITLE\n(QUALIFIER)"
+    },
+    "author": {
+     "role": "body",
+     "box": [
+      742.5,
+      459.2,
+      184.5,
+      58.3
+     ],
+     "style": "cover-author-right",
+     "placeholder": "Presenter"
+    }
+   },
+   "decorations": [
+    {
+     "text": "DENG GROUP",
+     "style": "wordmark",
+     "box": [
+      26.1,
+      15.0,
+      305.1,
+      38.3
+     ]
+    },
+    {
+     "image": "images/deng-mark-black.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/nus-mark-black.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/deng-mark-white.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    },
+    {
+     "image": "images/nus-mark-white.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    }
+   ]
+  },
+  "separator": {
+   "description": "Section separator: one section name large at the bottom left on black, with the marks in white.",
+   "usage": {
+    "when": "Between parts of a talk, before the first page of each part.",
+    "how": "title holds the section name in one or two lines, upper case. Nothing else goes on the page."
+   },
+   "background": "black",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      22.5,
+      316.1,
+      720.0,
+      212.4
+     ],
+     "style": "cover-title",
+     "lines": 2,
+     "placeholder": "SECTION"
+    }
+   },
+   "decorations": [
+    {
+     "text": "DENG GROUP",
+     "style": "wordmark",
+     "box": [
+      26.1,
+      15.0,
+      305.1,
+      38.3
+     ]
+    },
+    {
+     "image": "images/deng-mark-black.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/nus-mark-black.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/deng-mark-white.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    },
+    {
+     "image": "images/nus-mark-white.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    }
+   ]
+  },
+  "closing": {
+   "description": "Closing page on black: a large line such as Thank you, an optional contact line, and the marks.",
+   "usage": {
+    "when": "The last page of a talk.",
+    "how": "title holds the closing line; contact names the presenter or an address on at most two lines."
+   },
+   "background": "black",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.0,
+      262.9,
+      720.0,
+      144.0
+     ],
+     "style": "closing-title",
+     "placeholder": "Thank you"
+    },
+    "contact": {
+     "role": "body",
+     "box": [
+      26.0,
+      462.9,
+      441.5,
+      51.4
+     ],
+     "style": "cover-author",
+     "placeholder": "Presenter and contact"
+    }
+   },
+   "decorations": [
+    {
+     "text": "DENG GROUP",
+     "style": "wordmark",
+     "box": [
+      26.1,
+      15.0,
+      305.1,
+      38.3
+     ]
+    },
+    {
+     "image": "images/deng-mark-black.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/nus-mark-black.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/deng-mark-white.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    },
+    {
+     "image": "images/nus-mark-white.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    }
+   ]
+  },
+  "note-figure": {
+   "description": "A justified note on the left and one labelled figure on the right.",
+   "usage": {
+    "when": "An abstract, or one result that needs a paragraph beside its figure.",
+    "how": "note holds the paragraph in the passive voice. label:a names the figure as (a) ...; fig:a takes a picture made at its box size or the line-plot hook. The caption is optional."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence stating the main finding"
+    },
+    "note": {
+     "role": "note",
+     "box": [
+      25.7,
+      109.8,
+      439.6,
+      400.0
+     ],
+     "placeholder": "The question, why it matters, what was found and what it means, in plain words and the passive voice."
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      494.8,
+      109.8,
+      439.6,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) What the figure plots"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      494.8,
+      132.8,
+      439.6,
+      360.2
+     ],
+     "hook": "line-plot",
+     "placeholder": "Figure, drawn at its box size"
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "note-wide-figure": {
+   "description": "Experiment description: a narrow note on the left and one wide example figure on the right.",
+   "usage": {
+    "when": "The first of an experiment's two pages: what was done, with one example such as a trail or a sequence.",
+    "how": "note says what was done; label:a and fig:a show one example; the caption names the view and the marks."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what was done"
+    },
+    "note": {
+     "role": "note",
+     "box": [
+      25.7,
+      109.8,
+      330.0,
+      383.2
+     ],
+     "placeholder": "What was moved, how, and from where to where, in the passive voice."
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      380.0,
+      109.8,
+      554.4,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Example"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      380.0,
+      132.8,
+      554.4,
+      367.2
+     ],
+     "placeholder": "Example picture, drawn at its box size"
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "three-figures": {
+   "description": "Three labelled figures in a row, an optional key at the top right, and a one-line caption.",
+   "usage": {
+    "when": "Three parallel views or cases side by side: one structure seen three ways, three patterns, three systems.",
+    "how": "label:a to label:c name the panels as (a) ...; fig:a to fig:c take pictures made at their box size; fig:k is an optional key for all three."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the three figures show"
+    },
+    "fig:k": {
+     "role": "figure",
+     "box": [
+      810.0,
+      44.0,
+      124.4,
+      38.0
+     ],
+     "description": "key or legend picture",
+     "placeholder": "Key"
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      25.7,
+      159.0,
+      290.9,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Case"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.7,
+      182.0,
+      290.9,
+      239.0
+     ],
+     "hook": "line-plot",
+     "placeholder": "Figure a"
+    },
+    "label:b": {
+     "role": "label",
+     "box": [
+      334.6,
+      159.0,
+      290.9,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(b) Case"
+    },
+    "fig:b": {
+     "role": "figure",
+     "box": [
+      334.6,
+      182.0,
+      290.9,
+      239.0
+     ],
+     "hook": "line-plot",
+     "placeholder": "Figure b"
+    },
+    "label:c": {
+     "role": "label",
+     "box": [
+      643.5,
+      159.0,
+      290.9,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(c) Case"
+    },
+    "fig:c": {
+     "role": "figure",
+     "box": [
+      643.5,
+      182.0,
+      290.9,
+      239.0
+     ],
+     "hook": "line-plot",
+     "placeholder": "Figure c"
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "profile-pictures": {
+   "description": "An energy profile at the top left and three structure pictures in a row beneath it.",
+   "usage": {
+    "when": "One band: its energy profile and the structure at the images the profile marks.",
+    "how": "fig:a is the profile, its dashed lines marking exactly the images pictured in fig:b to fig:d; label:b to label:d give each picture's place as Normalized path = x. fig:k is the key; fig:legend is optional."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what moves, with the total CO2 count"
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      25.7,
+      84.0,
+      433.3,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Energy profile"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.7,
+      107.0,
+      433.3,
+      168.3
+     ],
+     "hook": "line-plot",
+     "placeholder": "Energy profile"
+    },
+    "fig:k": {
+     "role": "figure",
+     "box": [
+      477.0,
+      150.0,
+      130.0,
+      40.0
+     ],
+     "description": "cavity or band key beside the profile",
+     "placeholder": "Key"
+    },
+    "fig:legend": {
+     "role": "figure",
+     "box": [
+      477.0,
+      215.0,
+      457.4,
+      24.0
+     ],
+     "description": "optional extra legend row",
+     "placeholder": "Legend"
+    },
+    "label:b": {
+     "role": "label",
+     "box": [
+      25.7,
+      287.3,
+      290.9,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(b) Normalized path = 0.00"
+    },
+    "fig:b": {
+     "role": "figure",
+     "box": [
+      25.7,
+      310.3,
+      290.9,
+      189.7
+     ],
+     "placeholder": "Picture b"
+    },
+    "label:c": {
+     "role": "label",
+     "box": [
+      334.6,
+      287.3,
+      290.9,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(c) Normalized path = 0.00"
+    },
+    "fig:c": {
+     "role": "figure",
+     "box": [
+      334.6,
+      310.3,
+      290.9,
+      189.7
+     ],
+     "placeholder": "Picture c"
+    },
+    "label:d": {
+     "role": "label",
+     "box": [
+      643.5,
+      287.3,
+      290.9,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(d) Normalized path = 0.00"
+    },
+    "fig:d": {
+     "role": "figure",
+     "box": [
+      643.5,
+      310.3,
+      290.9,
+      189.7
+     ],
+     "placeholder": "Picture d"
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "plot-table": {
+   "description": "A plot on the left and a table of its values on the right, with a note that follows the table down.",
+   "usage": {
+    "when": "The second of an experiment's two pages: all the data with a trend line, values in a table.",
+    "how": "fig:a holds the plot; table:b holds the values, one line per row; note explains a cause only, never a value, and starts below the table whatever its length."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on the trend, with the total CO2 count"
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      25.7,
+      93.6,
+      433.3,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Energy barrier against a count"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.7,
+      116.6,
+      433.3,
+      383.4
+     ],
+     "hook": "line-plot",
+     "placeholder": "Plot with its fit line"
+    },
+    "table-label:b": {
+     "role": "label",
+     "box": [
+      490.0,
+      93.6,
+      444.4,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(b) Energy barrier of each band"
+    },
+    "table:b": {
+     "role": "table",
+     "box": [
+      490.0,
+      117.6,
+      444.4,
+      340.0
+     ],
+     "tableStyle": "default",
+     "placeholder": "Table of values"
+    },
+    "note": {
+     "role": "note",
+     "box": [
+      490.0,
+      251.6,
+      444.4,
+      233.0
+     ],
+     "below": {
+      "slot": "table:b",
+      "gap": 12
+     },
+     "placeholder": "What causes the trend, in the passive voice."
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "plot-table-below": {
+   "description": "A short plot with a note under it on the left, and a tall table on the right.",
+   "usage": {
+    "when": "As plot-table when the table has many rows or four columns.",
+    "how": "fig:a holds the plot and note sits under it; table:b holds the values, one line per row."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on the trend, with the total CO2 count"
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      25.7,
+      93.6,
+      433.3,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Energy barrier against a count"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.7,
+      116.6,
+      433.3,
+      200.0
+     ],
+     "hook": "line-plot",
+     "placeholder": "Plot"
+    },
+    "note": {
+     "role": "note",
+     "box": [
+      25.7,
+      330.0,
+      433.3,
+      150.0
+     ],
+     "placeholder": "What causes the trend, in the passive voice."
+    },
+    "table-label:b": {
+     "role": "label",
+     "box": [
+      462.0,
+      93.6,
+      472.4,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(b) Energy barrier of each band"
+    },
+    "table:b": {
+     "role": "table",
+     "box": [
+      462.0,
+      117.6,
+      472.4,
+      380.0
+     ],
+     "tableStyle": "default",
+     "placeholder": "Table of values"
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "plot-note": {
+   "description": "A plot on the left and a note on the right.",
+   "usage": {
+    "when": "A result whose plot needs a paragraph but no table.",
+    "how": "fig:a holds the plot; note explains it."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "label:a": {
+     "role": "label",
+     "box": [
+      25.7,
+      93.6,
+      433.3,
+      23.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Energy barrier against a count"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.7,
+      116.6,
+      433.3,
+      383.4
+     ],
+     "hook": "line-plot",
+     "placeholder": "Plot with its fit line"
+    },
+    "note": {
+     "role": "note",
+     "box": [
+      490.0,
+      116.6,
+      444.4,
+      330.0
+     ],
+     "placeholder": "What the plot shows and why, in the passive voice."
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "summary-table": {
+   "description": "One full-width table with a note that follows it down.",
+   "usage": {
+    "when": "A summary that lists every band with its value, over as many pages as it needs.",
+    "how": "table:a holds every row, one line each; note follows the table and may stay empty."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the table lists, with the total CO2 count"
+    },
+    "table-label:a": {
+     "role": "label",
+     "box": [
+      25.7,
+      93.6,
+      908.7,
+      20.0
+     ],
+     "lines": 1,
+     "placeholder": "(a) Energy barrier of each band"
+    },
+    "table:a": {
+     "role": "table",
+     "box": [
+      25.7,
+      117.6,
+      908.7,
+      360.0
+     ],
+     "tableStyle": "default",
+     "placeholder": "Table of every band"
+    },
+    "note": {
+     "role": "note",
+     "box": [
+      25.7,
+      491.6,
+      908.7,
+      8.4
+     ],
+     "below": {
+      "slot": "table:a",
+      "gap": 12
+     },
+     "placeholder": "A note on the table."
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    },
+    "caption": {
+     "role": "caption",
+     "box": [
+      25.7,
+      508.0,
+      908.7,
+      24.0
+     ],
+     "lines": 1,
+     "placeholder": "One-line caption: the view, the marks and the conditions"
+    }
+   }
+  },
+  "title-classic": {
+   "description": "The master's title page: title, a large subtitle and the presenter at the bottom left.",
+   "usage": {
+    "when": "A title page that needs a subtitle line.",
+    "how": "title in at most two lines; subtitle one phrase; author the presenter."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.0,
+      190.3,
+      720.0,
+      145.5
+     ],
+     "style": "cover-title",
+     "placeholder": "TALK TITLE"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.0,
+      345.1,
+      720.0,
+      104.1
+     ],
+     "style": "cover-subtitle",
+     "placeholder": "Subtitle"
+    },
+    "author": {
+     "role": "body",
+     "box": [
+      26.0,
+      455.9,
+      439.3,
+      58.3
+     ],
+     "style": "cover-author",
+     "placeholder": "Presenter"
+    }
+   },
+   "decorations": [
+    {
+     "text": "DENG GROUP",
+     "style": "wordmark",
+     "box": [
+      26.1,
+      15.0,
+      305.1,
+      38.3
+     ]
+    },
+    {
+     "image": "images/deng-mark-black.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/nus-mark-black.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/deng-mark-white.svg",
+     "box": [
+      791.9,
+      15.0,
+      42.0,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    },
+    {
+     "image": "images/nus-mark-white.svg",
+     "box": [
+      849.3,
+      15.0,
+      84.6,
+      38.3
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    }
+   ]
+  },
+  "section-header": {
+   "description": "A section name with a subtitle, without marks.",
+   "usage": {
+    "when": "A section break that needs a subtitle; use separator otherwise.",
+    "how": "title the section name; subtitle one phrase."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.0,
+      190.3,
+      720.0,
+      145.5
+     ],
+     "style": "cover-title",
+     "placeholder": "SECTION"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.0,
+      345.1,
+      720.0,
+      104.1
+     ],
+     "style": "cover-subtitle",
+     "placeholder": "Subtitle"
+    }
+   }
+  },
+  "agenda": {
+   "description": "A large title on the left and a list on the right.",
+   "usage": {
+    "when": "An outline of the talk.",
+    "how": "title one or two words; body the items, one per line."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.1,
+      25.8,
+      406.6,
+      244.2
+     ],
+     "style": "agenda-title",
+     "placeholder": "AGENDA"
+    },
+    "body": {
+     "role": "body",
+     "box": [
+      480.0,
+      25.8,
+      454.9,
+      244.3
+     ],
+     "placeholder": "One item per line"
+    }
+   }
+  },
+  "title-only": {
+   "description": "Title and subtitle only; the rest of the page is free.",
+   "usage": {
+    "when": "A page whose content does not fit any other layout.",
+    "how": "title and subtitle as on every content page."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "set-id": {
+     "role": "label",
+     "box": [
+      651.0,
+      8.0,
+      300.0,
+      18.0
+     ],
+     "style": "set-id",
+     "lines": 1,
+     "placeholder": "ID 0000abcd"
+    }
+   }
+  },
+  "title-and-content": {
+   "description": "Title, subtitle and one full-width text area.",
+   "usage": {
+    "when": "Text-only content.",
+    "how": "body holds the text."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "body": {
+     "role": "body",
+     "box": [
+      25.7,
+      109.8,
+      908.7,
+      383.2
+     ],
+     "placeholder": "Text"
+    }
+   }
+  },
+  "two-content": {
+   "description": "Two equal columns under the title.",
+   "usage": {
+    "when": "Two parallel blocks of text or two figures.",
+    "how": "body:a and body:b hold one text block each."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "body:a": {
+     "role": "body",
+     "box": [
+      25.7,
+      109.8,
+      439.6,
+      383.2
+     ],
+     "placeholder": "Text"
+    },
+    "body:b": {
+     "role": "body",
+     "box": [
+      494.8,
+      109.8,
+      439.6,
+      383.2
+     ],
+     "placeholder": "Text"
+    }
+   }
+  },
+  "three-content": {
+   "description": "Three equal columns under the title.",
+   "usage": {
+    "when": "Three parallel blocks of text.",
+    "how": "body:a to body:c hold 18 pt text."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "body:a": {
+     "role": "body",
+     "box": [
+      25.7,
+      109.8,
+      283.5,
+      383.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "body:b": {
+     "role": "body",
+     "box": [
+      338.3,
+      109.8,
+      283.5,
+      383.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "body:c": {
+     "role": "body",
+     "box": [
+      650.9,
+      109.8,
+      283.5,
+      383.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    }
+   }
+  },
+  "three-images-captions": {
+   "description": "Three pictures with a text block under each.",
+   "usage": {
+    "when": "Three items, each a picture and its explanation.",
+    "how": "fig:a to fig:c take pictures; body:a to body:c explain them in 18 pt."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      908.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      908.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.1,
+      109.8,
+      283.5,
+      144.6
+     ],
+     "placeholder": "Picture a"
+    },
+    "body:a": {
+     "role": "body",
+     "box": [
+      25.1,
+      270.0,
+      283.5,
+      223.0
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:b": {
+     "role": "figure",
+     "box": [
+      336.8,
+      109.8,
+      283.5,
+      144.6
+     ],
+     "placeholder": "Picture b"
+    },
+    "body:b": {
+     "role": "body",
+     "box": [
+      336.8,
+      270.0,
+      283.5,
+      223.0
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:c": {
+     "role": "figure",
+     "box": [
+      648.4,
+      109.8,
+      283.5,
+      144.6
+     ],
+     "placeholder": "Picture c"
+    },
+    "body:c": {
+     "role": "body",
+     "box": [
+      648.4,
+      270.0,
+      283.5,
+      223.0
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    }
+   }
+  },
+  "large-text": {
+   "description": "One large statement filling the page.",
+   "usage": {
+    "when": "A single message to stay on screen.",
+    "how": "title holds the statement."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.1,
+      25.8,
+      786.1,
+      467.2
+     ],
+     "style": "large-text",
+     "placeholder": "ONE STATEMENT"
+    }
+   }
+  },
+  "title-text-content": {
+   "description": "Title, subtitle and text in the left column; a full-height figure on the right.",
+   "usage": {
+    "when": "One tall figure with text beside it.",
+    "how": "body holds 18 pt text; fig:a the figure."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      439.7,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      439.7,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "body": {
+     "role": "body",
+     "box": [
+      25.7,
+      109.8,
+      439.7,
+      383.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      495.3,
+      25.9,
+      439.7,
+      467.1
+     ],
+     "placeholder": "Figure"
+    }
+   }
+  },
+  "content-four-images": {
+   "description": "A text column on the left and a 2 x 2 grid of pictures.",
+   "usage": {
+    "when": "Four pictures that share one explanation.",
+    "how": "body holds 18 pt text; fig:a to fig:d fill the grid row by row."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      283.5,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      283.5,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "body": {
+     "role": "body",
+     "box": [
+      25.7,
+      109.8,
+      283.5,
+      383.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      336.7,
+      25.8,
+      294.8,
+      230.3
+     ],
+     "placeholder": "Picture a"
+    },
+    "fig:b": {
+     "role": "figure",
+     "box": [
+      639.5,
+      25.8,
+      294.8,
+      230.3
+     ],
+     "placeholder": "Picture b"
+    },
+    "fig:c": {
+     "role": "figure",
+     "box": [
+      336.7,
+      262.7,
+      294.8,
+      230.3
+     ],
+     "placeholder": "Picture c"
+    },
+    "fig:d": {
+     "role": "figure",
+     "box": [
+      639.5,
+      262.7,
+      294.8,
+      230.3
+     ],
+     "placeholder": "Picture d"
+    }
+   }
+  },
+  "content-nine-images": {
+   "description": "A text column on the left and a 3 x 3 grid of pictures.",
+   "usage": {
+    "when": "Nine small pictures that share one explanation.",
+    "how": "body holds 18 pt text; fig:a to fig:i fill the grid row by row."
+   },
+   "background": "plain",
+   "slots": {
+    "title": {
+     "role": "title",
+     "box": [
+      25.7,
+      19.8,
+      283.5,
+      29.8
+     ],
+     "lines": 1,
+     "placeholder": "Title of the slide"
+    },
+    "subtitle": {
+     "role": "subtitle",
+     "box": [
+      25.7,
+      48.8,
+      283.5,
+      29.3
+     ],
+     "lines": 1,
+     "placeholder": "One sentence on what the page shows"
+    },
+    "body": {
+     "role": "body",
+     "box": [
+      25.7,
+      109.8,
+      283.5,
+      383.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      336.7,
+      25.8,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture a"
+    },
+    "fig:b": {
+     "role": "figure",
+     "box": [
+      538.4,
+      25.8,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture b"
+    },
+    "fig:c": {
+     "role": "figure",
+     "box": [
+      740.2,
+      25.8,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture c"
+    },
+    "fig:d": {
+     "role": "figure",
+     "box": [
+      336.7,
+      183.5,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture d"
+    },
+    "fig:e": {
+     "role": "figure",
+     "box": [
+      538.4,
+      183.5,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture e"
+    },
+    "fig:f": {
+     "role": "figure",
+     "box": [
+      740.2,
+      183.5,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture f"
+    },
+    "fig:g": {
+     "role": "figure",
+     "box": [
+      336.7,
+      341.3,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture g"
+    },
+    "fig:h": {
+     "role": "figure",
+     "box": [
+      538.4,
+      341.3,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture h"
+    },
+    "fig:i": {
+     "role": "figure",
+     "box": [
+      740.2,
+      341.3,
+      194.2,
+      151.7
+     ],
+     "placeholder": "Picture i"
+    }
+   }
+  },
+  "text-and-content": {
+   "description": "A full-height text column and a full-height figure, with a small source line.",
+   "usage": {
+    "when": "Text first, figure second.",
+    "how": "body holds 18 pt text; fig:a the figure; source a small line under the figure."
+   },
+   "background": "plain",
+   "slots": {
+    "body": {
+     "role": "body",
+     "box": [
+      25.7,
+      25.8,
+      439.6,
+      467.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      495.3,
+      25.9,
+      439.7,
+      467.1
+     ],
+     "placeholder": "Figure"
+    },
+    "source": {
+     "role": "caption",
+     "box": [
+      495.4,
+      503.4,
+      216.0,
+      10.8
+     ],
+     "style": "footnote",
+     "lines": 1,
+     "placeholder": "Source"
+    }
+   }
+  },
+  "content-and-text": {
+   "description": "A full-height text column and a full-height figure, with a small source line.",
+   "usage": {
+    "when": "Figure first, text second.",
+    "how": "body holds 18 pt text; fig:a the figure; source a small line under the figure."
+   },
+   "background": "plain",
+   "slots": {
+    "body": {
+     "role": "body",
+     "box": [
+      495.4,
+      25.8,
+      439.6,
+      467.2
+     ],
+     "style": "body-18",
+     "placeholder": "Text"
+    },
+    "fig:a": {
+     "role": "figure",
+     "box": [
+      25.7,
+      25.9,
+      439.7,
+      467.1
+     ],
+     "placeholder": "Figure"
+    },
+    "source": {
+     "role": "caption",
+     "box": [
+      495.4,
+      503.4,
+      216.0,
+      10.8
+     ],
+     "style": "footnote",
+     "lines": 1,
+     "placeholder": "Source"
+    }
+   }
+  },
+  "end": {
+   "description": "The group and university marks, large.",
+   "usage": {
+    "when": "A closing page with no text.",
+    "how": "No slots; the marks are drawn by the layout."
+   },
+   "background": "plain",
+   "slots": {},
+   "decorations": [
+    {
+     "image": "images/deng-mark-black.svg",
+     "box": [
+      562.7,
+      25.8,
+      109.9,
+      100.2
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/nus-mark-black.svg",
+     "box": [
+      712.7,
+      25.8,
+      221.2,
+      100.2
+     ],
+     "backgrounds": [
+      "plain",
+      "smoke",
+      "khaki"
+     ]
+    },
+    {
+     "image": "images/deng-mark-white.svg",
+     "box": [
+      562.7,
+      25.8,
+      109.9,
+      100.2
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    },
+    {
+     "image": "images/nus-mark-white.svg",
+     "box": [
+      712.7,
+      25.8,
+      221.2,
+      100.2
+     ],
+     "backgrounds": [
+      "black"
+     ]
+    }
+   ]
+  },
+  "blank": {
+   "description": "An empty page.",
+   "usage": {
+    "when": "Content placed by hand outside the template system.",
+    "how": "No slots."
+   },
+   "background": "plain",
+   "slots": {}
+  }
+ }
 }
