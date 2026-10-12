@@ -38,6 +38,11 @@
 - "reduce border radius" *(user, 2026-10-12)*: the chrome moves from 24 px
   panes and fully round pills to one tighter, calmer scale of five radius
   tokens.
+- Of the rail's top edge, the Edit / Comment / View pill and the right
+  panel's top edge, boxed in red across the top band: "they should be aligned
+  top (the middle view mode thing)" *(user, 2026-10-12)*. The pill stood on
+  the toggle row inside the panes' headers, its top 8 px (one hairline and
+  the header padding) below the panes' tops.
 
 ## Behaviour
 
@@ -68,7 +73,13 @@
   right of whatever stands left of it: the rail toggle's pill while the rail
   is closed, the rail while it is open. One rule, the same distance as
   between every pane and the window. `--corner-gap` is only the gap between
-  buttons inside one pill. Its top never changes.
+  buttons inside one pill. Its top edge is the panes' top edge
+  (`--panel-inset`), with the rail open and with it closed. It is a small
+  glass pane exactly one header row tall (`--header-row`: two hairlines, two
+  header paddings and one `--corner-btn`), so its top lines up with the
+  panes' tops and its centre with the toggles' centre; the segmented well
+  sits inside it at the header padding, as a toggle sits in a pane's header.
+  The toggles do not move for it. *(user, 2026-10-12)*
 - One slide in focus: the editor opens with the rail closed, so the page
   shows the current slide with the panel open beside it. The rail's toggle
   still opens it; an explicit open or close is remembered per browser
@@ -81,8 +92,10 @@
   cavitas's panel body `px-3`) is the inner padding of both glass panels, the
   rail and the right panel, with the scrollbar's gutter counted inside it;
   `--thumb-pad` (half the panel padding) is the selected highlight's padding
-  on all four sides. The rail and the panel start at `--chrome-top`: one
-  gutter below the control row.
+  on all four sides. ~~The rail and the panel start at `--chrome-top`: one
+  gutter below the control row.~~ *Superseded (user, 2026-10-12): there is no
+  control row above the panes, and the mode pill is not set on the toggle
+  row; the rail, the panel and the mode pill all start at `--panel-inset`.*
 - Each rail thumbnail is centred in the rail, its left inset equal to its
   right; its number is a small mono label inside the card's lower-left
   corner, so no number column pushes it off centre. Consecutive thumbnails are
@@ -116,7 +129,7 @@ hard-coded `rounded-[..px]` is not used). The same in both themes.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-pane` | 12 px | the rail and the panel, the board's chat panel, the board's columns, the docked comment sheet's top |
+| `--radius-pane` | 12 px | the rail and the panel, the mode pill's glass, the board's chat panel, the board's columns, the docked comment sheet's top |
 | `--radius-menu` | 10 px | menus and popovers (deck select, board settings, theme), the comment bubble, chat bubbles, the notice |
 | `--radius-card` | 6 px | cards and rows: board cards, layout cards, rail thumbnails' highlight, warning and comment rows, tooltips, the landing list |
 | `--radius-control` | 6 px | every control: buttons (Duplicate, Archive, the pane toggles), inputs, the input bar, selects, menu rows, the wells of tabs and segmented controls (the mode switch, the swatch picker), floating button bars |
@@ -196,6 +209,8 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - Every deck in the editor's corner by default. *(user, 2026-10-12)*
 - A gap between the mode pill and the rail (or its toggle) other than the
   gutter. *(user, 2026-10-12)*
+- A mode pill whose top edge is not the panes' top edge, or set on the
+  toggle row inside the panes' headers. *(user, 2026-10-12)*
 
 ## Where it lives
 
@@ -208,7 +223,8 @@ pre-paint script in `packages/web/index.html`.
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
 panes open, the rail closed and the panel closed, at 1440x900 and 390x844
 (no Every deck link, the rail's pill one `--corner-btn` wide, the mode pill
-one `--gutter` past the toggle or the rail);
+one `--gutter` past the toggle or the rail, its top at `--panel-inset`, its
+height the header row and its centre the toggles' centre);
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 

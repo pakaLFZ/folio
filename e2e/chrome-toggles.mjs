@@ -1,6 +1,7 @@
 // Browser check: the pane toggles never move or resize as the rail and panel open and close; the
 // rail's corner holds only its toggle (no Every deck by default); the mode pill stands one gutter
-// past the rail's toggle (rail shut) or past the rail (rail open) on one top line. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
+// past the rail's toggle (rail shut) or past the rail (rail open), its top edge on the panes' top
+// (--panel-inset) and its height the panes' header row, so its centre is the toggles' centre. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
@@ -28,6 +29,8 @@ async function check(width, height) {
   await page.waitForSelector('[data-chrome="mode"]');
   const gap = await css(page, "--gutter");
   const button = await css(page, "--corner-btn");
+  const inset = await css(page, "--panel-inset");
+  const headerRow = 2 * ((await css(page, "--glass-edge-w")) + (await css(page, "--panel-header-pad"))) + button;
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   const states = {};
   for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false]]) {
@@ -43,7 +46,9 @@ async function check(width, height) {
     expect(Math.abs(s.rail.w - button) < 0.01, `${width}: rail toggle pill ${s.rail.w} px wide, not one ${button} px button`);
     expect(same(s.panel, open.panel), `${width}: panel toggle moved`);
     expect(s.mode.y === open.mode.y, `${width}: mode pill top moved`);
-    expect(s.mode.y === s.rail.y, `${width}: mode pill top ${s.mode.y} != toggle row top ${s.rail.y}`);
+    expect(s.mode.y === inset, `${width}: mode pill top ${s.mode.y} != panes' top ${inset}`);
+    expect(Math.abs(s.mode.h - headerRow) < 0.01, `${width}: mode pill ${s.mode.h} px tall, not the ${headerRow} px header row`);
+    expect(Math.abs(s.mode.y + s.mode.h / 2 - (s.rail.y + s.rail.h / 2)) < 0.01, `${width}: mode pill centre off the toggle row's centre`);
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
