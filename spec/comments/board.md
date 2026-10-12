@@ -7,6 +7,9 @@
 - "can u design it so that its like an industry task trackpad, with held,
   done, queue, and queue can adjust priority with dragging. so its like
   multiple column." *(user, 2026-10-12)*
+- The slot-list line on every board card ("note", "fig:a", "title, subtitle,
+  note, label:a, fig:a, caption") struck through in red, which marks a
+  removal: a card shows no slot list. *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -18,9 +21,11 @@
   - **Held**: parked by the user; agents must not work on it, and it raises no
     "awaits a reply" note.
   - **Done**: resolved and archived (the newest 30 shown, the rest on request).
-- A card shows the region's screenshot, deck, slide, slots, the last message
-  and its author, its age, an unread dot (followed comments only), the
-  assignee, and "orphaned" when its slot or slide is gone.
+- A card shows, top to bottom, the region's screenshot; deck, slide and age
+  on one line, with an unread dot (followed comments only); the last message
+  and its author; the assignee, and "orphaned" when its slot or slide is
+  gone. The message sits directly under the deck line. The comment's slots
+  stay in its record, for the slot filter, the search and agents.
 - **Dragging** a card within Queue sets its priority; the moved comment takes
   the midpoint of its new neighbours' ranks, so only its own file is written.
   Dragging between columns: to Held parks it, to Queue releases it (and clears
@@ -42,6 +47,7 @@
 - A single list sorted by date as the inbox (the first design, replaced the
   same day by the board).
 - A shared order file: the order is a rank on each comment.
+- The slot list on a board card.
 
 ## Where it lives
 
@@ -54,6 +60,7 @@
 
 `e2e/board.mjs`: dragging reorders the queue; `folio comment next` claims the
 top card and it moves to In progress; a held card raises no note and agents
-skip it; dragging back releases it; dragging to Done archives it.
+skip it; dragging back releases it; dragging to Done archives it; no card
+renders its comment's slot list.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
 matches the page, bulk resolve.
