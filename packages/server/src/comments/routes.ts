@@ -2,9 +2,10 @@
  * Comment and inbox routes. Deck routes carry one deck's comments, drafts and
  * screenshots; `/api/inbox` covers every deck of the workspace.
  */
-import { filterInbox, inboxCounts, inboxIndex, type Box, type InboxQuery, type InboxRow, type Mark } from "@folio/core";
+import { filterInbox, inboxCounts, inboxIndex, type Box, type InboxQuery, type InboxRow, type InboxView, type Mark } from "@folio/core";
 import type { FolioApp } from "../app.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpkit.js";
+import type { DeckStore } from "../deckstore.js";
 import { deckOr404, workerOf } from "../routes-deck.js";
 import { stagedPath, stageUpload } from "./attachments.js";
 import { searchQueryOf, searchWorkspace } from "./search.js";
@@ -188,6 +189,43 @@ function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): v
     }
     sendJson(res, 200, { done });
   });
+  router.on("POST", "/api/inbox/clear", async (req, res) => {
+    const body = await readBody<{ column: InboxView; cards: { deck: string; id: string }[] }>(req);
+    if (!INBOX_VIEWS.includes(body?.column) || !Array.isArray(body.cards)) return sendProblem(res, 422, "Clear refused", `name a column (${INBOX_VIEWS.join(", ")}) and its cards as [{deck, id}]`);
+    try {
+      sendJson(res, 200, clearCards(app, comments, body.column, body.cards, workerOf(req)));
+    } catch (error) {
+      sendProblem(res, 403, "Clear refused", (error as Error).message);
+    }
+  });
+}
+
+const INBOX_VIEWS: InboxView[] = ["drafts", "queue", "progress", "review", "held", "done"];
+
+/** Retire drafts to the drafts archive. */
+function discardDrafts(store: DeckStore, user: string, ids: string[]): { cleared: string[]; skipped: string[] } {
+  const cleared = ids.filter((id) => retireDraft(store, user, id));
+  return { cleared, skipped: ids.filter((id) => !cleared.includes(id)) };
+}
+
+/**
+ * Clear the cards of one board column, deck by deck, in one synchronous pass:
+ * drafts move to the drafts archive, task cards are resolved, Done cards leave the board.
+ *
+ * @returns the cards cleared and the cards skipped (gone, or no longer in the column).
+ */
+function clearCards(app: FolioApp, comments: CommentService, column: InboxView, cards: { deck: string; id: string }[], by: string) {
+  if (by !== comments.user) throw new Error("only the user clears a column");
+  const out = { cleared: [] as { deck: string; id: string }[], skipped: [] as { deck: string; id: string }[] };
+  for (const deck of new Set(cards.map((c) => c.deck))) {
+    const store = app.workspace.decks.get(deck);
+    const ids = cards.filter((c) => c.deck === deck).map((c) => c.id);
+    const result = !store ? { cleared: [], skipped: ids } : column === "drafts" ? discardDrafts(store, comments.user, ids) : comments.clear(store, column, ids, by);
+    out.cleared.push(...result.cleared.map((id) => ({ deck, id })));
+    out.skipped.push(...result.skipped.map((id) => ({ deck, id })));
+    if (store && column === "drafts" && result.cleared.length) app.hub.publish(store.token, "draft", { ids: result.cleared }, "reading", result.cleared[0]!);
+  }
+  return out;
 }
 
 /** Uploads: streamed into staging, then claimed by a comment or reply. */

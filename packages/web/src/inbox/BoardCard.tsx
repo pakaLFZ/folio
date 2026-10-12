@@ -9,17 +9,20 @@ import { ArrowDown, ArrowUp, Check, Pause, Play, X } from "lucide-react";
 import type { InboxRow } from "@folio/core";
 import { at } from "../boot";
 import { cn } from "../ui/cn";
+import { Tip } from "../ui/tooltip";
 import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
 
 export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kind: "step"; delta: -1 | 1 } | { kind: "discard" };
 
-/** A small square action on a card. */
+/** A small square action on a card, named by the chrome's tooltip. */
 function Act({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={(e) => (e.preventDefault(), e.stopPropagation(), onClick())} className="flex size-6 items-center justify-center rounded-control text-ink-muted hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
-      {children}
-    </button>
+    <Tip label={label}>
+      <button type="button" aria-label={label} onClick={(e) => (e.preventDefault(), e.stopPropagation(), onClick())} className="flex size-6 items-center justify-center rounded-chip text-ink-muted hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
+        {children}
+      </button>
+    </Tip>
   );
 }
 
@@ -73,7 +76,7 @@ function Preview({ row }: { row: InboxRow }) {
   );
 }
 
-const ACTIONS = "glass absolute right-3 top-3 flex items-center gap-0.5 rounded-control p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100";
+const ACTIONS = "glass absolute -right-px -top-px flex items-center gap-0.5 rounded-none rounded-bl-card rounded-tr-card p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100";
 
 /** The card's move buttons: up and down the queue, hold or release, resolve; a draft's discard. */
 function CardActions({ row, onMove }: { row: InboxRow; onMove: (m: Move) => void }) {

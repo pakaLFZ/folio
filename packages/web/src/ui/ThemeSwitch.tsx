@@ -8,6 +8,7 @@ import { DropdownMenu } from "radix-ui";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "./cn";
+import { Tip } from "./tooltip";
 
 type Choice = "light" | "dark" | "system";
 
@@ -58,9 +59,11 @@ export function ThemeSwitch({ className }: { className?: string }) {
   const Current = CHOICES.find((c) => c.value === choice)!.icon;
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger aria-label="Theme" title="Theme" className={cn("flex size-8 items-center justify-center rounded-control text-ink hover:bg-whisper [&_svg]:size-4", className)}>
-        <Current />
-      </DropdownMenu.Trigger>
+      <Tip label="Theme">
+        <DropdownMenu.Trigger aria-label="Theme" className={cn("flex size-8 items-center justify-center rounded-control text-ink hover:bg-whisper [&_svg]:size-4", className)}>
+          <Current />
+        </DropdownMenu.Trigger>
+      </Tip>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className="z-[30] min-w-32 rounded-menu border border-line bg-surface p-1 text-[12px] text-ink shadow-[var(--glass-lift)]">
           <DropdownMenu.RadioGroup value={choice} onValueChange={choose}>

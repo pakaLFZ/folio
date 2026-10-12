@@ -376,6 +376,7 @@ In each case the slot shows the last good figure with a red warning badge, or a 
 - `folio status` shows the per-deck counts.
 - A worker can be assigned a comment (`assignee` field), so parallel workers do not both answer it.
 - Counts follow the warning model in `WARNINGS.md`: code `FOLIO-CMT-001`, kind `open`.
+- "Clear all" per column (2026-10-12, spec/comments/board.md) is one `POST /api/inbox/clear {column, cards}` run synchronously by the server. Clearing Done adds `clearedAt` to each resolved comment instead of a further archive level: the file stays where resolving put it, `inboxIndex` skips a resolved comment with `clearedAt` (core `onBoard`), search still reads it, and reopening drops the field.
 
 **Workspace.**
 - The server serves a workspace: one root folder holding many decks and their packs, `folio serve <workspace>`.

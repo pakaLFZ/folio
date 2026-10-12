@@ -33,6 +33,9 @@
   out in red: "in single deck mode remove this." *(user, 2026-10-12)*
 - "just make draft a new column" *(user, 2026-10-12)*
 - "in setting we can select which column to show" *(user, 2026-10-12)*
+- "consider make hover to be right at top right with no extra margin to the
+  card. use proper tooltip, and on top right of each column add clear all and
+  when clear all is clicked show popover asking r u sure" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -65,7 +68,8 @@
   - **Held**: parked by the user; agents must not work on it, and it raises no
     "awaits a reply" note.
   - **Done**: resolved and archived (the newest 30 shown, the rest on request).
-- A column header holds only its title and its count; the empty-state line
+- A column header holds its title and its count, and at its right end a
+  quiet "Clear all" text button while the column has cards; the empty-state line
   inside a column ("No drafts", "No task waits for an agent.", "Nothing
   needs you.", "Empty") stays.
 - **A draft card** is the same card as a comment's: the region preview, the
@@ -108,6 +112,40 @@
   under prefers-reduced-motion.
 - Every move has buttons on the card (up, down, hold or release, resolve) that
   appear on hover or keyboard focus and always on touch screens.
+- **The action strip** sits flush in the card's top-right corner, its top and
+  right hairlines on the card's own edge, with no margin. Its top-right and
+  bottom-left corners take the card's radius (6 px) and the other two are
+  square, so it reads as a tab attached to the corner. It keeps its own glass
+  surface and hairline over the preview.
+- **Tooltips** on the board are the chrome's `Tip` (the editor's tooltip): an
+  opaque card in the chrome's type after a short delay. Each names the action
+  ("Move up the queue", "Hold", "Resolve", "Back to the queue", "Discard
+  draft", "Open on its slide", "Back to the deck", "Board settings", "Theme",
+  and on "Clear all" what it does in that column), followed by its shortcut where one
+  exists (the card buttons have none). No board button carries a native
+  `title`.
+- **Clear all**, per column: the "Clear all" button's tooltip says what it
+  does in that column. A click opens a small glass popover anchored to the
+  button, "Clear N cards from <Column>?", a line saying exactly what happens,
+  "Cancel" and a filled confirm button. Cancel takes the focus first; Esc and
+  a click outside cancel. Nothing is deleted and every clear can be undone:
+  - **Drafts**: "Discard drafts" moves every draft to the drafts archive, as
+    "Discard draft" does.
+  - **Queue, In progress, Review, Held**: "Resolve all" resolves each card, so
+    it moves to Done.
+  - **Done**: "Clear" takes the cards off the board. Each comment keeps its
+    status `resolved` and its archive folder and gains `clearedAt` (the
+    time); the inbox (the board and `folio inbox`) leaves out a resolved
+    comment with `clearedAt`, while `folio comment search` (also with
+    `--status resolved`) still finds it. Reopening a comment removes
+    `clearedAt`, so a reopened and resolved-again card shows in Done again.
+  - The board sends one request, `POST /api/inbox/clear {column, cards:
+    [{deck, id}]}`, naming only the cards the column shows (under the search,
+    and only that deck's in single deck mode), so a card that arrives
+    meanwhile is not cleared. The server runs the whole batch in one
+    synchronous pass, the way every comment write is serialized, and skips a
+    card that has since left the column (an agent claimed it, say). Only the
+    user clears; a worker is refused.
 - **Return button**: the board's top-left corner holds a back arrow ("Back
   to the deck"), the same size and style as the corner icon it replaced. The
   editor's inbox link carries where it came from, `/inbox?from=<token>&slide=<id>`,
@@ -189,16 +227,21 @@
 - Dragging a draft into a task column, or a card into Drafts: a draft turns
   into a task only when it is sent.
 - Hiding every column: the last shown column's switch is disabled.
+- Native `title` tooltips on the board (replaced 2026-10-12 by `Tip`).
+- A clear without confirmation; a clear that deletes a file; a clear sent as
+  one request per card.
+- An action strip inset from the card's corner with a margin (moved flush
+  2026-10-12).
 - A single "Show Done column" setting with its own `folio.board.showDone`
   key and `done=hidden` address (replaced 2026-10-12 by one switch per
   column; both are still read once, as migration).
 
 ## Where it lives
 
-`packages/core/src/inbox.ts` (`viewOf`, `boardOrder`, `filterInbox`),
+`packages/core/src/inbox.ts` (`viewOf`, `onBoard`, `clearable`, `boardOrder`, `filterInbox`),
 `comments.ts` (`rankBetween`), `packages/server/src/comments/service.ts`
-(`move`, `claimNext`), `routes.ts` (`/api/inbox/*`),
-`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardColumns.tsx`, `BoardCard.tsx`, `inboxData.ts`,
+(`move`, `claimNext`, `clear`), `routes.ts` (`/api/inbox/*`),
+`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardColumns.tsx`, `BoardCard.tsx`, `ClearColumn.tsx`, `inboxData.ts`,
 `BoardSettings.tsx`, `ReturnButton.tsx`; the dragging in `boardDnd.tsx` and `boardDndParts.tsx`),
 `packages/web/src/ui/settings.tsx` (`SettingsList`, `Toggle`),
 `packages/web/src/ui/select.tsx`.
@@ -224,6 +267,13 @@ toggle, slot filter or native `<select>` on the bar; picking a deck from the
 keyboard shows only its cards; "Every deck" restores the full count; the
 editor's inbox link carries `from` and `slide`, the board has no Every deck
 link, and the return button links to and opens that deck at that slide.
+The action strip's top-right corner lies on the card's; hovering a card
+button shows a `Tip` and no board button has a `title`; "Clear all" on
+Queue opens the popover naming the count, Esc leaves every card, Cancel
+leaves every card, the confirm resolves exactly the cards shown while a card
+created after the popover opened stays; "Clear" on Done empties Done while
+`folio comment search --status resolved` still finds those comments;
+"Discard drafts" moves every draft to the drafts archive.
 In single deck mode, opened with `from`, only that deck's cards show,
 with no deck filter and no deck name on a card, and the Queue, unread and
 Drafts column counts equal `/api/inbox?scope=`; without `from` both decks show and

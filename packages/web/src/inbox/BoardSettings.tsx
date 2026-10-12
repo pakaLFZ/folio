@@ -9,6 +9,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
 import { Button } from "../ui/button";
 import { SettingsList, Toggle, type SettingsRow } from "../ui/settings";
+import { Tip } from "../ui/tooltip";
 
 const HIDDEN_KEY = "folio.board.hiddenColumns";
 const LEGACY_DONE_KEY = "folio.board.showDone";
@@ -71,9 +72,11 @@ export function BoardSettings({ columns, hidden, onShown }: { columns: NamedColu
   });
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <Button size="icon" variant="outline" aria-label="Board settings"><SlidersHorizontal /></Button>
-      </Popover.Trigger>
+      <Tip label="Board settings">
+        <Popover.Trigger asChild>
+          <Button size="icon" variant="outline" aria-label="Board settings"><SlidersHorizontal /></Button>
+        </Popover.Trigger>
+      </Tip>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={6} aria-label="Board settings" className="glass z-[30] min-w-56 rounded-menu p-1 outline-none">
           <SettingsList label="Board settings" rows={rows} />

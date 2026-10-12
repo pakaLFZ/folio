@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
+import { Tip } from "../ui/tooltip";
 
 export const ORIGIN_KEYS = ["from", "slide"] as const;
 const TOKEN = /^[A-Za-z0-9_-]+$/;
@@ -74,8 +75,10 @@ export function ReturnButton() {
     history.back();
   };
   return (
-    <Button asChild size="icon" aria-label="Back to the deck">
-      <a href={origin ?? fallback} onClick={onClick}><ArrowLeft /></a>
-    </Button>
+    <Tip label="Back to the deck">
+      <Button asChild size="icon" aria-label="Back to the deck">
+        <a href={origin ?? fallback} onClick={onClick}><ArrowLeft /></a>
+      </Button>
+    </Tip>
   );
 }
