@@ -12,7 +12,9 @@ import {
 } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
 import { atomicWrite, formatJson, readJson } from "./fsutil.js";
+import { figureFileTrace, figureFileWarnings, hasFigureTrace } from "./hooks/figurefiles.js";
 import { slideOutputs } from "./hooks/state.js";
+import { slotBox } from "./slotbox.js";
 import type { Workspace } from "./workspace.js";
 
 /** A source of warnings for one slide, plugged in by the hook and comment services. */
@@ -133,8 +135,17 @@ export class WarningService {
     const root = slideRoot(spec);
     if (!root) return [];
     const pictures = Object.entries(root.props).filter((e): e is [string, string] => e[0].startsWith("fig") && typeof e[1] === "string" && !!e[1]);
-    const figures = pictures.map(([slot, path]) => makeWarning(existsSync(join(store.dir, path)) ? "FOLIO-FIG-002" : "FOLIO-FIG-001", { deck: store.token, slide: id, slot }, { path }, { at }));
+    const figures = pictures.flatMap(([slot, path]) => this.pictureWarnings(store, id, slot, path, at));
     return [...figures, ...this.tableFileWarnings(store, id, root.props, at), ...this.untracedTables(store, id, spec, at)];
+  }
+
+  /** FOLIO-FIG-001 for a missing image, FIG-002 for an untraced one, FIG-003/004 for a script-drawn one. */
+  private pictureWarnings(store: DeckStore, id: string, slot: string, path: string, at: string): FolioWarning[] {
+    const where = { deck: store.token, slide: id, slot };
+    if (!existsSync(join(store.dir, path))) return [makeWarning("FOLIO-FIG-001", where, { path }, { at })];
+    if (!hasFigureTrace(store, path)) return [makeWarning("FOLIO-FIG-002", where, { path }, { at })];
+    const box = slotBox(this.workspace, store, id, slot, this.lastMeasured(store, id));
+    return figureFileWarnings(figureFileTrace(store, path, box.ok ? { w: box.w, h: box.h } : null), where, at);
   }
 
   /** FOLIO-TAB-002 (a note) per inline table holding numbers whose slot runs no table hook. */

@@ -10,6 +10,7 @@ import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
+import { boxCommand } from "./boxcmd.js";
 import { serveCommand } from "./serve.js";
 import { statusCommand } from "./status.js";
 
@@ -39,6 +40,7 @@ export const COMMANDS: Record<string, Command> = {
   "run-hook": runHookCommand,
   hook: hookCommand,
   trace: traceCommand,
+  box: boxCommand,
 };
 
 /**
@@ -83,6 +85,7 @@ export function usage(): string {
     "  hook run <pack>/<hook> --inputs F|- --size W,H [--unit pt|mm|in] [--dpi N] [--format png|svg|pdf] --out FILE [--deck D] [--fresh] [--json]",
     "                                                 call a hook without a deck; --inputs may be a trace record",
     "  trace <deck>/<slide> <slot> [--json]           what made the slot's figure, and the line that makes it again",
+    "  box <deck>/<slide> <slot> [--json]             the slot's box now in pt and inches: draw a script's figure at it",
     "",
     "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
     "  codes                                          every warning code, as Markdown",

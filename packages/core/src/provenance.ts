@@ -84,7 +84,7 @@ export function regenerateLine(trace: TraceRecord, tracePath: string): string {
 }
 
 /** Quote a word for a POSIX shell when it needs it. */
-function shellWord(word: string): string {
+export function shellWord(word: string): string {
   return /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
 }
 

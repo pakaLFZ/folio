@@ -133,6 +133,14 @@ const OVERRIDE_LINES = [
   "  Prefer the template: override only when a slide truly needs a change, and set them with `folio override <deck>/<slide> PATH=JSON`.",
 ];
 
+/** How agents are told to make a figure no hook draws, so it stays traced and sized. */
+const FIGURE_LINES = [
+  "Figures: use a hook when one fits (`folio hook list`). Otherwise draw it with a Python script and keep it traced:",
+  '  from folio_hook import slot_size, save_traced; size = slot_size("<deck>", "<slide>", "fig:a"); fig = plt.figure(figsize=size.figsize)',
+  '  save_traced(fig, "<deck>/fig/name.png", script=__file__, inputs=["data.csv"]); then put "fig/name.png" in the slot.',
+  "  `folio box <deck>/<slide> <slot>` prints the same size. When the box changes, `folio check` says so and names the command that draws it again.",
+];
+
 /**
  * Generate the agent instructions for a pack's catalog.
  *
@@ -150,6 +158,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
     ...OVERRIDE_LINES,
+    ...FIGURE_LINES,
     "",
     "## Layouts",
   ];
