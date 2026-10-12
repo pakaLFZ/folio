@@ -7,6 +7,9 @@
 - "can u design it so that its like an industry task trackpad, with held,
   done, queue, and queue can adjust priority with dragging. so its like
   multiple column." *(user, 2026-10-12)*
+- "when I drag it should be real drag" (said of the faded browser ghost that
+  drifted beside the cursor while the card stayed behind, greyed).
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -25,7 +28,26 @@
   the midpoint of its new neighbours' ranks, so only its own file is written.
   Dragging between columns: to Held parks it, to Queue releases it (and clears
   the assignee), to Done resolves it, out of Done reopens it. In progress and
-  Review are entered by agents' actions. A line shows where a card will land.
+  Review are entered by agents' actions.
+- **A drag is real.** The card itself lifts and follows the pointer at full
+  opacity, held at the point the pointer took it, slightly larger (1.02), with
+  the glass shadow and a tilt under 1 degree. Where it came from a gap of its
+  height stays until it leaves that column, then closes. The column under it
+  opens a gap where it will land: in the Queue at the index under the
+  pointer, in Held and Done at the top (they are newest first). A column that
+  takes the card is outlined, the one under it shaded; an empty one reads
+  "Drop here". The drop slides the card into its gap, then the same move is
+  sent to the server (a queue drop takes the midpoint rank of its new
+  neighbours). A refused move slides the card back and a note under it says
+  why.
+- Dragging near a column's top or bottom scrolls it; near the board's sides
+  scrolls the board (column by column on a phone).
+- The mouse lifts a card after 5 px of movement and touch after a 180 ms press,
+  so a click or tap still opens it. From the keyboard: focus a card, Space
+  lifts it, the arrows move it within and across columns, Space drops it and
+  Escape cancels; each step is announced to screen readers.
+- Every drag animation takes under 200 ms on the chrome's ease, and none run
+  under prefers-reduced-motion.
 - Every move has buttons on the card (up, down, hold or release, resolve) that
   appear on hover or keyboard focus and always on touch screens.
 - Filters: search over messages and slots, deck, slot role, author,
@@ -42,18 +64,27 @@
 - A single list sorted by date as the inbox (the first design, replaced the
   same day by the board).
 - A shared order file: the order is a rank on each comment.
+- Native HTML5 drag ghost images: a translucent copy beside the cursor while
+  the card stays greyed in place (replaced 2026-10-12 by the lifted card,
+  @dnd-kit).
 
 ## Where it lives
 
 `packages/core/src/inbox.ts` (`viewOf`, `boardOrder`, `filterInbox`),
 `comments.ts` (`rankBetween`), `packages/server/src/comments/service.ts`
 (`move`, `claimNext`), `routes.ts` (`/api/inbox/*`),
-`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`).
+`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`;
+the dragging in `boardDnd.tsx` and `boardDndParts.tsx`).
 
 ## Checks
 
-`e2e/board.mjs`: dragging reorders the queue; `folio comment next` claims the
+`e2e/board.mjs`, driving the mouse in steps: the lifted card stays under the
+pointer at opacity 1; the Queue shows a gap at the hovered index; the drop
+lands at that index with the server's status and rank to match; dragging
+reorders the queue; `folio comment next` claims the
 top card and it moves to In progress; a held card raises no note and agents
-skip it; dragging back releases it; dragging to Done archives it.
+skip it; dragging back releases it; dragging to Done archives it; Space,
+ArrowRight, Space moves a card one column; a refused move returns with a
+note; a plain click still opens the card.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
 matches the page, bulk resolve.

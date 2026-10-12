@@ -1,49 +1,147 @@
-// Inbox board checks (PLAN 4f, task board) against decks/example on port 4390.
+// Inbox board checks (PLAN 4f, task board) against decks/example on port 4390. Drags are real mouse
+// movements in steps, as a hand makes them, plus one keyboard move.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 const repo = new URL("..", import.meta.url).pathname;
 const base = "http://localhost:4390";
+const shotDir = process.env.FOLIO_SHOT_DIR ?? join(repo, "scratch");
 const cli = (args) => execFileSync("node", [join(repo, "packages/cli/bin/folio.mjs"), ...args], { cwd: repo, encoding: "utf8" });
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
 const post = (path, body) => fetch(`${base}/${path}`, { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
 const decks = (await (await fetch(`${base}/api/decks`)).json()).decks;
 const a = decks.find((d) => d.dir.endsWith("/decks/example")).token;
+const comment = (id) => fetch(`${base}/${a}/comments/${id}`).then((r) => r.json()).then((c) => ({ ...c, rank: c.rank ?? Date.parse(c.createdAt) }));
 for (const d of decks) for (const c of (await (await fetch(`${base}/${d.token}/comments`)).json()).comments) await post(`${d.token}/comments/${c.id}/status`, { status: "resolved" });
-const first = await post(`${a}/comments`, { slide: "s002", region: [25, 110, 440, 100], marks: [], text: "First in the queue." });
-await new Promise((r) => setTimeout(r, 50));
-const second = await post(`${a}/comments`, { slide: "s002", region: [494, 110, 440, 100], marks: [], text: "Second in the queue." });
+const make = async (text, x) => (await new Promise((r) => setTimeout(r, 50)), post(`${a}/comments`, { slide: "s002", region: [x, 110, 300, 100], marks: [], text }));
+const first = await make("First in the queue.", 25);
+const second = await make("Second in the queue.", 340);
+const third = await make("Third in the queue.", 655);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto(`${base}/inbox`, { waitUntil: "load" });
-const card = (id) => page.locator(`li[data-card="${id}"]`);
-await card(second.id).waitFor();
-await card(second.id).dragTo(card(first.id), { targetPosition: { x: 40, y: 8 } });
+const card = (id) => page.locator(`ul:not([data-drag-overlay]) > li[data-card="${id}"]`);
+const column = (title) => page.locator(`section[aria-label="${title}"]`);
+const idsIn = (title) => column(title).locator("li[data-card]").evaluateAll((els) => els.map((e) => e.dataset.card));
+await card(third.id).waitFor();
+
+/** Press on a card, move past the activation distance, then to a point in steps. */
+async function lift(id) {
+  const box = await card(id).boundingBox();
+  const grab = { x: box.x + 30, y: box.y + 20 };
+  await page.mouse.move(grab.x, grab.y);
+  await page.mouse.down();
+  await page.mouse.move(grab.x + 4, grab.y + 8, { steps: 4 });
+  await page.mouse.move(grab.x + 8, grab.y + 16, { steps: 4 });
+  return { box, grab };
+}
+const moveTo = async (x, y) => (await page.mouse.move(x, y, { steps: 16 }), page.waitForTimeout(350));
+
+/** Where the lifted card is and how opaque it shows, against where the pointer has taken it. */
+async function lifted(id, from, at) {
+  const overlay = page.locator(`[data-drag-overlay="${id}"]`);
+  const box = await overlay.boundingBox();
+  const opacity = await overlay.evaluate((el) => {
+    let o = 1;
+    for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+    for (const n of el.querySelectorAll("*")) o = Math.min(o, Number(getComputedStyle(n).opacity) || 1);
+    return Number(getComputedStyle(el.querySelector("li")).opacity) * o;
+  });
+  const dx = box.x + box.width / 2 - (from.box.x + from.box.width / 2 + at.x - from.grab.x);
+  const dy = box.y + box.height / 2 - (from.box.y + from.box.height / 2 + at.y - from.grab.y);
+  return { dx, dy, opacity };
+}
+
+/** The gap's place among a column's cards, counted on screen from the top. */
+const gapIndex = (title) =>
+  column(title).locator("ul").first().evaluate((ul) => {
+    const gap = ul.querySelector("[data-placeholder]");
+    if (!gap) return -1;
+    const top = gap.getBoundingClientRect().top;
+    return [...ul.querySelectorAll("li[data-card]")].filter((c) => c.getBoundingClientRect().top < top).length;
+  });
+
+const firstBox = await card(first.id).boundingBox();
+const from = await lift(third.id);
+const at = { x: firstBox.x + 60, y: firstBox.y + 12 };
+await moveTo(at.x, at.y);
+const follow = await lifted(third.id, from, at);
+check("the lifted card follows the pointer at full opacity", Math.abs(follow.dx) <= 5 && Math.abs(follow.dy) <= 5 && follow.opacity === 1, `off by ${follow.dx.toFixed(1)}, ${follow.dy.toFixed(1)} px, opacity ${follow.opacity}`);
+const queueGap = await gapIndex("Queue");
+check("the queue opens a gap at the hovered index", queueGap === 0, `gap at ${queueGap}`);
+await page.screenshot({ path: join(shotDir, "board-drag.png") });
+await page.mouse.up();
 await page.waitForTimeout(800);
-const order = await page.locator('section[aria-label="Queue"] li[data-card]').evaluateAll((els) => els.map((e) => e.dataset.card));
-check("dragging reorders the queue", order[0] === second.id && order[1] === first.id, order.join(" > "));
+const order = await idsIn("Queue");
+const ranks = await Promise.all([third, first, second].map((c) => comment(c.id)));
+check("dragging reorders the queue, and the server's ranks agree", order.join() === [third.id, first.id, second.id].join() && ranks[0].rank < ranks[1].rank && ranks[1].rank < ranks[2].rank && ranks[0].status === "open", order.join(" > "));
+
 const claimed = cli(["comment", "next", "--worker", "w7"]);
-check("folio comment next claims the top card", claimed.startsWith(second.id), claimed.split("\n")[0]);
+check("folio comment next claims the top card", claimed.startsWith(third.id), claimed.split("\n")[0]);
 await page.waitForTimeout(800);
-const inProgress = await page.locator(`section[aria-label="In progress"] li[data-card="${second.id}"]`).count();
+const inProgress = await column("In progress").locator(`li[data-card="${third.id}"]`).count();
 check("a claimed card moves to In progress", inProgress === 1, `in progress: ${inProgress}`);
-await card(first.id).dragTo(page.locator('section[aria-label="Held"] ul'));
+
+const heldBox = await column("Held").locator("ul").boundingBox();
+await lift(first.id);
+await moveTo(heldBox.x + heldBox.width / 2, heldBox.y + 40);
+const zone = await column("Held").locator("ul").getAttribute("data-drop");
+const heldGap = await gapIndex("Held");
+await page.mouse.up();
 await page.waitForTimeout(800);
-const held = await page.locator(`section[aria-label="Held"] li[data-card="${first.id}"]`).count();
+const held = await column("Held").locator(`li[data-card="${first.id}"]`).count();
 const warns = (await (await fetch(`${base}/${a}/warnings`)).json()).warnings.filter((w) => w.code === "FOLIO-CMT-001" && w.args.thread === first.id && w.state !== "absent");
 const skip = cli(["comment", "next", "--worker", "w8"]);
-check("a held card raises no reply warning and agents skip it", held === 1 && warns.length === 0 && skip.startsWith("queue empty"), `held ${held}, CMT-001 ${warns.length}, next: ${skip.trim()}`);
-await card(first.id).dragTo(page.locator('section[aria-label="Queue"] ul'));
+check("an empty column takes a drop in a highlighted zone", zone === "over" && heldGap === 0 && held === 1, `zone ${zone}, gap ${heldGap}, held ${held}`);
+check("a held card raises no reply warning and agents skip it", held === 1 && warns.length === 0 && skip.startsWith(second.id), `held ${held}, CMT-001 ${warns.length}, next: ${skip.split("\n")[0]}`);
+await post("api/inbox/move", { deck: a, id: second.id, column: "queue" });
+await column("Queue").locator(`li[data-card="${second.id}"]`).waitFor();
+
+const secondBox = await card(second.id).boundingBox();
+await lift(first.id);
+await moveTo(secondBox.x + 60, secondBox.y + secondBox.height - 10);
+const backGap = await gapIndex("Queue");
+await page.mouse.up();
 await page.waitForTimeout(800);
-const back = await page.locator(`section[aria-label="Queue"] li[data-card="${first.id}"]`).count();
-check("dragging back releases it to the queue", back === 1, `in queue: ${back}`);
-await card(first.id).dragTo(page.locator('section[aria-label="Done"] ul'));
+const back = await idsIn("Queue");
+const [againFirst, againSecond] = await Promise.all([comment(first.id), comment(second.id)]);
+check("dragging back releases it at the hovered index", backGap === 1 && back.join() === [second.id, first.id].join() && againFirst.status === "open" && againFirst.rank > againSecond.rank, `gap ${backGap}, queue ${back.join(" > ")}, ${againFirst.status}`);
+
+const doneBox = await column("Done").locator("ul").boundingBox();
+await lift(first.id);
+await moveTo(doneBox.x + doneBox.width / 2, doneBox.y + 30);
+await page.mouse.up();
 await page.waitForTimeout(800);
 const day = new Date().toISOString().slice(0, 10);
 check("dragging to Done resolves and archives", existsSync(join(repo, "decks/example/comments/.archive", day, `${first.id}.json`)), `.archive/${day}/${first.id}.json`);
+
+await post("api/inbox/move", { deck: a, id: second.id, column: "held" });
+await column("Held").locator(`li[data-card="${second.id}"]`).waitFor();
+await card(second.id).locator("a").first().focus();
+for (const key of ["Space", "ArrowRight", "Space"]) await page.keyboard.press(key), await page.waitForTimeout(300);
+await page.waitForTimeout(800);
+const keyed = await column("Done").locator(`li[data-card="${second.id}"]`).count();
+const live = await page.locator("[aria-live]").allTextContents();
+check("Space, ArrowRight, Space moves a card one column, announced", keyed === 1 && existsSync(join(repo, "decks/example/comments/.archive", day, `${second.id}.json`)) && live.some((t) => /Dropped/.test(t)), `in Done: ${keyed}; heard: ${live.join(" | ").slice(0, 80)}`);
+
+const fourth = await make("Fourth in the queue.", 25);
+await card(fourth.id).waitFor();
+await page.route("**/api/inbox/move", (route) => route.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ title: "Move refused", detail: "the test refuses it" }) }));
+await lift(fourth.id);
+await moveTo(heldBox.x + heldBox.width / 2, heldBox.y + 40);
+await page.mouse.up();
+await page.waitForTimeout(900);
+const refusedIn = await column("Queue").locator(`li[data-card="${fourth.id}"]`).count();
+const noteText = await column("Queue").locator('[role="alert"]').textContent().catch(() => "");
+check("a refused move returns the card with a note", refusedIn === 1 && /the test refuses it/.test(noteText), `in queue ${refusedIn}, note "${noteText}"`);
+await page.unroute("**/api/inbox/move");
+
+await card(fourth.id).locator("a").first().click();
+const chatOpen = await page.locator('aside[aria-label="Comment chat"]').isVisible();
+check("a plain click still opens the card", chatOpen, `chat open: ${chatOpen}`);
 await page.screenshot({ path: join(repo, "scratch/board-after.png") });
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);

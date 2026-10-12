@@ -6,7 +6,7 @@
 import { ArrowDown, ArrowUp, Check, Pause, Play } from "lucide-react";
 import type { InboxRow } from "@folio/core";
 import { at } from "../boot";
-import { cn } from "../ui/cn";
+import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
 
 export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kind: "step"; delta: -1 | 1 };
@@ -26,20 +26,15 @@ function Act({ label, onClick, children }: { label: string; onClick: () => void;
  * @param props.row - the inbox row.
  * @param props.filter - the board filter, carried into the editor link.
  * @param props.onMove - a move from the card's buttons.
- * @param props.onDragStart - starts a drag of this card.
+ * @param props.dnd - the drag wiring for the card and its link, from `DragCard`.
  * @param props.onOpen - opens the card's chat beside the board (a modified
  *   click opens its slide instead).
  */
-export function BoardCard({ row, filter, onMove, onDragStart, onOpen, dragging }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onDragStart: () => void; onOpen: () => void; dragging: boolean }) {
+export function BoardCard({ row, filter, onMove, onOpen, dnd }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onOpen: () => void; dnd?: CardDnd }) {
   const thumb = at(`${row.deck}/comments/${row.id}/shot-region.png`);
   return (
-    <li
-      draggable
-      onDragStart={(e) => (e.dataTransfer.setData("text/folio-card", row.id), (e.dataTransfer.effectAllowed = "move"), onDragStart())}
-      className={cn("group relative rounded-md bg-surface outline outline-1 outline-line transition-opacity duration-[120ms]", dragging && "opacity-40")}
-      data-card={row.id}
-    >
-      <a href={rowLink(row, filter)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-md p-2 focus-visible:outline-2">
+    <li {...dnd?.liProps} className="group relative rounded-md bg-surface outline outline-1 outline-line" data-card={row.id}>
+      <a {...dnd?.linkProps} href={rowLink(row, filter)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-md p-2 focus-visible:outline-2">
         <span className="mb-1.5 block h-14 overflow-hidden rounded-sm bg-white outline outline-1 outline-line-soft">
           <img src={thumb} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
         </span>
