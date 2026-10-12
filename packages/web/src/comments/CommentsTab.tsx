@@ -20,7 +20,7 @@ function Thread({ c, n, model, open, onOpen }: { c: CommentView; n: number; mode
   return (
     <li className={cn("rounded-md", open ? "bg-whisper p-2" : "hover:bg-whisper")}>
       <button className="flex w-full items-center gap-2 px-1 py-1 text-left" onClick={onOpen}>
-        <span className="num flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] text-white">{n}</span>
+        <span className="num flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] text-on-ink">{n}</span>
         <span className="min-w-0 flex-1 truncate text-[12px]">{c.thread[0]?.text || "(attachment)"}</span>
         <span className={cn("shrink-0 text-[11px]", c.status === "resolved" ? "text-ink-faint" : turn === "your turn" ? "text-ink" : "text-ink-muted")}>{c.status === "resolved" ? "resolved" : turn}</span>
       </button>

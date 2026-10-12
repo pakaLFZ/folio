@@ -11,6 +11,7 @@ import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { BoardCard, type Move } from "./BoardCard";
 import { ChatPanel } from "./ChatPanel";
 import { useFollowNotifications } from "./notify";
@@ -51,7 +52,7 @@ function Column({ col, rows, filter, dragged, setDragged, onDrop, onMove, onOpen
     return i < 0 ? cards.length : i;
   };
   return (
-    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-whisper sm:w-auto sm:min-w-0 sm:flex-1">
+    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-column sm:w-auto sm:min-w-0 sm:flex-1">
       <header className="px-3 pb-1 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
         <p className="text-[11px] text-ink-faint">{col.hint}</p>
@@ -124,6 +125,7 @@ function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts }: {
       <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className={cn(field, "w-24")} />
       <Button size="sm" variant={filter.get("following") ? "solid" : "outline"} onClick={() => update("following", filter.get("following") ? "" : "1")} aria-pressed={!!filter.get("following")}>Following</Button>
       <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
+      <ThemeSwitch />
     </header>
   );
 }

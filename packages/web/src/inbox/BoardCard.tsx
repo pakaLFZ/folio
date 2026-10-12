@@ -40,7 +40,7 @@ export function BoardCard({ row, filter, onMove, onDragStart, onOpen, dragging }
       data-card={row.id}
     >
       <a href={rowLink(row, filter)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-md p-2 focus-visible:outline-2">
-        <span className="mb-1.5 block h-14 overflow-hidden rounded-sm bg-white outline outline-1 outline-line-soft">
+        <span className="mb-1.5 block h-14 overflow-hidden rounded-sm bg-paper outline outline-1 outline-line-soft">
           <img src={thumb} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">

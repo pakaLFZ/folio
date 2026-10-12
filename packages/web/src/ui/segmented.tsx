@@ -26,7 +26,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           key={o.value}
           value={o.value}
           title={o.title}
-          className="flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2.5 text-[12px] text-ink-muted transition-colors duration-[120ms] hover:text-ink data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.14)] [&_svg]:size-3.5"
+          className="flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2.5 text-[12px] text-ink-muted transition-colors duration-[120ms] hover:text-ink data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-[var(--control-shadow)] [&_svg]:size-3.5"
         >
           {o.label}
         </ToggleGroup.Item>
