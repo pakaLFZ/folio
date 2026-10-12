@@ -21,6 +21,8 @@
   hover on that card and add better card border?" *(user, 2026-10-12)*
 - A blue box around the "No comments on this slide." line: "add a input bar
   directly on top for new comment" *(user, 2026-10-12)*
+- "also shift + enter = next line, enter = send (for the send button"
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -33,6 +35,9 @@
   breaks, up to six lines, then scrolls; cleared, it is one line again. Enter
   sends, Shift+Enter breaks the line. Attached files sit as small chips above
   the row, each with a remove button; paste and drop of files still attach.
+  Send carries a `Tip` tooltip reading "Send (Enter) · Shift+Enter for a new
+  line", with "Enter" and "Shift+Enter" in the tooltip's mono style; the
+  paperclip's tooltip reads "Attach files".
 - A message bubble carries no visible author or time line: the side says who
   wrote it (the user right, agents left) and hovering the bubble shows the
   author and the time as its title.
