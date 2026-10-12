@@ -367,7 +367,7 @@
   }
 
   .panel-body {
-    margin-top: var(--panel-header-pad);
+    margin-top: calc(var(--panel-header-pad) - var(--section-pad));
   }
 
   .section-title {

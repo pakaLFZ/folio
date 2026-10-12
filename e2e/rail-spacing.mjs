@@ -1,8 +1,9 @@
 // Browser check for the chrome's spacing: one screen gutter on the left, right and top; thumbnails
 // centred in the rail at a constant rhythm; the selected highlight padded equally on every side;
 // each thumbnail's hairline on the rail toggle glyph's left edge (the icon's ink, 2/24 of the icon
-// in from its box); the first thumbnail's button (its highlight box) one --panel-pad below the rail toggle; at 1440, the panel's
-// first content one --panel-pad below its header buttons and one --panel-pad inside its edge.
+// in from its box); the first thumbnail's button (its highlight box) one --panel-header-pad below the rail toggle;
+// at 1440, the panel's first content (on the Slide tab the first layout card: its button's top, its preview's left)
+// one --panel-header-pad below its header buttons and one --panel-pad inside its edge.
 // Serves its own copy of decks/example-b. Optional: node e2e/rail-spacing.mjs OUT_DIR for screenshots.
 import { chromium } from "playwright";
 import { serve } from "./lib/server.mjs";
@@ -41,6 +42,7 @@ function measure() {
     panelFirst: first.top - box(document.querySelector('[data-chrome="panel-toggle"] button')).bottom,
     panelLeft: first.left - box(panel).left - 1,
     thumbPad: length("--thumb-pad"),
+    headerPad: length("--panel-header-pad"),
     panelPad: length("--panel-pad"),
     gutter: { left: Math.min(...glass.map((r) => r.left)), right: innerWidth - Math.max(...glass.map((r) => r.right)), top: Math.min(...glass.map((r) => r.top)) },
     insets: thumbs.map((t) => [t.left - rail.left, rail.right - t.right]),
@@ -69,9 +71,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   expect(m.highlight.every((p) => near(p, m.highlight[0])), `${w}: highlight padding ${m.highlight.join(",")}`);
   expect(m.gaps.every((g) => near(g, m.highlight[0] * 2)), `${w}: gap ${m.gaps[0]} is not twice the highlight padding ${m.highlight[0]}`);
   m.thumbEdges.forEach((x, i) => expect(near(x, m.glyphInk), `${w}: thumbnail ${i + 1} edge ${x}, toggle glyph ${m.glyphInk}`));
-  expect(near(m.railFirst, m.panelPad), `${w}: first thumbnail ${m.railFirst} below the rail toggle, not ${m.panelPad}`);
+  expect(near(m.railFirst, m.headerPad), `${w}: first thumbnail ${m.railFirst} below the rail toggle, not ${m.headerPad}`);
   if (w >= 900) {
-    expect(near(m.panelFirst, m.panelPad), `${w}: panel content ${m.panelFirst} below the header buttons, not ${m.panelPad}`);
+    expect(near(m.panelFirst, m.headerPad), `${w}: panel content ${m.panelFirst} below the header buttons, not ${m.headerPad}`);
     expect(near(m.panelLeft, m.panelPad), `${w}: panel content ${m.panelLeft} inside the panel, not ${m.panelPad}`);
   }
   if (shots) await page.screenshot({ path: `${shots}/rail-spacing-after-${w}.png` });

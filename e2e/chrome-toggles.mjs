@@ -89,7 +89,7 @@ async function check(width, height) {
     if (panel) states[name].panelPane = await rect(page, 'aside[aria-label="Deck panel"]');
     if (panel) states[name].panelHeader = await rect(page, 'aside[aria-label="Deck panel"] .pane-header');
     if (rail && width >= 900) states[name].railThumb = await rect(page, 'nav[aria-label="Slides"] [data-rail-slide]');
-    if (panel && width >= 900) states[name].panelCard = await rect(page, 'aside[aria-label="Deck panel"] .panel-body > *');
+    if (panel && width >= 900) states[name].panelCard = await rect(page, 'aside[aria-label="Deck panel"] .panel-body button[aria-label^="Insert "]');
     if (width >= 900) {
       states[name].railFill = await contentRect(page, '[data-chrome="rail-toggles"] button');
       states[name].panelFill = await contentRect(page, '[data-chrome="panel-toggle"] button');
