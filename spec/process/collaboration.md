@@ -14,6 +14,7 @@
 - "tell me when all things r done" *(user, 2026-10-12)*
 - "again right now none of the subagent should test their stuff if testing
   involves waiting. they can write test script." *(user, 2026-10-12)*
+- "from now on for simple task u ask sonnet to do" *(user, 2026-10-12)*
 - "update the collabroation method we are having the default method and save
   in spec now" *(user, 2026-10-12)*
 
@@ -57,6 +58,10 @@ user says otherwise.
   - the rules from `CLAUDE.md`;
   - that the spec is updated first;
   - that it must not launch agents itself.
+- **Model by size.** A simple task (a removal, a spacing or alignment fix, a
+  label, a one-file change) goes to a Sonnet agent (`model: "sonnet"`). A task
+  that designs something new, spans server and web, or changes data goes to
+  the default model.
 - Claude stays the only writer in `/home/li.fuzhi/folio`. Agents never write
   there.
 
