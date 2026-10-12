@@ -41,7 +41,7 @@ export interface CommentsModel {
   draft: DraftState | null;
   editDraft: (update: (d: DraftState) => DraftState) => void;
   discardDraft: () => Promise<void>;
-  send: () => Promise<void>;
+  send: (opts?: { select?: boolean }) => Promise<void>;
   reply: (cid: string, text: string, uploads: Upload[]) => Promise<void>;
   setStatus: (cid: string, status: "open" | "resolved") => Promise<void>;
   upload: (file: File) => Promise<Upload>;
@@ -68,12 +68,12 @@ export function useComments(store: DeckStore): CommentsModel {
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
       setDraft(null);
     };
-    const send = async () => {
+    const send = async ({ select = true }: { select?: boolean } = {}) => {
       if (!draft || (!draft.text.trim() && !draft.uploads.length)) return;
       const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide: draft.slide, region: draft.region, marks: draft.marks, text: draft.text, draft: draft.id, uploads: draft.uploads.map((u) => u.id) } });
       setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
       setDraft(null);
-      setFocus(made.id);
+      if (select) setFocus(made.id);
       store.notify("Comment sent; agents see it in folio status and folio comments");
     };
     const reply = async (cid: string, text: string, uploads: Upload[]) => void (await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));

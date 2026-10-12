@@ -31,6 +31,11 @@
   resolved" toggle struck out in red: "remove them" *(user, 2026-10-12)*.
 - Of the sketch toolbar, circled: "center to deck display area pls and get rid
   of the excess background" *(user, 2026-10-12)*.
+- On the new-comment card, its head line "Region over note, fig:a" and the
+  card around the input struck out in red: "for selection (red), remove the
+  extra box border just attach the input bar near by, and if user click
+  elsewhere with empty input, default meaning discard selection, otherwise,
+  submit" *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -51,19 +56,34 @@
   the mode switch; the four drawing tools, a hairline divider, then Undo and
   Clear, all at the segments' height. *(user, 2026-10-12)*
 - **The bubble.** Releasing a region (or finishing a mark) in comment mode
-  opens the new-comment composer in a small glass card on the canvas, next to
-  the selection, with a pointer toward it; its text field takes focus at once.
-  Its head names the slots the region covers. It sits to the right of the
-  selection's top-right corner; if that runs off the scene or under the panel
-  it flips to the left, then below, then above. It never covers the selection.
-  A redrawn region moves it and keeps the typed text; it follows the slide's
-  zoom and the window's size. The pen, rectangle and arrow keep drawing while
-  it is open, and their marks join this comment. Send closes it and selects
-  the new issue; Esc or its close button discards the draft. Below 900 px it docks
-  to the foot of the window as a sheet.
-- The bubble's composer is the shared input bar (one line, the paperclip,
-  Send; see `chat-and-following.md`), with no hint line. *(user, 2026-10-12:
-  "red means remove (for simplicity)")*
+  attaches the shared input bar (one line, the paperclip, Send; see
+  `chat-and-following.md`) on the canvas next to the selection, and its text
+  field takes focus at once. The bar is the whole thing: no card around it, no
+  head line, no close button and no pointer *(user, 2026-10-12; superseded: a
+  small glass card with a pointer, headed by the slots the region covers)*. It
+  keeps its own bordered surface and takes the floating-glass shadow
+  (`--glass-lift`) so it reads on the slide; its "Uploading" and error lines
+  sit on the same raised surface. The covered slots are no longer shown; they
+  are still stored with the comment. It sits to the right of the selection's
+  top-right corner; if that runs off the scene or under the panel it flips to
+  the left, then below, then above. It never covers the selection. A redrawn
+  region moves it and keeps the typed text; it follows the slide's zoom and
+  the window's size. The pen, rectangle and arrow keep drawing while it is
+  open, and their marks join this comment. Below 900 px it docks to the foot
+  of the window, 12 px in from the edges.
+- **Leaving the bar.** Enter or Send sends the comment, closes the bar and
+  selects the new issue; Esc discards the draft. A press anywhere else (a
+  primary-button pointerdown outside the bar) leaves it *(user, 2026-10-12)*:
+  - with an empty field (or only spaces) and no attachments, the draft is
+    discarded: the selection and the sketch go and the bar closes, as Esc;
+  - with text or attachments, the comment is sent, as Send. It selects the
+    new issue, unless the press was on another issue in the Comments tab,
+    which that issue's own click then selects.
+  These presses do not leave it: on the slide (drawing a new region, which
+  moves the bar, or a mark); on the sketch toolbar; the paperclip's file
+  picker; the zoom chip; a pan (Shift or the middle button).
+- The bar has no hint line. *(user, 2026-10-12: "red means remove (for
+  simplicity)")*
 - **The Comments tab** is one plain list of the current slide's open issues,
   with no hint line, no divider, no section label and no "Show resolved"
   toggle; entering comment mode opens it. Resolved issues are reached on the
@@ -164,6 +184,10 @@
   *(user, 2026-10-12)*
 - A glass shell around the sketch toolbar; the toolbar centred on the window
   instead of the deck display area. *(user, 2026-10-12)*
+- A card, head line ("Region over note, fig:a") or close button around the
+  new-comment input; a pointer tail toward the region. *(user, 2026-10-12)*
+- Losing typed text or attachments on a click away: a draft that holds either
+  is sent, never discarded. *(user, 2026-10-12)*
 
 ## Where it lives
 
@@ -180,8 +204,10 @@
 
 `e2e/comments.mjs`: the bubble opens within 200 ms of the mouseup, beside the
 region and not over it, on screen at 1440x900 and 390x844, with its text field
-focused; Esc discards it; Send closes it; a region over the note and the figure
-lists both slots;
+focused; it is the bare input bar (no card, head line, close button or
+pointer); a click on the sketch toolbar keeps it; Esc discards it; a click away
+with an empty bar discards it and its region; a click away with text sends it;
+Send closes it; a region over the note and the figure lists both slots;
 both screenshots exist; the arrow and the attachment are kept; `folio status`
 prints the comment first; a worker's reply appears live; the selected issue
 is its first bubble with no bell or status and its Send inside the card; no
