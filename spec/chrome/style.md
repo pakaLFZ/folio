@@ -29,6 +29,12 @@
   theme option." *(user, 2026-10-12)* This overrides the earlier grey canvas:
   every page (editor, inbox board, landing) sits on an almost-white page by
   default, and a theme control offers Light, Dark and System.
+- "hide every deck by default" *(user, 2026-10-12)*: the editor's corner
+  holds only the rail toggle; the Every deck link comes back only when the
+  workspace asks for it.
+- Of the space between the open rail and the Edit / Comment / View pill:
+  "this mergin is weird" *(user, 2026-10-12)*. It was the 5 px toggle gap
+  while every pane stands one gutter from the window.
 
 ## Behaviour
 
@@ -41,16 +47,24 @@
   (328 px, 12 px inset, 24 px radius, tabs at the foot) on the right, the
   control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
-  cavitas: the rail's header holds Every deck and the rail toggle in one pill;
-  the panel's header holds the panel toggle after the inbox. The toggles are
+  cavitas: the rail's header holds the rail toggle alone, one corner button;
+  the panel's header holds the panel toggle after the inbox. Every deck (a
+  link to the landing page) is hidden by default and stands before the rail
+  toggle, `--corner-gap` from it, only when the workspace's `folio.toml` sets
+  `[editor] show_deck_list = true`; the server reads it and writes it into the
+  deck page's bootstrap (`window.__FOLIO__.editor.showDeckList`). The landing
+  page at `/` still works when visited directly, and the inbox board's own
+  Every deck button is a separate control, always shown. The toggles are
   one fixed element each, laid over the pane's header at a fixed corner
   (`--corner-x`: the inset, the pane's hairline and the header padding). A
   closed pane moves off-screen by transform and is hidden, kept mounted;
   only the toggle stays, at the same spot and size, as a small glass pill.
   Opening or closing either pane moves and resizes no toggle, at any width.
-- The mode pill stands at the top, one gap (`--corner-gap`) to the right of
-  the rail toggle's pill while the rail is closed, and one gap to the right
-  of the rail while it is open. Its top never changes.
+- The mode pill stands at the top, one gutter (`--gutter`, 12 px) to the
+  right of whatever stands left of it: the rail toggle's pill while the rail
+  is closed, the rail while it is open. One rule, the same distance as
+  between every pane and the window. `--corner-gap` is only the gap between
+  buttons inside one pill. Its top never changes.
 - One slide in focus: the editor opens with the rail closed, so the page
   shows the current slide with the panel open beside it. The rail's toggle
   still opens it; an explicit open or close is remembered per browser
@@ -151,6 +165,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   user asks for multi-slide management.
 - Toggles floating outside their panes, or a toggle that moves or changes size
   when its pane opens or closes.
+- Every deck in the editor's corner by default. *(user, 2026-10-12)*
+- A gap between the mode pill and the rail (or its toggle) other than the
+  gutter. *(user, 2026-10-12)*
 
 ## Where it lives
 
@@ -161,7 +178,9 @@ pre-paint script in `packages/web/index.html`.
 ## Checks
 
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
-panes open, the rail closed and the panel closed, at 1440x900 and 390x844;
+panes open, the rail closed and the panel closed, at 1440x900 and 390x844
+(no Every deck link, the rail's pill one `--corner-btn` wide, the mode pill
+one `--gutter` past the toggle or the rail);
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 

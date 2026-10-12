@@ -229,16 +229,21 @@
   }
 
   .mode-pill {
+    --rail-toggles-w: var(--corner-btn);
     position: fixed;
     top: var(--corner-x);
-    left: calc(var(--corner-x) + var(--corner-btn) * 2 + var(--corner-gap) * 2);
+    left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
     z-index: var(--z-panel);
     height: var(--corner-btn);
     align-items: center;
   }
 
+  .mode-pill[data-deck-list] {
+    --rail-toggles-w: calc(var(--corner-btn) * 2 + var(--corner-gap));
+  }
+
   .mode-pill[data-rail="open"] {
-    left: calc(var(--panel-inset) + var(--rail-w) + var(--corner-gap));
+    left: calc(var(--panel-inset) + var(--rail-w) + var(--gutter));
   }
 
   .rail-list {

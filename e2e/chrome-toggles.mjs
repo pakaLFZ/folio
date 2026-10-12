@@ -1,6 +1,6 @@
 // Browser check: the pane toggles never move or resize as the rail and panel open and close; the
-// mode pill stands one gap past the rail's toggles (rail shut) or past the rail (rail open) on one
-// top line. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
+// rail's corner holds only its toggle (no Every deck by default); the mode pill stands one gutter
+// past the rail's toggle (rail shut) or past the rail (rail open) on one top line. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
@@ -26,7 +26,9 @@ async function check(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
   await page.waitForSelector('[data-chrome="mode"]');
-  const gap = await css(page, "--corner-gap");
+  const gap = await css(page, "--gutter");
+  const button = await css(page, "--corner-btn");
+  expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   const states = {};
   for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false]]) {
     await setOpen(page, "Toggle slides", rail);
@@ -38,12 +40,13 @@ async function check(width, height) {
   const open = states["both open"], railShut = states["rail closed"];
   for (const s of Object.values(states)) {
     expect(same(s.rail, open.rail), `${width}: rail toggles moved`);
+    expect(Math.abs(s.rail.w - button) < 0.01, `${width}: rail toggle pill ${s.rail.w} px wide, not one ${button} px button`);
     expect(same(s.panel, open.panel), `${width}: panel toggle moved`);
     expect(s.mode.y === open.mode.y, `${width}: mode pill top moved`);
     expect(s.mode.y === s.rail.y, `${width}: mode pill top ${s.mode.y} != toggle row top ${s.rail.y}`);
   }
-  expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gap past the toggles`);
-  expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gap past the rail`);
+  expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
+  expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
   console.log(`${width}x${height}`, JSON.stringify({ gap, states }));
   await page.close();
 }
@@ -74,5 +77,5 @@ await remembered(390, 844);
 await check(1440, 900);
 await check(390, 844);
 await browser.close();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, mode pill placed, rail shut by default and remembered");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Every deck hidden, mode pill one gutter out, rail shut by default and remembered");
 process.exit(failures.length ? 1 : 0);
