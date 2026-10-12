@@ -29,8 +29,29 @@
 - The grid icon in the board's top-left corner circled in red: "replace this
   with return button" *(user, 2026-10-12)*. The user works on one deck per
   session.
+- The deck filter ("Every deck 75 / Example deck 54 / Second deck 21") struck
+  out in red: "in single deck mode remove this." *(user, 2026-10-12)*
 
 ## Behaviour
+
+- **Single deck mode** is folio.toml leaving `[editor] show_deck_list` off,
+  the default. The server writes the setting into the inbox page's bootstrap
+  as it does for the deck page (`window.__FOLIO__.editor.showDeckList`), with
+  the workspace's deck when it has exactly one (`inbox.onlyDeck`).
+  - In single deck mode the board shows one deck: the one named by `from`,
+    else the workspace's only deck. Without `from` in a workspace of several
+    decks it shows every deck. The page asks `/api/inbox?scope=<token>`, which
+    narrows the rows, the column counts, the unread count and the Drafts
+    count to that deck.
+  - The deck filter is not rendered, and a `deck` key in the URL is ignored.
+  - A card (and a draft) drops the deck name: its line reads slide id, then
+    age; the slide id takes the muted ink the deck name had, so the line
+    keeps one stronger and one fainter value. When the fallback shows every
+    deck, cards keep their deck names.
+  - With `show_deck_list = true` the board is as below: every deck, the deck
+    filter and deck names on cards.
+  - `folio inbox`, `folio comment next` and agents are unaffected: they see
+    every deck unless they filter.
 
 - `/inbox` shows every comment of every deck as cards in five columns, left to
   right:
@@ -82,7 +103,8 @@
   the previous page is this site, else to the only deck when the workspace
   has one, else to `/`. It is always an `<a href>`, so a middle-click opens a
   new tab. The landing page at `/` still exists when visited directly.
-- The top bar holds, after the title: Search, the deck filter and Drafts,
+- The top bar holds, after the title: Search, the deck filter (deck list
+  mode only) and Drafts,
   all 32 px high with one 8 px gap. Drafts open from a toggle above the
   board. The filter lives in the URL.
 - The deck filter is the chrome's `Select`: a 6 px button naming the current deck
@@ -136,6 +158,8 @@
   filter by slot with `folio comment search --slot`.
 - An Every deck grid link on the board (replaced 2026-10-12 by the return
   button).
+- A deck filter in single deck mode (removed 2026-10-12; the board shows the
+  deck the user came from).
 - A native `<select>` anywhere in the chrome: its OS list, blue highlight and
   system font are not the chrome.
 
@@ -167,5 +191,10 @@ toggle, slot filter or native `<select>` on the bar; picking a deck from the
 keyboard shows only its cards; "Every deck" restores the full count; the
 editor's inbox link carries `from` and `slide`, the board has no Every deck
 link, and the return button links to and opens that deck at that slide.
+In single deck mode, opened with `from`, only that deck's cards show,
+with no deck filter and no deck name on a card, and the Queue, unread and
+Drafts counts equal `/api/inbox?scope=`; without `from` both decks show and
+still no filter; the deck menu checks run with `showDeckList` patched on in
+the page bootstrap, where cards name their deck.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
 matches the page, bulk resolve.

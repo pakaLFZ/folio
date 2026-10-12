@@ -6,6 +6,7 @@
 import { ArrowDown, ArrowUp, Check, Pause, Play } from "lucide-react";
 import type { InboxRow } from "@folio/core";
 import { at } from "../boot";
+import { cn } from "../ui/cn";
 import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
 
@@ -29,8 +30,10 @@ function Act({ label, onClick, children }: { label: string; onClick: () => void;
  * @param props.dnd - the drag wiring for the card and its link, from `DragCard`.
  * @param props.onOpen - opens the card's chat beside the board (a modified
  *   click opens its slide instead).
+ * @param props.deckShown - names the deck before the slide; off when the
+ *   board shows one deck (single deck mode), where the slide id leads.
  */
-export function BoardCard({ row, filter, onMove, onOpen, dnd }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onOpen: () => void; dnd?: CardDnd }) {
+export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onOpen: () => void; dnd?: CardDnd; deckShown?: boolean }) {
   const thumb = at(`${row.deck}/comments/${row.id}/shot-region.png`);
   return (
     <li {...dnd?.liProps} className="group relative rounded-card bg-surface outline outline-1 outline-line" data-card={row.id}>
@@ -40,8 +43,8 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd }: { row: InboxRow;
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
           {row.unread && row.following ? <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}
-          <span className="truncate text-ink-muted">{row.deckTitle}</span>
-          <span className="num shrink-0">{row.slide}</span>
+          {deckShown ? <span className="truncate text-ink-muted">{row.deckTitle}</span> : null}
+          <span className={cn("num shrink-0", !deckShown && "text-ink-muted")}>{row.slide}</span>
           <span className="num ml-auto shrink-0">{ago(row.updatedAt)}</span>
         </span>
         <span className="mt-1 line-clamp-3 text-[12px] leading-snug">

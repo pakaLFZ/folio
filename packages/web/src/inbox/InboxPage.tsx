@@ -18,7 +18,7 @@ import { ColumnCards, DragCard } from "./boardDndParts";
 import { ChatPanel } from "./ChatPanel";
 import { originParams, ReturnButton } from "./ReturnButton";
 import { useFollowNotifications } from "./notify";
-import { ago, filterFromUrl, rowLink, useInbox } from "./inboxData";
+import { ago, deckScope, filterFromUrl, rowLink, singleDeckMode, useInbox } from "./inboxData";
 
 const COLUMNS: { view: Exclude<InboxView, "drafts">; title: string; drop: "queue" | "held" | "done" | null }[] = [
   { view: "queue", title: "Queue", drop: "queue" },
@@ -41,8 +41,8 @@ function moveCard(row: InboxRow, column: "queue" | "held" | "done", rank?: numbe
 }
 
 /** One column with its drop zone. */
-function Column({ col, rows, filter, onMove, onOpen }: {
-  col: (typeof COLUMNS)[number]; rows: InboxRow[]; filter: URLSearchParams; onMove: (row: InboxRow, m: Move) => void; onOpen: (row: InboxRow) => void;
+function Column({ col, rows, filter, deckShown, onMove, onOpen }: {
+  col: (typeof COLUMNS)[number]; rows: InboxRow[]; filter: URLSearchParams; deckShown: boolean; onMove: (row: InboxRow, m: Move) => void; onOpen: (row: InboxRow) => void;
 }) {
   const [more, setMore] = useState(false);
   const { rows: placed, accepts, over, setNodeRef } = useDropColumn(col.view, col.drop);
@@ -60,7 +60,7 @@ function Column({ col, rows, filter, onMove, onOpen }: {
         <ColumnCards view={col.view} ids={shown.map((r) => r.id)}>
           {shown.map((r) => (
             <DragCard key={r.id} row={r} sourceOnly={!col.drop}>
-              {(dnd) => <BoardCard row={r} filter={filter} dnd={dnd} onMove={(m) => onMove(r, m)} onOpen={() => onOpen(r)} />}
+              {(dnd) => <BoardCard row={r} filter={filter} deckShown={deckShown} dnd={dnd} onMove={(m) => onMove(r, m)} onOpen={() => onOpen(r)} />}
             </DragCard>
           ))}
         </ColumnCards>
@@ -72,14 +72,14 @@ function Column({ col, rows, filter, onMove, onOpen }: {
 }
 
 /** The user's drafts, opened from the toggle. */
-function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams }) {
+function Drafts({ rows, deckShown }: { rows: InboxRow[]; deckShown: boolean }) {
   if (!rows.length) return <p className="px-1 pb-3 text-[12px] text-ink-faint">No drafts. A comment you start and leave is kept here.</p>;
   return (
     <ul className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
       {rows.map((r) => (
         <li key={r.id} className="w-60 shrink-0 rounded-card bg-surface outline outline-1 outline-line">
           <a href={rowLink(r)} className="block p-2 text-[12px]">
-            <span className="flex gap-1.5 text-[11px] text-ink-faint"><span className="truncate text-ink-muted">{r.deckTitle}</span><span className="num">{r.slide}</span><span className="num ml-auto">{ago(r.updatedAt)}</span></span>
+            <span className="flex gap-1.5 text-[11px] text-ink-faint">{deckShown ? <span className="truncate text-ink-muted">{r.deckTitle}</span> : null}<span className={cn("num", !deckShown && "text-ink-muted")}>{r.slide}</span><span className="num ml-auto">{ago(r.updatedAt)}</span></span>
             <span className="line-clamp-2">{r.lastMessage || "(sketch only)"}</span>
           </a>
         </li>
@@ -100,10 +100,10 @@ function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts, set
     <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chatOpen && "sm:pr-[400px]")}>
       <ReturnButton />
       <h1 className="text-[13px] font-medium">Inbox</h1>
-      <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
+      <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : singleDeckMode ? "reading the deck" : "reading every deck"}</span>
       <span className="flex-1" />
       <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-control border border-line bg-raised px-3 text-[12px] sm:w-56" />
-      <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />
+      {singleDeckMode ? null : <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />}
       <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts} className="h-8 text-[12px]">Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
       {settings}
       <ThemeSwitch />
@@ -160,15 +160,17 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
 /** The page. */
 export function InboxPage() {
   const [filter, update] = useBoardFilter();
+  const [scope] = useState(() => deckScope());
   const query = useMemo(() => {
     const q = new URLSearchParams(filter);
     q.set("view", "all");
     q.delete("done");
     q.delete("deck");
+    if (scope) q.set("scope", scope);
     return q.toString();
-  }, [filter]);
+  }, [filter, scope]);
   const data = useInbox(query);
-  const deck = filter.get("deck");
+  const deck = singleDeckMode ? null : filter.get("deck");
   const rows = useMemo(() => (data?.rows ?? []).filter((r) => !deck || r.deck === deck || r.deckTitle === deck), [data, deck]);
   const [showDrafts, setShowDrafts] = useState(filter.get("view") === "drafts");
   const [chat, setChat] = useState<InboxRow | null>(null);
@@ -184,11 +186,11 @@ export function InboxPage() {
   return (
     <div className="flex h-full flex-col">
       <BoardHeader data={data} filter={filter} update={update} chatOpen={!!chat} showDrafts={showDrafts} onDrafts={() => setShowDrafts(!showDrafts)} settings={<BoardSettings doneShown={doneShown} onDoneShown={setDoneShown} />} />
-      {showDrafts ? <div className="px-3 sm:px-4"><Drafts rows={byView.drafts ?? []} filter={filter} /></div> : null}
+      {showDrafts ? <div className="px-3 sm:px-4"><Drafts rows={byView.drafts ?? []} deckShown={!scope} /></div> : null}
       {!doneShown && filter.get("search") ? <HiddenDoneMatches count={byView.done?.length ?? 0} onShow={() => setDoneShown(true)} /> : null}
-      <BoardDnd byView={byView} columns={COLUMNS} onDrop={(row, target, index) => onDrop(row, COLUMNS.find((c) => c.drop === target)!, index)} renderLifted={(r) => <BoardCard row={r} filter={filter} onMove={() => {}} onOpen={() => {}} />}>
+      <BoardDnd byView={byView} columns={COLUMNS} onDrop={(row, target, index) => onDrop(row, COLUMNS.find((c) => c.drop === target)!, index)} renderLifted={(r) => <BoardCard row={r} filter={filter} deckShown={!scope} onMove={() => {}} onOpen={() => {}} />}>
       <main className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 has-[[data-placeholder]]:snap-none sm:snap-none sm:px-4">
-        {COLUMNS.filter((col) => doneShown || col.view !== "done").map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} onMove={onMove} onOpen={setChat} />)}
+        {COLUMNS.filter((col) => doneShown || col.view !== "done").map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} deckShown={!scope} onMove={onMove} onOpen={setChat} />)}
         {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
       </BoardDnd>
