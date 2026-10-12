@@ -1,6 +1,8 @@
-// Browser check for slide actions in the panel: duplicate, switch background, archive (moved, not deleted).
+// Browser check for slide actions in the panel: duplicate, switch background, archive (moved, not deleted);
+// the Slide tab lists no slot rows and prints no slide id, layout or revision.
 // Needs a server on port 4390 serving decks/example-b.
 import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
 const deck = `${root}decks/example-b`;
@@ -8,6 +10,12 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
+await page.getByRole("button", { name: "Duplicate" }).waitFor();
+const shown = JSON.parse(execFileSync("node", ["packages/cli/bin/folio.mjs", "show", "decks/example-b/s001"], { cwd: root, encoding: "utf8" }));
+const panel = await page.locator('aside[aria-label="Deck panel"]').innerText();
+const leaks = [/\bSlots\b/, /\b\d+\/\d+\b/, /\bempty\b/, new RegExp(shown.rev.slice(0, 6))].filter((r) => r.test(panel));
+console.log("Slide tab free of slot rows and rev text:", leaks.length === 0, leaks.map(String).join(" "));
+if (leaks.length) throw new Error(`Slide tab still shows ${leaks.join(", ")}`);
 await page.getByRole("button", { name: "Duplicate" }).click();
 await page.waitForTimeout(600);
 const order = JSON.parse(readFileSync(`${deck}/deck.json`, "utf8")).order;
