@@ -3,6 +3,7 @@
  */
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { checkCommand } from "./check.js";
+import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { serveCommand } from "./serve.js";
@@ -18,6 +19,7 @@ export const COMMANDS: Record<string, Command> = {
   show: showCommand,
   prompt: promptCommand,
   check: checkCommand,
+  pdf: pdfCommand,
   status: statusCommand,
   queue: queueCommand,
   comments: commentsCommand,
@@ -42,6 +44,7 @@ export function usage(): string {
     "  show <deck>/<id>                               print a slide and its revision",
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
+    "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
     "  status [path] [--json]                         open comments, counts and stored warnings, no rendering",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
