@@ -16,6 +16,7 @@ import { call } from "./api";
 import { CommentsTab } from "./comments/CommentsTab";
 import { InboxWalk, inboxOrigin } from "./inbox/InboxWalk";
 import { useFollowNotifications } from "./inbox/notify";
+import { CommentBubble } from "./comments/CommentBubble";
 import { CommentToolbar } from "./comments/CommentToolbar";
 import { Sketch } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
@@ -49,6 +50,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
     chrome: (
       <>
         <CommentToolbar model={comments} state={state} />
+        {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
         {origin ? <div className="pointer-events-none fixed inset-x-0 top-14 z-[20] flex justify-center px-3"><InboxWalk origin={origin} current={comments.focus ?? comments.draft?.id ?? null} /></div> : null}
       </>
     ),

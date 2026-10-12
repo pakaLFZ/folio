@@ -63,7 +63,7 @@ await page.mouse.move(box.x + 100 * k, box.y + 100 * k);
 await page.mouse.down();
 await page.mouse.move(box.x + 300 * k, box.y + 200 * k, { steps: 5 });
 await page.mouse.up();
-await page.locator("aside textarea").first().fill("Half-written thought about the title");
+await page.locator('[aria-label="New comment"] :is(textarea, input:not([type=file]))').first().fill("Half-written thought about the title");
 await page.waitForTimeout(1800);
 await page.goto(`${base}/inbox?view=drafts`, { waitUntil: "load" });
 await page.getByRole("button", { name: /^Drafts/ }).waitFor();
@@ -71,8 +71,8 @@ const draftLink = page.locator('li:has-text("Half-written thought about the titl
 await draftLink.waitFor({ timeout: 5000 });
 await draftLink.click();
 await page.waitForURL(/draft=/);
-await page.waitForFunction(() => document.querySelector("aside textarea")?.value, null, { timeout: 5000 }).catch(() => {});
-const restored = await page.locator("aside textarea").first().inputValue().catch(() => "");
+await page.waitForFunction(() => document.querySelector('[aria-label="New comment"] :is(textarea, input:not([type=file]))')?.value, null, { timeout: 5000 }).catch(() => {});
+const restored = await page.locator('[aria-label="New comment"] :is(textarea, input:not([type=file]))').first().inputValue().catch(() => "");
 const region = await page.locator("main svg rect[stroke-dasharray]").count();
 check("a draft reopens with its text and region", restored === "Half-written thought about the title" && region >= 1, `text "${restored}", region drawn ${region}`);
 

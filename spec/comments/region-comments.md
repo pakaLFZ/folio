@@ -11,6 +11,8 @@
   rectangles, draw arrows to help commentin" *(user, 2026-10-12)*
 - Only the user resolves; a worker may mark a comment answered.
   *(user, 2026-10-12)*
+- "when I select, automatically insert a msg bubble next to it"
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -19,8 +21,19 @@
   of the scene offers Region, Pen, Rectangle and Arrow, Undo and Clear. Marks
   are vectors in pt on the pack canvas, drawn in ink over the slide; they never
   change the slide. Without a region, the region is the sketch's bounding box.
-- Entering comment mode opens the Comments tab with the composer; it names the
-  slots the region covers.
+- **The bubble.** Releasing a region (or finishing a mark) in comment mode
+  opens the new-comment composer in a small glass card on the canvas, next to
+  the selection, with a pointer toward it; its text field takes focus at once.
+  Its head names the slots the region covers. It sits to the right of the
+  selection's top-right corner; if that runs off the scene or under the panel
+  it flips to the left, then below, then above. It never covers the selection.
+  A redrawn region moves it and keeps the typed text; it follows the slide's
+  zoom and the window's size. The pen, rectangle and arrow keep drawing while
+  it is open, and their marks join this comment. Send closes it and the pin
+  appears; Esc or its close button discards the draft. Below 900 px it docks
+  to the foot of the window as a sheet.
+- Entering comment mode opens the Comments tab: this slide's threads, with the
+  hint "Draw a region on the slide to comment" while nothing is selected.
 - **The record** is one file, `comments/<cid>.json`: slide, the slide's
   revision, region, marks, the covered slots as they were (text, figure path, or
   hook with its inputs and last run, and overflow), the thread, status,
@@ -48,17 +61,22 @@
 - Comments inside the slide source (open-slide stores base64 markers in JSX).
 - A worker resolving a comment.
 - Red pins: danger red is for warnings only; pins are ink.
+- The new-comment composer only in the side panel, far from the region it is
+  about; and two composers for one draft.
 
 ## Where it lives
 
 `packages/core/src/comments.ts`, `packages/server/src/comments/`
 (`service.ts`, `store.ts`, `shots.ts`, `routes.ts`),
 `packages/web/src/comments/` (`Sketch.tsx`, `marks.tsx`, `CommentToolbar.tsx`,
-`CommentsTab.tsx`, `useComments.ts`), `packages/cli/src/commentcmds.ts`,
+`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`), `packages/cli/src/commentcmds.ts`,
 `services.ts` (the table).
 
 ## Checks
 
-`e2e/comments.mjs`: a region over the note and the figure lists both slots;
+`e2e/comments.mjs`: the bubble opens within 200 ms of the mouseup, beside the
+region and not over it, on screen at 1440x900 and 390x844, with its text field
+focused; Esc discards it; Send closes it; a region over the note and the figure
+lists both slots;
 both screenshots exist; the arrow and the attachment are kept; `folio status`
 prints the comment first; a worker's reply appears live; Resolve archives it.
