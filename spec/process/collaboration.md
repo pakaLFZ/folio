@@ -15,6 +15,8 @@
 - "again right now none of the subagent should test their stuff if testing
   involves waiting. they can write test script." *(user, 2026-10-12)*
 - "from now on for simple task u ask sonnet to do" *(user, 2026-10-12)*
+- "try avoid use the same subagent over and over again as this serves as context
+  refresh for cost saving as well" *(user, 2026-10-12)*
 - "update the collabroation method we are having the default method and save
   in spec now" *(user, 2026-10-12)*
 
@@ -47,9 +49,11 @@ user says otherwise.
   branched from the latest `master`. Tasks are not merged into one agent,
   and they are not held back to be sequenced by dependency; overlaps are
   resolved when merging.
-- A request that arrives while agents are running gets a new agent of its
-  own. If it changes the exact lines an agent is already editing, it is sent
-  to that agent instead.
+- A request that arrives while agents are running gets a **new** agent of its
+  own, even when it touches the same files as a running one. The brief names
+  the sibling so the diff stays small, and overlaps are resolved at merge.
+  Agents are not reused: a fresh agent starts from a fresh context, which
+  is also cheaper than an agent that has accumulated a long one.
 - Each agent's brief says:
   - the user's words, quoted;
   - what each mark means;
