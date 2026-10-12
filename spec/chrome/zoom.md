@@ -26,6 +26,14 @@
   Shift/sideways wheel) must move the slide freely in both x and y at any zoom
   at or above fit, including the axis the slide already fits inside the scene
   — not only the axis that overflows.
+- "make zoom indicator auto hide (with fade animation) and move it next to
+  the top view mode button group" *(user, 2026-10-12)*. Read as: the chip
+  moves from the scene's bottom-left to the top row, one gutter right of the
+  Edit/View switch, on the switch's own centre line and at its height; it
+  appears while zooming and for about 1.5 s after the last change, or while
+  the row is hovered, then fades out over about 200 ms (no fade under
+  `prefers-reduced-motion`); it is still clickable while visible, and at fit
+  it never shows.
 
 ## Behaviour
 
@@ -145,6 +153,8 @@
 - Regions or marks stored in screen px or in zoomed units.
 - Zoom on the print page or in thumbnails.
 - A zoom chip shown at fit.
+- A zoom chip that stays glued to the scene corner instead of the top row, or
+  one that sits off the mode switch's centre line.
 - Space-drag as the way to pan (proposed first; the user chose Shift).
 - Shift taking over a drag while the caret is in a text slot.
 - Pan locked to the axis that overflows: a drag or wheel pan moves the slide
@@ -153,10 +163,14 @@
 
 ## Where it lives
 
-`packages/web/src/editor/Scene.tsx` (the free scene, the slide's translate,
-the chip), `packages/web/src/editor/useZoom.ts` (wheel, drag, keys, the
-pointer-anchored zoom, the 2D pan offset and its clamp), `packages/web/src/editor/zoom.ts`
-(the pure rules: clamp, wheel intent, key step, the pan bound).
+`packages/web/src/editor/Scene.tsx` (the free scene and the slide's translate;
+it lifts the zoom value and reset up to its `onZoom` prop instead of drawing
+the chip itself), `packages/web/src/editor/chrome.tsx` (the chip, beside the
+mode switch, with its own show/hover/linger/fade state),
+`packages/web/src/editor/DeckEditor.tsx` (holds the lifted zoom state),
+`packages/web/src/editor/useZoom.ts` (wheel, drag, keys, the pointer-anchored
+zoom, the 2D pan offset and its clamp), `packages/web/src/editor/zoom.ts` (the
+pure rules: clamp, wheel intent, key step, the pan bound).
 
 ## Checks
 
@@ -180,3 +194,6 @@ context menu, while a plain right-click with no movement leaves the context
 menu alone; a right-drag still moves the slide vertically after zooming to a
 level that overflows the scene's width but still fits its height (the one the
 user's screenshot showed stuck); zoom resets on the next slide.
+`e2e/chrome-toggles.mjs` also checks the chip's new position: hidden (opacity
+0) at fit, shown (opacity 1) on the mode switch's centre line right after a
+wheel zoom, and hidden again after the linger delay.

@@ -79,6 +79,36 @@
   screenshot with the panes closed: the rail toggle pill, the mode switch and
   the panel toggle pill stood at three different tops and heights instead of
   one row.
+- "pls align icons" *(user, 2026-10-12)*: every top-row control (the rail
+  toggle, the mode switch, the panel toggle, and the panel header's inbox and
+  theme buttons) shares one top, one height, and one icon centre line.
+- "wait, I see they already aligned. just remove this background and then I
+  think its nice" *(user, 2026-10-12)*, of the Edit/View mode switch: the
+  glass well, sunken fill, border and padding around the two segments are
+  gone; the selected segment keeps its raised pill, the unselected one is
+  plain text and icon; the segments still fill the top row's height and
+  top, so the icon centres stay on the row's line.
+- "this hover shadow touches top, consider make the button in fig 2 slightly
+  larger so that the icon aligns while hover shadow dont touch edge?"
+  *(user, 2026-10-12)*: every corner button's hover and press background sits
+  inside its pane, inset from the pane's top and side edges by
+  `--panel-header-pad` (6-7 px); it never touches a pane edge. The mode
+  switch's segments fill the row from the panes' top to the header row's
+  bottom, its icons on the same centre line as the toggles', with no
+  background behind it.
+- "also u see that the margin is not balanced", circled the space above and
+  below the rail's and the panel's header icons *(user, 2026-10-12)*: inside
+  each pane, the space from the pane's top to the header row equals the space
+  from the row to the first content below it (the rail's first thumbnail, the
+  panel's first card), both the one `--panel-header-pad` token that insets
+  the hover boxes. The rail's first thumbnail and the panel's first card
+  start at the same y.
+- "make zoom indicator auto hide (with fade animation) and move it next to
+  the top view mode button group, and then make the tool row align with the
+  tab row to the right" *(user, 2026-10-12)*: the zoom percentage chip moved
+  from the scene's bottom-left to the top row, one gutter right of the mode
+  switch, on its centre line (spec/chrome/zoom.md). The sketch toolbar's
+  centre line now matches the panel's tab bar at the panel's foot.
 
 ## Behaviour
 
@@ -396,6 +426,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - The deck title and the err/warn/note line in the panel header.
   *(user, 2026-10-12)*
 - A glass shell around the mode switch. *(user, 2026-10-12)*
+- A well or glass background behind the mode switch. *(user, 2026-10-12)*
+- A corner button's hover or press background touching the pane's edge, or
+  unbalanced space above and below the header row. *(user, 2026-10-12)*
 - A visible grip, bar or dots on a pane's edge at rest; a toggle that moves
   or resizes when a pane is resized; a scene narrower than 320 px between
   open panes; resizing below 900 px.
@@ -406,7 +439,13 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 the pane grips in `packages/web/src/editor/ResizeHandle.tsx` and their widths in
 `packages/web/src/editor/paneWidths.ts`,
 `theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the
-pre-paint script in `packages/web/index.html`.
+pre-paint script in `packages/web/index.html`. The top row's corner buttons,
+the mode switch and the zoom chip live in `packages/web/src/editor/chrome.tsx`;
+the panel's header icons (now a fixed row beside the panel toggle, not inside
+the pane's own header) in `packages/web/src/editor/Panel.tsx`; the zoom value
+is lifted from `packages/web/src/editor/Scene.tsx` to
+`packages/web/src/editor/DeckEditor.tsx` so the chip can float outside the
+scene.
 
 ## Checks
 
@@ -419,7 +458,17 @@ top at `--panel-inset`, no wrapper with a background or border around it, at
 both panes closed the rail toggle pill, the mode switch and the panel toggle
 pill sharing one top (`--panel-inset`) and one height (`--corner-btn`));
 and checks that a fresh browser opens with the rail closed and that an opened
-rail stays open across a reload, with the toggle in place.
+rail stays open across a reload, with the toggle in place. It also measures,
+at 900 px and up: every top-row icon (the rail toggle, the mode switch, the
+panel toggle, the panel's inbox and theme buttons) on one centre line; every
+corner button's hover fill inset from its pane's edges by
+`--panel-header-pad`, never touching them; the space above the header row
+(pane top to the hover fill) equalling the space below it (row bottom to the
+rail's first thumbnail or the panel's first card), both
+`--panel-header-pad`, and the rail's first thumbnail and the panel's first
+card starting at the same y; the zoom chip hidden at fit, shown on the mode
+switch's centre line after a wheel zoom, and gone after the linger delay;
+and the sketch toolbar's centre line matching the panel's tab bar.
 
 `e2e/comments.mjs` (View mode: no region and no outlined slot on the slide;
 the Comments tab lists the issue with no input bar and no Resolve).
@@ -432,8 +481,8 @@ no grips). `packages/web/test/paneWidths.test.ts` (limits and fitting).
 gutters, every thumbnail's left and right inset, the gaps between thumbnails,
 and the selected highlight's four paddings, each within 1 px; every
 thumbnail's hairline on the rail toggle glyph's ink edge; the first thumbnail
-and, at 1440, the panel's first content one `--panel-pad` under the header
-buttons; the panel's content `--panel-pad` inside its edge);
+and, at 1440, the panel's first content one `--panel-header-pad` under the
+header buttons; the panel's content `--panel-pad` inside its edge);
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
 above were computed per surface; side-by-side with `~/cavitas/scene.html`. `e2e/theme.mjs`: with storage
 cleared the editor and inbox pages have luminance at least 0.95; Dark is dark

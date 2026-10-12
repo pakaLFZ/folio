@@ -7,6 +7,13 @@
 // toggle's bottom edge (one --corner-btn less one hairline), so its content starts right under it.
 // With both panes closed, the rail toggle pill, the mode switch and the panel toggle pill share the
 // same top edge (--panel-inset) and the same height (--corner-btn), so they read as one row.
+// The whole top row (rail toggle, mode switch, panel toggle, the panel's inbox and theme buttons)
+// shares one icon centre line (spec/chrome/style.md, "pls align icons", user 2026-10-12). Every
+// corner button's hover background sits inset from the pane's edges by --panel-header-pad, never
+// touching them, and the space from a pane's top to its button row equals the space from the row
+// to the pane's first content (same token both sides; "the margin is not balanced", user 2026-10-12).
+// The zoom chip beside the mode switch shares its centre line and only shows while zoomed (spec/chrome/zoom.md).
+// The sketch toolbar's centre line matches the panel's tab bar.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
 const shots = process.argv[2];
@@ -16,7 +23,13 @@ const expect = (ok, what) => ok || failures.push(what);
 const rect = (page, sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; });
 const css = (page, name) => page.evaluate((n) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)), name);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const modeSwitch = '[data-chrome="mode"] [role="group"]';
+const modeSwitch = '[data-chrome="mode"] [role="radiogroup"]';
+const iconCenter = (page, sel) => page.locator(sel).first().locator("svg").first().evaluate((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+const contentRect = (page, sel) => page.locator(sel).first().evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  return { top: r.top + parseFloat(cs.paddingTop), left: r.left + parseFloat(cs.paddingLeft), right: r.right - parseFloat(cs.paddingRight), bottom: r.bottom - parseFloat(cs.paddingBottom) };
+});
 const shells = (page) => page.locator(modeSwitch).first().evaluate((el) => {
   const found = [];
   for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
@@ -31,7 +44,18 @@ const shells = (page) => page.locator(modeSwitch).first().evaluate((el) => {
 });
 
 async function measure(page) {
-  return { rail: await rect(page, '[data-chrome="rail-toggles"]'), panel: await rect(page, '[data-chrome="panel-toggle"]'), mode: await rect(page, modeSwitch) };
+  return {
+    rail: await rect(page, '[data-chrome="rail-toggles"]'),
+    panel: await rect(page, '[data-chrome="panel-toggle"]'),
+    mode: await rect(page, modeSwitch),
+    railIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button'),
+    panelIcon: await iconCenter(page, '[data-chrome="panel-toggle"] button'),
+    modeIcon: await iconCenter(page, modeSwitch + " button"),
+    inbox: await rect(page, '[data-chrome="panel-header-icons"] a'),
+    inboxIcon: await iconCenter(page, '[data-chrome="panel-header-icons"] a'),
+    theme: await rect(page, '[data-chrome="panel-header-icons"] button'),
+    themeIcon: await iconCenter(page, '[data-chrome="panel-header-icons"] button'),
+  };
 }
 
 async function setOpen(page, name, open) {
@@ -47,6 +71,7 @@ async function check(width, height) {
   const gap = await css(page, "--gutter");
   const button = await css(page, "--corner-btn");
   const inset = await css(page, "--panel-inset");
+  const headerPad = await css(page, "--panel-header-pad");
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   const states = {};
   for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false], ["both closed", false, false]]) {
@@ -56,7 +81,16 @@ async function check(width, height) {
     states[name].shells = await shells(page);
     if (rail) states[name].railPane = await rect(page, 'nav[aria-label="Slides"]');
     if (rail) states[name].railHeader = await rect(page, 'nav[aria-label="Slides"] .pane-header');
+    if (panel) states[name].panelPane = await rect(page, 'aside[aria-label="Deck panel"]');
     if (panel) states[name].panelHeader = await rect(page, 'aside[aria-label="Deck panel"] .pane-header');
+    if (rail && width >= 900) states[name].railThumb = await rect(page, 'nav[aria-label="Slides"] [data-rail-slide]');
+    if (panel && width >= 900) states[name].panelCard = await rect(page, 'aside[aria-label="Deck panel"] .panel-body > *');
+    if (width >= 900) {
+      states[name].railFill = await contentRect(page, '[data-chrome="rail-toggles"] button');
+      states[name].panelFill = await contentRect(page, '[data-chrome="panel-toggle"] button');
+      states[name].inboxFill = await contentRect(page, '[data-chrome="panel-header-icons"] a');
+      states[name].themeFill = await contentRect(page, '[data-chrome="panel-header-icons"] button');
+    }
     if (shots && width === 1440) await page.screenshot({ path: `${shots}/chrome-${name.replace(" ", "-")}.png` });
   }
   const open = states["both open"], railShut = states["rail closed"];
@@ -69,6 +103,45 @@ async function check(width, height) {
     expect(s.shells.length === 0, `${width}: mode switch inside a shell: ${s.shells.join(", ")}`);
     if (width >= 900 && s.railHeader) expect(Math.abs(s.railHeader.bottom - s.rail.bottom) < 0.01, `${width}: rail header ends ${s.railHeader.bottom}, toggle ${s.rail.bottom}`);
     if (width >= 900 && s.panelHeader) expect(Math.abs(s.panelHeader.bottom - s.panel.bottom) < 0.01, `${width}: panel header ends ${s.panelHeader.bottom}, toggle ${s.panel.bottom}`);
+    // Every top-row box shares one top and one height (the mode switch's own box, not its wrapper row).
+    if (width >= 900) {
+      expect(Math.abs(s.mode.y - s.rail.y) < 0.01, `${width}: mode switch top ${s.mode.y} != rail toggle top ${s.rail.y}`);
+      expect(Math.abs(s.mode.h - button) < 0.01, `${width}: mode switch height ${s.mode.h}, not ${button}`);
+      if (s.panelPane) {
+        expect(Math.abs(s.inbox.y - inset) < 0.01, `${width}: inbox box top ${s.inbox.y} != panes' top ${inset}`);
+        expect(Math.abs(s.inbox.h - button) < 0.01, `${width}: inbox box height ${s.inbox.h}, not ${button}`);
+        expect(Math.abs(s.theme.y - inset) < 0.01, `${width}: theme box top ${s.theme.y} != panes' top ${inset}`);
+        expect(Math.abs(s.theme.h - button) < 0.01, `${width}: theme box height ${s.theme.h}, not ${button}`);
+      }
+      // One icon centre line across the whole row.
+      const centres = [s.railIcon, s.panelIcon, s.modeIcon, s.inboxIcon, s.themeIcon];
+      const spread = Math.max(...centres) - Math.min(...centres);
+      expect(spread < 0.5, `${width}: icon centres span ${spread.toFixed(2)} px: ${centres.map((c) => c.toFixed(2)).join(", ")}`);
+      // No corner button's painted hover background touches the pane it sits over.
+      if (s.railPane) {
+        expect(s.railFill.top > s.railPane.y + 0.5, `${width}: rail toggle hover touches the rail's top edge`);
+        expect(s.railFill.left > s.railPane.x + 0.5, `${width}: rail toggle hover touches the rail's left edge`);
+      }
+      if (s.panelPane) {
+        expect(s.panelFill.top > s.panelPane.y + 0.5, `${width}: panel toggle hover touches the panel's top edge`);
+        expect(s.panelFill.right < s.panelPane.right - 0.5, `${width}: panel toggle hover touches the panel's right edge`);
+        expect(s.inboxFill.top > s.panelPane.y + 0.5, `${width}: inbox hover touches the panel's top edge`);
+        expect(s.themeFill.top > s.panelPane.y + 0.5, `${width}: theme hover touches the panel's top edge`);
+      }
+      // Equal space above the row (pane top to the hover fill's top) and below it (button bottom to the first
+      // content), both the same --panel-header-pad token used to inset the hover boxes.
+      if (s.railThumb) {
+        const above = s.railFill.top - s.railPane.y, below = s.railThumb.y - s.rail.bottom;
+        expect(Math.abs(above - below) < 1, `${width}: rail margins unbalanced, above ${above.toFixed(2)} below ${below.toFixed(2)}`);
+        expect(Math.abs(below - headerPad) < 1, `${width}: rail space below the row ${below.toFixed(2)} != --panel-header-pad ${headerPad}`);
+      }
+      if (s.panelCard) {
+        const above = s.inboxFill.top - s.panelPane.y, below = s.panelCard.y - s.panel.bottom;
+        expect(Math.abs(above - below) < 1, `${width}: panel margins unbalanced, above ${above.toFixed(2)} below ${below.toFixed(2)}`);
+        expect(Math.abs(below - headerPad) < 1, `${width}: panel space below the row ${below.toFixed(2)} != --panel-header-pad ${headerPad}`);
+      }
+      if (s.railThumb && s.panelCard) expect(Math.abs(s.railThumb.y - s.panelCard.y) < 1, `${width}: rail's first thumbnail ${s.railThumb.y} and panel's first card ${s.panelCard.y} do not start at the same y`);
+    }
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
@@ -104,10 +177,48 @@ async function remembered(width, height) {
   await page.close();
 }
 
+/** The zoom chip: hidden at fit, shown and on the switch's centre line after a wheel zoom, gone after the delay. */
+async function zoomCheck() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  const chip = page.locator('[data-chrome="zoom"]');
+  expect((await chip.count()) === 0, "zoom chip present at fit");
+  await page.mouse.move(900, 500);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(300);
+  expect((await chip.count()) === 1 && (await chip.evaluate((el) => getComputedStyle(el).opacity)) === "1", "zoom chip not shown after a wheel zoom");
+  const chipCentre = await iconCenter_text(page);
+  const modeY = await page.locator(modeSwitch).first().evaluate((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+  expect(Math.abs(chipCentre - modeY) < 0.5, `zoom chip centre ${chipCentre} != mode switch centre ${modeY}`);
+  await page.waitForTimeout(1900);
+  expect((await chip.count()) === 1 && (await chip.evaluate((el) => getComputedStyle(el).opacity)) === "0", "zoom chip did not fade after the delay");
+  await page.close();
+}
+
+/** The zoom chip's own vertical centre (it has no icon, so the box itself is measured). */
+async function iconCenter_text(page) {
+  return page.locator('[data-chrome="zoom"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+}
+
+/** The sketch toolbar sits on the panel's tab bar centre line. */
+async function toolbarCheck() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.goto("http://localhost:4390/7d2e0f16/?slide=s001&mode=edit", { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="sketch-toolbar"]');
+  const tabRect = await page.locator('aside[aria-label="Deck panel"] [role="tablist"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+  const toolRect = await page.locator('[data-chrome="sketch-toolbar"] [role="toolbar"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+  const tabCentre = (tabRect.top + tabRect.bottom) / 2, toolCentre = (toolRect.top + toolRect.bottom) / 2;
+  expect(Math.abs(tabCentre - toolCentre) < 1.5, `sketch toolbar centre ${toolCentre} (${JSON.stringify(toolRect)}) != tab bar centre ${tabCentre} (${JSON.stringify(tabRect)})`);
+  await page.close();
+}
+
 await remembered(1440, 900);
 await remembered(390, 844);
 await check(1440, 900);
 await check(390, 844);
+await zoomCheck();
+await toolbarCheck();
 await browser.close();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Every deck hidden, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Every deck hidden, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines");
 process.exit(failures.length ? 1 : 0);
