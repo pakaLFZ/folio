@@ -6,8 +6,8 @@
  * When everything is laid out it sets `window.__FOLIO_READY__ = true` and
  * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[]}}`.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { FolioComment, MeasuredSlot } from "@folio/core";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { FolioComment, MeasuredSlot, Pack } from "@folio/core";
 import { api, call } from "../api";
 import { MarksLayer } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
@@ -54,16 +54,13 @@ function useShotComment(): FolioComment | null | undefined {
 }
 
 /**
- * The page.
+ * Publish readiness once fonts, slides, hook states and the comment are in and
+ * every image has loaded; the measurements are read from `measured` then.
  *
- * @param props.figure - resolves figure slots, including hooked ones.
+ * @returns true once the fonts have loaded and the slides may be drawn.
  */
-export function PrintView({ figure }: { figure: FigureResolver | null }) {
-  const pack = boot.pack!;
-  const slides = useAllSlides();
-  const comment = useShotComment();
+function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureResolver | null, comment: FolioComment | null | undefined, measured: RefObject<Record<string, Record<string, MeasuredSlot>>>): boolean {
   const [fonts, setFonts] = useState(false);
-  const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
   useEffect(() => void installPackFonts(pack).then(() => setFonts(true)), [pack]);
   useEffect(() => {
     if (!slides || !fonts || !figure || comment === undefined) return;
@@ -74,7 +71,21 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
         window.__FOLIO_READY__ = true;
       }),
     );
-  }, [slides, fonts, figure, comment]);
+  }, [slides, fonts, figure, comment, measured]);
+  return fonts;
+}
+
+/**
+ * The page.
+ *
+ * @param props.figure - resolves figure slots, including hooked ones.
+ */
+export function PrintView({ figure }: { figure: FigureResolver | null }) {
+  const pack = boot.pack!;
+  const slides = useAllSlides();
+  const comment = useShotComment();
+  const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
+  const fonts = usePrintReady(pack, slides, figure, comment, measured);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
   if (!slides || !fonts || !figure || comment === undefined) return null;
   return (

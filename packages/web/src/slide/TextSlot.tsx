@@ -2,7 +2,7 @@
  * One text slot: positioned at its box in pt, styled by its role, measured after
  * every layout, and editable in place in edit mode. The font size never changes.
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { fontFamilyOf, linePitch, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv } from "./env";
 import { domToMarkup, markupToHtml } from "./markupDom";
@@ -45,10 +45,31 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
   const env = useSlideEnv();
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
-  const [editing, setEditing] = useState(false);
   const [x, y, w, h] = text.slot.box;
-  const shown = value ?? "";
+  const edit = useSlotEditing(text, value ?? "", textRef, boxRef);
+  const over = env.overflow[text.name];
+  const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
+  const outline = env.mode === "print" || env.mode === "thumb" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
+  return (
+    <div ref={boxRef} className="folio-slot" data-slot={text.name} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}>
+      <div ref={textRef} className="folio-text" style={textStyle(text, fontFamilyOf(env.pack, text.style), ink)} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
+      {overflowing && env.mode !== "print" && env.mode !== "thumb" ? <OverflowBadge lines={over!.lines} limit={text.lineLimit} wide={over!.overPt} wrap={text.style.wrap} scale={env.scale ?? 1} /> : null}
+    </div>
+  );
+}
 
+/**
+ * Measuring and in-place editing of one text slot.
+ *
+ * @param text - the slot.
+ * @param shown - the stored markup.
+ * @param textRef - the editable element; `boxRef` the slot box.
+ * @returns the event handlers for the editable element. While it has focus,
+ *   the DOM is the user's and is not overwritten by a re-render.
+ */
+function useSlotEditing(text: ResolvedTextSlot, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>) {
+  const env = useSlideEnv();
+  const [editing, setEditing] = useState(false);
   const measure = () => {
     if (boxRef.current && textRef.current) env.onSlotMeasured?.(measureText(text.name, textRef.current, boxRef.current, linePitch(text.style)));
   };
@@ -56,62 +77,44 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
     if (!editing && textRef.current) textRef.current.innerHTML = markupToHtml(shown);
     measure();
   });
-
-  const commit = () => {
+  const onBlur = () => {
     setEditing(false);
     env.onEditing?.(null);
-    if (!textRef.current) return;
-    const next = domToMarkup(textRef.current);
+    const next = textRef.current ? domToMarkup(textRef.current) : shown;
     if (next !== shown) env.onCommit?.(text.name, next);
   };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Escape") {
-      if (textRef.current) textRef.current.innerHTML = markupToHtml(shown);
-      textRef.current?.blur();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      textRef.current?.blur();
-    } else if ((e.ctrlKey || e.metaKey) && (e.key === "=" || e.key === "+")) {
-      e.preventDefault();
-      toggleScript(e.shiftKey ? "SUP" : "SUB");
-    } else if (!text.style.wrap && e.key === "Enter") e.preventDefault();
-    else if (text.slot.enforce && e.key.length === 1 && (env.overflow[text.name]?.lines ?? 0) >= text.lineLimit && atLimit(textRef.current, text)) e.preventDefault();
+  const onFocus = () => {
+    setEditing(true);
+    env.onEditing?.(text.name);
+    env.onSelectSlot?.(text.name);
   };
+  const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const plain = e.clipboardData.getData("text/plain");
+    document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, shown, textRef.current, env.overflow[text.name]?.lines ?? 0);
+  return { onFocus, onBlur, onInput: measure, onPaste, onKeyDown };
+}
 
-  const over = env.overflow[text.name];
-  const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
-  const outline = env.mode === "print" || env.mode === "thumb" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
-  return (
-    <div
-      ref={boxRef}
-      className="folio-slot"
-      data-slot={text.name}
-      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}
-    >
-      <div
-        ref={textRef}
-        className="folio-text"
-        style={textStyle(text, fontFamilyOf(env.pack, text.style), ink)}
-        contentEditable={env.mode === "edit"}
-        suppressContentEditableWarning
-        spellCheck={false}
-        onFocus={() => {
-          setEditing(true);
-          env.onEditing?.(text.name);
-          env.onSelectSlot?.(text.name);
-        }}
-        onBlur={commit}
-        onInput={measure}
-        onPaste={(e) => {
-          e.preventDefault();
-          const plain = e.clipboardData.getData("text/plain");
-          document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
-        }}
-        onKeyDown={onKeyDown}
-      />
-      {overflowing && env.mode !== "print" && env.mode !== "thumb" ? <OverflowBadge lines={over!.lines} limit={text.lineLimit} wide={over!.overPt} wrap={text.style.wrap} scale={env.scale ?? 1} /> : null}
-    </div>
-  );
+/**
+ * Keys inside an edited slot: Escape reverts, Ctrl+S saves, Ctrl+= and
+ * Ctrl+Shift+= toggle sub- and superscript, Enter is refused in a one-line
+ * slot, and an enforced slot refuses typing past its limit.
+ */
+function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown: string, el: HTMLDivElement | null, lines: number): void {
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === "Escape") {
+    if (el) el.innerHTML = markupToHtml(shown);
+    el?.blur();
+  } else if (mod && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    el?.blur();
+  } else if (mod && (e.key === "=" || e.key === "+")) {
+    e.preventDefault();
+    toggleScript(e.shiftKey ? "SUP" : "SUB");
+  } else if (!text.style.wrap && e.key === "Enter") e.preventDefault();
+  else if (text.slot.enforce && e.key.length === 1 && lines >= text.lineLimit && atLimit(el, text)) e.preventDefault();
 }
 
 /**

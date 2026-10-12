@@ -5,8 +5,8 @@
  * comments; the comment in focus shows its region and marks, or one of its
  * earlier screenshots when a "then" step is chosen.
  */
-import { useRef, useState, type PointerEvent } from "react";
-import { revisionSteps, type Box, type Mark, type Pack } from "@folio/core";
+import { useRef, useState, type PointerEvent, type RefObject } from "react";
+import { revisionSteps, type Box, type Layout, type Mark, type Pack } from "@folio/core";
 import type { DeckState } from "../editor/deckState";
 import { MarkShape, MarksLayer, MARK_INK } from "./marks";
 import type { CommentsModel } from "./useComments";
@@ -37,7 +37,6 @@ function spanBox(a: [number, number], b: [number, number]): Box {
  */
 export function Sketch({ model, state, pack }: { model: CommentsModel; state: DeckState; pack: Pack }) {
   const svg = useRef<SVGSVGElement>(null);
-  const [live, setLive] = useState<{ tool: string; points: [number, number][] } | null>(null);
   const slide = state.current;
   const active = state.mode === "comment";
   const onSlide = model.comments.filter((c) => c.slide === slide && c.status !== "resolved");
@@ -45,32 +44,7 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
   const layout = record?.spec ? pack.layouts[record.spec.elements[record.spec.root]?.type ?? ""] : undefined;
-
-  const down = (e: PointerEvent<SVGSVGElement>) => {
-    if (!active || !svg.current || e.button !== 0) return;
-    svg.current.setPointerCapture(e.pointerId);
-    setLive({ tool: model.tool, points: [toCanvas(svg.current, e)] });
-  };
-  const move = (e: PointerEvent<SVGSVGElement>) => {
-    if (!live || !svg.current) return;
-    const p = toCanvas(svg.current, e);
-    setLive({ ...live, points: live.tool === "pen" ? [...live.points, p] : [live.points[0]!, p] });
-  };
-  const up = () => {
-    if (!live) return;
-    const [a, b = a] = [live.points[0]!, live.points[live.points.length - 1]!];
-    const tiny = Math.hypot(b[0] - a[0], b[1] - a[1]) < 4;
-    setLive(null);
-    if (live.tool === "region") {
-      const hit = tiny && layout ? Object.values(layout.slots).find((s) => a[0] >= s.box[0] && a[0] <= s.box[0] + s.box[2] && a[1] >= s.box[1] && a[1] <= s.box[1] + s.box[3]) : undefined;
-      const region = tiny ? (hit ? hit.box : null) : spanBox(a, b);
-      if (region) model.editDraft((d) => ({ ...d, region: [...region] as Box }));
-      return;
-    }
-    if (tiny && live.tool !== "pen") return;
-    model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points }] }));
-  };
-
+  const { live, setLive, down, move, up } = usePointerSketch(svg, model, active, layout);
   const steps = focused ? revisionSteps(focused) : [];
   const then = focused && model.step >= 0 && model.step < steps.length ? steps[model.step] : null;
   return (
@@ -90,6 +64,38 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
       </svg>
     </div>
   );
+}
+
+/**
+ * Drawing with the pointer: a drag sets the region (a click takes the slot
+ * under it), and the pen, rectangle and arrow tools add marks to the draft.
+ *
+ * @returns the stroke in progress and the pointer handlers.
+ */
+function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsModel, active: boolean, layout: Layout | undefined) {
+  const [live, setLive] = useState<{ tool: string; points: [number, number][] } | null>(null);
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    if (!active || !svg.current || e.button !== 0) return;
+    svg.current.setPointerCapture(e.pointerId);
+    setLive({ tool: model.tool, points: [toCanvas(svg.current, e)] });
+  };
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    if (!live || !svg.current) return;
+    const p = toCanvas(svg.current, e);
+    setLive({ ...live, points: live.tool === "pen" ? [...live.points, p] : [live.points[0]!, p] });
+  };
+  const up = () => {
+    if (!live) return;
+    const [a, b] = [live.points[0]!, live.points[live.points.length - 1]!];
+    const tiny = Math.hypot(b[0] - a[0], b[1] - a[1]) < 4;
+    setLive(null);
+    if (live.tool === "region") {
+      const hit = tiny && layout ? Object.values(layout.slots).find((s) => a[0] >= s.box[0] && a[0] <= s.box[0] + s.box[2] && a[1] >= s.box[1] && a[1] <= s.box[1] + s.box[3]) : undefined;
+      const region = tiny ? (hit ? hit.box : null) : spanBox(a, b);
+      if (region) model.editDraft((d) => ({ ...d, region: [...region] as Box }));
+    } else if (!tiny || live.tool === "pen") model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points }] }));
+  };
+  return { live, setLive, down, move, up };
 }
 
 /** SVG rect attributes of a box. */

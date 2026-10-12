@@ -1,0 +1,15 @@
+{
+  "root": "s",
+  "elements": {
+    "s": {
+      "type": "note-figure",
+      "props": {
+        "title": "TITLE BY WORKER",
+        "note": "A second deck, for the multi-deck stream check.",
+        "caption": "Uptake of **CO_{2}** is shown by the user again",
+        "background": "black"
+      },
+      "children": []
+    }
+  }
+}

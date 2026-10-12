@@ -58,48 +58,11 @@ export interface CommentsModel {
  * @returns the comments model.
  */
 export function useComments(store: DeckStore): CommentsModel {
-  const state = useDeck(store);
-  const token = state.token;
-  const [comments, setComments] = useState<CommentView[]>([]);
-  const [focus, setFocusState] = useState<string | null>(() => new URLSearchParams(location.search).get("comment"));
+  const token = useDeck(store).token;
+  const [comments, setComments] = useCommentList(token);
+  const [focus, setFocus, step, setStep] = useFocus();
   const [tool, setTool] = useState<Tool>("region");
-  const [draft, setDraft] = useState<DraftState | null>(null);
-  const [step, setStep] = useState(-1);
-  const dirty = useRef(false);
-  useEffect(() => {
-    const load = () => void call<{ comments: CommentView[] }>(`${token}/comments?archived=1`).then((r) => setComments(r.comments));
-    load();
-    return subscribe([token], (m) => {
-      if (m.type === "resync") load();
-      if (m.type !== "comment") return;
-      const c = (m.data as { comment: CommentView }).comment;
-      setComments((prev) => (prev.some((x) => x.id === c.id) ? prev.map((x) => (x.id === c.id ? c : x)) : [...prev, c]));
-    });
-  }, [token]);
-  useDraftRestore(token, setDraft, store);
-  useEffect(() => {
-    if (!draft || !dirty.current) return;
-    const t = setTimeout(() => {
-      dirty.current = false;
-      void call(`${token}/drafts/${draft.id}`, { method: "PUT", json: { ...draft, uploads: draft.uploads.map((u) => u.id), uploadsMeta: draft.uploads } });
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [draft, token]);
-  const setFocus = useCallback((cid: string | null) => {
-    setFocusState(cid);
-    setStep(-1);
-    const url = new URL(location.href);
-    if (cid) url.searchParams.set("comment", cid);
-    else url.searchParams.delete("comment");
-    history.replaceState(null, "", url);
-  }, []);
-  const editDraft = useCallback(
-    (update: (d: DraftState) => DraftState) => {
-      dirty.current = true;
-      setDraft((d) => update(d ?? newDraft(store)));
-    },
-    [store],
-  );
+  const { draft, setDraft, editDraft } = useDraft(store, token);
   return useMemo(() => {
     const discardDraft = async () => {
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
@@ -113,9 +76,7 @@ export function useComments(store: DeckStore): CommentsModel {
       setFocus(made.id);
       store.notify("Comment sent; agents see it in folio status and folio comments");
     };
-    const reply = async (cid: string, text: string, uploads: Upload[]) => {
-      await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } });
-    };
+    const reply = async (cid: string, text: string, uploads: Upload[]) => void (await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
     const setStatus = async (cid: string, status: "open" | "resolved") => {
       await call(`${token}/comments/${cid}/status`, { method: "POST", json: { status } });
       store.notify(status === "resolved" ? "Resolved and moved to the archive" : "Reopened");
@@ -124,7 +85,74 @@ export function useComments(store: DeckStore): CommentsModel {
     const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
     const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
     return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, reply, setStatus, upload, shotUrl, uploadUrl, step, setStep };
-  }, [comments, focus, setFocus, tool, draft, editDraft, token, store, step]);
+  }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store, step, setStep]);
+}
+
+/**
+ * A deck's comments, archived ones included, kept live.
+ *
+ * @returns the list and its setter.
+ */
+function useCommentList(token: string) {
+  const [comments, setComments] = useState<CommentView[]>([]);
+  useEffect(() => {
+    const load = () => void call<{ comments: CommentView[] }>(`${token}/comments?archived=1`).then((r) => setComments(r.comments));
+    load();
+    return subscribe([token], (m) => {
+      if (m.type === "resync") load();
+      if (m.type !== "comment") return;
+      const c = (m.data as { comment: CommentView }).comment;
+      setComments((prev) => (prev.some((x) => x.id === c.id) ? prev.map((x) => (x.id === c.id ? c : x)) : [...prev, c]));
+    });
+  }, [token]);
+  return [comments, setComments] as const;
+}
+
+/**
+ * The comment in focus, named in the URL, and its then/now step.
+ *
+ * @returns focus, its setter, the step and its setter.
+ */
+function useFocus() {
+  const [focus, setFocusState] = useState<string | null>(() => new URLSearchParams(location.search).get("comment"));
+  const [step, setStep] = useState(-1);
+  const setFocus = useCallback((cid: string | null) => {
+    setFocusState(cid);
+    setStep(-1);
+    const url = new URL(location.href);
+    if (cid) url.searchParams.set("comment", cid);
+    else url.searchParams.delete("comment");
+    history.replaceState(null, "", url);
+  }, []);
+  return [focus, setFocus, step, setStep] as const;
+}
+
+/**
+ * The draft being written, saved a second after each change and restored
+ * from `?draft=<id>`.
+ *
+ * @returns the draft, its setter, and `editDraft` which marks it for saving.
+ */
+function useDraft(store: DeckStore, token: string) {
+  const [draft, setDraft] = useState<DraftState | null>(null);
+  const dirty = useRef(false);
+  useDraftRestore(token, setDraft, store);
+  useEffect(() => {
+    if (!draft || !dirty.current) return;
+    const t = setTimeout(() => {
+      dirty.current = false;
+      void call(`${token}/drafts/${draft.id}`, { method: "PUT", json: { ...draft, uploads: draft.uploads.map((u) => u.id), uploadsMeta: draft.uploads } });
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [draft, token]);
+  const editDraft = useCallback(
+    (update: (d: DraftState) => DraftState) => {
+      dirty.current = true;
+      setDraft((d) => update(d ?? newDraft(store)));
+    },
+    [store],
+  );
+  return { draft, setDraft, editDraft };
 }
 
 /**

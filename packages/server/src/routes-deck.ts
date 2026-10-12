@@ -83,6 +83,11 @@ export function deckRoutes(router: Router, app: FolioApp): void {
   });
   slideActionRoutes(router, app);
   warningRoutes(router, app);
+  fileRoutes(router, app);
+}
+
+/** The deck's pack, its pictures, deck files and pack files. */
+function fileRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/:deck/pack", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;

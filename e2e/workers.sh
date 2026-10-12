@@ -16,4 +16,4 @@ ok=$(for id in $ids; do python3 -c "import json;print(json.load(open('$D/slides/
 echo "patched correctly: $ok"
 echo "log records by worker: $(cat $D/.folio/log/*.jsonl | python3 -c "import sys,json,collections;print(dict(collections.Counter(json.loads(l)['worker'] for l in sys.stdin)))")"
 rm -f $T1 $T2
-mkdir -p decks/.archive/$(date +%F) && mv $D decks/.archive/$(date +%F)/
+mkdir -p decks/.archive/$(date +%F) && mv $D decks/.archive/$(date +%F)/zz-workers-test-$(date +%H%M%S)

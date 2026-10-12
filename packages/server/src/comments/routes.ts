@@ -47,6 +47,14 @@ export function commentRoutes(router: Router, app: FolioApp, comments: CommentSe
     const store = deckOr404(app, res, p.deck!);
     if (store && !(/^(shot-[a-z]+(-\d+)?\.png|att-\d+-[A-Za-z0-9._-]+)$/.test(p.file!) && sendFile(res, shotsDir(store, p.cid!), p.file!))) sendProblem(res, 404, "No such file", p.file!);
   });
+  commentWriteRoutes(router, app, comments);
+  draftRoutes(router, app, comments);
+  uploadRoutes(router, app);
+  inboxRoutes(router, app, comments);
+}
+
+/** Creating, replying and status. */
+function commentWriteRoutes(router: Router, app: FolioApp, comments: CommentService): void {
   router.on("POST", "/:deck/comments", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
@@ -76,6 +84,11 @@ export function commentRoutes(router: Router, app: FolioApp, comments: CommentSe
       sendProblem(res, 403, "Status refused", (error as Error).message);
     }
   });
+  commentMetaRoutes(router, app, comments);
+}
+
+/** Following and assignment. */
+function commentMetaRoutes(router: Router, app: FolioApp, comments: CommentService): void {
   router.on("POST", "/:deck/comments/:cid/follow", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
@@ -90,9 +103,6 @@ export function commentRoutes(router: Router, app: FolioApp, comments: CommentSe
     const store = deckOr404(app, res, p.deck!);
     if (store) sendJson(res, 200, comments.assign(store, p.cid!, (await readBody<{ assignee: string | null }>(req)).assignee ?? null));
   });
-  draftRoutes(router, app, comments);
-  uploadRoutes(router, app);
-  inboxRoutes(router, app, comments);
 }
 
 /** Drafts: listed, saved about once a second, retired on send or discard. */

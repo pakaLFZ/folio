@@ -56,23 +56,13 @@ export function AttachmentList({ items, onRemove }: { items: (Pick<Attachment, "
 }
 
 /**
- * The composer.
+ * Upload files for a message, refusing any over 25 MB.
  *
- * @param props.text - the text; `onText` changes it.
- * @param props.uploads - files already uploaded for this message.
- * @param props.upload - uploads one file and returns it.
- * @param props.onUploads - replaces the upload list.
- * @param props.onSend - sends the message.
- * @param props.sendLabel - the send button's label.
+ * @returns `add(files)`, the number still uploading, and the last error.
  */
-export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, onSend, sendLabel, placeholder, extra }: {
-  text: string; onText: (t: string) => void; uploads: Upload[]; onUploads: (u: Upload[]) => void; upload: (f: File) => Promise<Upload>;
-  uploadUrl: (u: Upload) => string; onSend: () => void; sendLabel: string; placeholder: string; extra?: React.ReactNode;
-}) {
-  const input = useRef<HTMLInputElement>(null);
+function useUploads(uploads: Upload[], onUploads: (u: Upload[]) => void, upload: (f: File) => Promise<Upload>) {
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [over, setOver] = useState(false);
   const add = async (files: File[]) => {
     setError(null);
     const fits = files.filter((f) => f.size <= MAX_ATTACHMENT_BYTES);
@@ -90,6 +80,26 @@ export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, 
     }
     onUploads([...uploads, ...done]);
   };
+  return { add, busy, error };
+}
+
+/**
+ * The composer.
+ *
+ * @param props.text - the text; `onText` changes it.
+ * @param props.uploads - files already uploaded for this message.
+ * @param props.upload - uploads one file and returns it.
+ * @param props.onUploads - replaces the upload list.
+ * @param props.onSend - sends the message.
+ * @param props.sendLabel - the send button's label.
+ */
+export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, onSend, sendLabel, placeholder, extra }: {
+  text: string; onText: (t: string) => void; uploads: Upload[]; onUploads: (u: Upload[]) => void; upload: (f: File) => Promise<Upload>;
+  uploadUrl: (u: Upload) => string; onSend: () => void; sendLabel: string; placeholder: string; extra?: React.ReactNode;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const { add, busy, error } = useUploads(uploads, onUploads, upload);
   const onPaste = (e: ClipboardEvent) => {
     const files = [...e.clipboardData.files];
     if (files.length) (e.preventDefault(), void add(files));

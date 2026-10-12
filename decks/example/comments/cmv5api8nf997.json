@@ -1,0 +1,106 @@
+{
+  "id": "cmv5api8nf997",
+  "deck": "3b63b273",
+  "slide": "s002",
+  "slideRev": "9d605635e69d",
+  "region": [
+    494,
+    110,
+    440,
+    100
+  ],
+  "marks": [],
+  "components": [
+    {
+      "slot": "label:a",
+      "role": "label",
+      "text": "(a) Energy profile of each window, 13:36:14",
+      "overflow": {
+        "lines": 1,
+        "limit": 1
+      }
+    },
+    {
+      "slot": "fig:a",
+      "role": "figure",
+      "hook": {
+        "hook": "line-plot",
+        "inputs": {
+          "title": "Energy profile",
+          "x_label": "Reaction coordinate",
+          "y_label": "$\\Delta E$ / eV",
+          "series": [
+            {
+              "name": "SC to SC",
+              "x": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "y": [
+                0,
+                0.3,
+                0.68,
+                0.3,
+                0
+              ]
+            },
+            {
+              "name": "SC to LC",
+              "x": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "y": [
+                0,
+                0.4,
+                0.74,
+                0.35,
+                0.05
+              ],
+              "accent": true
+            }
+          ]
+        },
+        "phase": "ok",
+        "lastRun": {
+          "status": "ok",
+          "seconds": 0.546,
+          "warnings": [],
+          "stderrTail": "",
+          "at": "2026-10-12T12:49:57.510Z"
+        }
+      }
+    }
+  ],
+  "shots": {
+    "slide": "shot-slide.png",
+    "region": "shot-region.png"
+  },
+  "thread": [
+    {
+      "author": "user",
+      "at": "2026-10-12T13:36:19.607Z",
+      "text": "Second in the queue.",
+      "slideRev": "9d605635e69d",
+      "shots": {
+        "slide": "shot-slide.png",
+        "region": "shot-region.png"
+      }
+    }
+  ],
+  "status": "open",
+  "assignee": "w7",
+  "followers": [
+    "user",
+    "w7"
+  ],
+  "createdAt": "2026-10-12T13:36:19.607Z",
+  "updatedAt": "2026-10-12T13:36:21.382Z",
+  "rank": 1791812178552
+}

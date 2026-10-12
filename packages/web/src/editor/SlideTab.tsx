@@ -68,6 +68,55 @@ function FigurePicker({ store, state, id, slot, value }: { store: DeckStore; sta
   );
 }
 
+/** The slots of the current slide, with line counters; pressing one selects it. */
+function SlotList({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
+  const record = state.slides[id];
+  const root = record?.spec?.elements[record.spec.root];
+  const layout = root ? pack.layouts[root.type] : undefined;
+  const texts = layout ? new Map(textSlots(pack, layout).map((t) => [t.name, t])) : new Map();
+  const selected = state.selectedSlot && layout?.slots[state.selectedSlot] ? state.selectedSlot : null;
+  return (
+    <Section title="Slots">
+      <ul className="-mx-1">
+        {Object.entries(layout?.slots ?? {}).map(([name, slot]) => {
+          const t = texts.get(name);
+          const m = state.overflow[id]?.[name];
+          const over = t && m ? m.lines > t.lineLimit || (!t.style.wrap && m.overPt > 0.5) : false;
+          return (
+            <li key={name}>
+              <button onClick={() => store.set((s) => ({ ...s, selectedSlot: name }))} className={cn("flex h-7 w-full items-center gap-2 rounded-full px-2 text-left hover:bg-whisper", selected === name && "bg-ash")}>
+                <span className="num truncate text-[12px]">{name}</span>
+                <span className="text-[11px] text-ink-faint">{slot.role}</span>
+                <span className={cn("num ml-auto text-[11px]", over ? "text-danger" : "text-ink-muted")}>{t ? `${m?.lines ?? 0}/${t.lineLimit}` : root?.props[name] ? "set" : "empty"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {selected && layout?.slots[selected]?.role === "figure" ? <FigurePicker store={store} state={state} id={id} slot={selected} value={root?.props[selected]} /> : null}
+    </Section>
+  );
+}
+
+/** Duplicate, archive, and a new slide of any layout after this one. */
+function DeckActions({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
+  const [newLayout, setNewLayout] = useState(Object.keys(pack.layouts)[0] ?? "");
+  return (
+    <Section title="Deck">
+      <div className="flex flex-wrap gap-1.5">
+        <Button variant="outline" size="sm" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
+        <Button variant="danger" size="sm" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive />Archive</Button>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <select value={newLayout} onChange={(e) => setNewLayout(e.target.value)} className="num h-7 min-w-0 flex-1 rounded-full border border-line bg-raised px-2.5 text-[12px]" aria-label="Layout of the new slide">
+          {Object.keys(pack.layouts).map((l) => <option key={l}>{l}</option>)}
+        </select>
+        <Button variant="outline" size="sm" onClick={() => void api.newSlide(state.token, newLayout, id).then((r) => store.set((s) => ({ ...s, current: r.id })))}><FilePlus2 />New</Button>
+      </div>
+    </Section>
+  );
+}
+
 /**
  * The tab.
  *
@@ -77,12 +126,8 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
   const id = state.current;
   const record = id ? state.slides[id] : undefined;
   const root = record?.spec?.elements[record.spec.root];
-  const layout = root ? pack.layouts[root.type] : undefined;
-  const [newLayout, setNewLayout] = useState(Object.keys(pack.layouts)[0] ?? "");
   if (!id || !record) return <p className="py-4 text-ink-faint">No slide selected.</p>;
-  const texts = layout ? new Map(textSlots(pack, layout).map((t) => [t.name, t])) : new Map();
   const background = (root?.props.background as string | null) ?? pack.defaultBackground;
-  const selected = state.selectedSlot && layout?.slots[state.selectedSlot] ? state.selectedSlot : null;
   return (
     <div className="divide-y divide-line-soft">
       <ConflictCard store={store} state={state} id={id} />
@@ -95,37 +140,8 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
           onChange={(v) => record.spec && void store.patch(id, [setSlotOp(record.spec, "background", v)], record.rev)}
         />
       </Section>
-      <Section title="Slots">
-        <ul className="-mx-1">
-          {Object.entries(layout?.slots ?? {}).map(([name, slot]) => {
-            const t = texts.get(name);
-            const m = state.overflow[id]?.[name];
-            const over = t && m ? m.lines > t.lineLimit || (!t.style.wrap && m.overPt > 0.5) : false;
-            return (
-              <li key={name}>
-                <button onClick={() => store.set((s) => ({ ...s, selectedSlot: name }))} className={cn("flex h-7 w-full items-center gap-2 rounded-full px-2 text-left hover:bg-whisper", selected === name && "bg-ash")}>
-                  <span className="num truncate text-[12px]">{name}</span>
-                  <span className="text-[11px] text-ink-faint">{slot.role}</span>
-                  <span className={cn("num ml-auto text-[11px]", over ? "text-danger" : "text-ink-muted")}>{t ? `${m?.lines ?? 0}/${t.lineLimit}` : root?.props[name] ? "set" : "empty"}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {selected && layout?.slots[selected]?.role === "figure" ? <FigurePicker store={store} state={state} id={id} slot={selected} value={root?.props[selected]} /> : null}
-      </Section>
-      <Section title="Deck">
-        <div className="flex flex-wrap gap-1.5">
-          <Button variant="outline" size="sm" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
-          <Button variant="danger" size="sm" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive />Archive</Button>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <select value={newLayout} onChange={(e) => setNewLayout(e.target.value)} className="num h-7 min-w-0 flex-1 rounded-full border border-line bg-raised px-2.5 text-[12px]" aria-label="Layout of the new slide">
-            {Object.keys(pack.layouts).map((l) => <option key={l}>{l}</option>)}
-          </select>
-          <Button variant="outline" size="sm" onClick={() => void api.newSlide(state.token, newLayout, id).then((r) => store.set((s) => ({ ...s, current: r.id })))}><FilePlus2 />New</Button>
-        </div>
-      </Section>
+      <SlotList store={store} state={state} pack={pack} id={id} />
+      <DeckActions store={store} state={state} pack={pack} id={id} />
     </div>
   );
 }

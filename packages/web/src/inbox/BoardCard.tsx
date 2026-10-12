@@ -32,7 +32,6 @@ function Act({ label, onClick, children }: { label: string; onClick: () => void;
  */
 export function BoardCard({ row, filter, onMove, onDragStart, onOpen, dragging }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onDragStart: () => void; onOpen: () => void; dragging: boolean }) {
   const thumb = at(`${row.deck}/comments/${row.id}/shot-region.png`);
-  const queue = row.view === "queue";
   return (
     <li
       draggable
@@ -62,12 +61,20 @@ export function BoardCard({ row, filter, onMove, onDragStart, onOpen, dragging }
           </span>
         ) : null}
       </a>
-      <div className="glass absolute right-3 top-3 flex items-center gap-0.5 rounded-full p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-        {queue ? <Act label="Move up the queue" onClick={() => onMove({ kind: "step", delta: -1 })}><ArrowUp /></Act> : null}
-        {queue ? <Act label="Move down the queue" onClick={() => onMove({ kind: "step", delta: 1 })}><ArrowDown /></Act> : null}
-        {row.view === "held" || row.view === "done" ? <Act label="Back to the queue" onClick={() => onMove({ kind: "column", column: "queue" })}><Play /></Act> : <Act label="Hold" onClick={() => onMove({ kind: "column", column: "held" })}><Pause /></Act>}
-        {row.view !== "done" ? <Act label="Resolve" onClick={() => onMove({ kind: "column", column: "done" })}><Check /></Act> : null}
-      </div>
+      <CardActions row={row} onMove={onMove} />
     </li>
+  );
+}
+
+/** The card's move buttons: up and down the queue, hold or release, resolve. */
+function CardActions({ row, onMove }: { row: InboxRow; onMove: (m: Move) => void }) {
+  const queue = row.view === "queue";
+  return (
+    <div className="glass absolute right-3 top-3 flex items-center gap-0.5 rounded-full p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+      {queue ? <Act label="Move up the queue" onClick={() => onMove({ kind: "step", delta: -1 })}><ArrowUp /></Act> : null}
+      {queue ? <Act label="Move down the queue" onClick={() => onMove({ kind: "step", delta: 1 })}><ArrowDown /></Act> : null}
+      {row.view === "held" || row.view === "done" ? <Act label="Back to the queue" onClick={() => onMove({ kind: "column", column: "queue" })}><Play /></Act> : <Act label="Hold" onClick={() => onMove({ kind: "column", column: "held" })}><Pause /></Act>}
+      {row.view !== "done" ? <Act label="Resolve" onClick={() => onMove({ kind: "column", column: "done" })}><Check /></Act> : null}
+    </div>
   );
 }

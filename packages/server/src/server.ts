@@ -81,12 +81,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   };
   router.on("GET", "/", (_req, res) => page(res, { view: "landing" }));
   router.on("GET", "/inbox", (_req, res) => page(res, { view: "inbox" }));
-  router.on("GET", "/events", (req, res, _p, url) => {
-    const decks = url.searchParams.get("decks") ?? "";
-    stream(app, req, res, decks === "*" ? "all" : decks.split(",").filter(isToken), url);
-  });
-  router.on("GET", "/inbox/events", (req, res, _p, url) => stream(app, req, res, "all", url));
-  router.on("GET", "/:deck/events", (req, res, p, url) => stream(app, req, res, [p.deck!], url));
+  streamRoutes(router, app);
   router.on("GET", "/assets/*rest", (_req, res, p) => {
     if (!sendFile(res, join(WEB_DIST, "assets"), p.rest!, true)) sendProblem(res, 404, "No such asset", p.rest!);
   });
@@ -99,6 +94,24 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     if (boot) page(res, boot);
     else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/; open / for the list.`);
   });
+  apiRoutes(router, app);
+  deckRoutes(router, app);
+  options.extraRoutes?.(router, app);
+  return router;
+}
+
+/** The event streams: per browser, for the inbox, and per deck. */
+function streamRoutes(router: Router, app: FolioApp): void {
+  router.on("GET", "/events", (req, res, _p, url) => {
+    const decks = url.searchParams.get("decks") ?? "";
+    stream(app, req, res, decks === "*" ? "all" : decks.split(",").filter(isToken), url);
+  });
+  router.on("GET", "/inbox/events", (req, res, _p, url) => stream(app, req, res, "all", url));
+  router.on("GET", "/:deck/events", (req, res, p, url) => stream(app, req, res, [p.deck!], url));
+}
+
+/** Workspace-level API: who serves, open streams, every deck. */
+function apiRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/api/whoami", (_req, res) => sendJson(res, 200, { root: app.config.root, epoch: app.hub.epoch }));
   router.on("GET", "/api/streams", (_req, res) => sendJson(res, 200, app.hub.stats()));
   router.on("GET", "/api/decks", (_req, res) => {
@@ -112,9 +125,6 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     }));
     sendJson(res, 200, { decks });
   });
-  deckRoutes(router, app);
-  options.extraRoutes?.(router, app);
-  return router;
 }
 
 /**

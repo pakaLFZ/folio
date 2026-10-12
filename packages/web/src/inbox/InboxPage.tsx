@@ -102,13 +102,80 @@ function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams })
   );
 }
 
-/** The page. */
-export function InboxPage() {
+/** The header: title, unread count, filters, Following and Drafts. */
+function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; showDrafts: boolean; onDrafts: () => void }) {
+  const decks = [...new Map((data?.rows ?? []).map((r) => [r.deck, r.deckTitle])).entries()];
+  const field = "h-8 rounded-full border border-line bg-raised px-3 text-[12px]";
+  return (
+    <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chatOpen && "sm:pr-[400px]")}>
+      <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
+      <h1 className="text-[13px] font-medium">Inbox</h1>
+      <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
+      <span className="flex-1" />
+      <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className={cn(field, "w-40 sm:w-56")} />
+      <select value={filter.get("deck") ?? ""} onChange={(e) => update("deck", e.target.value)} aria-label="Deck" className={field}>
+        <option value="">Every deck</option>
+        {decks.map(([token, title]) => <option key={token} value={token}>{title}</option>)}
+      </select>
+      <select value={filter.get("role") ?? ""} onChange={(e) => update("role", e.target.value)} aria-label="Slot role" className={field}>
+        <option value="">Any slot</option>
+        {["title", "subtitle", "body", "label", "caption", "note", "figure"].map((r) => <option key={r}>{r}</option>)}
+      </select>
+      <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className={cn(field, "w-24")} />
+      <Button size="sm" variant={filter.get("following") ? "solid" : "outline"} onClick={() => update("following", filter.get("following") ? "" : "1")} aria-pressed={!!filter.get("following")}>Following</Button>
+      <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
+    </header>
+  );
+}
+
+/**
+ * Card moves: a drop at a place in a column, and the card buttons.
+ *
+ * @param byView - the cards per column, in board order.
+ * @returns the drop and move handlers.
+ */
+function boardMoves(byView: Record<string, InboxRow[]>) {
+  const queue = byView.queue ?? [];
+  const onDrop = (row: InboxRow, col: (typeof COLUMNS)[number], index: number) => {
+    if (!col.drop) return;
+    const others = queue.filter((r) => r.id !== row.id);
+    void moveCard(row, col.drop, col.view === "queue" ? rankBetween(others[index - 1]?.rank, others[index]?.rank) : undefined);
+  };
+  const onMove = (row: InboxRow, m: Move) => {
+    if (m.kind === "column") return void moveCard(row, m.column, m.column === "queue" ? rankBetween(queue.at(-1)?.rank, undefined) : undefined);
+    const i = queue.findIndex((r) => r.id === row.id);
+    const j = i + m.delta;
+    if (j < 0 || j >= queue.length) return;
+    const [lo, hi] = m.delta < 0 ? [queue[j - 1]?.rank, queue[j]!.rank] : [queue[j]!.rank, queue[j + 1]?.rank];
+    void moveCard(row, "queue", rankBetween(lo, hi));
+  };
+  return { onDrop, onMove };
+}
+
+/**
+ * The board filter, kept in the URL so Back restores it.
+ *
+ * @returns the filter and a setter for one key (an empty value removes it).
+ */
+function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
   const [filter, setFilter] = useState(() => {
     const f = filterFromUrl();
     if (f.get("view") !== "drafts") f.set("view", "board");
     return f;
   });
+  const update = (k: string, v: string) => {
+    const next = new URLSearchParams(filter);
+    if (v) next.set(k, v);
+    else next.delete(k);
+    setFilter(next);
+    history.replaceState(null, "", `?${next}`);
+  };
+  return [filter, update];
+}
+
+/** The page. */
+export function InboxPage() {
+  const [filter, update] = useBoardFilter();
   const query = useMemo(() => {
     const q = new URLSearchParams(filter);
     q.set("view", "all");
@@ -124,54 +191,13 @@ export function InboxPage() {
     for (const r of data?.rows ?? []) (out[r.view] ??= []).push(r);
     return out;
   }, [data]);
-  const decks = useMemo(() => [...new Map((data?.rows ?? []).map((r) => [r.deck, r.deckTitle])).entries()], [data]);
-  const update = (k: string, v: string) => {
-    const next = new URLSearchParams(filter);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    setFilter(next);
-    history.replaceState(null, "", `?${next}`);
-  };
-  const onDrop = (col: (typeof COLUMNS)[number], index: number) => {
-    const row = dragged;
-    setDragged(null);
-    if (!row || !col.drop) return;
-    const queue = (byView.queue ?? []).filter((r) => r.id !== row.id);
-    const rank = col.view === "queue" ? rankBetween(queue[index - 1]?.rank, queue[index]?.rank) : undefined;
-    void moveCard(row, col.drop, rank);
-  };
-  const onMove = (row: InboxRow, m: Move) => {
-    if (m.kind === "column") return void moveCard(row, m.column, m.column === "queue" ? rankBetween((byView.queue ?? []).at(-1)?.rank, undefined) : undefined);
-    const queue = byView.queue ?? [];
-    const i = queue.findIndex((r) => r.id === row.id);
-    const j = i + m.delta;
-    if (j < 0 || j >= queue.length) return;
-    const [lo, hi] = m.delta < 0 ? [queue[j - 1]?.rank, queue[j]!.rank] : [queue[j]!.rank, queue[j + 1]?.rank];
-    void moveCard(row, "queue", rankBetween(lo, hi));
-  };
+  const { onDrop, onMove } = boardMoves(byView);
   return (
     <div className="flex h-full flex-col" onDragEnd={() => setDragged(null)}>
-      <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chat && "sm:pr-[400px]")}>
-        <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
-        <h1 className="text-[13px] font-medium">Inbox</h1>
-        <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
-        <span className="flex-1" />
-        <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-full border border-line bg-raised px-3 text-[12px] sm:w-56" />
-        <select value={filter.get("deck") ?? ""} onChange={(e) => update("deck", e.target.value)} aria-label="Deck" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
-          <option value="">Every deck</option>
-          {decks.map(([token, title]) => <option key={token} value={token}>{title}</option>)}
-        </select>
-        <select value={filter.get("role") ?? ""} onChange={(e) => update("role", e.target.value)} aria-label="Slot role" className="h-8 rounded-full border border-line bg-raised px-3 text-[12px]">
-          <option value="">Any slot</option>
-          {["title", "subtitle", "body", "label", "caption", "note", "figure"].map((r) => <option key={r}>{r}</option>)}
-        </select>
-        <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className="h-8 w-24 rounded-full border border-line bg-raised px-3 text-[12px]" />
-        <Button size="sm" variant={filter.get("following") ? "solid" : "outline"} onClick={() => update("following", filter.get("following") ? "" : "1")} aria-pressed={!!filter.get("following")}>Following</Button>
-        <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={() => setShowDrafts(!showDrafts)}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
-      </header>
+      <BoardHeader data={data} filter={filter} update={update} chatOpen={!!chat} showDrafts={showDrafts} onDrafts={() => setShowDrafts(!showDrafts)} />
       {showDrafts ? <div className="px-3 sm:px-4"><Drafts rows={byView.drafts ?? []} filter={filter} /></div> : null}
       <main className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 sm:snap-none sm:px-4">
-        {COLUMNS.map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={onDrop} onMove={onMove} onOpen={setChat} />)}
+        {COLUMNS.map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={(c, i) => (setDragged(null), dragged && onDrop(dragged, c, i))} onMove={onMove} onOpen={setChat} />)}
         {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
       {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} filter={filter} onClose={() => setChat(null)} /> : null}

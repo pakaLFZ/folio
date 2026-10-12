@@ -1,0 +1,65 @@
+{
+  "id": "cmv5ak61i479b",
+  "deck": "3b63b273",
+  "slide": "s002",
+  "slideRev": "e006fdf32ea4",
+  "region": [
+    25,
+    110,
+    440,
+    100
+  ],
+  "marks": [],
+  "components": [
+    {
+      "slot": "note",
+      "role": "note",
+      "text": "ALF has two large cavities (LC) and six small cavities (SC) in each unit cell, joined by windows. When CO_{2} is taken up, a single CO_{2} moves from one cavity to the next through a window (hop). Here it is asked how a single CO_{2} hops, rotates and tilts in the empty framework, and what energy barrier each motion has.\n\nFor SC to SC, the energy barrier is 0.674 to 0.686 eV, whether the single CO_{2} is rotated before, while or after the slide or not at all.\nFor SC to LC, the energy barrier is 0.737 to 0.747 eV with the single CO_{2} rotated to cross end-on, and 1.933 eV for side-on without rotation.\n\nThe cost of rotation in place is higher in an SC than in an LC (0.345 to 0.588 eV against 0.037 to 0.050 eV). Bands built with the CO_{2} tilted 30° to 60° at the window were attempted, yet every one crosses end-on, within 0.011 eV of the end-on band.\n\nThe energy barrier of every hop is found to fall as the cell length grows (0.09 to 0.13 eV per 1 % longer cell). Thus, both windows are crossed end-on by a single CO_{2}, and the SC to LC hop is found to cost 0.051 to 0.073 eV more than SC to SC.\n\nAn extra paragraph is added here so that the note runs past its line limit and the checker reports the overflow by line count, with the font size left unchanged.",
+      "overflow": {
+        "lines": 25,
+        "limit": 22
+      }
+    }
+  ],
+  "shots": {
+    "slide": "shot-slide.png",
+    "region": "shot-region.png"
+  },
+  "thread": [
+    {
+      "author": "user",
+      "at": "2026-10-12T13:32:10.518Z",
+      "text": "Which barrier is right, 0.68 or 0.74 eV?",
+      "slideRev": "e006fdf32ea4",
+      "shots": {
+        "slide": "shot-slide.png",
+        "region": "shot-region.png"
+      }
+    },
+    {
+      "author": "user",
+      "at": "2026-10-12T13:32:13.078Z",
+      "text": "Use 0.74 eV; it is the SC to LC hop.",
+      "slideRev": "e006fdf32ea4"
+    },
+    {
+      "author": "w3",
+      "at": "2026-10-12T13:32:13.711Z",
+      "text": "Done: the note now says 0.74 eV.",
+      "slideRev": "e006fdf32ea4"
+    },
+    {
+      "author": "w3",
+      "at": "2026-10-12T13:32:15.173Z",
+      "text": "One more note while unfollowed.",
+      "slideRev": "e006fdf32ea4"
+    }
+  ],
+  "status": "resolved",
+  "assignee": null,
+  "followers": [
+    "w3"
+  ],
+  "createdAt": "2026-10-12T13:32:10.518Z",
+  "updatedAt": "2026-10-12T13:32:16.062Z"
+}

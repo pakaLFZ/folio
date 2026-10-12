@@ -599,3 +599,21 @@ Python-based workers and notebooks can therefore build decks without the Node CL
 | `docs/catalog-spec.md` | The catalog rule: one standard, named compatibility profiles, kinds are general page structures. |
 | `docs/07_cloud-and-json-catalog-evaluation.md` | Earlier evaluation: json-render's catalog idea was kept and the library was rejected for PPTX. That rejection does not apply here, because folio's output is web and PDF. |
 | `docs/conventions.md`, `docs/vocabulary.md` | Deck conventions and the user's slide vocabulary. |
+
+## 10. Implementation status (2026-10-12)
+
+Steps 1 to 9 are built and committed; step 10 (the pptx importer) waits for the user's go-ahead. Every check in section 8 runs from `e2e/run-all.sh` (unit tests, 14 browser and CLI checks, the hook and queue suite with its own workspace).
+
+**Deviations from the design above, and why.**
+- Overflow is measured as the laid-out text height divided by the line pitch, not with `Range.getClientRects`. Every text style has a fixed line height and sub- and superscripts take none, so the division is exact, and it also counts blank lines, which rects do not.
+- The hook queue's scheduling is folio's own pure `nextJobs` in core rather than `p-queue`: the caps, round-robin fairness, busy-slot rule and priorities had to be one testable function, and p-queue would have added a second scheduler around it.
+- The canary gates only re-draws caused by a new hook version (same inputs, older version's figure in the slot). A fresh request on a never-run hook runs normally; otherwise one bad input on a new hook blocked every other slot.
+- A hook's temporary working folder under `.folio/hooks/tmp/` is removed after the run. It is folio's own scratch, never user material; everything a run produces is either in the cache or in the hook log.
+- Spike 1b compares the browser with headless Chromium and with the PDF only, per the user's answer; PowerPoint was not compared.
+- Agents never see the user's drafts: `folio inbox` excludes them.
+
+**Measured.** PDF MediaBox 960 x 540 pt; the PDF breaks the note on the same words as the live view (18 lines compared). One event stream carries ten tabs over two decks; a CLI edit reaches every tab of its deck in about 40 ms; 1000 readings on one deck leave another deck's edits at 4 to 10 ms. Warm Python hooks draw in 0.031 s after a 0.38 s first run, against 0.435 s per figure in spawn mode. Chrome greys pass 4.5:1 on every surface.
+
+**Side by side with cavitas.** The editor's panel matches the cavitas panel's geometry and material (328 px, 12 px inset, 24 px radius, frosted glass, hairlines, pills, tabs at the foot). One difference is deliberate: cavitas's canvas is white because the structure is the scene; folio's canvas is light grey (`#ebebea`) so the white slide's edge stays visible.
+
+**Not yet done.** Checks from the user's own PC through `ssh -L`; the headless Chromium on Fornax ran every browser check.
