@@ -149,6 +149,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
+    "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...OVERRIDE_LINES,
     "",
     "## Layouts",
