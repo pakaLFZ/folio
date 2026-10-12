@@ -1,3 +1,4 @@
+// Slot tops are read from offsetTop, a whole CSS pixel (0.75 pt), so positions are compared within one pixel.
 // Browser check for per-slide overrides and turning them into a template, on its own copy of decks/example
 // (slide s002 is note-figure with a note past its line limit):
 // a box override set through the HTTP API moves the note in the page, and the overflow warning recomputes with
@@ -29,6 +30,8 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto(`${server.base}/${token}/?slide=s002`, { waitUntil: "load" });
 const panel = page.locator('aside[aria-label="Deck panel"]');
+const ONE_PX = 0.75;
+const at = (top, y) => top !== null && Math.abs(top - y) <= ONE_PX;
 const noteTop = () => page.evaluate(() => {
   const note = document.querySelector('main [data-slot="note"]');
   return note ? Math.round((note.offsetTop / (4 / 3)) * 10) / 10 : null;
@@ -40,8 +43,8 @@ check("the template's note overflows", templateLimit !== null, `top ${templateTo
 const BOX = [25.7, 200, 439.6, 120];
 const set = await api("slides/s002/overrides", { set: { "slots.note.box": BOX } });
 check("a box override is accepted", set.status === 200 && set.body.entries.length === 1, `${set.status} ${JSON.stringify(set.body.entries)}`);
-const moved = await until(async () => ((await noteTop()) === BOX[1] ? BOX[1] : null));
-check("the note moves to the overridden box in the page", moved === BOX[1], `top ${templateTop} -> ${await noteTop()} pt`);
+const moved = await until(async () => at(await noteTop(), BOX[1]));
+check("the note moves to the overridden box in the page", !!moved, `top ${templateTop} -> ${await noteTop()} pt`);
 const newLimit = await until(async () => {
   const limit = await noteLimit();
   return limit !== null && limit < templateLimit ? limit : null;
@@ -53,7 +56,7 @@ await section.waitFor();
 const heading = await section.locator("h3").innerText();
 check("the Slide tab lists the override", heading === "1 override" && (await section.locator('[data-override="slots.note.box"]').count()) === 1, heading);
 await section.getByRole("button", { name: "Reset slots.note.box to template" }).click();
-const back = await until(async () => ((await noteTop()) === templateTop ? true : null));
+const back = await until(async () => at(await noteTop(), templateTop));
 const cleared = slideFile().elements.s.props.overrides === undefined;
 check("Reset to template clears it and the note returns", !!back && cleared && (await section.count()) === 0, `top ${await noteTop()} pt, overrides prop ${cleared ? "gone" : "kept"}`);
 
@@ -68,7 +71,7 @@ await page.getByRole("button", { name: "Save layout" }).click();
 const card = await until(async () => (await panel.getByRole("button", { name: "Insert note-figure-low slide" }).count()) === 1, 8000);
 const promoted = slideFile().elements.s;
 check("Save as new template adds a layout the template manager shows at once", !!card, `card ${card ? "shown" : "missing"}`);
-check("the slide uses it, without overrides, and the note stays put", promoted.type === "note-figure-low" && promoted.props.overrides === undefined && (await until(async () => ((await noteTop()) === BOX[1] ? true : null))) === true, `${promoted.type}, top ${await noteTop()} pt`);
+check("the slide uses it, without overrides, and the note stays put", promoted.type === "note-figure-low" && promoted.props.overrides === undefined && !!(await until(async () => at(await noteTop(), BOX[1]))), `${promoted.type}, top ${await noteTop()} pt`);
 check("pack.json keeps its CRLF line endings", !/[^\r]\n/.test(packFile()) && packFile().includes('"note-figure-low"'), "CRLF throughout");
 
 await api("slides/s002/overrides", { set: { "slots.note.box": [25.7, 220, 439.6, 120] } });
@@ -79,7 +82,7 @@ check("Apply to template says how many slides change", count === "1" && (await p
 await page.getByRole("button", { name: "Apply to 1 slide" }).click();
 const applied = await until(() => JSON.parse(packFile()).layouts["note-figure-low"].slots.note.box[1] === 220 && slideFile().elements.s.props.overrides === undefined);
 await settle(page);
-check("the layout takes the override and the slide's overrides are gone", !!applied && (await noteTop()) === 220, `box y ${JSON.parse(packFile()).layouts["note-figure-low"].slots.note.box[1]}, top ${await noteTop()} pt`);
+check("the layout takes the override and the slide's overrides are gone", !!applied && at(await noteTop(), 220), `box y ${JSON.parse(packFile()).layouts["note-figure-low"].slots.note.box[1]}, top ${await noteTop()} pt`);
 
 await browser.close();
 await server.stop();
