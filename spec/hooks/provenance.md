@@ -134,6 +134,15 @@ A one-off figure (a diagram, a chart no hook draws) is traced the way a
   flowed slot's last measured height. `fig:a on s004: 439.6 x 360.2 pt
   (6.106 x 5.003 in)`; `--json` gives `{slide, slot, w, h, inches: [w, h],
   flowed}`. An unknown slot is refused, naming the slots that exist.
+- `folio py <script.py> [args]` runs a script with the workspace's Python
+  runtime (`[runtimes] python` in `folio.local.toml`) and folio's `python/`
+  folder on PYTHONPATH, in the working folder, with the environment hooks get
+  (`MPLBACKEND=Agg`, `SOURCE_DATE_EPOCH=0`); it exits with the script's code
+  and refuses, naming the setting, when no Python runtime is set. The
+  coordinator's first use of the Figures prompt failed on
+  `ModuleNotFoundError: folio_hook` (2026-10-13): this is how an agent's
+  script imports it without installing; `pip install -e <folio>/python`
+  into its own Python is the alternative.
 - Python: `folio_hook.slot_size("decks/talk", "s004", "fig:a")` runs
   `folio box ... --json` (so overrides and flowed heights count) and returns
   a `SlotSize` with `w_pt`, `h_pt` and `figsize` (inches, for
@@ -146,7 +155,9 @@ A one-off figure (a diagram, a chart no hook draws) is traced the way a
   `{"trace": 1, "kind": "figure-file", "file": "loop.png", "box": {"w", "h"},
   "dpi", "format", "cwd", "source": {"script", "command", "inputs": [{"path",
   "sha256"}], "at"}, "output": {"sha256", "bytes"}}`. The format comes from
-  the file's suffix (png, svg, pdf). The source block has the shape of a
+  the file's suffix (png, svg, pdf). The recorded command is `folio py
+  <script> <args>` as the script was called (the CLI as `folio_hook.call`
+  finds it), so it draws again from any shell, with or without an install. The source block has the shape of a
   table file's.
 - A figure slot whose image has a valid trace file is **traced by its
   file**: no `FOLIO-FIG-002`; `folio trace` prints the file, its sha256 and
@@ -286,7 +297,7 @@ cache lookup), `hooks/slots.ts` (`hookJob`, flowed heights),
 `hooks/tablefiles.ts` (drawn hashes, source),
 `packages/core/src/figuretrace.ts` and `hooks/figurefiles.ts` (script-drawn
 figures: the trace file, box now, `FOLIO-FIG-003/004`), `slotbox.ts` and
-`packages/cli/src/boxcmd.ts` (`folio box`), `python/folio_hook/figures.py`
+`packages/cli/src/boxcmd.ts` (`folio box`), `pycmd.ts` (`folio py`), `python/folio_hook/figures.py`
 (`save_traced`, `slot_size`), `hooks/routes.ts` (`/trace`),
 `routes-deck.ts` (files route records a drawn table), `pdf.ts`, `packages/cli/src/hookcmds.ts`
 (`hook list|show|run`, `trace`), `python/folio_hook/call.py`, `tables.py`,
@@ -313,5 +324,6 @@ new keys and a queued redraw), `python/tests/test_line_plot_sizes.py`
 sizes), `packages/core/test/figuretrace.test.ts`, `packages/server/test/figuretrace.test.ts`
 (no FIG-002 for a traced file, FIG-003 on an override box, FIG-004 on a
 changed image), `python/tests/test_save_traced.py`, `e2e/plot-trace.mjs` (`folio box`,
-`save_traced` from a script and its trace, and an override box redraws at the new pixel size;
+`save_traced` from a script run by `folio py` and its trace, the redraw
+line run in a plain shell, and an override box redraws at the new pixel size;
 `folio trace`; the regenerate command matches; the "Made by" line).

@@ -141,6 +141,7 @@ const FIGURE_LINES = [
   "Figures: use a hook when one fits (`folio hook list`). Otherwise draw it with a Python script and keep it traced:",
   '  from folio_hook import slot_size, save_traced; size = slot_size("<deck>", "<slide>", "fig:a"); fig = plt.figure(figsize=size.figsize)',
   '  save_traced(fig, "<deck>/fig/name.png", script=__file__, inputs=["data.csv"]); then put "fig/name.png" in the slot.',
+  "  Run it with `folio py script.py`: the workspace's Python with folio_hook importable (or `pip install -e <folio>/python` into your own).",
   "  `folio box <deck>/<slide> <slot>` prints the same size. When the box changes, `folio check` says so and names the command that draws it again.",
 ];
 
