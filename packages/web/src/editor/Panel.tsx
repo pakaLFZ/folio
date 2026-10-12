@@ -72,9 +72,9 @@ export function Panel({ state, totals, tabs, tab, onTab, unread, className }: { 
         ))}
         <TabsList className="m-2 mt-0">
           {tabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value} aria-label={t.label} className="[&_svg]:size-3.5">
+            <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group [&_svg]:size-3.5">
               {t.icon}
-              <span className="hidden sm:inline">{t.label}</span>
+              <span className="hidden group-data-[state=active]:inline">{t.label}</span>
               {t.count ? <span className="num text-[10px] text-ink-faint">{t.count}</span> : null}
             </TabsTrigger>
           ))}

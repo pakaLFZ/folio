@@ -152,7 +152,7 @@ export async function inboxCommand(args: string[]): Promise<number> {
   const { comments } = attachServices(app, false);
   const deck = values.deck ? (app.workspace.findDeck(values.deck)?.token ?? values.deck) : undefined;
   const q: InboxQuery = { view: (values.status as InboxQuery["view"]) ?? "open", ...(deck ? { deck } : {}), ...(values.search ? { search: values.search } : {}) };
-  const rows = filterInbox(inboxRows(app, comments), q);
+  const rows = filterInbox(inboxRows(app, comments).filter((r) => r.view !== "drafts"), q);
   if (values.json) process.stdout.write(`${JSON.stringify({ rows })}\n`);
   else if (!rows.length) process.stdout.write("inbox empty for that filter\n");
   else for (const r of rows) process.stdout.write(`${r.view.padEnd(9)} ${r.id}  ${r.deckTitle} ${r.slide}  [${r.slots.join(", ")}]  ${r.lastAuthor}: ${r.lastMessage.replace(/\s+/g, " ").slice(0, 100)}${r.unread ? `  (${r.unread} unread)` : ""}${r.orphaned ? `  orphaned: ${r.orphaned}` : ""}\n`);

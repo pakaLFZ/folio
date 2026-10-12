@@ -99,6 +99,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     if (boot) page(res, boot);
     else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/; open / for the list.`);
   });
+  router.on("GET", "/api/whoami", (_req, res) => sendJson(res, 200, { root: app.config.root, epoch: app.hub.epoch }));
   router.on("GET", "/api/streams", (_req, res) => sendJson(res, 200, app.hub.stats()));
   router.on("GET", "/api/decks", (_req, res) => {
     const decks = [...app.workspace.decks.values()].map((store) => ({

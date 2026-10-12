@@ -3,6 +3,7 @@
  */
 import { DeckEditor } from "./editor/DeckEditor";
 import { useEditorExtensions, usePrintFigure } from "./extensions";
+import { InboxPage } from "./inbox/InboxPage";
 import { Landing } from "./landing/Landing";
 import { PrintView } from "./print/PrintView";
 import { TipProvider } from "./ui/tooltip";
@@ -20,5 +21,5 @@ function Print() {
 export function App({ view }: { view: "landing" | "deck" | "inbox" }) {
   const print = new URLSearchParams(location.search).has("print");
   if (view === "deck" && print) return <Print />;
-  return <TipProvider>{view === "deck" ? <DeckEditor useExtensions={useEditorExtensions} /> : <Landing />}</TipProvider>;
+  return <TipProvider>{view === "deck" ? <DeckEditor useExtensions={useEditorExtensions} /> : view === "inbox" ? <InboxPage /> : <Landing />}</TipProvider>;
 }

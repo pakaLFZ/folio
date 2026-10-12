@@ -3,9 +3,10 @@
  * so `queue` asks the server on the port band; without a server it lists the
  * figures that would be drawn and says no server is running.
  */
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { slideRoot } from "@folio/core";
-import { findWorkspace, FolioApp, hookedSlots, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt, type FolioApp as App } from "@folio/server";
+import { findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt, type FolioApp as App } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 /**
@@ -14,14 +15,30 @@ import { openDeck, splitSlideRef } from "./deckcmds.js";
  * @returns the base URL, or null when none answers.
  */
 export async function findServer(app: App): Promise<string | null> {
-  for (let port = app.config.port; port < app.config.port + PORT_BAND; port += 1) {
-    const base = `http://127.0.0.1:${port}`;
-    const ok = await fetch(`${base}/api/decks`, { signal: AbortSignal.timeout(800) })
-      .then(async (r) => r.ok && ((await r.json()) as { decks: { dir: string }[] }).decks.every((d) => d.dir.startsWith(app.config.decksDir)))
+  const recorded = readJson<{ port: number; prefix: string; pid: number } | null>(join(app.config.root, ".folio", "server.json"), null);
+  const candidates = recorded && isAlive(recorded.pid) ? [`http://127.0.0.1:${recorded.port}${recorded.prefix}`] : [];
+  for (let port = app.config.port; port < app.config.port + PORT_BAND; port += 1) candidates.push(`http://127.0.0.1:${port}`);
+  for (const base of candidates) {
+    const ok = await fetch(`${base}/api/whoami`, { signal: AbortSignal.timeout(1500) })
+      .then(async (r) => r.ok && ((await r.json()) as { root: string }).root === app.config.root)
       .catch(() => false);
     if (ok) return base;
   }
   return null;
+}
+
+/**
+ * Whether a process exists.
+ *
+ * @returns true when a signal 0 reaches it.
+ */
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** `folio queue [path] [--json]` and `folio queue resume <hook>`. */

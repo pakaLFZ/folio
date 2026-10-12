@@ -51,7 +51,10 @@ export interface EditorExtensions {
   warned?: Set<string>;
   overlay?: ReactNode;
   unread?: number;
-  sceneHandlers?: { onPointerDown?: (e: React.PointerEvent) => void };
+  /** Floating chrome drawn over the scene (the comment toolbar). */
+  chrome?: ReactNode;
+  /** A tab to switch to, as `tab` or `tab:reason`; a new value switches the panel. */
+  focusTab?: string | null;
 }
 
 /** A hook that builds the editor's extensions from the live deck state. */
@@ -83,6 +86,11 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
     history.replaceState(null, "", url);
   }, [state.current, state.manifest, store]);
   useKeys(store);
+  useEffect(() => {
+    if (!ext.focusTab) return;
+    setTab(ext.focusTab.split(":")[0]!);
+    setPanelOpen(true);
+  }, [ext.focusTab]);
   if (!pack) return <p className="p-6 text-danger">The pack {boot.deck?.template} is not installed in this workspace.</p>;
   if (!fontsReady) return null;
   const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
@@ -113,6 +121,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       </div>
       {railOpen ? <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} className={wide ? "fixed bottom-3 left-3 top-[60px] z-[20] w-[196px]" : "fixed left-0 right-0 top-[56px] z-[25] max-h-[40vh]"} /> : null}
       {panelOpen ? <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} className={wide ? "fixed bottom-3 right-3 top-[60px] z-[20] w-[328px]" : "fixed inset-x-0 bottom-0 z-[25] h-[45vh] rounded-b-none"} /> : null}
+      {ext.chrome}
       <Notice notice={state.notice} />
     </>
   );

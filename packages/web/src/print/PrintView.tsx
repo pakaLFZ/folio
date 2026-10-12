@@ -7,8 +7,9 @@
  * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[]}}`.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MeasuredSlot } from "@folio/core";
-import { api } from "../api";
+import type { FolioComment, MeasuredSlot } from "@folio/core";
+import { api, call } from "../api";
+import { MarksLayer } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
 import type { SlideEnv } from "../slide/env";
 import { installPackFonts } from "../slide/fonts";
@@ -39,6 +40,20 @@ function useAllSlides(): SlideRecord[] | null {
 }
 
 /**
+ * The comment a screenshot is taken for (`&comment=<cid>`).
+ *
+ * @returns the comment, null when none is named, undefined while loading.
+ */
+function useShotComment(): FolioComment | null | undefined {
+  const cid = new URLSearchParams(location.search).get("comment");
+  const [comment, setComment] = useState<FolioComment | null | undefined>(cid ? undefined : null);
+  useEffect(() => {
+    if (cid) void call<FolioComment>(`${boot.deck!.token}/comments/${cid}`).then(setComment, () => setComment(null));
+  }, [cid]);
+  return comment;
+}
+
+/**
  * The page.
  *
  * @param props.figure - resolves figure slots, including hooked ones.
@@ -46,11 +61,12 @@ function useAllSlides(): SlideRecord[] | null {
 export function PrintView({ figure }: { figure: FigureResolver | null }) {
   const pack = boot.pack!;
   const slides = useAllSlides();
+  const comment = useShotComment();
   const [fonts, setFonts] = useState(false);
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
   useEffect(() => void installPackFonts(pack).then(() => setFonts(true)), [pack]);
   useEffect(() => {
-    if (!slides || !fonts || !figure) return;
+    if (!slides || !fonts || !figure || comment === undefined) return;
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
         await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r))))));
@@ -58,9 +74,9 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
         window.__FOLIO_READY__ = true;
       }),
     );
-  }, [slides, fonts, figure]);
+  }, [slides, fonts, figure, comment]);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
-  if (!slides || !fonts || !figure) return null;
+  if (!slides || !fonts || !figure || comment === undefined) return null;
   return (
     <div className="folio-print">
       <style>{`@page{size:${pack.canvas.w}pt ${pack.canvas.h}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pack.canvas.w}pt;height:${pack.canvas.h}pt;overflow:hidden}`}</style>
@@ -78,7 +94,7 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
         };
         return (
           <section key={s.id} className="folio-print-page" data-slide={s.id}>
-            <SlideView spec={s.spec} error={s.error} scale={1} env={env} />
+            <SlideView spec={s.spec} error={s.error} scale={1} env={env} overlay={comment && comment.slide === s.id ? <MarksLayer canvas={pack.canvas} region={comment.region} marks={comment.marks} /> : undefined} />
           </section>
         );
       })}

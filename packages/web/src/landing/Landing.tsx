@@ -23,15 +23,17 @@ interface DeckRow {
 export function Landing() {
   const [decks, setDecks] = useState<DeckRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState(0);
   useEffect(() => {
     void call<{ decks: DeckRow[] }>("api/decks").then((r) => setDecks(r.decks), (e: Error) => setError(e.message));
+    void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
   }, []);
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-4 py-10">
         <header className="mb-6 flex items-center justify-between gap-3">
           <h1 className="text-[13px] font-medium">folio</h1>
-          <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox</a></Button>
+          <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox{unread ? <span className="num rounded-full bg-ink px-1.5 text-[10px] leading-4 text-white">{unread}</span> : null}</a></Button>
         </header>
         {error ? <p className="text-danger">{error}</p> : null}
         {decks === null && !error ? <p className="text-ink-faint">Reading the workspace</p> : null}
