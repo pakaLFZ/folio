@@ -62,7 +62,7 @@ function useGroups(pack: Pack): Pack[] {
 function Collapsible({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   const body = useId();
   return (
-    <section className="py-[var(--section-pad)]">
+    <section>
       <h3>
         <button
           type="button"
@@ -77,7 +77,7 @@ function Collapsible({ title, open, onToggle, children }: { title: string; open:
       </h3>
       <div className="grid transition-[grid-template-rows] duration-150 ease-[var(--ease)] motion-reduce:transition-none" style={{ gridTemplateRows: open ? "1fr" : "0fr" }}>
         <div id={body} inert={!open} className={cn("min-h-0 overflow-clip", open && "[overflow-clip-margin:4px]")}>
-          <div className="pt-1.5">{children}</div>
+          <div className="pb-2 pt-1.5">{children}</div>
         </div>
       </div>
     </section>
@@ -114,7 +114,7 @@ export function TemplateManager({ store, state, pack, id }: { store: DeckStore; 
   const group = groups.find((g) => g.name === chosen) ?? pack;
   const own = group.name === pack.name;
   return (
-    <div>
+    <div className="flex flex-col gap-1 pt-[var(--section-pad)]">
       <Collapsible title="Template bank" open={open.bank} onToggle={() => toggle("bank")}>
         <div className="-mx-1.5 space-y-0.5">
           {groups.map((g) => <GroupRow key={g.name} group={g} selected={g.name === group.name} inUse={g.name === pack.name} onSelect={() => setChosen(g.name)} />)}
