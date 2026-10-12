@@ -70,7 +70,7 @@ export function CommentsTab({ store, state, model }: { store: DeckStore; state: 
   const onSend = (text: string, uploads: Upload[]) => (slide ? model.sendSlide(slide, text, uploads) : undefined);
   return (
     <div className="flex flex-col gap-2 py-2">
-      {readOnly || !slide ? null : <InputBar placeholder="Comment on this slide" onSend={onSend} upload={model.upload} uploadUrl={model.uploadUrl} />}
+      {readOnly || !slide ? null : <InputBar placeholder="New comment on this slide" onSend={onSend} upload={model.upload} uploadUrl={model.uploadUrl} />}
       {issues.length ? (
         <ul className="flex flex-col gap-2">
           {issues.map((c) => <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
