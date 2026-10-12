@@ -36,6 +36,10 @@
 - "consider make hover to be right at top right with no extra margin to the
   card. use proper tooltip, and on top right of each column add clear all and
   when clear all is clicked show popover asking r u sure" *(user, 2026-10-12)*
+- A screenshot of the board marked in blue around the Queue column's single
+  card: "margin not match". The card's left gap to the column edge (~12 px)
+  was narrower than its right gap (~26 px, where the scroll gutter sits); the
+  same asymmetry showed in Drafts and Done. *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -72,6 +76,16 @@
   quiet "Clear all" text button while the column has cards; the empty-state line
   inside a column ("No drafts", "No task waits for an agent.", "Nothing
   needs you.", "Empty") stays.
+- **A card's gap matches the header's inset.** Every column's cards sit
+  `--panel-pad` from the column's left and right edges, in every column
+  (Drafts, Queue, Done, all of them) and whether that column's list scrolls or
+  not, the same inset the header's title and "Clear all" sit at. The list
+  reserves its scroll gutter on the right only (`scroll-stable`, as the
+  editor's panel body does) and narrows its own right padding by
+  `--scrollbar-w`, so the reserved space and the padding always add back to
+  `--panel-pad`; the left side carries plain `--panel-pad` with nothing
+  reserved. A scrollbar, present or not, never makes one side's gap wider
+  than the other. *(user, 2026-10-12: "margin not match")*
 - **A draft card** is the same card as a comment's: the region preview, the
   slide id (after the deck name in deck list mode), the age, and the draft's
   text ("(sketch only)" when it has none). A draft has no screenshot until it
@@ -230,6 +244,10 @@
 - Native `title` tooltips on the board (replaced 2026-10-12 by `Tip`).
 - A clear without confirmation; a clear that deletes a file; a clear sent as
   one request per card.
+- A column's right-side card gap wider than its left because a scrollbar
+  gutter is reserved only there, or either gap differing from the header's
+  own inset (fixed 2026-10-12; both read `--panel-pad`, the right padding
+  narrowed by `--scrollbar-w` to match).
 - An action strip inset from the card's corner with a margin (moved flush
   2026-10-12).
 - A single "Show Done column" setting with its own `folio.board.showDone`
