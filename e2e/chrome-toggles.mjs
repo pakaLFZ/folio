@@ -1,6 +1,7 @@
 // Browser check: the pane toggles never move or resize as the rail and panel open and close; the
 // mode pill stands one gap past the rail's toggles (rail shut) or past the rail (rail open) on one
-// top line. At 1440x900 and 390x844.
+// top line. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
+// stays open across a reload, its toggle in place.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
 const shots = process.argv[2];
@@ -47,8 +48,31 @@ async function check(width, height) {
   await page.close();
 }
 
+async function remembered(width, height) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const url = "http://localhost:4390/7d2e0f16/?slide=s001";
+  await page.goto(url, { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  const toggle = page.getByRole("button", { name: "Toggle slides" });
+  const fresh = await toggle.getAttribute("aria-expanded");
+  const railHidden = !(await page.locator('nav[aria-label="Slides"]').isVisible());
+  expect(fresh === "false" && railHidden, `${width}: fresh load, rail expanded ${fresh}, hidden ${railHidden}`);
+  const before = await rect(page, '[data-chrome="rail-toggles"]');
+  await toggle.click();
+  await page.reload({ waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  const kept = await toggle.getAttribute("aria-expanded");
+  const railShown = await page.locator('nav[aria-label="Slides"]').isVisible();
+  expect(kept === "true" && railShown, `${width}: after reload, rail expanded ${kept}, shown ${railShown}`);
+  expect(same(before, await rect(page, '[data-chrome="rail-toggles"]')), `${width}: rail toggle moved across the reload`);
+  console.log(`${width}x${height}`, JSON.stringify({ fresh, kept }));
+  await page.close();
+}
+
+await remembered(1440, 900);
+await remembered(390, 844);
 await check(1440, 900);
 await check(390, 844);
 await browser.close();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, mode pill placed");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, mode pill placed, rail shut by default and remembered");
 process.exit(failures.length ? 1 : 0);

@@ -8,7 +8,7 @@ import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
 import { installPackFonts } from "../slide/fonts";
 import { Notice } from "../ui/notice";
-import { ModePill, PanelToggle, RailToggles } from "./chrome";
+import { ModePill, PanelToggle, RailToggles, useRailOpen } from "./chrome";
 import { DeckStore, useDeck, type EditorMode } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
 import { Rail } from "./Rail";
@@ -73,7 +73,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const ext = useExtensions(store, pack);
   const wide = useWide();
   const [tab, setTab] = useState("slide");
-  const [railOpen, setRailOpen] = useState(wide);
+  const [railOpen, setRailOpen] = useRailOpen();
   const [panelOpen, setPanelOpen] = useState(wide);
   const fontsReady = useDeckLive(store, pack);
   useEffect(() => {

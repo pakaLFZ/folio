@@ -18,6 +18,7 @@ await page.waitForTimeout(600);
 const order = orderOf();
 const copy = order[1];
 check("duplicate", order.length === 3 && layoutOf(copy) === layoutOf("s001"), `order ${order.join(",")}, rail thumbnails ${await page.locator("nav button[draggable]").count()}`);
+await page.getByRole("button", { name: "Toggle slides" }).click();
 await page.locator("nav button[draggable]").nth(1).click();
 await page.getByRole("radio", { name: "black" }).click();
 await page.waitForTimeout(500);

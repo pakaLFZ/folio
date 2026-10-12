@@ -19,6 +19,8 @@
 - "if the panel is closed, they are align left just next to panel open button.
   when left panel is opened, they stay to the right of the left panel" (the
   mode pill). *(user, 2026-10-12)*
+- "edit so that default the panel is opened for one slide only. we dont do
+  multi slide management for now" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -38,6 +40,10 @@
 - The mode pill stands at the top, one gap (`--corner-gap`) to the right of
   the rail toggle's pill while the rail is closed, and one gap to the right
   of the rail while it is open. Its top never changes.
+- One slide in focus: the editor opens with the rail closed, so the page
+  shows the current slide with the panel open beside it. The rail's toggle
+  still opens it; an explicit open or close is remembered per browser
+  (`localStorage` `folio.rail`), and with nothing stored the rail is closed.
 - There is no page counter: slides change by the rail's thumbnails and by the
   keyboard (PageUp/PageDown always, arrows outside a text slot).
 - Achromatic: ink, greys and hairlines of translucent ink; pills for controls;
@@ -51,7 +57,7 @@
   ink `#616161`.
 - Chrome drawn inside the slide (a figure's state) keeps 11 px on screen at
   any zoom. An overflowing slot shows only its thin danger outline.
-- Below 900 px the rail and panel close by default and open as sheets (the
+- Below 900 px the panel also closes by default and open as sheets (the
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
 
@@ -64,6 +70,8 @@
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
 - `OpenAI Sans` bundled: it is listed first and falls back to system fonts.
 - A page counter (previous, "n / m", next) in the chrome.
+- The rail open by default: the editor is for one slide at a time until the
+  user asks for multi-slide management.
 - Toggles floating outside their panes, or a toggle that moves or changes size
   when its pane opens or closes.
 
@@ -75,7 +83,9 @@
 ## Checks
 
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
-panes open, the rail closed and the panel closed, at 1440x900 and 390x844.
+panes open, the rail closed and the panel closed, at 1440x900 and 390x844;
+and checks that a fresh browser opens with the rail closed and that an opened
+rail stays open across a reload, with the toggle in place.
 
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
 above were computed per surface; side-by-side with `~/cavitas/scene.html`.

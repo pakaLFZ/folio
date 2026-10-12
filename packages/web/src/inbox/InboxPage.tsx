@@ -78,7 +78,7 @@ function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams })
     <ul className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
       {rows.map((r) => (
         <li key={r.id} className="w-60 shrink-0 rounded-md bg-surface outline outline-1 outline-line">
-          <a href={rowLink(r, filter)} className="block p-2 text-[12px]">
+          <a href={rowLink(r)} className="block p-2 text-[12px]">
             <span className="flex gap-1.5 text-[11px] text-ink-faint"><span className="truncate text-ink-muted">{r.deckTitle}</span><span className="num">{r.slide}</span><span className="num ml-auto">{ago(r.updatedAt)}</span></span>
             <span className="line-clamp-2">{r.lastMessage || "(sketch only)"}</span>
           </a>
@@ -193,7 +193,7 @@ export function InboxPage() {
         {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
       </BoardDnd>
-      {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} filter={filter} onClose={() => setChat(null)} /> : null}
+      {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}
     </div>
   );
 }
