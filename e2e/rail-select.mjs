@@ -1,6 +1,7 @@
-// Browser check for the rail: Ctrl/Shift+click multi-select, Escape and Shift+Arrow, the horizontal insertion
-// line while dragging (and no highlighted thumbnail), a dragged selection landing together in order, the
-// right-click menu with its key bindings, Ctrl+X (cut), Ctrl+D, Ctrl+C/Ctrl+V and Delete (archive). Restores
+// Browser check for the rail: Ctrl/Shift+click multi-select, Escape and Shift+Arrow, the sortable gap while
+// dragging (no insertion line, the dragged pair invisible, its neighbours translated by whole slots, no
+// highlighted thumbnail), a dragged selection landing together in order, empty placeholder cards more than
+// three slots from the gap in a nine-slide deck, the right-click menu with its key bindings, Ctrl+X (cut), Ctrl+D, Ctrl+C/Ctrl+V and Delete (archive). Restores
 // the deck order and archives every slide it made. Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
 import { existsSync, readFileSync } from "node:fs";
@@ -60,43 +61,29 @@ await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
 await page.mouse.down();
 await page.mouse.move(last.x + last.width / 2, last.y + last.height * 0.1, { steps: 12 });
 await frames(page);
-const between = await page.evaluate(() => {
-  const cards = [...document.querySelectorAll("nav [data-rail-slide]")];
-  const before = cards.at(-2).getBoundingClientRect();
-  const after = cards.at(-1).getBoundingClientRect();
-  const line = document.querySelector("[data-drop-line]")?.getBoundingClientRect();
-  return { actual: line && (line.top + line.bottom) / 2, expected: (before.bottom + after.top) / 2 };
-});
-check("insertion marker is centered between the target slides", Math.abs(between.actual - between.expected) < 0.5, JSON.stringify(between));
-// Scrolling can change geometry without changing the target gap.
-await page.locator(".rail-list").evaluate((el) => { el.style.maxHeight = "300px"; el.scrollTop = 40; });
-await frames(page);
-const scrolled = await page.evaluate(() => {
-  const cards = [...document.querySelectorAll("nav [data-rail-slide]")];
-  const before = cards.at(-2).getBoundingClientRect();
-  const after = cards.at(-1).getBoundingClientRect();
-  const line = document.querySelector("[data-drop-line]")?.getBoundingClientRect();
-  return { actual: line && (line.top + line.bottom) / 2, expected: (before.bottom + after.top) / 2 };
-});
-check("insertion marker stays in its gap after scrolling", Math.abs(scrolled.actual - scrolled.expected) < 0.5, JSON.stringify(scrolled));
-await page.locator(".rail-list").evaluate((el) => { el.style.maxHeight = ""; el.scrollTop = 0; });
-await frames(page);
-await page.mouse.move(last.x + last.width / 2, last.y + last.height * 0.9, { steps: 12 });
-await frames(page);
 const during = await page.evaluate(() => {
-  const line = document.querySelector("[data-drop-line]")?.getBoundingClientRect();
-  const thumb = document.querySelector("nav [data-thumb]").getBoundingClientRect();
-  const outlined = [...document.querySelectorAll("nav button[data-rail-slide]")].filter((b) => getComputedStyle(b).outlineStyle !== "none").length;
-  const dimmed = [...document.querySelectorAll("nav button[data-rail-slide]")].filter((b) => Number(getComputedStyle(b).opacity) < 1).length;
-  return { line: line && { h: line.height, w: line.width, top: line.top }, thumbW: thumb.width, outlined, dimmed };
+  const cards = [...document.querySelectorAll("nav button[data-rail-slide]")];
+  const pitch = cards[1].offsetTop - cards[0].offsetTop;
+  const shift = (b) => new DOMMatrixReadOnly(getComputedStyle(b).transform).m42;
+  return {
+    pitch,
+    shifts: cards.map((b) => Math.round((shift(b) / pitch) * 100) / 100),
+    opacity: cards.map((b) => Number(getComputedStyle(b).opacity)),
+    lines: document.querySelectorAll("[data-drop-line]").length,
+    outlined: cards.filter((b) => getComputedStyle(b).outlineStyle !== "none").length,
+  };
 });
-check("a 2 px line the thumbnail's width marks the gap", !!during.line && Math.abs(during.line.h - 2) < 0.5 && Math.abs(during.line.w - during.thumbW) <= 1, JSON.stringify(during));
-check("the line sits below the last slide", !!during.line && during.line.top > last.y + last.height - 4, `line ${during.line?.top}, last bottom ${last.y + last.height}`);
-check("no thumbnail is highlighted as a target; the dragged two dim", during.outlined === 0 && during.dimmed === 2, JSON.stringify(during));
+check("no insertion line is drawn", during.lines === 0, JSON.stringify(during));
+check("the dragged pair leaves its slots and stands in the gap at the end, invisible", during.opacity.slice(0, 2).every((o) => o === 0) && during.shifts.slice(0, 2).join() === "2,2", JSON.stringify(during));
+check("the neighbours slide up two slots to close the pair's place and open the gap below", during.shifts.slice(2).join() === "-2,-2" && during.opacity.slice(2).every((o) => o === 1), JSON.stringify(during));
+check("no thumbnail is highlighted as a target", during.outlined === 0, JSON.stringify(during));
 await page.mouse.up();
 await until(() => orderOf().join() !== list.join());
 const moved = orderOf();
 check("the selection lands together, in order, at the end", moved.slice(-2).join() === list.slice(0, 2).join(), `order ${moved.join(",")}`);
+await frames(page);
+const landed = await page.evaluate(() => [...document.querySelectorAll("nav button[data-rail-slide]")].map((b) => [getComputedStyle(b).transform, getComputedStyle(b).opacity]));
+check("after the drop every thumbnail stands in its own slot, visible", landed.every(([t, o]) => (t === "none" || new DOMMatrixReadOnly(t).m42 === 0) && o === "1"), JSON.stringify(landed));
 await fetch(`${base}/order`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: list.slice(0, 2), before: list[2] }) });
 await page.waitForFunction((want) => [...document.querySelectorAll("nav button[data-rail-slide]")].map((e) => e.dataset.railSlide).join() === want, list.join(), { timeout: 5000 });
 
@@ -140,6 +127,34 @@ for (const id of ours.slice(1)) await thumbs.nth(orderOf().indexOf(id)).click({ 
 await page.keyboard.press("Delete");
 await settle(original.length);
 check("Delete archives the whole selection", orderOf().join() === original.join() && ours.every((id) => existsSync(`${deck}/slides/.archive/${day}/${id}.json`)), `order ${orderOf().join(",")}`);
+const beforeLong = orderOf();
+await thumbs.nth(0).click();
+for (let n = 1; n <= 7; n++) {
+  await page.keyboard.press(`${mod}+d`);
+  await settle(beforeLong.length + n);
+}
+const extra = orderOf().filter((id) => !beforeLong.includes(id));
+await thumbs.nth(0).click();
+await frames(page);
+const top = await thumbs.nth(0).boundingBox();
+await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2);
+await page.mouse.down();
+await page.mouse.move(top.x + top.width / 2, top.y + top.height * 0.6, { steps: 4 });
+await frames(page);
+const drawn = () => page.evaluate(() => [...document.querySelectorAll("nav button[data-rail-slide]")].map((b) => (b.querySelector(".folio-slide") ? "slide" : b.querySelector("[data-empty]") ? "empty" : "?")));
+const far = await drawn();
+check("during a drag only thumbnails within 3 slots of the gap draw their slide", far.length === 9 && far.slice(0, 4).every((d) => d === "slide") && far.slice(4).every((d) => d === "empty"), far.join(","));
+await page.mouse.up();
+await frames(page);
+await page.waitForFunction(() => [...document.querySelectorAll("nav button[data-rail-slide]")].slice(0, 6).every((b) => b.querySelector(".folio-slide")), null, { timeout: 5000 }).catch(() => {});
+const after = await drawn();
+const sameSize = await page.evaluate(() => new Set([...document.querySelectorAll("nav [data-thumb]")].map((t) => `${t.offsetWidth}x${t.offsetHeight}`)).size === 1);
+check("a drop in place moves nothing, and visible thumbnails draw again", orderOf().join() === [...beforeLong.slice(0, 1), ...extra, ...beforeLong.slice(1)].join() && after.slice(0, 6).every((d) => d === "slide") && sameSize, `${after.join(",")}, order ${orderOf().join(",")}`);
+await thumbs.nth(orderOf().indexOf(extra[0])).click();
+for (const id of extra.slice(1)) await thumbs.nth(orderOf().indexOf(id)).click({ modifiers: [mod] });
+await page.keyboard.press("Delete");
+await settle(beforeLong.length);
+check("the nine-slide deck is restored", orderOf().join() === beforeLong.join(), `order ${orderOf().join(",")}`);
 await browser.close();
 await server.stop();
 process.exit(results.every(Boolean) ? 0 : 1);

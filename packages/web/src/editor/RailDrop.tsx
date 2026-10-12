@@ -1,44 +1,44 @@
 /**
- * Dragging slides in the rail. The dragged thumbnails dim in place; a
- * horizontal insertion line, 2 px in ink with end caps, marks the gap the
- * pointer is nearest, and that gap is where the slides land. A drag of
- * several slides carries a small "N slides" stack instead of the browser's
- * picture of one thumbnail. Near the rail's top and bottom edges the list
- * scrolls.
+ * Dragging slides in the rail, as a sortable list. The dragged thumbnails
+ * turn invisible and their slots close up; the others slide apart to open a
+ * gap the group's size under the pointer, and that gap is where the slides
+ * land. A drag of several slides carries a small "N slides" stack instead of
+ * the browser's picture of one thumbnail. Near the rail's top and bottom
+ * edges the list scrolls. A drop holds the gap until the server's new order
+ * arrives, so the list settles without a jump.
  */
-import { useRef, useState, type DragEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
 import { api } from "../api";
 import type { DeckState, DeckStore } from "./deckState";
-import { landingOf, selectedIds } from "./railSelection";
+import { dragSlots, gapLanding, gapUnder, homeGap } from "./railGap";
+import { selectedIds } from "./railSelection";
 import { slidesLabel } from "./slideCommands";
 
 const EDGE = 48;
 const MAX_SCROLL_STEP = 18;
+const SETTLE_TIMEOUT_MS = 5000;
 
-interface Line {
+/** A drag in progress, or a drop waiting for the server's order. */
+export interface RailDrag {
+  ids: string[];
+  grab: number;
   gap: number;
-  top: number;
-  left: number;
-  width: number;
+  settling: boolean;
+  order: string;
 }
 
-/** The gap nearest a pointer height: 0 above the first slide, n after the last. */
-function gapAt(buttons: HTMLElement[], y: number): number {
-  const i = buttons.findIndex((b) => {
-    const r = b.getBoundingClientRect();
-    return y < r.top + r.height / 2;
-  });
-  return i < 0 ? buttons.length : i;
+/** The rail's slot grid: the first slot's top and the distance between slots, in list coordinates. */
+export function slotGrid(list: HTMLElement): { top: number; pitch: number; height: number } {
+  const [a, b] = list.querySelectorAll<HTMLElement>("[data-rail-slide]");
+  if (!a) return { top: 0, pitch: 1, height: 1 };
+  return { top: a.offsetTop, pitch: b ? b.offsetTop - a.offsetTop : a.offsetHeight, height: a.offsetHeight };
 }
 
-/** Where the line for a gap sits, in the list's scrolled coordinates. */
-function lineAt(list: HTMLElement, buttons: HTMLElement[], gap: number): Line {
-  const box = list.getBoundingClientRect();
-  const previous = gap > 0 ? buttons[gap - 1]!.getBoundingClientRect() : null;
-  const next = gap < buttons.length ? buttons[gap]!.getBoundingClientRect() : null;
-  const edge = previous && next ? (previous.bottom + next.top) / 2 : next ? next.top : previous!.bottom;
-  const thumb = (buttons[Math.min(gap, buttons.length - 1)]!.querySelector("[data-thumb]") ?? buttons[0]!).getBoundingClientRect();
-  return { gap, top: edge - box.top + list.scrollTop, left: thumb.left - box.left, width: thumb.width };
+/** The slot under a pointer height. */
+function slotAt(list: HTMLElement, y: number): number {
+  const { top, pitch, height } = slotGrid(list);
+  const inList = y - list.getBoundingClientRect().top + list.scrollTop;
+  return Math.floor((inList - top + (pitch - height) / 2) / pitch);
 }
 
 /** Scroll the list when the pointer is near its top or bottom edge. */
@@ -59,19 +59,33 @@ function stackImage(e: DragEvent, count: number): void {
   setTimeout(() => chip.remove(), 0);
 }
 
+const orderKey = (state: DeckState) => state.manifest.map((e) => e.id).join();
+
 /**
  * The rail's drag state and handlers.
  *
  * @param list - the scrolling list that holds the thumbnails.
- * @returns the dragged ids, the line to draw, and handlers for the
- *   thumbnails (`start`, `end`) and the list (`listProps`).
+ * @returns the drag, whether a drop is settling (true through the render
+ *   that brings the server's new order), each slide's slot while the drag
+ *   lasts (null otherwise), and
+ *   handlers for the thumbnails (`start`, `end`) and the list (`listProps`).
  */
 export function useRailDrop(store: DeckStore, state: DeckState, list: RefObject<HTMLDivElement | null>) {
-  const [dragging, setDragging] = useState<string[]>([]);
-  const [line, setLine] = useState<Line | null>(null);
+  const [drag, setDrag] = useState<RailDrag | null>(null);
   const moving = useRef<string[]>([]);
-  const buttons = () => [...(list.current?.querySelectorAll<HTMLElement>("[data-rail-slide]") ?? [])];
-  const end = () => (setDragging([]), setLine(null), (moving.current = []));
+  const settling = useRef(false);
+  const order = state.manifest.map((e) => e.id);
+  const current = drag && (!drag.settling || drag.order === orderKey(state)) ? drag : null;
+  const slots = current ? dragSlots(order, current.ids, current.gap) : null;
+  const end = () => ((moving.current = []), (settling.current = false), setDrag(null));
+  useEffect(() => {
+    if (drag?.settling && drag.order !== orderKey(state)) end();
+  }, [drag, state]);
+  useEffect(() => {
+    if (!drag?.settling) return;
+    const timer = setTimeout(end, SETTLE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [drag?.settling]);
   const start = (e: DragEvent, id: string) => {
     const chosen = selectedIds(state);
     const ids = chosen.includes(id) ? chosen : [id];
@@ -79,39 +93,32 @@ export function useRailDrop(store: DeckStore, state: DeckState, list: RefObject<
     e.dataTransfer.effectAllowed = "move";
     if (ids.length > 1) stackImage(e, ids.length);
     moving.current = ids;
-    setDragging(ids);
+    const lifted: RailDrag = { ids, grab: ids.indexOf(id), gap: homeGap(order, ids), settling: false, order: orderKey(state) };
+    requestAnimationFrame(() => moving.current === ids && setDrag(lifted));
   };
+  const gapFor = (y: number, d: RailDrag) => gapUnder(slotAt(list.current!, y), d.grab, order.length, d.ids.length);
   const over = (e: DragEvent) => {
     if (!moving.current.length || !list.current) return;
     e.preventDefault();
     autoScroll(list.current, e.clientY);
-    const all = buttons();
-    const gap = gapAt(all, e.clientY);
-    setLine(all.length && landingOf(state, gap, moving.current) !== undefined ? lineAt(list.current, all, gap) : null);
+    const y = e.clientY;
+    setDrag((d) => (d && !d.settling && gapFor(y, d) !== d.gap ? { ...d, gap: gapFor(y, d) } : d));
   };
   const drop = (e: DragEvent) => {
     e.preventDefault();
     const ids = moving.current;
-    const before = ids.length ? landingOf(state, gapAt(buttons(), e.clientY), ids) : undefined;
-    end();
-    if (before !== undefined) void api.move(state.token, ids, before).catch((error: Error) => store.notify(`Move failed: ${error.message}`, "error"));
+    if (!ids.length || !current || !list.current) return end();
+    const gap = gapFor(e.clientY, current);
+    const before = gapLanding(order, ids, gap);
+    if (before === undefined) return end();
+    settling.current = true;
+    setDrag({ ...current, gap, settling: true });
+    void api.move(state.token, ids, before).catch((error: Error) => (end(), store.notify(`Move failed: ${error.message}`, "error")));
   };
-  const leave = (e: DragEvent) => !list.current?.contains(e.relatedTarget as Node | null) && setLine(null);
-  const scroll = () => {
-    if (!list.current || !line) return;
-    const all = buttons();
-    if (all.length) setLine(lineAt(list.current, all, Math.min(line.gap, all.length)));
+  const leave = (e: DragEvent) => {
+    if (list.current?.contains(e.relatedTarget as Node | null)) return;
+    setDrag((d) => (d && !d.settling ? { ...d, gap: homeGap(order, d.ids) } : d));
   };
-  return { dragging, line, start, end, listProps: { onDragOver: over, onDrop: drop, onDragLeave: leave, onScroll: scroll } };
-}
-
-/** The insertion line: 2 px of ink across the thumbnail width, with short end caps. */
-export function DropLine({ line }: { line: Line | null }) {
-  if (!line) return null;
-  return (
-    <div aria-hidden data-drop-line className="pointer-events-none absolute z-[1] h-0.5 -translate-y-1/2 bg-ink" style={{ top: line.top, left: line.left, width: line.width }}>
-      <span className="absolute -top-[3px] left-0 block h-2 w-0.5 bg-ink" />
-      <span className="absolute -top-[3px] right-0 block h-2 w-0.5 bg-ink" />
-    </div>
-  );
+  const dragEnd = () => !settling.current && end();
+  return { drag: current, settling: !!drag?.settling, slots, start, end: dragEnd, listProps: { onDragOver: over, onDrop: drop, onDragLeave: leave } };
 }

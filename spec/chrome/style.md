@@ -15,8 +15,14 @@
   use the same square button size as the panel header icons. *(user,
   2026-10-13)*
 - The PDF export control uses Lucide `FileText`. *(user, 2026-10-12)*
-- The rail's insertion line marks the actual gap between thumbnails and
-  follows it while the list scrolls. *(user, 2026-10-12)*
+- ~~The rail's insertion line marks the actual gap between thumbnails and
+  follows it while the list scrolls. *(user, 2026-10-12)*~~ *Superseded:*
+  "add animation and get rid of the insertion horizontal line, so that
+  animation is like top and bottom moves to creat espace for the slide"
+  *(user, 2026-10-13)*: while dragging in the rail the neighbours slide
+  apart by `transform`, 180 ms on `--ease`, none under
+  `prefers-reduced-motion`, to open a gap the size of the dragged slides
+  (spec/slides/editing.md).
 - Install impeccable and import cavitas's style: the editor chrome (panels,
   toolbar, comment threads) follows cavitas's design; the slide content
   follows the deck pack, not cavitas. *(user, 2026-10-12)*
@@ -465,6 +471,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   unbalanced space above and below the header row. *(user, 2026-10-12)*
 - A notice at the foot of the window, where the comment toolbar and the
   tools live, or one that covers the top row. *(user, 2026-10-12)*
+- A line drawn in the rail to mark where dragged slides land (the 2 px ink
+  insertion line with end caps): the neighbours open a gap instead.
+  *(user, 2026-10-13)*
 - A visible grip, bar or dots on a pane's edge at rest; a toggle that moves
   or resizes when a pane is resized; a scene narrower than 320 px between
   open panes; resizing below 900 px.

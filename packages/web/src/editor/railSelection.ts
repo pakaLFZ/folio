@@ -3,7 +3,6 @@
  * them; the anchor is where a Shift range starts, and the head is where it
  * ends, which Shift+Arrow moves.
  */
-import { moveSlides } from "@folio/core";
 import type { DeckState } from "./deckState";
 
 export interface RailSelection {
@@ -77,20 +76,4 @@ export function collapseSelection(state: DeckState): DeckState {
 export function selectSlides(state: DeckState, ids: string[]): DeckState {
   if (!ids.length) return state;
   return { ...state, current: ids[0]!, selectedSlot: null, selection: { ids, anchor: ids[0]!, head: ids[ids.length - 1]! } };
-}
-
-/**
- * Where a dragged group lands, from the gap the pointer is nearest.
- *
- * @param gap - 0 is above the first slide, `manifest.length` after the last.
- * @param moving - the dragged slide ids.
- * @returns the slide the group lands in front of (null for the end), or
- *   undefined when dropping there would leave the order unchanged.
- */
-export function landingOf(state: DeckState, gap: number, moving: string[]): string | null | undefined {
-  const order = state.manifest.map((e) => e.id);
-  const set = new Set(moving);
-  const before = order.slice(gap).find((id) => !set.has(id)) ?? null;
-  const after = moveSlides(order, moving, before);
-  return after && after.join() !== order.join() ? before : undefined;
 }

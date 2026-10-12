@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeckState } from "../src/editor/deckState";
-import { clickSlide, collapseSelection, extendSelection, landingOf, NO_SELECTION, selectedIds } from "../src/editor/railSelection";
+import { clickSlide, collapseSelection, extendSelection, NO_SELECTION, selectedIds } from "../src/editor/railSelection";
 
 const deck = (current: string): DeckState =>
   ({ manifest: ["s1", "s2", "s3", "s4", "s5"].map((id) => ({ id })), current, selectedSlot: null, selection: NO_SELECTION }) as unknown as DeckState;
@@ -31,13 +31,5 @@ describe("rail selection", () => {
   it("a stale selection that lost the current slide reads as the current slide alone", () => {
     const s = { ...clickSlide(deck("s1"), "s2", "toggle"), current: "s4" };
     expect(selectedIds(s)).toEqual(["s4"]);
-  });
-  it("a gap names the slide the group lands in front of, and a no-op gap names nothing", () => {
-    const s = deck("s1");
-    expect(landingOf(s, 0, ["s2", "s4"])).toBe("s1");
-    expect(landingOf(s, 5, ["s2"])).toBeNull();
-    expect(landingOf(s, 2, ["s2"])).toBeUndefined();
-    expect(landingOf(s, 1, ["s2", "s3"])).toBeUndefined();
-    expect(landingOf(s, 3, ["s1", "s4"])).toBe("s5");
   });
 });

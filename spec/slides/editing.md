@@ -31,6 +31,12 @@
   to left column for delete, copy, and copy paste should have key binds".
   *(user, 2026-10-12)*
 - "add cut" *(user, 2026-10-12)*
+- Of the rail: "add animation and get rid of the insertion horizontal line,
+  so that animation is like top and bottom moves to creat espace for the
+  slide, and for performance u can dont display side that is e.g. 3 slides
+  aways from the hidden slide position" — "I mean left panel"
+  *(user, 2026-10-13)*. This supersedes the horizontal insertion line asked
+  for on 2026-10-12.
 
 ## Behaviour
 
@@ -110,14 +116,41 @@
   so the current slide reads as fill plus ring and the others as ring only.
 - **Dragging.** Dragging any selected thumbnail moves the whole selection,
   in deck order, to the landing place; dragging an unselected one moves only
-  it. While dragging, the dragged thumbnails dim in place and a horizontal
-  insertion line, 2 px of ink across the thumbnail's width with short end
-  caps, sits in the gap the pointer is nearest: above the first slide,
-  between two, or after the last. A gap where the drop would change nothing
-  shows no line. Nothing else is highlighted. A drag of one slide shows the
-  browser's picture of that thumbnail; a drag of several shows a small
-  lifted stack labelled "N slides". Near the rail's top and bottom edges the
-  list scrolls.
+  it. The rail behaves as a sortable list: the dragged thumbnails leave
+  their places (they turn invisible and their slots close up), and the
+  thumbnails above and below the pointer slide apart to open one gap the
+  size of the dragged group (one slot per slide, so a multi-selection opens
+  one gap of N slots). The gap follows the pointer slot by slot; the
+  neighbours move by `transform` over 180 ms on `--ease` (an ease-out), so
+  the list's layout and height never change. A drag of one slide shows the
+  browser's picture of that thumbnail under the pointer; a drag of several
+  shows a small lifted stack labelled "N slides". Near the rail's top and
+  bottom edges the list scrolls. Leaving the list puts the gap back where
+  the group came from.
+  - **Drop** settles the group into the gap without a jump: the dragged
+    thumbnails reappear in the gap at once, and the neighbours hold their
+    places until the server's new order arrives, when the list re-renders
+    in that order with no animation. A drop where the order would not change
+    writes nothing, and the list animates back.
+  - **Escape** (or a drop outside the list) cancels: everything animates back
+    to its place.
+  - With `prefers-reduced-motion` the gap opens and closes without
+    transition.
+  - There is no insertion line and no highlighted thumbnail: the gap is the
+    landing place. *(superseded 2026-10-13: "While dragging, the dragged
+    thumbnails dim in place and a horizontal insertion line, 2 px of ink
+    across the thumbnail's width with short end caps, sits in the gap the
+    pointer is nearest ... A gap where the drop would change nothing shows
+    no line.")*
+- **Drawing only what is near.** A thumbnail renders its slide only when it
+  is within 3 slots of the rail's visible window (the slots on screen plus
+  3 above and 3 below); every other thumbnail is a same-size empty paper
+  card with its number, so the layout never changes. While dragging, a
+  thumbnail renders its slide only if, in addition, it stands within 3
+  slots of the gap; the rest show the empty card until the drag ends.
+  (Reading of "dont display side that is e.g. 3 slides aways from the
+  hidden slide position": "hidden slide position" is the gap where the
+  dragged slides will land.)
 - **One write per move.** The browser names the landing place by the slide
   the group lands in front of (`POST /<deck>/order {ids, before}`), not by a
   position. The server takes the deck lock that every writer (CLI workers
@@ -180,7 +213,12 @@
   agent or the PDF would take it for the slide's words.
 - Placeholders in View mode or the PDF: the slide must look like its output.
 - A drop target shown by highlighting a thumbnail: the landing place is the
-  gap between thumbnails, shown by the insertion line.
+  gap between thumbnails.
+- A horizontal insertion line (2 px of ink with end caps) marking the gap,
+  with the dragged thumbnails dimmed in place and their neighbours still:
+  replaced by the opening gap. *(user, 2026-10-13)*
+- Every thumbnail in a long deck drawing its slide at once, or during a
+  drag: only those near the window, and the gap, render.
 - A multi-move sent as one request per slide: each would re-read and rewrite
   the order, racing workers in between.
 - The "This slide" section in the panel, and its Duplicate and Archive
@@ -193,7 +231,8 @@
 (`.folio-text[data-placeholder]`), `markupDom.ts`,
 `packages/web/src/editor/deckState.ts` (`beginEdit`, `commit`, conflicts),
 `SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `railSelection.ts`,
-`RailDrop.tsx`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
+`RailDrop.tsx`, `railGap.ts` (the slots during a drag), `.rail-thumb` in
+`styles.css`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
 `packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
 `insertSlides`), `packages/server/src/deckstore.ts` (`moveSlides`,
 `pasteSlides`, `archiveSlides`), `routes-deck.ts`.
@@ -211,7 +250,10 @@ three-figures slide shows faint placeholders in the slot's font and a figure
 prompt with its size; typing hides and emptying restores one; nothing is
 saved or marked overflowing; none in View or on the print page; the rail
 thumbnail shows them), `e2e/rail-select.mjs` (Ctrl, Shift,
-Escape and Shift+Arrow selection; the 2 px insertion line at the gap with no
-highlighted thumbnail; a dragged pair landing together; the menu's rows and
+Escape and Shift+Arrow selection; during a drag of a pair, no insertion
+line element, the pair invisible in the gap, the neighbours translated by
+whole slots, no highlighted thumbnail; a dragged pair landing together with
+every thumbnail back in its own slot; in a nine-slide deck, thumbnails more
+than 3 slots from the gap empty during a drag and drawn again after it; the menu's rows and
 keys; Ctrl+X, Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
-`packages/web/test/railSelection.test.ts`.
+`packages/web/test/railSelection.test.ts`, `packages/web/test/railGap.test.ts`.

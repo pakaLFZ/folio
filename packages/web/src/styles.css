@@ -369,6 +369,23 @@
     padding-block-end: calc(var(--panel-pad) - var(--thumb-pad));
   }
 
+  .rail-thumb {
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      opacity var(--dur-fast) var(--ease),
+      transform 180ms var(--ease);
+  }
+
+  .rail-thumb[data-settling] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail-thumb {
+      transition: background-color var(--dur-fast) var(--ease);
+    }
+  }
+
   .panel-body {
     margin-top: calc(var(--panel-header-pad) - var(--section-pad));
   }
