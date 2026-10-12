@@ -33,7 +33,7 @@ function sharedWorkerTransport() {
   const worker = new SharedWorker(new URL("./worker.ts", import.meta.url), { type: "module", name: `folio-stream:${boot.root}` });
   worker.port.onmessage = (e) => deliver(e.data);
   worker.port.start();
-  worker.port.postMessage({ type: "init", root: boot.root });
+  worker.port.postMessage({ type: "init", root: boot.root, cursor: boot.cursor });
   addEventListener("pagehide", () => worker.port.postMessage({ type: "close" }));
   return { change: (decks: string[], delta: 1 | -1) => worker.port.postMessage({ type: delta > 0 ? "subscribe" : "unsubscribe", decks }) };
 }
@@ -54,6 +54,7 @@ function leaderTransport() {
       deliver(message);
       channel.postMessage({ type: "relay", message });
     });
+    core.seed(boot.cursor);
     const resubscribe = () => {
       core.change([...new Set([...wants.values()].flat())], 1);
     };
@@ -88,6 +89,7 @@ function getTransport() {
   else if (typeof BroadcastChannel !== "undefined" && navigator.locks) transport = leaderTransport();
   else {
     const core = new StreamCore(boot.root, deliver);
+    core.seed(boot.cursor);
     transport = { change: (decks, delta) => core.change(decks, delta) };
   }
   return transport;

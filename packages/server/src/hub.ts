@@ -83,6 +83,18 @@ export class Hub {
     return () => this.unsubscribe(sub);
   }
 
+  /**
+   * Where the stream of some decks stands now, as a `Last-Event-ID` cursor.
+   * A page takes it before reading its slides and connects with it, so an
+   * event published between the read and the connection is replayed.
+   *
+   * @param tokens - deck tokens.
+   * @returns the cursor, with 0 for a deck that has published nothing.
+   */
+  cursorOf(tokens: string[]): string {
+    return encodeCursor(Object.fromEntries(tokens.map((t) => [t, this.seq.get(t) ?? 0])), this.epoch);
+  }
+
   /** Number of subscribers that watch a deck. */
   interestCount(token: string): number {
     let n = 0;
