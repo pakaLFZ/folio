@@ -14,6 +14,10 @@ const WHEEL_STEP_PX = 50;
 const PINCH_STEP_PX = 10;
 const LINE_PX = 16;
 
+/** The least of the slide that must stay visible on each panned axis: 48 px, or a tenth of that axis, whichever is larger. */
+export const PAN_VISIBLE_MIN_PX = 48;
+export const PAN_VISIBLE_FRACTION = 0.1;
+
 export interface WheelInput {
   deltaX: number;
   deltaY: number;
@@ -68,4 +72,20 @@ export function keyZoom(key: string): number | null {
   if (key === "-" || key === "_") return 1 / STEP;
   if (key === "0") return 0;
   return null;
+}
+
+/**
+ * The furthest a slide of `sheetSize` px may be panned along an axis of `freeSize`
+ * free-scene px, centred at a pan of 0, while keeping at least
+ * {@link PAN_VISIBLE_MIN_PX} (or {@link PAN_VISIBLE_FRACTION} of the slide,
+ * whichever is larger, capped at the slide's own size) inside the free scene.
+ */
+export function panBound(freeSize: number, sheetSize: number): number {
+  const visible = Math.min(sheetSize, Math.max(PAN_VISIBLE_MIN_PX, sheetSize * PAN_VISIBLE_FRACTION));
+  return Math.max(0, (freeSize + sheetSize) / 2 - visible);
+}
+
+/** Keep a value within [-bound, bound]. */
+export function clampAxis(value: number, bound: number): number {
+  return Math.min(bound, Math.max(-bound, value));
 }

@@ -1,11 +1,13 @@
 /**
  * Zoom and pan of the slide in the scene. The zoom is a factor over fit; the
- * pan is the scene's own scroll position, so whatever follows scrolling (the
- * comment bubble) follows the pan. The slide is redrawn at `fit * zoom`, one
- * CSS scale on the pt canvas, so line measurement never sees the zoom.
+ * pan is a free 2D offset the hook owns (not the scene's native scroll, which
+ * only has range on the axis the slide overflows), applied as a CSS translate
+ * on the sheet, so whatever follows the slide (the comment bubble) follows the
+ * pan too. The slide is redrawn at `fit * zoom`, one CSS scale on the pt
+ * canvas, so line measurement never sees the zoom.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { clampZoom, keyZoom, wheelIntent, ZERO_ACCUM, STEP, type WheelAccum } from "./zoom";
+import { clampAxis, clampZoom, keyZoom, panBound, wheelIntent, ZERO_ACCUM, STEP, type WheelAccum } from "./zoom";
 
 type El = RefObject<HTMLElement | null>;
 
@@ -16,8 +18,17 @@ interface Anchor {
   y: number;
 }
 
+/** The pan offset, in the same sign as the scene's old scrollLeft/scrollTop would have read: larger means the slide sits further up/left. */
+export interface Pan {
+  x: number;
+  y: number;
+}
+
+const ZERO_PAN: Pan = { x: 0, y: 0 };
+
 export interface Zoom {
   zoom: number;
+  pan: Pan;
   reset: () => void;
   /** Space is held or a pan drag is under way: the scene shows a hand. */
   grabbing: "grab" | "grabbing" | null;
@@ -36,10 +47,21 @@ function sceneCentre(el: HTMLElement): [number, number] {
   return [(r.left + parseFloat(cs.paddingLeft) + r.right - parseFloat(cs.paddingRight)) / 2, (r.top + parseFloat(cs.paddingTop) + r.bottom - parseFloat(cs.paddingBottom)) / 2];
 }
 
+/** The scene's free area (inside its padding), in px. */
+function freeSize(el: HTMLElement): [number, number] {
+  const cs = getComputedStyle(el);
+  return [el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)];
+}
+
+/** Keep a pan within the loose bound of each axis (spec/chrome/zoom.md: 48 px or 10% of the slide stays visible). */
+function clampPan(pan: Pan, free: [number, number], sheet: [number, number]): Pan {
+  return { x: clampAxis(pan.x, panBound(free[0], sheet[0])), y: clampAxis(pan.y, panBound(free[1], sheet[1])) };
+}
+
 /**
  * Zoom and pan the slide.
  *
- * @param scene - the scroll container (the scene).
+ * @param scene - the free scene (the padded area the slide sits in).
  * @param sheet - the element the slide is drawn in, sized to the slide.
  * @param resetKey - any change returns to fit (the slide, the fit scale).
  */
@@ -47,6 +69,16 @@ export function useZoom(scene: El, sheet: El, resetKey: string): Zoom {
   const [zoom, setZoom] = useState(1);
   const current = useRef(1);
   const anchor = useRef<Anchor | null>(null);
+  const [pan, setPanState] = useState<Pan>(ZERO_PAN);
+  const panRef = useRef<Pan>(ZERO_PAN);
+  const setPan = useCallback(
+    (next: Pan) => {
+      panRef.current = next;
+      setPanState(next);
+      scene.current?.dispatchEvent(new Event("scroll"));
+    },
+    [scene],
+  );
   const zoomAbout = useCallback((factor: number, x: number, y: number) => {
     const r = sheet.current?.getBoundingClientRect();
     const next = clampZoom(current.current * factor);
@@ -59,26 +91,29 @@ export function useZoom(scene: El, sheet: El, resetKey: string): Zoom {
     anchor.current = null;
     current.current = 1;
     setZoom(1);
-  }, []);
+    setPan(ZERO_PAN);
+  }, [setPan]);
   useLayoutEffect(reset, [resetKey, reset]);
-  useLayoutEffect(() => keepAnchor(scene.current, sheet.current, anchor), [zoom, scene, sheet]);
-  useWheel(scene, zoomAbout);
+  useLayoutEffect(() => settle(scene.current, sheet.current, anchor, current.current, panRef, setPan), [zoom, scene, sheet, setPan]);
+  useWheel(scene, sheet, current, zoomAbout, panRef, setPan);
   useZoomKeys(scene, zoomAbout, reset);
   const shift = useShiftHand();
-  const dragging = useDragPan(scene, current);
-  return { zoom, reset, grabbing: dragging ? "grabbing" : zoom > 1 && shift ? "grab" : null };
+  const dragging = useDragPan(scene, sheet, current, panRef, setPan);
+  return { zoom, pan, reset, grabbing: dragging ? "grabbing" : zoom >= 1 && shift ? "grab" : null };
 }
 
-/** After a zoom, scroll so the anchored point of the slide is back under the pointer. */
-function keepAnchor(el: HTMLElement | null, sheet: HTMLElement | null, anchor: RefObject<Anchor | null>): void {
+/** After a zoom, keep the anchored point of the slide under the pointer, then clamp the pan to its bound; below fit the pan is always none. */
+function settle(scene: HTMLElement | null, sheet: HTMLElement | null, anchor: RefObject<Anchor | null>, zoomNow: number, panRef: RefObject<Pan>, setPan: (p: Pan) => void): void {
+  if (!scene || !sheet) return;
   const a = anchor.current;
-  if (!el) return;
-  if (!a) return void (el.scrollLeft = el.scrollTop = 0);
-  anchor.current = null;
-  if (!sheet) return;
   const r = sheet.getBoundingClientRect();
-  el.scrollLeft += r.left + a.u * r.width - a.x;
-  el.scrollTop += r.top + a.v * r.height - a.y;
+  let next = panRef.current;
+  if (a) {
+    anchor.current = null;
+    next = { x: next.x + (r.left + a.u * r.width - a.x), y: next.y + (r.top + a.v * r.height - a.y) };
+  }
+  next = zoomNow < 1 ? ZERO_PAN : clampPan(next, freeSize(scene), [r.width, r.height]);
+  if (next.x !== panRef.current.x || next.y !== panRef.current.y) setPan(next);
 }
 
 /**
@@ -88,7 +123,7 @@ function keepAnchor(el: HTMLElement | null, sheet: HTMLElement | null, anchor: R
  * (held in a ref, so nothing moves once the wheel stops) and spend a step
  * every WHEEL_STEP_PX, and a pinch does the same against its own threshold.
  */
-function useWheel(scene: El, zoomAbout: (factor: number, x: number, y: number) => void): void {
+function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (factor: number, x: number, y: number) => void, panRef: RefObject<Pan>, setPan: (p: Pan) => void): void {
   const acc = useRef<WheelAccum>(ZERO_ACCUM);
   useEffect(() => {
     const el = scene.current;
@@ -97,8 +132,9 @@ function useWheel(scene: El, zoomAbout: (factor: number, x: number, y: number) =
       e.preventDefault();
       const intent = wheelIntent(e, el.clientHeight, acc.current);
       if ("pan" in intent) {
-        el.scrollLeft += intent.pan[0];
-        el.scrollTop += intent.pan[1];
+        if (current.current < 1 || !sheet.current) return;
+        const r = sheet.current.getBoundingClientRect();
+        setPan(clampPan({ x: panRef.current.x + intent.pan[0], y: panRef.current.y + intent.pan[1] }, freeSize(el), [r.width, r.height]));
         return;
       }
       acc.current = intent.acc;
@@ -106,7 +142,7 @@ function useWheel(scene: El, zoomAbout: (factor: number, x: number, y: number) =
     };
     el.addEventListener("wheel", on, { passive: false });
     return () => el.removeEventListener("wheel", on);
-  }, [scene, zoomAbout]);
+  }, [scene, sheet, current, zoomAbout, panRef, setPan]);
 }
 
 /** `+`, `-` and `0` outside a text slot: zoom about the scene's centre, or back to fit. */
@@ -150,14 +186,16 @@ function pansFrom(e: PointerEvent): boolean {
 /**
  * Pan by dragging with the left button while Shift is held, with the middle
  * button, or with the right button (over the slide or a text slot alike,
- * without moving the caret). Caught before the slide sees the press, so no
- * region, mark or text selection starts; the scroll range keeps the slide in
- * the scene. A right-button drag that actually moved suppresses the
- * following context menu; a plain right-click, unmoved, shows it as before.
+ * without moving the caret), freely in both x and y at fit or above — not the
+ * scene's native scroll, which has no range on an axis the slide already fits,
+ * but an offset this hook owns and clamps to its own loose bound. Caught
+ * before the slide sees the press, so no region, mark or text selection
+ * starts. A right-button drag that actually moved suppresses the following
+ * context menu; a plain right-click, unmoved, shows it as before.
  *
  * @returns whether a drag is under way.
  */
-function useDragPan(scene: El, current: RefObject<number>): boolean {
+function useDragPan(scene: El, sheet: El, current: RefObject<number>, panRef: RefObject<Pan>, setPan: (p: Pan) => void): boolean {
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
     const el = scene.current;
@@ -166,7 +204,7 @@ function useDragPan(scene: El, current: RefObject<number>): boolean {
     let start: [number, number] | null = null;
     let moved = false;
     const down = (e: PointerEvent) => {
-      if (current.current <= 1 || !pansFrom(e)) return;
+      if (current.current < 1 || !pansFrom(e)) return;
       e.preventDefault();
       e.stopPropagation();
       el.setPointerCapture(e.pointerId);
@@ -176,10 +214,11 @@ function useDragPan(scene: El, current: RefObject<number>): boolean {
       setDragging(true);
     };
     const move = (e: PointerEvent) => {
-      if (!last) return;
+      if (!last || !sheet.current) return;
       if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > PAN_CLICK_PX) moved = true;
-      el.scrollLeft -= e.clientX - last[0];
-      el.scrollTop -= e.clientY - last[1];
+      const r = sheet.current.getBoundingClientRect();
+      const next = clampPan({ x: panRef.current.x - (e.clientX - last[0]), y: panRef.current.y - (e.clientY - last[1]) }, freeSize(el), [r.width, r.height]);
+      setPan(next);
       last = [e.clientX, e.clientY];
     };
     const up = () => ((last = null), setDragging(false));
@@ -192,6 +231,6 @@ function useDragPan(scene: El, current: RefObject<number>): boolean {
     const events: [string, EventListener, boolean][] = [["pointerdown", down as EventListener, true], ["mousedown", swallow, true], ["pointermove", move as EventListener, false], ["pointerup", up, false], ["pointercancel", up, false], ["contextmenu", context, false]];
     events.forEach(([type, fn, capture]) => el.addEventListener(type, fn, capture));
     return () => events.forEach(([type, fn, capture]) => el.removeEventListener(type, fn, capture));
-  }, [scene, current]);
+  }, [scene, sheet, current, panRef, setPan]);
   return dragging;
 }

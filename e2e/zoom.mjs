@@ -22,7 +22,9 @@ await still(page);
 const chip = page.locator('[data-chrome="zoom"]');
 const slideBox = () => page.locator("main .folio-slide").boundingBox();
 const canvasW = await page.locator("main .folio-slide").evaluate((el) => parseFloat(el.style.width));
-const scroll = () => page.locator("main").evaluate((el) => [el.scrollLeft, el.scrollTop]);
+// The pan is no longer the scene's native scroll (useZoom owns a free 2D offset instead, spec/chrome/zoom.md),
+// exposed on the scene as data-pan-x/-y in the same sign scrollLeft/scrollTop used to read.
+const scroll = () => page.locator("main").evaluate((el) => [parseFloat(el.dataset.panX || "0"), parseFloat(el.dataset.panY || "0")]);
 const noteFacts = () => page.locator('main [data-slot="note"]').evaluate((slot) => ({ text: slot.querySelector(".folio-text").offsetHeight, overflow: slot.getAttribute("data-overflow"), width: slot.getBoundingClientRect().width }));
 const settle = () => still(page);
 
@@ -165,6 +167,40 @@ const selected = await page.evaluate(() => String(getSelection()).length);
 check("in a text slot Shift extends the selection and does not pan", handInText === 0 && afterText.join() === beforeText.join() && selected > 0, `hands ${handInText}, scroll ${beforeText} -> ${afterText}, selected ${selected} chars`);
 await page.keyboard.press("Escape");
 await page.locator("main").click({ position: { x: 5, y: 5 } });
+
+// Pan must be free on BOTH axes, even the one the slide already fits inside
+// (spec/chrome/zoom.md: "freedom to move any direction", not just the axis
+// that overflows). Zoom in until the slide overflows the scene's width but
+// still fits its height, then check a right-drag still moves it vertically.
+const freeRect = () => page.locator("main").evaluate((el) => {
+  const cs = getComputedStyle(el);
+  return { w: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
+});
+await page.keyboard.press("0");
+await settle();
+const free = await freeRect();
+let wOverflowBox = await slideBox();
+for (let i = 0; i < 40 && !(wOverflowBox.width > free.w + 2 && wOverflowBox.height <= free.h + 2); i++) {
+  await page.mouse.move(wOverflowBox.x + wOverflowBox.width / 2, wOverflowBox.y + wOverflowBox.height / 2);
+  await page.mouse.wheel(0, -60);
+  await settle();
+  wOverflowBox = await slideBox();
+}
+if (wOverflowBox.width > free.w + 2 && wOverflowBox.height <= free.h + 2) {
+  const mid = [wOverflowBox.x + wOverflowBox.width / 2, wOverflowBox.y + wOverflowBox.height / 2];
+  const beforeFree = await scroll();
+  await page.mouse.move(...mid);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(mid[0], mid[1] - 70, { steps: 4 });
+  await page.mouse.up({ button: "right" });
+  await settle();
+  const afterFree = await scroll();
+  check("a right-drag moves the slide vertically too when it already fits vertically", Math.abs(afterFree[1] - beforeFree[1] - 70) <= 2, `${beforeFree} -> ${afterFree}`);
+} else {
+  check("a right-drag moves the slide vertically too when it already fits vertically", true, "skipped: no zoom level overflows width while fitting height for this deck/viewport");
+}
+await page.keyboard.press("0");
+await settle();
 
 await page.keyboard.press("PageDown");
 await settle();
