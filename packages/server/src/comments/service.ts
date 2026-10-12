@@ -90,16 +90,39 @@ export class CommentService {
    *
    * @param index - the message index; 0 also sets the comment's own shots.
    */
-  async attachShots(store: DeckStore, cid: string, index: number): Promise<void> {
+  async attachShots(store: DeckStore, cid: string, index: number): Promise<boolean> {
     const comment = readComment(store, cid);
-    if (!comment || !this.shots) return;
+    if (!comment || !this.shots) return false;
     const shots = await this.shots.capture(store, comment, index === 0 ? "" : `-${index}`).catch(() => null);
     const fresh = readComment(store, cid);
-    if (!shots || !fresh || !fresh.thread[index]) return;
+    if (!shots || !fresh || !fresh.thread[index]) return false;
     fresh.thread[index] = { ...fresh.thread[index]!, shots };
     if (index === 0) fresh.shots = shots;
     writeComment(store, fresh);
     this.changed(store, fresh);
+    return true;
+  }
+
+  /**
+   * Re-take a comment's screenshot pairs in the current style. A pair is
+   * re-taken only while the slide is still at the revision it showed, so an
+   * old pair never silently shows today's slide; `force` re-takes it anyway.
+   *
+   * @returns the message indices re-taken, and those kept with the reason.
+   */
+  async reshoot(store: DeckStore, cid: string, force = false): Promise<{ id: string; retaken: number[]; kept: { index: number; reason: string }[] }> {
+    const comment = readComment(store, cid);
+    if (!comment) throw new Error(`no comment ${cid}`);
+    const now = store.readSlide(comment.slide)?.rev ?? null;
+    const result = { id: cid, retaken: [] as number[], kept: [] as { index: number; reason: string }[] };
+    for (const [index, m] of comment.thread.entries()) {
+      if (index > 0 && !m.shots) continue;
+      const rev = index === 0 ? comment.slideRev : m.slideRev;
+      if (!force && rev !== now) result.kept.push({ index, reason: now ? `slide ${comment.slide} changed since (${rev} -> ${now})` : `slide ${comment.slide} is gone` });
+      else if (await this.attachShots(store, cid, index)) result.retaken.push(index);
+      else result.kept.push({ index, reason: this.shots ? "the screenshot failed" : "no screenshot browser" });
+    }
+    return result;
   }
 
   /**
