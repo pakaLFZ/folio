@@ -1,0 +1,126 @@
+# Process: how the user and Claude work on folio
+
+## Demand
+
+- "for the following task, u ask subagents to do" *(user, 2026-10-12)*
+- "each task one agent not one agent in total" *(user, 2026-10-12)*
+- "multi agent is for things to work in parallel more agents now"
+  *(user, 2026-10-12)*
+- "fuck this lock. if the lock bothers testing, then dont test"
+  *(user, 2026-10-12)*
+- "make sure the test is desigend to work in parallel and fast"
+  *(user, 2026-10-12)*
+- "install so that I can try it while u test it" *(user, 2026-10-12)*
+- "tell me when all things r done" *(user, 2026-10-12)*
+- "update the collabroation method we are having the default method and save
+  in spec now" *(user, 2026-10-12)*
+
+## Behaviour
+
+This is the default way of working on folio, for every request, unless the
+user says otherwise.
+
+### How the user asks
+
+- The user sends a screenshot of the running editor, marked up, with a few
+  words. The marks have fixed meanings:
+  - **red stroke or red box**: remove that thing ("red means remove");
+  - **blue circle with an arrow**: move it to where the arrow points;
+  - **blue circle alone, or a circle with a word** ("better design this",
+    "this is weird", "this mergin is weird"): redesign that part, or fix its
+    spacing, following the words.
+- Claude reads every mark in the picture and names each one in the reply. A
+  mark that can be read two ways is resolved by a stated interpretation,
+  carried out at once; the user corrects it if it is wrong. Claude does not
+  stop to ask.
+- A mark that would remove something the user asked for earlier (for example
+  a struck-through follow bell) is followed, and the reply says what was lost
+  and where the capability still lives.
+
+### Who does the work
+
+- **One agent per task, all at once.** Each request becomes its own subagent,
+  launched immediately in its own git worktree (`isolation: "worktree"`),
+  branched from the latest `master`. Tasks are not merged into one agent,
+  and they are not held back to be sequenced by dependency; overlaps are
+  resolved when merging.
+- A request that arrives while agents are running gets a new agent of its
+  own. If it changes the exact lines an agent is already editing, it is sent
+  to that agent instead.
+- Each agent's brief says:
+  - the user's words, quoted;
+  - what each mark means;
+  - what its siblings are changing at the same time, so it keeps its diff
+    small in the files they share;
+  - the rules from `CLAUDE.md`;
+  - that the spec is updated first;
+  - that it must not launch agents itself.
+- Claude stays the only writer in `/home/li.fuzhi/folio`. Agents never write
+  there.
+
+### How an agent checks its work
+
+- `pnpm build:web`, `pnpm test` and `tsc -b`, always.
+- Its browser checks run on its own isolated server: a temporary copy of the
+  decks it needs, on a free port. Nothing queues behind a shared lock, and no
+  check touches the repository's `decks/`.
+- If a check cannot run without waiting on another agent, it is skipped. The
+  agent updates the assertions in the file and says so in its report; the
+  full suite runs once on the merged result.
+- It commits on its branch with a plain message, never mentioning Claude or
+  AI, and with no trailer.
+- It reports:
+  - its branch and commit;
+  - what changed;
+  - each check's result;
+  - every judgement call;
+  - anything not done.
+
+### How the work comes together
+
+1. Claude merges each branch into `master` as it arrives. If the user names a
+   priority, that branch is merged first. Conflicts are resolved by keeping
+   both sides' intent: spec lists are joined, and code that both sides
+   changed is rebuilt to hold both changes. The web package is type-checked
+   after every merge.
+2. When a batch is merged, Claude:
+   - rebuilds the web app;
+   - restarts the user's live server on port 4310, stopping the old one by
+     its PID and confirming it is gone, so the user can try it while the
+     tests run;
+   - then runs the whole suite, in parallel and isolated.
+3. A failing check is diagnosed into one of three causes, and the report
+   says which:
+   - test residue;
+   - real breakage from a merge;
+   - an assertion the user's newer demand outdated.
+4. The user hears about outcomes, not plumbing.
+   - A short line goes out when a batch is handed to agents.
+   - Interim agent notices get one line or nothing.
+   - The full report comes when everything asked for is merged, checked and
+     live. It says what changed in the user's words, any judgement calls
+     made on their behalf, and anything that still fails.
+
+### The spec and the record
+
+- Every request is written into the right `spec/` file before its code: the
+  user's words quoted with *(user, date)*, the behaviour, and the rejected
+  design under **Never**. Where a newer demand overrides an older line, the
+  older line is rewritten and marked as superseded.
+- Commits never mention Claude or AI.
+
+## Never
+
+- One agent carrying many unrelated requests in turn.
+- Holding tasks back to run them one after another.
+- A lock or a fixed port that makes agents wait on each other's tests.
+- Tests that read or write the repository's real decks, or that touch the
+  user's server on 4310.
+- Asking the user what an obvious mark means instead of stating the reading
+  and acting on it.
+- Reporting progress of each agent's internals to the user.
+
+## Where it lives
+
+This file; `CLAUDE.md` points here. The test harness that makes parallel
+checks possible is described in `CLAUDE.md`'s check line and in `e2e/`.

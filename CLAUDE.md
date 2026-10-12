@@ -1,5 +1,9 @@
 # folio
 
+- **How we work** is `spec/process/collaboration.md`, the default for every
+  request: marked-up screenshots (red removes, blue moves or redesigns), one
+  agent per task in parallel worktrees, Claude merges and restarts the user's
+  server on 4310, one full parallel test run at the end.
 - **The spec decides.** `spec/` records every feature as the user described it
   (see `spec/README.md`). When the user asks for a change, restate the new
   demand and confirm it, update the spec file, then change the code. A file in
