@@ -73,10 +73,13 @@ export function RailToggles({ open, onToggle }: { open: boolean; onToggle: () =>
   );
 }
 
-/** The panel's toggle, over the panel's header after the inbox. */
+/**
+ * The panel's toggle: outside the panel header's icon well, on its own, the
+ * mirror of the rail toggle's standing directly on its pane.
+ */
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <div className="contents" data-chrome="panel-toggle">
+    <div className="corner-row corner-right-toggle" data-open={open} data-chrome="panel-toggle">
       <Tip label={open ? "Hide panel" : "Show panel"} side="left">
         <Button size="corner" className={open ? "corner-fill bg-raised shadow-[var(--control-shadow)]" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
       </Tip>
