@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { at } from "../boot";
 import { cn } from "../ui/cn";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { Tip } from "../ui/tooltip";
 import { paneStyle } from "./chrome";
 import type { DeckState } from "./deckState";
@@ -64,9 +65,10 @@ export function Panel({ state, totals, tabs, tab, onTab, unread, open, wide }: {
         <Tip label="Comment inbox, every deck">
           <a href={at("inbox")} className="relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-full hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
             <Inbox />
-            {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 text-white">{unread}</span> : null}
+            {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread}</span> : null}
           </a>
         </Tip>
+        <ThemeSwitch />
         {wide ? <span className="size-[var(--corner-btn)] shrink-0" aria-hidden /> : null}
       </header>
       <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">

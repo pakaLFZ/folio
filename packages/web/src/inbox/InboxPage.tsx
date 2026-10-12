@@ -12,6 +12,7 @@ import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Select } from "../ui/select";
+import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { BoardCard, type Move } from "./BoardCard";
 import { BoardSettings, HiddenDoneMatches, storeDoneShown, storedDoneShown } from "./BoardSettings";
 import { BoardDnd, useDropColumn } from "./boardDnd";
@@ -48,7 +49,7 @@ function Column({ col, rows, filter, onMove, onOpen }: {
   const { rows: placed, accepts, over, setNodeRef } = useDropColumn(col.view, col.drop);
   const shown = col.view === "done" && !more ? placed.slice(0, DONE_SHOWN) : placed;
   return (
-    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-whisper sm:w-auto sm:min-w-0 sm:flex-1">
+    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-[12px] bg-column sm:w-auto sm:min-w-0 sm:flex-1">
       <header className="px-3 pb-0.5 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
       </header>
@@ -106,6 +107,7 @@ function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts, set
       <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />
       <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts} className="h-8 text-[12px]">Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
       {settings}
+      <ThemeSwitch />
     </header>
   );
 }

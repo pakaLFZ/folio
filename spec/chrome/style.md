@@ -21,14 +21,21 @@
   mode pill). *(user, 2026-10-12)*
 - "edit so that default the panel is opened for one slide only. we dont do
   multi slide management for now" *(user, 2026-10-12)*
+- "make the whole page default theme light background (almost white). add
+  theme option." *(user, 2026-10-12)* This overrides the earlier grey canvas:
+  every page (editor, inbox board, landing) sits on an almost-white page by
+  default, and a theme control offers Light, Dark and System.
 
 ## Behaviour
 
-- The slide is the scene: a light grey canvas (`#ebebea`) with the slide drawn
-  white on a hairline, as large as the space between the rail and the panel
-  allows. Floating glass carries the chrome: the rail of live thumbnails on the
-  left, the panel (328 px, 12 px inset, 24 px radius, tabs at the foot) on the
-  right, the mode pill at the top, the comment toolbar at the foot.
+- The slide is the scene: an almost-white page (`#fafafa` in Light) with the
+  slide drawn as a sheet on it, a hairline edge and the faintest lift, as large
+  as the space between the rail and the panel allows. The sheet keeps its
+  pack's colours in every theme: `.folio-slide` sets its own ink and the
+  light danger red, so nothing inherited from the chrome reaches it. Floating
+  glass carries the chrome: the rail of live thumbnails on the left, the panel
+  (328 px, 12 px inset, 24 px radius, tabs at the foot) on the right, the
+  control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
   cavitas: the rail's header holds Every deck and the rail toggle in one pill;
   the panel's header holds the panel toggle after the inbox. The toggles are
@@ -53,19 +60,67 @@
 - Danger red is spent on warnings about the slide (an overflowing slot, a
   failed hook); severity dots in the Warnings tab are red, amber and blue as
   `WARNINGS.md` asks; comment pins and the user's chat bubbles are ink.
-- Text contrast is at least 4.5:1 on every surface: muted ink `#4d4d4d`, faint
-  ink `#616161`.
+- Text contrast is at least 4.5:1 on every surface, in both themes (computed
+  with frosted panes composited over the page; lowest pair listed per theme).
+- Every chrome colour is a custom property in `packages/web/src/styles.css`;
+  Light is the default set and `:root[data-theme="dark"]` redefines it. No
+  component writes a hex or rgb colour of its own, except the comment marks,
+  which are drawn on the slide and follow it.
+
 - Chrome drawn inside the slide (a figure's state) keeps 11 px on screen at
   any zoom. An overflowing slot shows only its thin danger outline.
 - Below 900 px the panel also closes by default and open as sheets (the
   rail down the left edge, the panel from the bottom); the toggles keep their
   corners, and the board scrolls column by column on a phone.
 
+### Theme tokens
+
+| Token | Light | Dark | Use |
+|-------|-------|------|-----|
+| `canvas` | `#fafafa` | `#181818` (cavitas dark scene) | the page behind everything |
+| `surface` | `#ffffff` | `#232325` | cards, the deck list, tooltips |
+| `raised` | `#ffffff` | `#2e2e31` | inputs, the active pill in a well |
+| `ash` | `#f0f0f0` | `#333336` | a selected row |
+| `sunken` | `#f0f0f0` | `#111113` | the well of tabs and segmented controls |
+| `column` | ink 3.5 % | white 4 % | the board's columns |
+| `whisper` | ink 4 % | white 6 % | hover |
+| `line` / `line-soft` / `line-strong` | ink 12 / 7 / 24 % | white 14 / 8 / 28 % | hairlines |
+| `panel-fill` (glass) | white 72 % | `#242426` 78 % | the frosted panes |
+| `ink` | `#000000` | `#f2f2f2` | text, pins, the solid button |
+| `on-ink` | `#ffffff` | `#111111` | text on an ink fill |
+| `ink-muted` | `#4d4d4d` | `#bdbdbd` | secondary text |
+| `ink-faint` | `#616161` | `#a1a1a1` | tertiary text, counts |
+| `danger` / `caution` / `info` | `#a12b26` / `#8a5a00` / `#2a5d8f` | `#ff8a80` / `#e6b14e` / `#8ab8e6` | warnings |
+| `paper` | `#ffffff` | `#ffffff` | the sheet under a slide still loading |
+
+Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
+4.87:1. Page luminance: Light 0.956, Dark 0.009.
+
+### The theme control
+
+- An icon button (sun, moon or monitor for the current choice) opens a menu
+  with Light, Dark and System. It stands in the editor panel's header beside
+  the inbox icon, in the inbox board's top bar and in the landing header.
+- The choice is kept in `localStorage` under `folio-theme` (read and written
+  inside try/catch); with nothing stored, or storage blocked, it is Light.
+  System follows `prefers-color-scheme` and changes with it while the page is
+  open.
+- The resolved theme is `data-theme` on `<html>`, set by an inline script in
+  `index.html` before the first paint, so a dark page never flashes white.
+- The print page (`?print`, `folio pdf`) is never themed: the script leaves it
+  without `data-theme`, and it prints on white.
+
 ## Never
 
 - Slide content styled by chrome tokens.
-- A white canvas around a white slide (cavitas's canvas is white because the
-  structure is the scene; here the slide's edge would vanish).
+- A grey page by default (the old `#ebebea` canvas): the user asked for an
+  almost-white page *(user, 2026-10-12)*. The slide's edge is kept by a
+  hairline and the faintest lift, never by greying the page.
+- A slide edge carried by a heavy shadow or a coloured frame.
+- Theming the slide: slide content, its background and the comment marks on it
+  are the same in Light and Dark.
+- A theme applied after first paint (a flash of the wrong page), or a print
+  page that takes the dark set.
 - A shadow inside a pane; a second filled surface inside a filled surface.
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
 - `OpenAI Sans` bundled: it is listed first and falls back to system fonts.
@@ -78,7 +133,8 @@
 ## Where it lives
 
 `packages/web/src/styles.css`, `packages/web/src/ui/`, `packages/web/PRODUCT.md`,
-`theme/cavitas/`.
+`theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the
+pre-paint script in `packages/web/index.html`.
 
 ## Checks
 
@@ -88,4 +144,8 @@ and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
-above were computed per surface; side-by-side with `~/cavitas/scene.html`.
+above were computed per surface; side-by-side with `~/cavitas/scene.html`. `e2e/theme.mjs`: with storage
+cleared the editor and inbox pages have luminance at least 0.95; Dark is dark
+and survives a reload; System follows an emulated colour scheme; the slide's
+background is the same in both themes; body text contrast is at least 4.5:1
+in both.

@@ -15,7 +15,7 @@ export const buttonVariants = cva(
       variant: {
         ghost: "text-ink hover:bg-whisper",
         outline: "border border-line text-ink hover:bg-whisper",
-        solid: "bg-ink text-white hover:bg-ink-strong-hover",
+        solid: "bg-ink text-on-ink hover:bg-ink-strong-hover",
         danger: "border border-line text-danger hover:bg-whisper",
       },
       size: { sm: "h-7 px-3", md: "h-8 px-4", icon: "size-8", iconSm: "size-7", corner: "size-[var(--corner-btn)]" },

@@ -33,7 +33,7 @@ export function AttachmentList({ items, onRemove }: { items: (Pick<Attachment, "
             </a>
           )}
           {onRemove ? (
-            <button aria-label={`Remove ${a.name}`} onClick={() => onRemove(a.key)} className="absolute -right-1.5 -top-1.5 hidden size-5 items-center justify-center rounded-full bg-ink text-white group-hover:flex [&_svg]:size-3">
+            <button aria-label={`Remove ${a.name}`} onClick={() => onRemove(a.key)} className="absolute -right-1.5 -top-1.5 hidden size-5 items-center justify-center rounded-full bg-ink text-on-ink group-hover:flex [&_svg]:size-3">
               <X />
             </button>
           ) : null}

@@ -47,7 +47,7 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
     <main ref={ref} className="fixed inset-0 z-[0]" onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))}>
       <div className="absolute flex items-center justify-center" style={{ left: insetLeft + pad, right: insetRight + pad, top: pad + 44, bottom: insetBottom + pad }}>
         {id && record ? (
-          <div className="bg-white outline outline-1 outline-line">
+          <div className="bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line">
             <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, mode, figure)} overlay={overlay} />
           </div>
         ) : (

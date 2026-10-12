@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
+import { ThemeSwitch } from "../ui/ThemeSwitch";
 
 interface DeckRow {
   token: string;
@@ -33,7 +34,10 @@ export function Landing() {
       <div className="mx-auto max-w-3xl px-4 py-10">
         <header className="mb-6 flex items-center justify-between gap-3">
           <h1 className="text-[13px] font-medium">folio</h1>
-          <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox{unread ? <span className="num rounded-full bg-ink px-1.5 text-[10px] leading-4 text-white">{unread}</span> : null}</a></Button>
+          <span className="flex items-center gap-1">
+            <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox{unread ? <span className="num rounded-full bg-ink px-1.5 text-[10px] leading-4 text-on-ink">{unread}</span> : null}</a></Button>
+            <ThemeSwitch />
+          </span>
         </header>
         {error ? <p className="text-danger">{error}</p> : null}
         {decks === null && !error ? <p className="text-ink-faint">Reading the workspace</p> : null}

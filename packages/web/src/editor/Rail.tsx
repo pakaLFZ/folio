@@ -57,8 +57,8 @@ function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store:
     >
       <span className="num w-4 shrink-0 pt-0.5 text-right text-[10px] text-ink-faint">{index + 1}</span>
       <span className="relative block outline outline-1 outline-line" style={{ width: THUMB_W, height: (THUMB_W * pack.canvas.h) / pack.canvas.w }}>
-        {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span className="block size-full bg-white" />}
-        {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-white" aria-label="has warnings" /> : null}
+        {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span className="block size-full bg-paper" />}
+        {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="has warnings" /> : null}
       </span>
     </button>
   );
