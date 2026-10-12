@@ -1,11 +1,9 @@
 /**
  * The floating comment toolbar at the foot of the scene, centred between the
  * rail and the panel (the `--scene-*` insets the editor sets): region, pen,
- * rectangle and arrow, undo and clear; and, for a comment whose slide has
- * changed since, the steps from "then" to "now".
+ * rectangle and arrow, undo and clear.
  */
 import { MoveUpRight, PenLine, Square, SquareDashedMousePointer, Undo2, Eraser } from "lucide-react";
-import { revisionSteps } from "@folio/core";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
@@ -19,23 +17,10 @@ import type { CommentsModel, Tool } from "./useComments";
  * @param props.state - the deck state.
  */
 export function CommentToolbar({ model, state }: { model: CommentsModel; state: DeckState }) {
-  const focused = model.comments.find((c) => c.id === model.focus && c.slide === state.current);
-  const steps = focused ? revisionSteps(focused) : [];
-  const currentRev = state.current ? state.slides[state.current]?.rev : undefined;
-  const moved = state.mode === "comment" && focused && (steps.length > 1 || steps[0]?.rev !== currentRev);
   const draft = model.draft?.slide === state.current ? model.draft : null;
   const undo = () => model.editDraft((d) => (d.marks.length ? { ...d, marks: d.marks.slice(0, -1) } : { ...d, region: null }));
   return (
     <div data-chrome="sketch-toolbar" className="pointer-events-none fixed bottom-[calc(var(--scene-bottom,0px)+4rem)] left-[var(--scene-left,0px)] right-[var(--scene-right,0px)] z-[20] flex flex-col items-center gap-2 px-3">
-      {moved ? (
-        <Segmented
-          label="Slide version"
-          className="glass pointer-events-auto"
-          value={String(model.step < 0 ? steps.length : model.step)}
-          onChange={(v) => model.setStep(Number(v) >= steps.length ? -1 : Number(v))}
-          options={[...steps.map((s, i) => ({ value: String(i), label: i === 0 ? "Then" : `Reply ${i}`, title: `${s.author}, ${new Date(s.at).toLocaleString()}` })), { value: String(steps.length), label: "Now", title: "The slide as it is now" }]}
-        />
-      ) : null}
       {state.mode === "comment" ? (
         <div role="toolbar" aria-label="Sketch" className="glass pointer-events-auto flex items-center gap-0.5 rounded-control bg-sunken p-0.5">
           <Segmented<Tool>
