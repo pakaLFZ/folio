@@ -6,6 +6,9 @@
   The scope proposed in PLAN section 6 was accepted as proposed.
   *(user, 2026-10-12)*
 - Editing must be fast. *(user)*
+- The Deck section of the Slide tab: "better design this, and make the
+  different template cards of preview and click automatically like new
+  (insert) button thus remove new button". *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -27,6 +30,18 @@
   slot (a picture already in the deck folder), Duplicate, Archive (the file
   moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
   new slide of any layout after this one. The rail reorders by dragging.
+- **This slide**: Duplicate and Archive sit side by side as two equal pills
+  under the title "This slide", because both act on the current slide.
+  Archive is reversible, so it is quiet ink at rest; danger red appears only
+  on hover or press.
+- **Insert after N** (N is the current slide's position): one card per layout
+  in the deck's pack, two to a row at any panel width. A card is a small live
+  preview of the layout, drawn by the renderer the rail uses at the pack's
+  aspect ratio, with each text slot filled by its slot name and each figure
+  slot drawn as a dashed box carrying its name; under it, the layout name in
+  small mono type. A card is a button named "Insert <layout> slide";
+  pressing it (pointer or keyboard) inserts a new slide of that layout right
+  after the current slide and selects it.
 
 ## Never
 
@@ -35,16 +50,21 @@
   arrived during typing was silently overwritten that way.
 - Rich paste: pasted HTML would bring formatting the markup cannot hold.
 - Deleting a slide: archive only.
+- A layout select plus a New button for inserting a slide: the layout is
+  chosen by its picture, and the choice is the action.
+- Archive painted danger red at rest: it is reversible, and red is spent on
+  warnings about the slide.
 
 ## Where it lives
 
 `packages/web/src/slide/TextSlot.tsx`, `markupDom.ts`,
 `packages/web/src/editor/deckState.ts` (`beginEdit`, `commit`, conflicts),
-`SlideTab.tsx`, `Rail.tsx`, `packages/core/src/markup.ts`, `patch.ts`,
+`SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `packages/core/src/markup.ts`, `patch.ts`,
 `packages/server/src/deckstore.ts`.
 
 ## Checks
 
 `e2e/editing.mjs` (bold and subscript saved as markup; conflict card; Keep
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
-(duplicate, background, archive).
+(duplicate, background, archive; a layout card inserts one slide of its
+layout at the current position + 1 and selects it).
