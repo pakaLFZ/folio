@@ -26,6 +26,9 @@
 - On opening the deck filter's native dropdown: "this is pure ugly. properly
   design and implement this" *(user, 2026-10-12)*
 - On the "Any slot" filter, struck out: "remove this" *(user, 2026-10-12)*
+- The grid icon in the board's top-left corner circled in red: "replace this
+  with return button" *(user, 2026-10-12)*. The user works on one deck per
+  session.
 
 ## Behaviour
 
@@ -71,6 +74,14 @@
   under prefers-reduced-motion.
 - Every move has buttons on the card (up, down, hold or release, resolve) that
   appear on hover or keyboard focus and always on touch screens.
+- **Return button**: the board's top-left corner holds a back arrow ("Back
+  to the deck"), the same size and style as the corner icon it replaced. The
+  editor's inbox link carries where it came from, `/inbox?from=<token>&slide=<id>`,
+  and those keys stay in the URL through every filter change. With them the
+  button is a link to `/<token>/?slide=<id>`; without them it goes Back when
+  the previous page is this site, else to the only deck when the workspace
+  has one, else to `/`. It is always an `<a href>`, so a middle-click opens a
+  new tab. The landing page at `/` still exists when visited directly.
 - The top bar holds, after the title: Search, the deck filter and Drafts,
   all 32 px high with one 8 px gap. Drafts open from a toggle above the
   board. The filter lives in the URL.
@@ -123,6 +134,8 @@
   followed from its thread card.
 - A slot filter ("Any slot") on the board (removed 2026-10-12); agents
   filter by slot with `folio comment search --slot`.
+- An Every deck grid link on the board (replaced 2026-10-12 by the return
+  button).
 - A native `<select>` anywhere in the chrome: its OS list, blue highlight and
   system font are not the chrome.
 
@@ -132,7 +145,7 @@
 `comments.ts` (`rankBetween`), `packages/server/src/comments/service.ts`
 (`move`, `claimNext`), `routes.ts` (`/api/inbox/*`),
 `packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`,
-`BoardSettings.tsx`; the dragging in `boardDnd.tsx` and `boardDndParts.tsx`),
+`BoardSettings.tsx`, `ReturnButton.tsx`; the dragging in `boardDnd.tsx` and `boardDndParts.tsx`),
 `packages/web/src/ui/settings.tsx` (`SettingsList`, `Toggle`),
 `packages/web/src/ui/select.tsx`.
 
@@ -151,6 +164,8 @@ choice survives a reload, and turning it on brings Done back with its count;
 Space, ArrowRight, Space moves a card one column; a refused move returns with
 a note; a plain click still opens the card; no Author input, Following
 toggle, slot filter or native `<select>` on the bar; picking a deck from the
-keyboard shows only its cards; "Every deck" restores the full count.
+keyboard shows only its cards; "Every deck" restores the full count; the
+editor's inbox link carries `from` and `slide`, the board has no Every deck
+link, and the return button links to and opens that deck at that slide.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
 matches the page, bulk resolve.
