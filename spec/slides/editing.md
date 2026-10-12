@@ -9,6 +9,10 @@
 - The Deck section of the Slide tab: "better design this, and make the
   different template cards of preview and click automatically like new
   (insert) button thus remove new button". *(user, 2026-10-12)*
+- The Slots section of the Slide tab (rows such as "title 1/1, subtitle 0/1,
+  note 1/22, fig:a empty"): "remove these". The slide id, layout and revision
+  beside the "Slide" label ("s001 note-figure a96a02"): "get rid of this".
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -27,7 +31,8 @@
     disk", with Keep mine and Keep theirs.
 - Edits to other slides arrive live without interrupting typing.
 - The Slide tab also offers: the background variant, the figure in a figure
-  slot (a picture already in the deck folder), Duplicate, Archive (the file
+  slot (pressing the figure slot on the slide opens a Figure section listing
+  the pictures already in the deck folder), Duplicate, Archive (the file
   moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
   new slide of any layout after this one. The rail reorders by dragging.
 - **This slide**: Duplicate and Archive sit side by side as two equal pills
@@ -42,6 +47,10 @@
   small mono type. A card is a button named "Insert <layout> slide";
   pressing it (pointer or keyboard) inserts a new slide of that layout right
   after the current slide and selects it.
+- The Slide tab lists no slots and prints no slide id, layout or revision. An
+  overflowing slot reaches the user through its red outline on the slide, the
+  danger dot on its rail thumbnail and the Warnings tab; agents read the id,
+  layout and revision with `folio show`.
 
 ## Never
 
@@ -54,6 +63,10 @@
   chosen by its picture, and the choice is the action.
 - Archive painted danger red at rest: it is reversible, and red is spent on
   warnings about the slide.
+- A per-slot line list in the panel (name, role, "1/22" counters): it
+  repeated what the slide's outlines and the Warnings tab already say.
+- The slide id/layout/rev text in the panel: agents' bookkeeping, read with
+  `folio show`, not the researcher's.
 
 ## Where it lives
 
@@ -67,4 +80,5 @@
 `e2e/editing.mjs` (bold and subscript saved as markup; conflict card; Keep
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
 (duplicate, background, archive; a layout card inserts one slide of its
-layout at the current position + 1 and selects it).
+layout at the current position + 1 and selects it; the Slide tab holds no
+slot rows and no id or revision text).

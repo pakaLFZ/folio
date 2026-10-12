@@ -1,11 +1,11 @@
 /**
- * The Slide tab: what the current slide holds and what may be changed on it -
- * text slots with their line counters, the background variant, the figure in a
- * slot, duplicate and archive, and a slide of any layout inserted after it.
+ * The Slide tab: what may be changed on the current slide - the background
+ * variant, the picture in a selected figure slot, duplicate and archive, and a
+ * slide of any layout inserted after it.
  */
 import { Copy, Archive } from "lucide-react";
 import { useEffect, useState } from "react";
-import { setSlotOp, textSlots, type Pack } from "@folio/core";
+import { setSlotOp, type Pack } from "@folio/core";
 import { api, call } from "../api";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
@@ -69,32 +69,16 @@ function FigurePicker({ store, state, id, slot, value }: { store: DeckStore; sta
   );
 }
 
-/** The slots of the current slide, with line counters; pressing one selects it. */
-function SlotList({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
+/** The picture in the figure slot selected on the slide. */
+function FigureSection({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
   const record = state.slides[id];
   const root = record?.spec?.elements[record.spec.root];
   const layout = root ? pack.layouts[root.type] : undefined;
-  const texts = layout ? new Map(textSlots(pack, layout).map((t) => [t.name, t])) : new Map();
-  const selected = state.selectedSlot && layout?.slots[state.selectedSlot] ? state.selectedSlot : null;
+  const selected = state.selectedSlot;
+  if (!selected || layout?.slots[selected]?.role !== "figure") return null;
   return (
-    <Section title="Slots">
-      <ul className="-mx-1">
-        {Object.entries(layout?.slots ?? {}).map(([name, slot]) => {
-          const t = texts.get(name);
-          const m = state.overflow[id]?.[name];
-          const over = t && m ? m.lines > t.lineLimit || (!t.style.wrap && m.overPt > 0.5) : false;
-          return (
-            <li key={name}>
-              <button onClick={() => store.set((s) => ({ ...s, selectedSlot: name }))} className={cn("flex h-7 w-full items-center gap-2 rounded-full px-2 text-left hover:bg-whisper", selected === name && "bg-ash")}>
-                <span className="num truncate text-[12px]">{name}</span>
-                <span className="text-[11px] text-ink-faint">{slot.role}</span>
-                <span className={cn("num ml-auto text-[11px]", over ? "text-danger" : "text-ink-muted")}>{t ? `${m?.lines ?? 0}/${t.lineLimit}` : root?.props[name] ? "set" : "empty"}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {selected && layout?.slots[selected]?.role === "figure" ? <FigurePicker store={store} state={state} id={id} slot={selected} value={root?.props[selected]} /> : null}
+    <Section title="Figure">
+      <FigurePicker store={store} state={state} id={id} slot={selected} value={root?.props[selected]} />
     </Section>
   );
 }
@@ -131,7 +115,7 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
   return (
     <div className="divide-y divide-line-soft">
       <ConflictCard store={store} state={state} id={id} />
-      <Section title="Slide" aside={<span className="num text-[11px] text-ink-faint">{id} {root?.type} {record.rev.slice(0, 6)}</span>}>
+      <Section title="Slide">
         {record.error ? <p className="text-[12px] text-danger">{record.error}</p> : null}
         <Segmented
           label="Background"
@@ -140,7 +124,7 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
           onChange={(v) => record.spec && void store.patch(id, [setSlotOp(record.spec, "background", v)], record.rev)}
         />
       </Section>
-      <SlotList store={store} state={state} pack={pack} id={id} />
+      <FigureSection store={store} state={state} pack={pack} id={id} />
       <DeckActions store={store} state={state} pack={pack} id={id} />
     </div>
   );
