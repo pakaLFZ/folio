@@ -1,0 +1,59 @@
+# Comments: the inbox as a task board
+
+## Demand
+
+- "consider also add centralized comment management system for user."
+  *(user, 2026-10-12)*
+- "can u design it so that its like an industry task trackpad, with held,
+  done, queue, and queue can adjust priority with dragging. so its like
+  multiple column." *(user, 2026-10-12)*
+
+## Behaviour
+
+- `/inbox` shows every comment of every deck as cards in five columns, left to
+  right:
+  - **Queue**: open, the agent's turn, unclaimed; in priority order, top first.
+  - **In progress**: claimed by a worker (`assignee`), the agent's turn.
+  - **Review**: a worker replied last or marked it answered; the user's turn.
+  - **Held**: parked by the user; agents must not work on it, and it raises no
+    "awaits a reply" note.
+  - **Done**: resolved and archived (the newest 30 shown, the rest on request).
+- A card shows the region's screenshot, deck, slide, slots, the last message
+  and its author, its age, an unread dot (followed comments only), the
+  assignee, and "orphaned" when its slot or slide is gone.
+- **Dragging** a card within Queue sets its priority; the moved comment takes
+  the midpoint of its new neighbours' ranks, so only its own file is written.
+  Dragging between columns: to Held parks it, to Queue releases it (and clears
+  the assignee), to Done resolves it, out of Done reopens it. In progress and
+  Review are entered by agents' actions. A line shows where a card will land.
+- Every move has buttons on the card (up, down, hold or release, resolve) that
+  appear on hover or keyboard focus and always on touch screens.
+- Filters: search over messages and slots, deck, slot role, author,
+  Following; Drafts open from a toggle above the board. The filter lives in
+  the URL.
+- Columns are equal on a desktop and scroll one by one on a phone.
+- **Agents**: `folio comment next --worker W` claims the top Queue card and
+  prints it (parallel workers take different cards); `folio inbox [--status
+  queue|progress|review|held|done|open] [--json]` lists the board; `folio
+  comments` lists a deck in queue order. Agents never see the user's drafts.
+
+## Never
+
+- A single list sorted by date as the inbox (the first design, replaced the
+  same day by the board).
+- A shared order file: the order is a rank on each comment.
+
+## Where it lives
+
+`packages/core/src/inbox.ts` (`viewOf`, `boardOrder`, `filterInbox`),
+`comments.ts` (`rankBetween`), `packages/server/src/comments/service.ts`
+(`move`, `claimNext`), `routes.ts` (`/api/inbox/*`),
+`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`).
+
+## Checks
+
+`e2e/board.mjs`: dragging reorders the queue; `folio comment next` claims the
+top card and it moves to In progress; a held card raises no note and agents
+skip it; dragging back releases it; dragging to Done archives it.
+`e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
+matches the page, bulk resolve.

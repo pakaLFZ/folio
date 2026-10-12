@@ -1,0 +1,47 @@
+# Feature specifications
+
+Each file records a feature as the user described it. Code follows the spec.
+When a description changes, the new demand is first restated to the user and
+confirmed, then this folder is updated, and only then is the code changed. A
+file holds at most 500 lines and covers one topic.
+
+Every file has the same parts:
+
+- **Demand**: what the user asked for. A line marked *(user, date)* is the
+  user's own description, quoted where the words matter. A line marked
+  *(from code)* was written down from what folio does and has not yet been
+  confirmed by the user. Where the two disagree, the user's line decides.
+- **Behaviour**: what a person or an agent sees, stated so that it can be
+  checked.
+- **Never**: the designs that were tried or proposed and rejected, so they are
+  not built again.
+- **Status**: where the code does not yet meet the demand.
+- **Where it lives** and **Checks**: the code and the tests that hold it.
+
+The standing priorities are that **text never shrinks to fit** (a slot that
+holds too much is a warning, never a smaller font), that **a warning never
+fails a build**, and that **parallel writers never share a file** (one file per
+slide, per comment, per slot state). The design record behind all of this,
+with the survey and the order of work, is `PLAN.md`; the warning model is
+`WARNINGS.md`; the editor's visual system is `theme/cavitas/` and
+`packages/web/PRODUCT.md`.
+
+| Folder | File | Topic |
+|--------|------|-------|
+| `slides/` | `packs.md` | Portable template packs: theme, layouts, slots, roles, aliases, export and import |
+| | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
+| | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
+| | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
+| `live/` | `server-and-addresses.md` | One server per workspace, the port band, `/<deck8>/`, the bootstrap |
+| | `streams.md` | One event stream per browser, resume, events against readings |
+| | `workers.md` | Agents writing slides in parallel through the CLI and the HTTP API |
+| `hooks/` | `plot-hooks.md` | Figures a template draws from inputs the agent gives |
+| | `queue.md` | The hook queue: derived, isolated, fair, paused, rolled out |
+| | `python.md` | Python in a TypeScript package: runtimes, `folio_hook`, warm workers, `folio_client` |
+| `comments/` | `region-comments.md` | A region, a sketch and a message on a slide; screenshots and components |
+| | `attachments.md` | Files uploaded with any message |
+| | `board.md` | The inbox as a task board: Queue, In progress, Review, Held, Done |
+| | `chat-and-following.md` | Every comment a tiny chat; following by the user and by agents |
+| | `opening-a-comment.md` | From the board to the slide: region and sketch restored, then and now, drafts |
+| `warnings/` | `warning-model.md` | One record per warning, codes, baseline, acknowledgement, output formats |
+| `chrome/` | `style.md` | The editor chrome in the cavitas material; contrast; the slide is the scene |

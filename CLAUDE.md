@@ -1,0 +1,19 @@
+# folio
+
+- **The spec decides.** `spec/` records every feature as the user described it
+  (see `spec/README.md`). When the user asks for a change, restate the new
+  demand and confirm it, update the spec file, then change the code. A file in
+  `spec/` holds at most 500 lines and covers one topic.
+- `PLAN.md` is the one design record (requirements in the user's words, the
+  design, deviations, status); add to it, never start a second plan.
+- pnpm only; TypeScript; Python only for hooks and `python/`. Core
+  (`packages/core`) takes values and returns values: no paths, files, DOM, CLI
+  or printing. Files stay under 500 lines (split at 400), functions under 40.
+- Load the impeccable skill before UI work; the chrome follows
+  `theme/cavitas/`, slide content follows its pack.
+- Never import `reference/pptx/01_co2-movement.pptx` (step 10 needs the user).
+- Checks: `e2e/run-all.sh` starts its own server on port 4390 and runs every
+  check; `e2e/hooks-queue.mjs` uses its own workspace on 4392. Leave 4310 to
+  the user's server. Stop a server by its PID and confirm with `ps -p`.
+- The web app must be rebuilt (`pnpm build:web`) before browser checks see a
+  change.

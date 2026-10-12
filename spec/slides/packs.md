@@ -1,0 +1,73 @@
+# Slides: portable template packs
+
+## Demand
+
+- "A framework that can allow me to create page templates, and export to pdf,
+  and better allow me to see changes in real time ... Aim it like ppt
+  alternative but designed for agent." *(user)*
+- Templates are the template manager of `deliverables/CLAUDE.md`, that is,
+  slidekit's kind catalog: one standard defined once, named profiles for
+  exceptions. *(user)*
+- "the deck template, of course, should be portable and made to be
+  generalized". The ALF/NUS look is one theme among many, never baked into
+  folio. *(user, 2026-10-12)*
+- For the first template, "have a taste of" the `01_co2-movement` deck: copy
+  its geometry and style by hand; do not import it. A pptx importer is a later
+  step and needs the user's go-ahead. *(user)*
+- Build on json-render core; learn its style. *(user)*
+
+## Behaviour
+
+- A pack is one folder, `templates/<pack>/`: `pack.json` (theme and layouts),
+  its fonts, images and hooks. Copied to another machine it works unchanged:
+  no absolute path, no machine, no project vocabulary in folio itself.
+- Three layers: the **theme** (canvas in pt, fonts, text roles, backgrounds),
+  the **layout** (slot boxes against the theme's canvas), the **slide**
+  (content only). A slide names its layout; a deck names its pack and version
+  (`"template": "nus-icl@1"`).
+- A slot has a box `[x, y, w, h]` in pt, a role (`title`, `subtitle`, `body`,
+  `label`, `caption`, `note`, `figure`) and, for text, a line limit (declared,
+  or the whole lines its box holds). The role fixes font, size, weight, line
+  height, alignment, anchor, case and colour; a named style profile (`style`)
+  covers an exception such as a cover title, and is still defined once in the
+  pack.
+- Background variants are part of the theme (`plain`, `smoke`, `khaki`,
+  `black` in `nus-icl`); a slide switches variant, never paints a fill.
+  Decorations (marks, a wordmark) belong to a layout and may be limited to
+  some variants.
+- The pack's `rules` hold its house rules (character limits by role,
+  guidance such as the passive voice); folio's core holds none.
+- A layout may declare `aliases` (`{"body": "note"}`) so a slide written for
+  another pack renders, checks and draws hooks under this pack's slot names.
+- The json-render catalog and `catalog.prompt()` are generated from the pack
+  at load time; a new pack or layout needs no code. `folio prompt <deck>`
+  prints the agent instructions.
+- `folio pack schema` prints the JSON Schema of `pack.json`; `folio pack check
+  <dir>` validates a folder and names every bad path; `folio pack export
+  <deck>` copies the pack a deck uses; `folio pack import <dir|git-url>`
+  validates and installs one, moving a replaced pack to `templates/.archive/`.
+- `nus-icl` holds `title`, `note-figure` and `three-figures`, copied by hand
+  from the 960 x 540 pt deck; Liberation Sans (OFL) stands in for Arial.
+
+## Never
+
+- A per-slide box move, resize, font or size. Geometry belongs to the
+  template; changing it changes every slide that uses it. A per-slide override
+  recreates the "many standards" problem the user rejected on 2026-10-09.
+- Theme values compiled into folio (no built-in canvas, font or colour).
+- Deck-specific code in a pack, or a pptx importer before the user says so.
+
+## Status
+
+- The pptx importer (PLAN step 10) is not built; it waits for the user.
+
+## Where it lives
+
+`packages/core/src/pack.ts`, `theme.ts`, `catalog.ts`, `schema.ts`
+(`resolveAliases`), `templates/nus-icl/`, `packages/cli/src/packcmds.ts`,
+`packages/web/src/slide/LayoutView.tsx`.
+
+## Checks
+
+`packages/core/test/core.test.ts` (pack load, line limits, golden
+`catalog.prompt()`), `pure.test.ts` (aliases), `folio pack check templates/nus-icl`.

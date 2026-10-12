@@ -60,6 +60,7 @@ Python workers can use `folio_client` (`python/`), which speaks the same HTTP AP
 | `templates/nus-icl` | The first pack: theme, layouts, fonts, marks, the `line-plot` hook |
 | `decks/` | Decks: `deck.json`, `slides/<id>.json`, `comments/`, `.folio/` (state) |
 | `e2e/` | Browser and CLI checks; `e2e/workspace` is the hook test workspace |
+| `spec/` | Every feature as the user described it: demand, behaviour, rejected designs, status, checks |
 | `PLAN.md` | The design and every requirement in the user's words |
 
 ## Checks

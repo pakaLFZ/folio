@@ -1,0 +1,53 @@
+# Hooks: Python inside a TypeScript package
+
+## Demand
+
+- "if the package is a typescript based one, then I still wish it to enable
+  executing python." *(user, 2026-10-12)*
+
+## Behaviour
+
+- **Named runtimes.** A hook names a runtime (`"runtime": "python"`); the
+  workspace maps the name to an interpreter in the git-ignored
+  `folio.local.toml` (`[runtimes] python = "..."`). A missing runtime is
+  `FOLIO-HOOK-006`, naming what to set. `requires` (`matplotlib>=3.8`) is
+  checked once per interpreter by importing; an unmet one is `FOLIO-HOOK-009`.
+  folio never installs anything.
+- **`folio_hook`** (`python/`, no dependencies, on `PYTHONPATH` automatically):
+  `run(draw)`, `read_request()`, `save_figure(fig, request)` at exactly the box
+  size, `warn(message, field)`, `fail(message)`. One `draw(request)` function
+  serves both modes.
+- **Modes.** `spawn` (default): a fresh process per figure. `warm`: a few
+  long-lived workers per hook version import once and draw one figure per
+  request; a timeout or crash kills the worker's group and the next job gets a
+  fresh one; a worker is retired after 50 jobs.
+- **`folio_client`**: Python workers build decks over the HTTP API:
+  `Deck.open`, `new_slide`, `Slide.set` / `patch` (a stale revision raises
+  `RevisionConflict`), `warnings`, `prompt`, `comments`, `reply` with files,
+  `follow`, `claim_next`.
+- `folio run-hook <deck>/<slide>/<slot>` runs one hook in the foreground with
+  its whole output, for debugging a plot script.
+
+## Never
+
+- A Python-in-Node bridge (pythonia, node-calls-python): one process for both
+  runtimes breaks the isolation rule.
+- Interpreter paths in a pack.
+
+## Status
+
+- Measured 2026-10-12: a matplotlib hook takes 0.435 s per figure in spawn
+  mode and 0.031 s in warm mode after a 0.38 s first run (20 runs each).
+- `folio_client` has no automated check yet; it was exercised by hand
+  (create, set, a stale revision raising `RevisionConflict`, claim, reply with
+  a file).
+
+## Where it lives
+
+`python/folio_hook/`, `python/folio_client/`,
+`packages/server/src/hooks/runtime.ts`, `warm.ts`.
+
+## Checks
+
+`e2e/hooks-queue.mjs` (unconfigured runtime; warm crash replaced; warm against
+spawn over 20 runs).

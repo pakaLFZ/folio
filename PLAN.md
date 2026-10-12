@@ -616,4 +616,6 @@ Steps 1 to 9 are built and committed; step 10 (the pptx importer) waits for the 
 
 **Side by side with cavitas.** The editor's panel matches the cavitas panel's geometry and material (328 px, 12 px inset, 24 px radius, frosted glass, hairlines, pills, tabs at the foot). One difference is deliberate: cavitas's canvas is white because the structure is the scene; folio's canvas is light grey (`#ebebea`) so the white slide's edge stays visible.
 
+**Feature specs.** `spec/` (added 2026-10-12, at the user's request "like cavitas, create a local spec") records each feature as the user described it, one topic per file, cavitas's format: Demand, Behaviour, Never, Status, Where it lives, Checks. A changed demand is confirmed with the user, written into the spec, then coded.
+
 **Not yet done.** Checks from the user's own PC through `ssh -L`; the headless Chromium on Fornax ran every browser check.
