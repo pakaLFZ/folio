@@ -22,6 +22,8 @@ export interface FigureState {
   /** Whether `output` was made from the slot's current input (the server's word). */
   current?: boolean;
   message?: string;
+  /** The box in pt a hook figure was drawn for; it is shown at that size, never scaled to another. */
+  box?: { w: number; h: number };
 }
 
 export interface SlideEnv {

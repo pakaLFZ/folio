@@ -91,6 +91,16 @@ export class WarningService {
   }
 
   /**
+   * A slide's last stored measurement, of whatever revision: the best guess
+   * of a flowed slot's height until the current revision is measured.
+   *
+   * @returns the measured slots, or null when the slide was never measured.
+   */
+  lastMeasured(store: DeckStore, id: string): MeasuredSlot[] | null {
+    return readJson<StoredSlideWarnings | null>(this.file(store, id), null)?.measured ?? null;
+  }
+
+  /**
    * Whether a slide's stored measurement is for its current revision.
    *
    * @returns false when the slide must be rendered again to know its overflow.
@@ -122,10 +132,9 @@ export class WarningService {
   private figureWarnings(store: DeckStore, id: string, spec: SlideSpec, at: string): FolioWarning[] {
     const root = slideRoot(spec);
     if (!root) return [];
-    const missing = Object.entries(root.props)
-      .filter(([slot, v]) => slot.startsWith("fig") && typeof v === "string" && v && !existsSync(join(store.dir, v)))
-      .map(([slot, v]) => makeWarning("FOLIO-FIG-001", { deck: store.token, slide: id, slot }, { path: v as string }, { at }));
-    return [...missing, ...this.tableFileWarnings(store, id, root.props, at)];
+    const pictures = Object.entries(root.props).filter((e): e is [string, string] => e[0].startsWith("fig") && typeof e[1] === "string" && !!e[1]);
+    const figures = pictures.map(([slot, path]) => makeWarning(existsSync(join(store.dir, path)) ? "FOLIO-FIG-002" : "FOLIO-FIG-001", { deck: store.token, slide: id, slot }, { path }, { at }));
+    return [...figures, ...this.tableFileWarnings(store, id, root.props, at)];
   }
 
   /** FOLIO-TAB-001 per table slot whose `src` file is missing, unreadable or not `{columns, rows}`. */

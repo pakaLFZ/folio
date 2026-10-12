@@ -81,11 +81,16 @@ export function hookCacheKey(inputs: unknown, box: { w: number; h: number; dpi: 
  * @param slot - slot name, role and box size in pt.
  * @param dpi - the figure dpi (ignored for text and tables).
  * @param stamp - the hook's stamp.
+ * @param format - a figure format other than the hook's own (a direct call);
+ *   left out for a slot, so a deck's keys do not depend on it.
  * @returns a figure's key exactly as `hookCacheKey` gives it; for text and
  *   tables the same hash over kind, slot, role and input, with no dpi.
  */
-export function slotHookKey(kind: HookKind, input: unknown, slot: { name: string; role: string; w: number; h: number }, dpi: number, stamp: HookStamp): string {
-  if (kind === "figure") return hookCacheKey(input, { w: slot.w, h: slot.h, dpi }, stamp);
+export function slotHookKey(kind: HookKind, input: unknown, slot: { name: string; role: string; w: number; h: number }, dpi: number, stamp: HookStamp, format?: string): string {
+  if (kind === "figure") {
+    const key = hookCacheKey(input, { w: slot.w, h: slot.h, dpi }, stamp);
+    return format ? hashParts([key, format]) : key;
+  }
   return hookCacheKey({ kind, slot: slot.name, role: slot.role, input }, { w: slot.w, h: slot.h, dpi: 0 }, stamp);
 }
 

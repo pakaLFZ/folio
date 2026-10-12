@@ -6,11 +6,13 @@
  */
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { isActive, type FolioWarning, type MeasuredSlot } from "@folio/core";
+import { addPdfInfo, folioTraceValue, isActive, type FolioWarning, type MeasuredSlot } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { sendJson, sendProblem, type Router } from "./httpkit.js";
 import { deckOr404 } from "./routes-deck.js";
+import { pageTraces } from "./hooks/trace.js";
+import { deckHookState } from "./hooks/state.js";
 
 type Browser = import("playwright").Browser;
 type Page = import("playwright").Page;
@@ -55,12 +57,34 @@ export async function printDeck(app: FolioApp, store: DeckStore, browser: Browse
   const { page, measured } = await openPrintPage(browser, base, store.token, slides, timeoutMs);
   try {
     const { w, h } = pack.pack.canvas;
-    const pdf = await page.pdf({ width: `${w * PX_PER_PT}px`, height: `${h * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
+    const printed = await page.pdf({ width: `${w * PX_PER_PT}px`, height: `${h * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
+    const pdf = Buffer.from(addPdfInfo(printed, { FolioTrace: folioTraceValue(pageTraces(store, slides?.length ? slides : store.slideIds())) }));
     const warnings = store.slideIds().flatMap((id) => app.warnings.slideWarnings(store, id, measured[id] ?? null));
     return { pdf, measured, warnings };
   } finally {
     await page.close();
   }
+}
+
+/**
+ * Every hooked slot's last good key, as one comparable string.
+ *
+ * @returns the deck's slot states reduced to `slide/slot=key` lines.
+ */
+function goodKeys(store: DeckStore): string {
+  return Object.entries(deckHookState(store)).flatMap(([slide, slots]) => Object.entries(slots).map(([slot, s]) => `${slide}/${slot}=${s.goodKey}`)).sort().join("\n");
+}
+
+/**
+ * Hand a print's measurement to the queue; when a figure was redrawn because
+ * of it (a flowed figure's height), print once more.
+ *
+ * @returns the print to keep.
+ */
+export async function reprintIfRedrawn(store: DeckStore, printed: PrintedDeck, remeasure: (measured: Measured) => Promise<void>, print: () => Promise<PrintedDeck>): Promise<PrintedDeck> {
+  const before = goodKeys(store);
+  await remeasure(printed.measured);
+  return goodKeys(store) === before ? printed : print();
 }
 
 /**
@@ -103,10 +127,13 @@ export interface PdfExport {
  *
  * @param waitForFigures - resolves with the slots still drawing when the wait ended.
  * @param print - prints the deck (`printDeck` with a browser and address bound).
+ * @param remeasure - hands the print's measurement to the queue and waits for
+ *   the redraws it causes (a figure flowing `below` measured at a new height).
  */
-export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: string) => Promise<string[]>, print: (store: DeckStore) => Promise<PrintedDeck>): Promise<PdfExport> {
+export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: string) => Promise<string[]>, print: (store: DeckStore) => Promise<PrintedDeck>, remeasure?: (measured: Measured) => Promise<void>): Promise<PdfExport> {
   const stale = await waitForFigures(store.token);
-  const printed = await print(store);
+  const first = await print(store);
+  const printed = remeasure ? await reprintIfRedrawn(store, first, remeasure, () => print(store)) : first;
   const { dir, stem } = pdfTarget(store.dir);
   const path = writeFreshPdf(dir, stem, printed.pdf);
   return { file: basename(path), path, slides: Object.keys(printed.measured).length, warnings: printed.warnings.filter(isActive).length, stale };

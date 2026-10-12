@@ -12,10 +12,11 @@ import type { DeckStore } from "../deckstore.js";
 import { Ledger, Presence } from "./ledger.js";
 import { runSpawn, type LoadedHook } from "./runner.js";
 import { resolveRuntime, unmetRequirement } from "./runtime.js";
-import { hookedSlots, hookSlotWarnings } from "./slots.js";
+import { flowedHeights, hookedSlots, hookSlotWarnings } from "./slots.js";
 import { readJson } from "../fsutil.js";
-import { cachedExt, hooksDir, logHook, readSlideState, slotView, writeSlotState, type SlotPhase, type SlotState } from "./state.js";
+import { hooksDir, logHook, readSlideState, slotView, writeSlotState, type SlotPhase, type SlotState } from "./state.js";
 import { WarmPool } from "./warm.js";
+import { adoptCached, workspaceCache } from "./direct.js";
 
 export const DEBOUNCE_MS = 300;
 
@@ -68,6 +69,8 @@ export class HookService {
       const m = /\/([^/]+)\/slides\/([^/.][^/]*)\.json$/.exec(path);
       const store = m ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(dirname(path))) : undefined;
       if (store && m) this.app.slideTouched(store, m[2]!);
+      const deck = path.endsWith("/deck.json") ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(path)) : undefined;
+      if (deck) this.deckChanged(deck);
     });
     this.app.listen((token, type, data) => {
       const store = this.app.workspace.decks.get(token);
@@ -76,8 +79,19 @@ export class HookService {
         this.presence.edited(token, (data as { id: string }).id);
         this.reconcileSoon(store, (data as { id: string }).id);
       } else if (type === "pack") for (const id of store.slideIds()) this.reconcileSoon(store, id);
+      else if (type === "measured") this.reconcile(store, (data as { slide: string }).slide);
     });
     for (const store of this.app.workspace.decks.values()) for (const id of store.slideIds()) this.reconcile(store, id);
+  }
+
+  /** A deck's `deck.json` changed (its pack pin, its order): reload it and reconcile every slide. */
+  private deckChanged(store: DeckStore): void {
+    try {
+      store.reloadDeck();
+    } catch {
+      return;
+    }
+    for (const id of store.slideIds()) this.reconcileSoon(store, id);
   }
 
   /** Reconcile a slide after a quiet 300 ms, so a burst of edits runs once. */
@@ -89,7 +103,7 @@ export class HookService {
 
   private warningsOf(store: DeckStore, slide: string, spec: SlideSpec | null, at: string): FolioWarning[] {
     const pack = this.app.workspace.packOf(store);
-    return pack ? hookSlotWarnings(store, slide, hookedSlots(store, slide, spec, pack), pack.pack.name, at) : [];
+    return pack ? hookSlotWarnings(store, slide, hookedSlots(store, slide, spec, pack, flowedHeights(this.app.warnings.lastMeasured(store, slide))), pack.pack.name, at) : [];
   }
 
   /**
@@ -99,7 +113,7 @@ export class HookService {
    * @param slide - the slide id.
    */
   reconcile(store: DeckStore, slide: string): void {
-    const found = hookedSlots(store, slide, store.readSlide(slide)?.spec ?? null, this.app.workspace.packOf(store));
+    const found = hookedSlots(store, slide, store.readSlide(slide)?.spec ?? null, this.app.workspace.packOf(store), flowedHeights(this.app.warnings.lastMeasured(store, slide)));
     const states = readSlideState(store, slide);
     const seen = new Set<string>();
     for (const f of found) {
@@ -126,7 +140,7 @@ export class HookService {
   private reconcileSlot(store: DeckStore, slot: Job | Omit<Job, "priority" | "enqueuedAt" | "attempt">, hook: LoadedHook, prev: SlotState | undefined): void {
     const id = `${slot.deck}/${slot.slide}/${slot.slot}`;
     const base = { key: slot.key, hook: slot.hook, stamp: slot.stamp, goodKey: prev?.goodKey ?? null, goodStamp: prev?.goodStamp ?? null, at: new Date().toISOString() };
-    if (cachedExt(store, slot.key)) {
+    if (adoptCached(slot.key, [workspaceCache(this.app.config.root)], store)) {
       this.cancel(id);
       if (prev?.phase !== "ok" || prev.key !== slot.key) this.setState(store, slot.slide, slot.slot, { ...base, goodKey: slot.key, goodStamp: slot.stamp, phase: "ok", record: prev?.key === slot.key ? prev.record : null });
       return;

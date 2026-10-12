@@ -81,10 +81,12 @@ function hookCall(decl: Slot, value: unknown): { hook: string; input: unknown } 
  * @param slide - the slide id.
  * @param spec - the slide spec.
  * @param pack - the deck's pack with its hooks.
+ * @param flowed - the laid-out height in pt of slots that flow `below`
+ *   another, as last measured; a flowed figure is drawn at that height.
  * @returns each hooked slot: ready to run, invalid input, an unknown hook, or a
  *   hook that makes another kind than the slot holds.
  */
-export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | null, pack: LoadedPack | undefined): FoundSlot[] {
+export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | null, pack: LoadedPack | undefined, flowed: Record<string, number> = {}): FoundSlot[] {
   const root = spec ? slideRoot(spec) : null;
   const layout = root && pack ? slideLayout(pack.pack, root.layout, root.props) : undefined;
   if (!root || !layout || !pack) return [];
@@ -93,7 +95,8 @@ export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | n
   for (const [name, decl] of Object.entries(layout.slots)) {
     const call = hookCall(decl, props[name]);
     const input = call && slotKind(decl.role) === "table" ? tableInput(store, call.input) : call?.input;
-    if (call && input !== undefined) out.push(foundSlot(store, slide, name, decl, { hook: call.hook, input }, pack));
+    const box = { w: decl.box[2], h: decl.below && slotKind(decl.role) === "figure" && flowed[name]! > 0 ? flowed[name]! : decl.box[3] };
+    if (call && input !== undefined) out.push(foundSlot(store, slide, name, { ...decl, box: [decl.box[0], decl.box[1], box.w, box.h] }, { hook: call.hook, input }, pack));
   }
   return out;
 }
@@ -120,10 +123,33 @@ function foundSlot(store: DeckStore, slide: string, name: string, decl: Slot, ca
   if (hook.output !== kind) return { kind: "mismatch", slot: name, hook: hook.name, reason: `it makes a ${hook.output}, and ${name} is a ${kind} slot` };
   const issues = validateHookInputs(hook.inputs, call.input);
   if (issues.length) return { kind: "invalid", slot: name, hook: hook.name, issues };
+  return { kind: "ok", hook, slot: hookJob(hook, { deck: store.token, slide, slot: name, role: decl.role, input: call.input, w: decl.box[2], h: decl.box[3] }) };
+}
+
+/**
+ * The job of one hook call: the one function a deck slot and a direct call
+ * both use, so equal calls get equal keys and share the cache.
+ *
+ * @param call - where it is shown, its input, its box in pt, and a figure
+ *   format other than the hook's own (direct calls only).
+ */
+export function hookJob(hook: LoadedHook, call: { deck: string; slide: string; slot: string; role: string; input: unknown; w: number; h: number; format?: string }): HookSlot {
+  const kind: HookKind = slotKind(call.role);
   const stamp = hookStamp(hook);
-  const box = { w: decl.box[2], h: decl.box[3], dpi: kind === "figure" ? hook.dpi : 0 };
-  const key = slotHookKey(kind, call.input, { name, role: decl.role, w: box.w, h: box.h }, hook.dpi, { name: hook.name, version: hook.version, scriptHash: stamp.hash });
-  return { kind: "ok", hook, slot: { deck: store.token, slide, slot: name, kind, role: decl.role, hook: hook.name, stamp: stamp.text, key, inputs: call.input, box } };
+  const box = { w: call.w, h: call.h, dpi: kind === "figure" ? hook.dpi : 0 };
+  const format = call.format && call.format !== hook.outputs ? call.format : undefined;
+  const key = slotHookKey(kind, call.input, { name: call.slot, role: call.role, w: box.w, h: box.h }, hook.dpi, { name: hook.name, version: hook.version, scriptHash: stamp.hash }, format);
+  return { deck: call.deck, slide: call.slide, slot: call.slot, kind, role: call.role, hook: hook.name, stamp: stamp.text, key, inputs: call.input, box };
+}
+
+/**
+ * The laid-out heights of a slide's flowed slots, from a measurement.
+ *
+ * @param measured - the slide's last measured slots, if any.
+ * @returns height in whole pt by slot, for slots that reported a positive `boxPt`.
+ */
+export function flowedHeights(measured: { slot: string; boxPt?: number }[] | null): Record<string, number> {
+  return Object.fromEntries((measured ?? []).flatMap((m) => (m.boxPt !== undefined && m.boxPt > 0 ? [[m.slot, Math.round(m.boxPt)]] : [])));
 }
 
 /**

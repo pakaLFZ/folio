@@ -11,6 +11,7 @@ import { call } from "../api";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import type { DeckState, DeckStore } from "./deckState";
+import { FigureTrace } from "./FigureTrace";
 import { OverridesSection } from "./OverridesSection";
 import { TemplateManager } from "./TemplateManager";
 
@@ -79,6 +80,7 @@ function FigureSection({ store, state, pack, id }: { store: DeckStore; state: De
   if (!selected || layout?.slots[selected]?.role !== "figure") return null;
   return (
     <Section title="Figure">
+      <FigureTrace token={state.token} slide={id} slot={selected} />
       <FigurePicker store={store} state={state} id={id} slot={selected} value={root?.props[selected]} />
     </Section>
   );

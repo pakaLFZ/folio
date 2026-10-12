@@ -12,7 +12,7 @@ import { readJson } from "./fsutil.js";
 export interface LoadedPack {
   pack: Pack;
   dir: string;
-  hooks: Record<string, HookDef & { dir: string }>;
+  hooks: Record<string, HookDef & { dir: string; pack: string }>;
   catalog: FolioCatalog;
 }
 
@@ -40,7 +40,7 @@ export function loadPackDir(dir: string): { ok: true; loaded: LoadedPack } | { o
   const problems: string[] = [];
   for (const name of subdirs(join(dir, "hooks"))) {
     const hookResult = loadHookDef(readJson(join(dir, "hooks", name, "hook.json"), null));
-    if (hookResult.ok) hooks[hookResult.hook.name] = { ...hookResult.hook, dir: join(dir, "hooks", name) };
+    if (hookResult.ok) hooks[hookResult.hook.name] = { ...hookResult.hook, dir: join(dir, "hooks", name), pack: result.pack.name };
     else problems.push(...hookResult.problems.map((p) => `hooks/${name}/hook.json ${p}`));
   }
   if (!problems.length) problems.push(...hookSlotProblems(result.pack, hooks));

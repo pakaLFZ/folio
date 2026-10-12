@@ -98,7 +98,7 @@ export class WarmPool {
       }
       const reply = JSON.parse(line) as { ok: boolean; warnings?: RunRecord["warnings"]; error?: string; response?: unknown };
       if (!reply.ok) return base("exit", { exit: 1, stderrTail: reply.error ?? "", warnings: reply.warnings ?? [] });
-      return base("ok", { exit: 0, warnings: reply.warnings ?? [], ...acceptOutput(o.store, o.job, o.hook, out, reply.response) });
+      return base("ok", { exit: 0, warnings: reply.warnings ?? [], ...acceptOutput(o.store, o.job, o.hook, out, reply.response, { exe: o.exe, mode: "warm", seconds: (Date.now() - started) / 1000 }) });
     } finally {
       worker.busy = false;
       worker.jobs += 1;

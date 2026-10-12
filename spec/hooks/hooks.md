@@ -69,7 +69,8 @@
   same input never runs twice; a changed script runs again. Figures are
   `.folio/hooks/<key>.png|svg`; text and table outputs are
   `.folio/hooks/<key>.out.json` (`{"input": ..., "output": ...}`); each has
-  `<key>.json` beside it.
+  `<key>.json` beside it, its trace record (`provenance.md`: hook files,
+  inputs, box, dpi, runtime, data files, output hash).
 - **What the slot shows.**
   - A figure slot shows its figure; a text slot shows the hook's text for the
     current raw text; a table slot draws the hook's rows for its current
@@ -105,7 +106,8 @@
 - `nus-icl` ships `line-plot` (up to six series) in the research plot style:
   warm near-black ink, warm greys, one orange accent, bold left panel title,
   shared legend at the bottom, x grid only, sizes scaled from the 89 mm house
-  sizes to the slot's width. The style is the pack's `style.py`; folio's core
+  sizes to the slot's width and never below them, margins laid out in pt
+  (`provenance.md`). The style is the pack's `style.py`; folio's core
   and `folio_hook` impose no style.
 - `nus-icl` ships the text hook `chem-subscripts`: it writes the digits of a
   chemical formula as subscripts (`CO2` becomes `CO_{2}`, `H2O` becomes

@@ -33,7 +33,7 @@ def draw(request) -> None:
     check_series(series)
     research = inputs.get("style", "research") == "research"
     scale = style.scale_for(request.width_pt) if research else 1.6
-    fig, ax = plt.subplots(figsize=request.size_inches)
+    fig, ax = plt.subplots(figsize=request.size_inches, layout="constrained" if research else None)
     fig.patch.set_facecolor("white")
     colours = style.colours([bool(s.get("accent")) for s in series]) if research else [None] * len(series)
     handles = []
@@ -49,13 +49,15 @@ def draw(request) -> None:
         if inputs.get("title"):
             style.title(ax, inputs["title"], scale)
         style.legend(fig, handles, [s["name"] for s in series], scale)
-        fig.subplots_adjust(left=0.14, right=0.97, top=0.9 if inputs.get("title") else 0.96, bottom=0.26)
+        style.pad(fig)
     else:
         if inputs.get("title"):
             ax.set_title(inputs["title"])
         ax.legend(handles, [s["name"] for s in series])
         fig.tight_layout()
     save_figure(fig, request)
+    if research and style.collapsed(fig, ax):
+        warn(f"the {request.width_pt:.0f} x {request.height_pt:.0f} pt box is too small for the labels at their minimum size; give the figure a larger slot", field="series")
     plt.close(fig)
 
 
