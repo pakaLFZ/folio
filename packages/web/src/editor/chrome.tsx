@@ -6,7 +6,7 @@
  * The Every deck link joins the rail toggle only when the workspace asks for it
  * (`[editor] show_deck_list = true` in folio.toml).
  */
-import { LayoutGrid, MessageSquarePlus, MousePointer2, PanelRight, PencilLine, Rows3 } from "lucide-react";
+import { LayoutGrid, MessageSquarePlus, MousePointer2, PanelLeft, PanelRight, PencilLine } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
@@ -64,8 +64,8 @@ export function RailToggles({ open, onToggle }: { open: boolean; onToggle: () =>
           <Button asChild size="corner" className={material} aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
         </Tip>
       ) : null}
-      <Tip label={open ? "Hide slides" : "Show slides"}>
-        <Button size="corner" className={material} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><Rows3 /></Button>
+      <Tip label={open ? "Hide slides" : "Show slides"} side="right">
+        <Button size="corner" className={material} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
       </Tip>
     </div>
   );
@@ -75,7 +75,7 @@ export function RailToggles({ open, onToggle }: { open: boolean; onToggle: () =>
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <div className="corner-row corner-right" data-chrome="panel-toggle">
-      <Tip label={open ? "Hide panel" : "Show panel"}>
+      <Tip label={open ? "Hide panel" : "Show panel"} side="left">
         <Button size="corner" className={open ? "" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
       </Tip>
     </div>
@@ -86,7 +86,7 @@ export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () =>
 export function ModePill({ store, state, railOpen }: { store: DeckStore; state: DeckState; railOpen: boolean }) {
   return (
     <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined}>
-      <Segmented label="Mode" className="glass items-center" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
+      <Segmented label="Mode" className="glass items-center p-1" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
         { value: "edit", label: <><PencilLine /><span className="hidden md:inline">Edit</span></>, title: "Type into any text slot" },
         { value: "comment", label: <><MessageSquarePlus /><span className="hidden md:inline">Comment</span></>, title: "Select a region or draw, then write a comment" },
         { value: "view", label: <><MousePointer2 /><span className="hidden md:inline">View</span></>, title: "Look without changing anything" },
