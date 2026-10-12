@@ -1,0 +1,133 @@
+/**
+ * One text slot: positioned at its box in pt, styled by its role, measured after
+ * every layout, and editable in place in edit mode. The font size never changes.
+ */
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { fontFamilyOf, linePitch, type ResolvedTextSlot } from "@folio/core";
+import { useSlideEnv } from "./env";
+import { domToMarkup, markupToHtml } from "./markupDom";
+import { measureText } from "./measure";
+
+const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-start", middle: "center", bottom: "flex-end" };
+
+/**
+ * The CSS of a text style.
+ *
+ * @param text - the resolved slot.
+ * @param family - the CSS family list.
+ * @param ink - the background's ink, used when the role names no colour.
+ * @returns inline styles for the text element.
+ */
+function textStyle(text: ResolvedTextSlot, family: string, ink: string): CSSProperties {
+  const s = text.style;
+  return {
+    fontFamily: family,
+    fontSize: `${s.size}pt`,
+    fontWeight: s.weight,
+    fontStyle: s.italic ? "italic" : "normal",
+    lineHeight: `${linePitch(s)}pt`,
+    textAlign: s.align,
+    textAlignLast: s.align === "justify" ? "left" : undefined,
+    textTransform: s.transform === "uppercase" ? "uppercase" : "none",
+    color: s.color ?? ink,
+    whiteSpace: s.wrap ? "pre-wrap" : "pre",
+  };
+}
+
+/**
+ * Render a text slot.
+ *
+ * @param props.text - the slot with its resolved style and limit.
+ * @param props.value - the markup string, or null for an empty slot.
+ * @param props.ink - the background variant's ink colour.
+ */
+export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: string | null; ink: string }) {
+  const env = useSlideEnv();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [x, y, w, h] = text.slot.box;
+  const shown = value ?? "";
+
+  const measure = () => {
+    if (boxRef.current && textRef.current) env.onSlotMeasured?.(measureText(text.name, textRef.current, boxRef.current, linePitch(text.style)));
+  };
+  useLayoutEffect(() => {
+    if (!editing && textRef.current) textRef.current.innerHTML = markupToHtml(shown);
+    measure();
+  });
+
+  const commit = () => {
+    setEditing(false);
+    env.onEditing?.(null);
+    if (!textRef.current) return;
+    const next = domToMarkup(textRef.current);
+    if (next !== shown) env.onCommit?.(text.name, next);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      if (textRef.current) textRef.current.innerHTML = markupToHtml(shown);
+      textRef.current?.blur();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      textRef.current?.blur();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === "=" || e.key === "+")) {
+      e.preventDefault();
+      document.execCommand(e.shiftKey ? "superscript" : "subscript");
+    } else if (!text.style.wrap && e.key === "Enter") e.preventDefault();
+    else if (text.slot.enforce && e.key.length === 1 && (env.overflow[text.name]?.lines ?? 0) >= text.lineLimit && atLimit(textRef.current, text)) e.preventDefault();
+  };
+
+  const over = env.overflow[text.name];
+  const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
+  const outline = env.mode === "print" || env.mode === "thumb" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
+  return (
+    <div
+      ref={boxRef}
+      className="folio-slot"
+      data-slot={text.name}
+      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }}
+    >
+      <div
+        ref={textRef}
+        className="folio-text"
+        style={textStyle(text, fontFamilyOf(env.pack, text.style), ink)}
+        contentEditable={env.mode === "edit"}
+        suppressContentEditableWarning
+        spellCheck={false}
+        onFocus={() => {
+          setEditing(true);
+          env.onEditing?.(text.name);
+          env.onSelectSlot?.(text.name);
+        }}
+        onBlur={commit}
+        onInput={measure}
+        onKeyDown={onKeyDown}
+      />
+      {overflowing && env.mode !== "print" && env.mode !== "thumb" ? <OverflowBadge lines={over!.lines} limit={text.lineLimit} wide={over!.overPt} wrap={text.style.wrap} /> : null}
+    </div>
+  );
+}
+
+/**
+ * Whether typing one more character could add a line to an enforced slot.
+ *
+ * @returns true when the slot already fills its last allowed line.
+ */
+function atLimit(el: HTMLDivElement | null, text: ResolvedTextSlot): boolean {
+  if (!el) return false;
+  return el.offsetHeight / (4 / 3) >= text.lineLimit * linePitch(text.style) - 0.5;
+}
+
+/** The "5/4 lines" counter drawn at the slot's top right, in the chrome's type. */
+function OverflowBadge({ lines, limit, wide, wrap }: { lines: number; limit: number; wide: number; wrap: boolean }) {
+  const label = !wrap && lines <= limit ? `+${wide.toFixed(0)} pt` : `${lines}/${limit} lines`;
+  return (
+    <span
+      className="num"
+      style={{ position: "absolute", right: 0, top: "-15pt", font: "500 8pt var(--font-mono)", color: "#fff", background: "var(--color-danger)", padding: "1pt 5pt", borderRadius: 9999, pointerEvents: "none", whiteSpace: "nowrap" }}
+    >
+      {label}
+    </span>
+  );
+}

@@ -1,0 +1,161 @@
+/**
+ * The HTTP server: one port per workspace on a fixed band (4310 to 4313), every
+ * deck under `/<deck8>/`, a page bootstrap that carries the base address and the
+ * first slides, and Server-Sent Events multiplexed per browser.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isToken, parseCursor } from "@folio/core";
+import type { FolioApp } from "./app.js";
+import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
+import { deckRoutes } from "./routes-deck.js";
+
+export const PORT_BAND = 4;
+export const WEB_DIST = join(dirname(fileURLToPath(import.meta.url)), "../../web/dist");
+const FIRST_SLIDES = 6;
+
+export interface ServeOptions {
+  prefix: string;
+  extraRoutes?: (router: Router, app: FolioApp) => void;
+}
+
+/**
+ * The page HTML with the bootstrap written in.
+ *
+ * @param prefix - the mount prefix ("" on loopback, a random path off it).
+ * @param boot - the bootstrap object the client reads as `window.__FOLIO__`.
+ * @returns the HTML, or a plain notice when the web app is not built.
+ */
+function pageHtml(prefix: string, boot: Record<string, unknown>): string {
+  const indexPath = join(WEB_DIST, "index.html");
+  if (!existsSync(indexPath)) return `<!doctype html><p>The web app is not built. Run: pnpm build:web</p>`;
+  const json = JSON.stringify({ ...boot, root: `${prefix}/` }).replace(/</g, "\\u003c");
+  return readFileSync(indexPath, "utf8")
+    .replace("<head>", `<head><base href="${prefix}/">`)
+    .replace("</head>", `<script>window.__FOLIO__=${json}</script></head>`);
+}
+
+/**
+ * The bootstrap of a deck page: manifest, pack and the first slides.
+ *
+ * @param app - the server state.
+ * @param token - the deck token.
+ * @returns the object, or null when no deck has that token.
+ */
+function deckBoot(app: FolioApp, token: string): Record<string, unknown> | null {
+  const store = app.workspace.decks.get(token);
+  if (!store) return null;
+  const slides = app.freshManifest(store);
+  const loaded = app.workspace.packOf(store);
+  const first = slides.slice(0, FIRST_SLIDES).map((s) => store.readSlide(s.id));
+  const hooks = loaded ? Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs }])) : {};
+  return { view: "deck", deck: { token, title: store.deck.title, template: store.deck.template, slides }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean) };
+}
+
+/**
+ * Attach a Server-Sent Events stream.
+ *
+ * @param decks - deck tokens, or "all" for the inbox.
+ */
+function stream(app: FolioApp, req: IncomingMessage, res: ServerResponse, decks: string[] | "all", url: URL): void {
+  res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" });
+  res.flushHeaders();
+  const detach = app.hub.subscribe(res, decks, parseCursor((req.headers["last-event-id"] as string | undefined) ?? url.searchParams.get("cursor")));
+  req.on("close", detach);
+}
+
+/**
+ * Build the router with every route.
+ *
+ * @param app - the server state.
+ * @param options - mount prefix and extra route registrations.
+ * @returns the router.
+ */
+export function buildRouter(app: FolioApp, options: ServeOptions): Router {
+  const router = new Router();
+  const page = (res: ServerResponse, boot: Record<string, unknown>) => {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
+    res.end(pageHtml(options.prefix, boot));
+  };
+  router.on("GET", "/", (_req, res) => page(res, { view: "landing" }));
+  router.on("GET", "/inbox", (_req, res) => page(res, { view: "inbox" }));
+  router.on("GET", "/events", (req, res, _p, url) => {
+    const decks = url.searchParams.get("decks") ?? "";
+    stream(app, req, res, decks === "*" ? "all" : decks.split(",").filter(isToken), url);
+  });
+  router.on("GET", "/inbox/events", (req, res, _p, url) => stream(app, req, res, "all", url));
+  router.on("GET", "/:deck/events", (req, res, p, url) => stream(app, req, res, [p.deck!], url));
+  router.on("GET", "/assets/*rest", (_req, res, p) => {
+    if (!sendFile(res, join(WEB_DIST, "assets"), p.rest!, true)) sendProblem(res, 404, "No such asset", p.rest!);
+  });
+  router.on("GET", "/:deck", (_req, res, p) => {
+    res.writeHead(301, { location: `${options.prefix}/${p.deck}/` });
+    res.end();
+  });
+  router.on("GET", "/:deck/", (_req, res, p) => {
+    const boot = isToken(p.deck!) ? deckBoot(app, p.deck!) : null;
+    if (boot) page(res, boot);
+    else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/; open / for the list.`);
+  });
+  router.on("GET", "/api/streams", (_req, res) => sendJson(res, 200, app.hub.stats()));
+  router.on("GET", "/api/decks", (_req, res) => {
+    const decks = [...app.workspace.decks.values()].map((store) => ({
+      token: store.token,
+      title: store.deck.title,
+      template: store.deck.template,
+      dir: store.dir,
+      slides: app.freshManifest(store).length,
+      ...app.deckSummary(store),
+    }));
+    sendJson(res, 200, { decks });
+  });
+  deckRoutes(router, app);
+  options.extraRoutes?.(router, app);
+  return router;
+}
+
+/**
+ * Create the HTTP server.
+ *
+ * @param app - the server state.
+ * @param options - mount prefix and extra routes.
+ * @returns a node:http server, not yet listening.
+ */
+export function createFolioServer(app: FolioApp, options: ServeOptions): Server {
+  const router = buildRouter(app, options);
+  return createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (options.prefix && !url.pathname.startsWith(options.prefix)) return sendProblem(res, 404, "Not found", "");
+    const path = url.pathname.slice(options.prefix.length) || "/";
+    if (req.method !== "GET" && req.method !== "HEAD" && !originAllowed(req)) return sendProblem(res, 403, "Origin refused", `Origin ${req.headers.origin} may not write.`);
+    try {
+      if (!(await router.handle(req, res, url, path))) sendProblem(res, 404, "Not found", path);
+    } catch (error) {
+      if (!res.headersSent) sendProblem(res, 500, "Server error", (error as Error).message);
+      else res.end();
+    }
+  });
+}
+
+/**
+ * Listen on the first free port of the band.
+ *
+ * @param server - the server.
+ * @param host - the bind address (loopback by default).
+ * @param first - the first port of the band.
+ * @returns the port bound. Throws when all four are taken.
+ */
+export async function listenOnBand(server: Server, host: string, first: number): Promise<number> {
+  for (let port = first; port < first + PORT_BAND; port += 1) {
+    const ok = await new Promise<boolean>((resolve) => {
+      server.once("error", () => resolve(false));
+      server.listen(port, host, () => resolve(true));
+    });
+    if (ok) return port;
+  }
+  throw new Error(`ports ${first} to ${first + PORT_BAND - 1} are all in use on ${host}`);
+}
+
+export { sendJson };

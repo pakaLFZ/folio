@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+/*
+ * folio's editor chrome, in the cavitas material: an achromatic instrument laid
+ * over a scene. Here the scene is the slide. Hairlines are translucent ink,
+ * controls are pills, numbers are mono with tabular figures, and the only
+ * chromatic colour in the chrome is danger, spent on a warning about the slide.
+ * Slide content never reads these tokens; it is styled by the deck's pack.
+ */
+@theme {
+  --color-canvas: #ebebea;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-ash: #f1f1f1;
+  --color-sunken: #f1f1f1;
+  --color-whisper: rgb(0 0 0 / 0.04);
+  --color-line: rgb(0 0 0 / 0.12);
+  --color-line-soft: rgb(0 0 0 / 0.07);
+  --color-line-strong: rgb(0 0 0 / 0.24);
+  --color-ink: #000000;
+  --color-ink-muted: #666666;
+  --color-ink-faint: #8f8f8f;
+  --color-ink-strong-hover: #282828;
+  --color-focus: #000000;
+  --color-danger: #a12b26;
+  --color-caution: #8a5a00;
+  --color-info: #2a5d8f;
+
+  --font-sans: "OpenAI Sans", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+  --font-mono: "SF Mono", "Cascadia Code", "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 24px;
+}
+
+:root {
+  --glass-fill: rgb(255 255 255 / 0.74);
+  --glass-edge: rgb(0 0 0 / 0.09);
+  --glass-blur: 28px;
+  --glass-lift: rgb(0 0 0 / 0.02) 0 4px 6px 0, rgb(0 0 0 / 0.05) 0 0 2px 0, rgb(0 0 0 / 0.06) 0 16px 48px -12px;
+  --panel-fill: rgb(255 255 255 / 0.62);
+  --panel-blur: 64px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --panel-inset: 12px;
+  --panel-w: 328px;
+  --rail-w: 176px;
+  --z-scene: 0;
+  --z-overlay: 10;
+  --z-panel: 20;
+  --z-popover: 30;
+}
+
+@media (width < 40rem) {
+  :root {
+    --panel-inset: 0px;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-width: 200px;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "calt" on, "liga" on;
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-ink);
+    overflow: hidden;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--color-ink) 26%, transparent);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  /* The one material for floating chrome. */
+  .glass {
+    background: var(--panel-fill);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-lift);
+    -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(220%);
+    backdrop-filter: blur(var(--panel-blur)) saturate(220%);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: var(--color-surface);
+    }
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  .scroll-stable {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .section-title {
+    font-size: 11px;
+    color: var(--color-ink-faint);
+    line-height: 1.4;
+  }
+}
+
+/* Slide content: geometry and type come from the pack, never from the chrome. */
+@layer components {
+  .folio-slide {
+    position: relative;
+    overflow: hidden;
+    transform-origin: 0 0;
+    font-kerning: normal;
+    font-feature-settings: normal;
+    letter-spacing: 0;
+    -webkit-font-smoothing: subpixel-antialiased;
+  }
+
+  .folio-slot {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .folio-text {
+    outline: none;
+    hyphens: manual;
+    overflow-wrap: break-word;
+  }
+
+  .folio-text sub,
+  .folio-text sup {
+    font-size: 0.65em;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+
+  .folio-text sub {
+    top: 0.28em;
+  }
+
+  .folio-text sup {
+    top: -0.42em;
+  }
+}

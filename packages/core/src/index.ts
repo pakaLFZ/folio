@@ -12,3 +12,4 @@ export * from "./slidecheck.js";
 export * from "./ids.js";
 export * from "./patch.js";
 export * from "./deck.js";
+export * from "./stream.js";

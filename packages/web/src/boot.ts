@@ -1,0 +1,60 @@
+/**
+ * The page bootstrap the server writes into the HTML. Every address the client
+ * uses is built from `root`, never from `location`, so `/<deck8>` without a
+ * trailing slash cannot send a request to the wrong place.
+ */
+import type { Pack } from "@folio/core";
+
+export interface ManifestEntry {
+  id: string;
+  rev: string;
+  layout: string | null;
+  title: string;
+  error: string | null;
+}
+
+export interface SlideRecord {
+  id: string;
+  rev: string;
+  spec: import("@folio/core").SlideSpec | null;
+  error: string | null;
+}
+
+export interface HookSummary {
+  name: string;
+  version: number;
+  inputs: Record<string, unknown>;
+}
+
+export interface Boot {
+  view: "landing" | "deck" | "inbox";
+  root: string;
+  user?: string;
+  deck?: { token: string; title: string; template: string; slides: ManifestEntry[] };
+  pack?: Pack | null;
+  hooks?: Record<string, HookSummary>;
+  slides?: SlideRecord[];
+}
+
+/**
+ * Read the bootstrap.
+ *
+ * @returns `window.__FOLIO__`, or a landing-page default when it is missing
+ *   (the page was opened from disk or from the Vite dev server).
+ */
+export function readBoot(): Boot {
+  const boot = (window as unknown as { __FOLIO__?: Boot }).__FOLIO__;
+  return boot ?? { view: "landing", root: "/" };
+}
+
+export const boot = readBoot();
+
+/**
+ * An address under the server root.
+ *
+ * @param path - a path without a leading slash, e.g. `a1b2c3d4/manifest`.
+ * @returns the absolute path including any mount prefix.
+ */
+export function at(path: string): string {
+  return `${boot.root}${path.replace(/^\/+/, "")}`;
+}

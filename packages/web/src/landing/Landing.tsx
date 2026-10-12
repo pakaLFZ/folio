@@ -1,0 +1,55 @@
+/**
+ * The landing page at `/`: every deck the server holds, with its slide count,
+ * open comments and warnings, and the way to the inbox. Also the page a
+ * forgotten deck address falls back to.
+ */
+import { Inbox } from "lucide-react";
+import { useEffect, useState } from "react";
+import { call } from "../api";
+import { at } from "../boot";
+import { Button } from "../ui/button";
+
+interface DeckRow {
+  token: string;
+  title: string;
+  template: string;
+  slides: number;
+  openComments: number;
+  warnings: { error: number; warning: number; note: number };
+  dir: string;
+}
+
+/** The page. */
+export function Landing() {
+  const [decks, setDecks] = useState<DeckRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void call<{ decks: DeckRow[] }>("api/decks").then((r) => setDecks(r.decks), (e: Error) => setError(e.message));
+  }, []);
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <header className="mb-6 flex items-center justify-between gap-3">
+          <h1 className="text-[13px] font-medium">folio</h1>
+          <Button asChild variant="outline" size="sm"><a href={at("inbox")}><Inbox />Inbox</a></Button>
+        </header>
+        {error ? <p className="text-danger">{error}</p> : null}
+        {decks === null && !error ? <p className="text-ink-faint">Reading the workspace</p> : null}
+        {decks?.length === 0 ? <p className="text-ink-muted">No decks yet. Create one with: folio init-deck decks/NAME --template PACK</p> : null}
+        <ul className="divide-y divide-line-soft rounded-md border border-line bg-surface">
+          {decks?.map((d) => (
+            <li key={d.token}>
+              <a href={at(`${d.token}/`)} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3 hover:bg-whisper">
+                <span className="min-w-0 flex-1 truncate font-medium">{d.title}</span>
+                <span className="num text-[11px] text-ink-faint">/{d.token}/</span>
+                <span className="num text-[12px] text-ink-muted">{d.slides} slides</span>
+                <span className="num text-[12px] text-ink-muted">{d.openComments} open</span>
+                <span className={`num text-[12px] ${d.warnings.error || d.warnings.warning ? "text-danger" : "text-ink-muted"}`}>{d.warnings.error + d.warnings.warning} warnings</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

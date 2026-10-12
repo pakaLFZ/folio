@@ -1,0 +1,14 @@
+{
+  "name": "@folio/cli",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "folio": "./bin/folio.mjs"
+  },
+  "dependencies": {
+    "@folio/core": "workspace:*",
+    "@folio/server": "workspace:*",
+    "tsx": "^4.23.15"
+  }
+}

@@ -1,0 +1,187 @@
+/**
+ * The deck editor's state: manifest, loaded slides, live events applied as
+ * patches, edits saved with the revision they were made on, and conflicts kept
+ * with both versions so nothing typed is lost.
+ */
+import { useSyncExternalStore } from "react";
+import { applySlidePatch, setSlotOp, type MeasuredSlot, type PatchOp, type StreamMessage } from "@folio/core";
+import { api, ApiError } from "../api";
+import type { ManifestEntry, SlideRecord } from "../boot";
+
+export type EditorMode = "edit" | "comment" | "view";
+
+export interface Conflict {
+  slot: string;
+  mine: string;
+  theirs: SlideRecord;
+}
+
+export interface DeckState {
+  token: string;
+  title: string;
+  manifest: ManifestEntry[];
+  slides: Record<string, SlideRecord>;
+  current: string | null;
+  mode: EditorMode;
+  selectedSlot: string | null;
+  overflow: Record<string, Record<string, MeasuredSlot>>;
+  conflicts: Record<string, Conflict>;
+  connected: boolean;
+  notice: { text: string; at: number; tone: "ok" | "error" } | null;
+}
+
+type Updater = (s: DeckState) => DeckState;
+
+export class DeckStore {
+  private state: DeckState;
+  private readonly subs = new Set<() => void>();
+  private readonly loading = new Set<string>();
+
+  constructor(initial: DeckState) {
+    this.state = initial;
+  }
+
+  get = (): DeckState => this.state;
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.subs.add(fn);
+    return () => this.subs.delete(fn);
+  };
+
+  /** Replace the state through an updater and notify subscribers. */
+  set(update: Updater): void {
+    this.state = update(this.state);
+    this.subs.forEach((fn) => fn());
+  }
+
+  /** Show a transient notice at the foot of the window. */
+  notify(text: string, tone: "ok" | "error" = "ok"): void {
+    this.set((s) => ({ ...s, notice: { text, at: Date.now(), tone } }));
+  }
+
+  /**
+   * Make sure a slide's spec is loaded.
+   *
+   * @param id - the slide id.
+   */
+  async ensure(id: string): Promise<void> {
+    const entry = this.state.manifest.find((m) => m.id === id);
+    const have = this.state.slides[id];
+    if ((have && (!entry || have.rev === entry.rev)) || this.loading.has(id)) return;
+    this.loading.add(id);
+    try {
+      const record = await api.slide(this.state.token, id);
+      this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } }));
+    } finally {
+      this.loading.delete(id);
+    }
+  }
+
+  /** Re-read the manifest and every loaded slide whose revision moved. */
+  async resync(): Promise<void> {
+    const m = await api.manifest(this.state.token);
+    this.set((s) => ({ ...s, manifest: m.slides, title: m.title }));
+    await Promise.all(m.slides.filter((e) => this.state.slides[e.id] && this.state.slides[e.id]!.rev !== e.rev).map((e) => this.ensure(e.id)));
+  }
+
+  /**
+   * Apply one live message.
+   *
+   * @param message - a stream message for this deck.
+   */
+  apply(message: StreamMessage): void {
+    const data = message.data as Record<string, unknown>;
+    if (message.type === "resync" || message.type === "pack") void this.resync();
+    else if (message.type === "order") this.applyOrder(data.order as string[], data.title as string);
+    else if (message.type === "slide") this.applySlide(data as never);
+  }
+
+  private applyOrder(order: string[], title: string): void {
+    const known = new Map(this.state.manifest.map((e) => [e.id, e]));
+    if (order.some((id) => !known.has(id))) return void this.resync();
+    this.set((s) => ({ ...s, title, manifest: order.map((id) => known.get(id)!) }));
+  }
+
+  private applySlide(change: { id: string; rev: string; baseRev: string | null; patch: PatchOp[] | null; removed: boolean; entry: ManifestEntry | null }): void {
+    if (change.removed) {
+      this.set((s) => ({ ...s, manifest: s.manifest.filter((e) => e.id !== change.id) }));
+      return;
+    }
+    const entry = change.entry!;
+    const exists = this.state.manifest.some((e) => e.id === change.id);
+    this.set((s) => ({ ...s, manifest: exists ? s.manifest.map((e) => (e.id === change.id ? entry : e)) : [...s.manifest, entry] }));
+    const local = this.state.slides[change.id];
+    if (!local) return;
+    if (local.rev === change.rev) return;
+    if (local.spec && change.patch && local.rev === change.baseRev) {
+      const next = applySlidePatch(local.spec, change.patch);
+      if (next.ok) return void this.set((s) => ({ ...s, slides: { ...s.slides, [change.id]: { id: change.id, rev: change.rev, spec: next.spec, error: null } } }));
+    }
+    void this.ensure(change.id);
+  }
+
+  /**
+   * Save one slot, against the revision the edit started from.
+   *
+   * @param id - the slide id.
+   * @param slot - the slot name.
+   * @param value - the new markup, or null to clear the slot.
+   * @returns resolves once saved, or once a conflict has been recorded.
+   */
+  async commit(id: string, slot: string, value: string | null): Promise<void> {
+    const record = this.state.slides[id];
+    if (!record?.spec) return;
+    return this.patch(id, [setSlotOp(record.spec, slot, value)], record.rev, { slot, mine: value ?? "" });
+  }
+
+  /**
+   * Send a patch and record the result.
+   *
+   * @param conflictInfo - what to keep when the revision has moved.
+   */
+  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: string }): Promise<void> {
+    try {
+      const saved = await api.patch(this.state.token, id, ops, rev);
+      this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409 && conflictInfo) {
+        const theirs = error.problem.current as SlideRecord;
+        this.set((s) => ({ ...s, conflicts: { ...s.conflicts, [id]: { ...conflictInfo, theirs } }, slides: { ...s.slides, [id]: theirs } }));
+        this.notify(`Slide ${id} was changed by someone else while you typed; choose a version.`, "error");
+      } else this.notify(`Save failed: ${(error as Error).message}`, "error");
+    }
+  }
+
+  /**
+   * Settle a conflict.
+   *
+   * @param id - the slide id.
+   * @param keep - `mine` re-applies the user's text on the newer revision.
+   */
+  async resolveConflict(id: string, keep: "mine" | "theirs"): Promise<void> {
+    const conflict = this.state.conflicts[id];
+    if (!conflict) return;
+    this.set((s) => {
+      const { [id]: _gone, ...rest } = s.conflicts;
+      return { ...s, conflicts: rest };
+    });
+    if (keep === "mine" && conflict.theirs.spec) await this.patch(id, [setSlotOp(conflict.theirs.spec, conflict.slot, conflict.mine)], conflict.theirs.rev);
+  }
+
+  /** Record a live measurement of one slot of a slide. */
+  measured(id: string, m: MeasuredSlot): void {
+    const before = this.state.overflow[id]?.[m.slot];
+    if (before && before.lines === m.lines && Math.abs(before.overPt - m.overPt) < 0.5) return;
+    this.set((s) => ({ ...s, overflow: { ...s.overflow, [id]: { ...s.overflow[id], [m.slot]: m } } }));
+  }
+}
+
+/**
+ * Subscribe a component to the store.
+ *
+ * @param store - the deck store.
+ * @returns the current state.
+ */
+export function useDeck(store: DeckStore): DeckState {
+  return useSyncExternalStore(store.subscribe, store.get);
+}

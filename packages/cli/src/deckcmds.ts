@@ -1,0 +1,91 @@
+/**
+ * Deck and slide commands for workers: `init-deck`, `new`, `patch`, `show`,
+ * `prompt`. They write files directly, with the same locks and revision checks
+ * the server uses, so they work whether or not a server is running; a running
+ * server sees the change through its file watcher.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { DeckStore, findWorkspace, loadConfig, Workspace } from "@folio/server";
+import type { PatchOp } from "@folio/core";
+
+/**
+ * Open the workspace around a deck argument and find the deck.
+ *
+ * @param ref - a deck folder path, a folder name under decks/, or a token.
+ * @returns the workspace and the deck. Throws naming what was looked for.
+ */
+export function openDeck(ref: string): { workspace: Workspace; store: DeckStore } {
+  const workspace = new Workspace(loadConfig(findWorkspace(ref)));
+  const store = workspace.findDeck(resolve(ref)) ?? workspace.findDeck(ref);
+  if (!store) throw new Error(`no deck at ${ref}; decks live under ${workspace.config.decksDir}`);
+  return { workspace, store };
+}
+
+/**
+ * Split `deck/slide` into its parts.
+ *
+ * @param ref - e.g. `decks/example/s003`.
+ * @returns the deck reference and slide id.
+ */
+export function splitSlideRef(ref: string): { deck: string; slide: string } {
+  const at = ref.replace(/\/+$/, "").lastIndexOf("/");
+  if (at < 0) throw new Error(`expected <deck>/<slide>, got ${ref}`);
+  return { deck: ref.slice(0, at), slide: ref.slice(at + 1) };
+}
+
+/** `folio init-deck <dir> --template PACK@V [--title T]` */
+export async function initDeckCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { template: { type: "string" }, title: { type: "string" } } });
+  if (!positionals[0] || !values.template) throw new Error("usage: folio init-deck <dir> --template PACK@VERSION [--title TITLE]");
+  const store = DeckStore.create(resolve(positionals[0]), values.title ?? positionals[0], values.template);
+  process.stdout.write(`created ${store.dir}, served at /${store.token}/\n`);
+  return 0;
+}
+
+/** `folio new <deck> --template LAYOUT [--worker W] [--after ID] [--props JSON]` */
+export async function newCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { template: { type: "string" }, worker: { type: "string" }, after: { type: "string" }, props: { type: "string" }, json: { type: "boolean" } } });
+  if (!positionals[0] || !values.template) throw new Error("usage: folio new <deck> --template LAYOUT [--worker NAME] [--after ID] [--props JSON]");
+  const { workspace, store } = openDeck(positionals[0]);
+  const pack = workspace.packOf(store);
+  if (!pack?.pack.layouts[values.template]) throw new Error(`layout ${values.template} is not in pack ${store.deck.template}; layouts: ${Object.keys(pack?.pack.layouts ?? {}).join(", ")}`);
+  const made = await store.newSlide(values.template, values.props ? JSON.parse(values.props) : {}, values.worker ?? "cli", values.after ?? null);
+  process.stdout.write(values.json ? `${JSON.stringify(made)}\n` : `${made.id} rev ${made.rev}\n`);
+  return 0;
+}
+
+/** `folio patch <deck>/<id> <patch.json|-> [--rev R] [--worker W]` */
+export async function patchCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { rev: { type: "string" }, worker: { type: "string" }, json: { type: "boolean" } } });
+  if (positionals.length < 2) throw new Error("usage: folio patch <deck>/<slide> <patch.json|-> [--rev REV] [--worker NAME]");
+  const { deck, slide } = splitSlideRef(positionals[0]!);
+  const { store } = openDeck(deck);
+  const ops = JSON.parse(positionals[1] === "-" ? readFileSync(0, "utf8") : readFileSync(positionals[1]!, "utf8")) as PatchOp[];
+  const result = await store.patchSlide(slide, ops, values.rev ?? null, values.worker ?? "cli");
+  if (!result.ok) {
+    process.stderr.write(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}\n`);
+    return result.status === 409 ? 3 : 2;
+  }
+  process.stdout.write(values.json ? `${JSON.stringify({ id: slide, rev: result.rev })}\n` : `${slide} rev ${result.rev}\n`);
+  return 0;
+}
+
+/** `folio show <deck>/<id>`: print the slide with its revision. */
+export async function showCommand(args: string[]): Promise<number> {
+  const { deck, slide } = splitSlideRef(args[0] ?? "");
+  const record = openDeck(deck).store.readSlide(slide);
+  if (!record) throw new Error(`no slide ${slide}`);
+  process.stdout.write(`${JSON.stringify({ id: record.id, rev: record.rev, spec: record.spec, error: record.error }, null, 2)}\n`);
+  return 0;
+}
+
+/** `folio prompt <deck>`: the agent instructions generated from the deck's pack. */
+export async function promptCommand(args: string[]): Promise<number> {
+  const { workspace, store } = openDeck(args[0] ?? ".");
+  const pack = workspace.packOf(store);
+  if (!pack) throw new Error(`pack ${store.deck.template} is not installed`);
+  process.stdout.write(pack.catalog.prompt());
+  return 0;
+}

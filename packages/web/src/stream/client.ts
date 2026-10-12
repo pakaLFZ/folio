@@ -1,0 +1,122 @@
+/**
+ * The tab's side of the live stream. One stream per browser, by the first of:
+ * a SharedWorker; a leader tab elected with Web Locks relaying over a
+ * BroadcastChannel; or, failing both, a stream of this tab's own.
+ */
+import type { StreamMessage } from "@folio/core";
+import { boot } from "../boot";
+import { StreamCore } from "./core";
+
+type Listener = (message: StreamMessage) => void;
+type StatusListener = (connected: boolean) => void;
+
+const listeners = new Set<{ decks: Set<string>; fn: Listener }>();
+const statusListeners = new Set<StatusListener>();
+const tabId = Math.random().toString(36).slice(2);
+let transport: { change: (decks: string[], delta: 1 | -1) => void } | null = null;
+
+/**
+ * Hand a message to the listeners of its deck.
+ *
+ * @param message - a stream message or a status change.
+ */
+function deliver(message: StreamMessage | { type: "status"; connected: boolean }): void {
+  if (!("deck" in message)) {
+    statusListeners.forEach((fn) => fn(message.connected));
+    return;
+  }
+  for (const l of listeners) if (l.decks.has("*") || l.decks.has(message.deck)) l.fn(message);
+}
+
+/** Connect through a SharedWorker. */
+function sharedWorkerTransport() {
+  const worker = new SharedWorker(new URL("./worker.ts", import.meta.url), { type: "module", name: `folio-stream:${boot.root}` });
+  worker.port.onmessage = (e) => deliver(e.data);
+  worker.port.start();
+  worker.port.postMessage({ type: "init", root: boot.root });
+  addEventListener("pagehide", () => worker.port.postMessage({ type: "close" }));
+  return { change: (decks: string[], delta: 1 | -1) => worker.port.postMessage({ type: delta > 0 ? "subscribe" : "unsubscribe", decks }) };
+}
+
+/** Connect through a leader tab: one tab holds the stream, the others listen. */
+function leaderTransport() {
+  const channel = new BroadcastChannel(`folio-stream:${boot.root}`);
+  const mine = new Map<string, number>();
+  const announce = () => channel.postMessage({ type: "want", tab: tabId, decks: [...mine.keys()] });
+  channel.onmessage = (e) => {
+    const msg = e.data;
+    if (msg.type === "relay") deliver(msg.message);
+    else if (msg.type === "leader") announce();
+  };
+  void navigator.locks.request(`folio-stream-leader:${boot.root}`, () => {
+    const wants = new Map<string, string[]>([[tabId, [...mine.keys()]]]);
+    const core = new StreamCore(boot.root, (message) => {
+      deliver(message);
+      channel.postMessage({ type: "relay", message });
+    });
+    const resubscribe = () => {
+      core.change([...new Set([...wants.values()].flat())], 1);
+    };
+    channel.addEventListener("message", (e) => {
+      if (e.data.type !== "want") return;
+      wants.set(e.data.tab, e.data.decks);
+      resubscribe();
+    });
+    addEventListener("pagehide", () => channel.postMessage({ type: "leader-gone" }));
+    channel.postMessage({ type: "leader" });
+    resubscribe();
+    return new Promise(() => {});
+  });
+  addEventListener("pagehide", () => channel.postMessage({ type: "want", tab: tabId, decks: [] }));
+  return {
+    change: (decks: string[], delta: 1 | -1) => {
+      for (const d of decks) mine.set(d, (mine.get(d) ?? 0) + delta);
+      for (const [d, n] of mine) if (n <= 0) mine.delete(d);
+      announce();
+    },
+  };
+}
+
+/**
+ * Pick the transport once.
+ *
+ * @returns the transport this tab uses.
+ */
+function getTransport() {
+  if (transport) return transport;
+  if (typeof SharedWorker !== "undefined") transport = sharedWorkerTransport();
+  else if (typeof BroadcastChannel !== "undefined" && navigator.locks) transport = leaderTransport();
+  else {
+    const core = new StreamCore(boot.root, deliver);
+    transport = { change: (decks, delta) => core.change(decks, delta) };
+  }
+  return transport;
+}
+
+/**
+ * Receive the live messages of some decks.
+ *
+ * @param decks - deck tokens, or `["*"]` for every deck (the inbox).
+ * @param fn - called with each message for those decks.
+ * @returns a function that stops the subscription.
+ */
+export function subscribe(decks: string[], fn: Listener): () => void {
+  const entry = { decks: new Set(decks), fn };
+  listeners.add(entry);
+  getTransport().change(decks, 1);
+  return () => {
+    listeners.delete(entry);
+    getTransport().change(decks, -1);
+  };
+}
+
+/**
+ * Follow the connection state.
+ *
+ * @param fn - called with true on connect and false on a drop.
+ * @returns a function that stops following.
+ */
+export function onStatus(fn: StatusListener): () => void {
+  statusListeners.add(fn);
+  return () => statusListeners.delete(fn);
+}
