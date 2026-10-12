@@ -139,15 +139,21 @@ function useShiftHand(): boolean {
   return held;
 }
 
-/** A press that pans: left with Shift (unless the caret is in a text slot or field), or middle. */
+/** Movement past this many px on a right-button press marks it a drag, not a click. */
+const PAN_CLICK_PX = 4;
+
+/** A press that pans: left with Shift (unless the caret is in a text slot or field), middle, or right. */
 function pansFrom(e: PointerEvent): boolean {
-  return e.button === 1 || (e.button === 0 && e.shiftKey && !typingIn(document.activeElement));
+  return e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey && !typingIn(document.activeElement));
 }
 
 /**
- * Pan by dragging with the left button while Shift is held, or with the
- * middle button. Caught before the slide sees the press, so no region, mark
- * or text selection starts; the scroll range keeps the slide in the scene.
+ * Pan by dragging with the left button while Shift is held, with the middle
+ * button, or with the right button (over the slide or a text slot alike,
+ * without moving the caret). Caught before the slide sees the press, so no
+ * region, mark or text selection starts; the scroll range keeps the slide in
+ * the scene. A right-button drag that actually moved suppresses the
+ * following context menu; a plain right-click, unmoved, shows it as before.
  *
  * @returns whether a drag is under way.
  */
@@ -157,23 +163,33 @@ function useDragPan(scene: El, current: RefObject<number>): boolean {
     const el = scene.current;
     if (!el) return;
     let last: [number, number] | null = null;
+    let start: [number, number] | null = null;
+    let moved = false;
     const down = (e: PointerEvent) => {
       if (current.current <= 1 || !pansFrom(e)) return;
       e.preventDefault();
       e.stopPropagation();
       el.setPointerCapture(e.pointerId);
       last = [e.clientX, e.clientY];
+      start = e.button === 2 ? last : null;
+      moved = false;
       setDragging(true);
     };
     const move = (e: PointerEvent) => {
       if (!last) return;
+      if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > PAN_CLICK_PX) moved = true;
       el.scrollLeft -= e.clientX - last[0];
       el.scrollTop -= e.clientY - last[1];
       last = [e.clientX, e.clientY];
     };
     const up = () => ((last = null), setDragging(false));
     const swallow = (e: Event) => last && (e.preventDefault(), e.stopPropagation());
-    const events: [string, EventListener, boolean][] = [["pointerdown", down as EventListener, true], ["mousedown", swallow, true], ["pointermove", move as EventListener, false], ["pointerup", up, false], ["pointercancel", up, false]];
+    const context = (e: Event) => {
+      if (moved) e.preventDefault();
+      start = null;
+      moved = false;
+    };
+    const events: [string, EventListener, boolean][] = [["pointerdown", down as EventListener, true], ["mousedown", swallow, true], ["pointermove", move as EventListener, false], ["pointerup", up, false], ["pointercancel", up, false], ["contextmenu", context, false]];
     events.forEach(([type, fn, capture]) => el.addEventListener(type, fn, capture));
     return () => events.forEach(([type, fn, capture]) => el.removeEventListener(type, fn, capture));
   }, [scene, current]);

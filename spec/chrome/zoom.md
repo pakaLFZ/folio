@@ -17,6 +17,8 @@
   5%, make every step a fixed size regardless of how fast or far the wheel
   moved (no scaling with speed, no coasting after the wheel stops), and let
   zoom go below fit.
+- "right click drag is drag page" *(user, 2026-10-12)*. Read as: a right-button
+  drag pans the slide, the same as Shift-drag, without needing Shift held.
 
 ## Behaviour
 
@@ -55,6 +57,16 @@
   - at fit or below it, Shift does nothing: no hand and no pan, since the
     whole slide already fits (or sits smaller than) the free scene, and a
     hand that moves nothing would be a false promise;
+  - a right-button drag pans the slide the same way, with no Shift needed: the
+    cursor is `grabbing` while it moves, the same clamping applies, and it
+    works starting over a text slot too, without moving the caret or the
+    selection. It does nothing at or below fit, matching Shift. If the
+    right-button press moved more than about 4 px before release, the
+    following browser context menu is suppressed for that press
+    (`preventDefault` on the `contextmenu` event); a plain right-click with no
+    movement opens the menu as before. This applies only to a press inside
+    the scene/slide area — the rail's own right-click menu, outside the
+    scene, is unaffected;
   - extras, not the documented way: a middle-button drag pans, and wheel
     motion with Shift or sideways (`deltaX`) pans.
   The pan is the scene's own scroll position, so it is clamped: the slide may
@@ -132,4 +144,7 @@ it stops at a quarter of fit; panning does nothing while zoomed out below
 fit; a region dragged in comment mode at 2x stores the same pt box as at
 fit; holding Shift while zoomed shows `grab`, and a Shift left-drag pans by
 the drag and draws no region; with the caret in a text slot Shift shows no
-hand and a Shift-click does not pan; zoom resets on the next slide.
+hand and a Shift-click does not pan; a right-drag pans the same way with
+`grabbing` while it moves and draws no region, and suppresses the following
+context menu, while a plain right-click with no movement leaves the context
+menu alone; zoom resets on the next slide.
