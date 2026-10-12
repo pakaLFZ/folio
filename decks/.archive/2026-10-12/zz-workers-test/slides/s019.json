@@ -1,0 +1,13 @@
+{
+  "root": "s",
+  "elements": {
+    "s": {
+      "type": "note-figure",
+      "props": {
+        "title": "w1 10",
+        "caption": "caption of s019"
+      },
+      "children": []
+    }
+  }
+}
