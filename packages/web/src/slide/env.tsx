@@ -18,6 +18,8 @@ export interface SlideEnv {
   pack: Pack;
   slideId: string;
   mode: SlideMode;
+  /** The canvas scale on screen; chrome drawn inside the slide divides by it to keep its size. */
+  scale?: number;
   overflow: Record<string, MeasuredSlot>;
   limits: Record<string, number>;
   selectedSlot: string | null;

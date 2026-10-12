@@ -26,7 +26,7 @@ export const SlideView = memo(function SlideView({ spec, env, scale, overlay, er
   return (
     <div style={{ width: w * PX_PER_PT * scale, height: h * PX_PER_PT * scale, position: "relative", flex: "none" }}>
       <div className="folio-slide" data-slide={env.slideId} style={{ width: `${w}pt`, height: `${h}pt`, transform: `scale(${scale})` }}>
-        <SlideEnvContext.Provider value={env}>
+        <SlideEnvContext.Provider value={scale === env.scale ? env : { ...env, scale }}>
           {spec ? (
             <JSONUIProvider registry={registry}>
               <Renderer spec={spec as never} registry={registry} />

@@ -32,7 +32,7 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
       {figure.url ? (
         <img src={figure.url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", opacity: figure.state === "drawing" ? 0.55 : 1 }} />
       ) : chrome ? (
-        <div className="num" style={{ width: "100%", height: "100%", border: "1px dashed rgb(0 0 0 / 0.18)", display: "grid", placeItems: "center", color: "#8f8f8f", font: "9pt var(--font-mono)" }}>
+        <div className="num" style={{ width: "100%", height: "100%", border: "1px dashed rgb(0 0 0 / 0.18)", display: "grid", placeItems: "center", color: "#616161", font: "9pt var(--font-mono)" }}>
           {name} {w} x {h} pt
         </div>
       ) : null}
@@ -40,7 +40,7 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
         <span
           title={figure.message}
           className="num"
-          style={{ position: "absolute", right: 4, top: 4, font: "500 8pt var(--font-mono)", padding: "1pt 6pt", borderRadius: 9999, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
+          style={{ position: "absolute", right: 4, top: 4, font: `500 ${11 / (env.scale ?? 1)}px var(--font-mono)`, padding: `${1 / (env.scale ?? 1)}px ${6 / (env.scale ?? 1)}px`, borderRadius: 9999, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
         >
           {LABEL[figure.state] ?? figure.state}
         </span>

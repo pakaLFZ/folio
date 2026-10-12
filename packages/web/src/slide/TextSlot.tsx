@@ -109,7 +109,7 @@ export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: 
         }}
         onKeyDown={onKeyDown}
       />
-      {overflowing && env.mode !== "print" && env.mode !== "thumb" ? <OverflowBadge lines={over!.lines} limit={text.lineLimit} wide={over!.overPt} wrap={text.style.wrap} /> : null}
+      {overflowing && env.mode !== "print" && env.mode !== "thumb" ? <OverflowBadge lines={over!.lines} limit={text.lineLimit} wide={over!.overPt} wrap={text.style.wrap} scale={env.scale ?? 1} /> : null}
     </div>
   );
 }
@@ -145,12 +145,12 @@ function atLimit(el: HTMLDivElement | null, text: ResolvedTextSlot): boolean {
 }
 
 /** The "5/4 lines" counter drawn at the slot's top right, in the chrome's type. */
-function OverflowBadge({ lines, limit, wide, wrap }: { lines: number; limit: number; wide: number; wrap: boolean }) {
+function OverflowBadge({ lines, limit, wide, wrap, scale }: { lines: number; limit: number; wide: number; wrap: boolean; scale: number }) {
   const label = !wrap && lines <= limit ? `+${wide.toFixed(0)} pt` : `${lines}/${limit} lines`;
   return (
     <span
       className="num"
-      style={{ position: "absolute", right: 0, top: "-15pt", font: "500 8pt var(--font-mono)", color: "#fff", background: "var(--color-danger)", padding: "1pt 5pt", borderRadius: 9999, pointerEvents: "none", whiteSpace: "nowrap" }}
+      style={{ position: "absolute", right: 0, bottom: "100%", marginBottom: 3 / scale, font: `500 ${11 / scale}px var(--font-mono)`, color: "#fff", background: "var(--color-danger)", padding: `${1 / scale}px ${6 / scale}px`, borderRadius: 9999, pointerEvents: "none", whiteSpace: "nowrap" }}
     >
       {label}
     </span>
