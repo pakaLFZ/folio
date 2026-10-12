@@ -1,0 +1,181 @@
+/**
+ * Region comments: create, reply, resolve, assign. A comment records the slots
+ * its region covers as they are at that moment, and screenshots of the region
+ * and the slide; a reply on a changed slide adds a new pair, so the thread
+ * shows before and after. Only the user resolves; a worker may mark answered.
+ */
+import {
+  commentTurn, intersectingSlots, makeWarning, marksBounds, slideRoot, textSlots,
+  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type Mark,
+} from "@folio/core";
+import type { FolioApp } from "../app.js";
+import type { DeckStore } from "../deckstore.js";
+import { readSlideState } from "../hooks/state.js";
+import { claimUploads } from "./attachments.js";
+import { archiveComment, freshCommentId, listComments, readComment, unarchiveComment, writeComment } from "./store.js";
+
+export interface ShotTaker {
+  capture: (store: DeckStore, comment: FolioComment, tag: string) => Promise<{ region: string; slide: string } | null>;
+}
+
+export class CommentService {
+  shots: ShotTaker | null = null;
+
+  constructor(private readonly app: FolioApp, readonly user = app.config.user) {
+    app.warnings.addProvider((store, slide, _spec, at) => this.warningsOf(store, slide, at));
+  }
+
+  /**
+   * The slots a region covers, as they are now.
+   *
+   * @returns one snapshot per covered slot: text, figure or hook, and overflow.
+   */
+  snapshot(store: DeckStore, slide: string, region: Box): ComponentSnapshot[] {
+    const record = store.readSlide(slide);
+    const root = record?.spec ? slideRoot(record.spec) : null;
+    const pack = this.app.workspace.packOf(store)?.pack;
+    const layout = root && pack ? pack.layouts[root.layout] : undefined;
+    if (!root || !layout || !pack) return [];
+    const measured = new Map((this.app.warnings.measuredOf(store, slide) ?? []).map((m) => [m.slot, m]));
+    const limits = new Map(textSlots(pack, layout).map((t) => [t.name, t.lineLimit]));
+    const hooks = readSlideState(store, slide);
+    return intersectingSlots(region, layout).map((slot) => {
+      const value = root.props[slot];
+      const base: ComponentSnapshot = { slot, role: layout.slots[slot]!.role };
+      if (limits.has(slot)) return { ...base, text: typeof value === "string" ? value : null, overflow: measured.has(slot) ? { lines: measured.get(slot)!.lines, limit: limits.get(slot)! } : null };
+      if (value && typeof value === "object") {
+        const v = value as { hook: string; inputs: unknown };
+        const state = hooks[slot];
+        return { ...base, hook: { hook: v.hook, inputs: v.inputs, phase: state?.phase, lastRun: state?.record ? { status: state.record.status, seconds: state.record.seconds, warnings: state.record.warnings, stderrTail: state.record.stderrTail.slice(-400), at: state.record.at } : null } };
+      }
+      return { ...base, figure: typeof value === "string" ? value : null };
+    });
+  }
+
+  /**
+   * Create a comment.
+   *
+   * @param input - slide, region (or null to use the sketch's bounds), marks,
+   *   text, and staged upload ids to attach.
+   * @param author - `user` or a worker name.
+   * @returns the comment; its screenshots arrive in a later `comment` event.
+   */
+  create(store: DeckStore, input: { slide: string; region: Box | null; marks: Mark[]; text: string; uploads?: string[] }, author: string): FolioComment {
+    const record = store.readSlide(input.slide);
+    if (!record) throw new Error(`slide ${input.slide} does not exist`);
+    const canvas = this.app.workspace.packOf(store)?.pack.canvas ?? { w: 960, h: 540 };
+    const region = input.region ?? marksBounds(input.marks) ?? [0, 0, canvas.w, canvas.h];
+    const now = new Date().toISOString();
+    const id = freshCommentId();
+    const attachments = claimUploads(store, id, input.uploads ?? []);
+    const comment: FolioComment = {
+      id, deck: store.token, slide: input.slide, slideRev: record.rev, region, marks: input.marks,
+      components: this.snapshot(store, input.slide, region), shots: null,
+      thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}) }], status: "open", assignee: null, createdAt: now, updatedAt: now,
+    };
+    writeComment(store, comment);
+    this.changed(store, comment);
+    void this.attachShots(store, comment.id, 0);
+    return comment;
+  }
+
+  /**
+   * Take screenshots for a message and store their names on it.
+   *
+   * @param index - the message index; 0 also sets the comment's own shots.
+   */
+  async attachShots(store: DeckStore, cid: string, index: number): Promise<void> {
+    const comment = readComment(store, cid);
+    if (!comment || !this.shots) return;
+    const shots = await this.shots.capture(store, comment, index === 0 ? "" : `-${index}`).catch(() => null);
+    const fresh = readComment(store, cid);
+    if (!shots || !fresh || !fresh.thread[index]) return;
+    fresh.thread[index] = { ...fresh.thread[index]!, shots };
+    if (index === 0) fresh.shots = shots;
+    writeComment(store, fresh);
+    this.changed(store, fresh);
+  }
+
+  /**
+   * Add a message to a thread.
+   *
+   * @param answered - a worker says the work is done: status becomes `answered`.
+   * @param uploads - staged upload ids to attach to the message.
+   * @returns the updated comment.
+   */
+  reply(store: DeckStore, cid: string, author: string, text: string, answered = false, uploads: string[] = []): FolioComment {
+    const comment = readComment(store, cid);
+    if (!comment) throw new Error(`no comment ${cid}`);
+    const rev = store.readSlide(comment.slide)?.rev ?? "";
+    const lastRev = [...comment.thread].reverse().find((m) => m.slideRev)?.slideRev ?? comment.slideRev;
+    const attachments = claimUploads(store, cid, uploads);
+    comment.thread.push({ author, at: new Date().toISOString(), text, slideRev: rev, ...(attachments.length ? { attachments } : {}) });
+    if (author !== this.user) comment.status = answered ? "answered" : comment.status === "resolved" ? "resolved" : "open";
+    else if (comment.status === "answered") comment.status = "open";
+    comment.updatedAt = new Date().toISOString();
+    writeComment(store, comment);
+    this.changed(store, comment);
+    if (rev && rev !== lastRev) void this.attachShots(store, cid, comment.thread.length - 1);
+    return comment;
+  }
+
+  /**
+   * Resolve, reopen or mark answered.
+   *
+   * @param by - who asks; only the user may resolve.
+   * @returns the updated comment; resolving moves it to the archive.
+   */
+  setStatus(store: DeckStore, cid: string, status: FolioComment["status"], by: string): FolioComment {
+    if (status === "resolved" && by !== this.user) throw new Error("only the user resolves a comment; a worker may mark it answered");
+    if (status === "open") unarchiveComment(store, cid);
+    const comment = readComment(store, cid);
+    if (!comment) throw new Error(`no comment ${cid}`);
+    comment.status = status;
+    comment.updatedAt = new Date().toISOString();
+    writeComment(store, comment);
+    if (status === "resolved") archiveComment(store, cid);
+    this.changed(store, comment);
+    return comment;
+  }
+
+  /** Give a comment to a worker, so parallel workers do not both answer it. */
+  assign(store: DeckStore, cid: string, assignee: string | null): FolioComment {
+    const comment = readComment(store, cid);
+    if (!comment) throw new Error(`no comment ${cid}`);
+    comment.assignee = assignee;
+    comment.updatedAt = new Date().toISOString();
+    writeComment(store, comment);
+    this.changed(store, comment);
+    return comment;
+  }
+
+  /**
+   * Why a comment no longer points at anything, if it does not.
+   *
+   * @returns `slide s003 was archived`, `slot fig:b no longer exists`, or null.
+   */
+  orphanReason(store: DeckStore, comment: FolioComment): string | null {
+    const record = store.readSlide(comment.slide);
+    if (!record) return `slide ${comment.slide} was archived`;
+    const root = record.spec ? slideRoot(record.spec) : null;
+    const layout = root ? this.app.workspace.packOf(store)?.pack.layouts[root.layout] : undefined;
+    const gone = layout ? comment.components.map((c) => c.slot).filter((s) => !layout.slots[s]) : [];
+    return gone.length ? `slot ${gone.join(", ")} no longer exists` : null;
+  }
+
+  private warningsOf(store: DeckStore, slide: string, at: string): FolioWarning[] {
+    return listComments(store).filter((c) => c.slide === slide && c.status !== "resolved").flatMap((c) => {
+      const out: FolioWarning[] = [];
+      const location = { deck: store.token, slide, ...(c.components[0] ? { slot: c.components[0].slot } : {}) };
+      if (c.status === "open" && commentTurn(c.thread, this.user) === "agent") out.push(makeWarning("FOLIO-CMT-001", location, { thread: c.id, author: c.thread[c.thread.length - 1]?.author ?? this.user }, { at, subject: c.id }));
+      const orphan = this.orphanReason(store, c);
+      if (orphan) out.push(makeWarning("FOLIO-CMT-002", location, { thread: c.id, reason: orphan }, { at, subject: `${c.id}:orphan` }));
+      return out;
+    });
+  }
+
+  private changed(store: DeckStore, comment: FolioComment): void {
+    this.app.emit(store.token, "comment", { comment });
+    this.app.publishWarnings(store, comment.slide, null);
+  }
+}

@@ -1,0 +1,150 @@
+/**
+ * Comment and inbox routes. Deck routes carry one deck's comments, drafts and
+ * screenshots; `/api/inbox` covers every deck of the workspace.
+ */
+import { filterInbox, inboxCounts, inboxIndex, type Box, type InboxQuery, type InboxRow, type Mark } from "@folio/core";
+import type { FolioApp } from "../app.js";
+import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpkit.js";
+import { deckOr404, workerOf } from "../routes-deck.js";
+import { stagedPath, stageUpload } from "./attachments.js";
+import type { CommentService } from "./service.js";
+import { listComments, listDrafts, markRead, readComment, readState, retireDraft, saveDraft, shotsDir, type Draft } from "./store.js";
+
+/**
+ * The inbox rows of the whole workspace, drafts included.
+ *
+ * @returns rows for every comment and every draft of the user.
+ */
+export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
+  const all = [...app.workspace.decks.values()].flatMap((store) => listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) })));
+  const rows = inboxIndex(all, readState(app.config.root, comments.user), comments.user);
+  const drafts = [...app.workspace.decks.values()].flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
+    id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
+    lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, orphaned: null, text: d.text.toLowerCase(),
+  })));
+  return [...drafts, ...rows];
+}
+
+/**
+ * Register the routes.
+ *
+ * @param router - the router.
+ * @param app - the server state.
+ * @param comments - the comment service.
+ */
+export function commentRoutes(router: Router, app: FolioApp, comments: CommentService): void {
+  router.on("GET", "/:deck/comments", (_req, res, p, url) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store) sendJson(res, 200, { comments: listComments(store, url.searchParams.has("archived")).map((c) => ({ ...c, orphaned: comments.orphanReason(store, c) })) });
+  });
+  router.on("GET", "/:deck/comments/:cid", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    const c = store ? readComment(store, p.cid!) : null;
+    if (store && !c) return sendProblem(res, 404, "No such comment", p.cid!);
+    if (store && c) sendJson(res, 200, { ...c, orphaned: comments.orphanReason(store, c) });
+  });
+  router.on("GET", "/:deck/comments/:cid/:file", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store && !(/^(shot-[a-z]+(-\d+)?\.png|att-\d+-[A-Za-z0-9._-]+)$/.test(p.file!) && sendFile(res, shotsDir(store, p.cid!), p.file!))) sendProblem(res, 404, "No such file", p.file!);
+  });
+  router.on("POST", "/:deck/comments", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ slide: string; region: Box | null; marks?: Mark[]; text: string; draft?: string; uploads?: string[] }>(req);
+    if (!body?.text?.trim() && !body?.uploads?.length) return sendProblem(res, 422, "Empty comment", "A comment needs a message or an attachment.");
+    const comment = comments.create(store, { slide: body.slide, region: body.region, marks: body.marks ?? [], text: (body.text ?? "").trim(), uploads: body.uploads ?? [] }, workerOf(req));
+    if (body.draft) retireDraft(store, comments.user, body.draft);
+    sendJson(res, 201, comment);
+  });
+  router.on("POST", "/:deck/comments/:cid/reply", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ text: string; answered?: boolean; uploads?: string[] }>(req);
+    try {
+      sendJson(res, 200, comments.reply(store, p.cid!, workerOf(req), (body.text ?? "").trim(), !!body.answered, body.uploads ?? []));
+    } catch (error) {
+      sendProblem(res, 404, "Reply refused", (error as Error).message);
+    }
+  });
+  router.on("POST", "/:deck/comments/:cid/status", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ status: "open" | "answered" | "resolved" }>(req);
+    try {
+      sendJson(res, 200, comments.setStatus(store, p.cid!, body.status, workerOf(req)));
+    } catch (error) {
+      sendProblem(res, 403, "Status refused", (error as Error).message);
+    }
+  });
+  router.on("POST", "/:deck/comments/:cid/assign", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store) sendJson(res, 200, comments.assign(store, p.cid!, (await readBody<{ assignee: string | null }>(req)).assignee ?? null));
+  });
+  draftRoutes(router, app, comments);
+  uploadRoutes(router, app);
+  inboxRoutes(router, app, comments);
+}
+
+/** Drafts: listed, saved about once a second, retired on send or discard. */
+function draftRoutes(router: Router, app: FolioApp, comments: CommentService): void {
+  router.on("GET", "/:deck/drafts", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store) sendJson(res, 200, { drafts: listDrafts(store, comments.user) });
+  });
+  router.on("PUT", "/:deck/drafts/:id", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<Draft>(req);
+    saveDraft(store, comments.user, { ...body, id: p.id!, deck: store.token, updatedAt: new Date().toISOString() });
+    app.hub.publish(store.token, "draft", { id: p.id }, "reading", p.id);
+    sendJson(res, 200, { ok: true });
+  });
+  router.on("POST", "/:deck/drafts/:id/discard", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store) sendJson(res, 200, { discarded: retireDraft(store, comments.user, p.id!) });
+  });
+}
+
+/** The workspace inbox: rows, counts, read state and bulk actions. */
+function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): void {
+  router.on("GET", "/api/inbox", (_req, res, _p, url) => {
+    const q: InboxQuery = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, /Days$/.test(k) ? Number(v) : v]));
+    const rows = inboxRows(app, comments);
+    const unread = rows.reduce((n, r) => n + (r.view !== "resolved" ? r.unread : 0), 0);
+    sendJson(res, 200, { rows: filterInbox(rows, q), counts: inboxCounts(rows), unread });
+  });
+  router.on("POST", "/api/inbox/read", async (req, res) => {
+    markRead(app.config.root, comments.user, (await readBody<{ seen: Record<string, number> }>(req)).seen);
+    sendJson(res, 200, { ok: true });
+  });
+  router.on("POST", "/api/inbox/bulk", async (req, res) => {
+    const body = await readBody<{ items: { deck: string; id: string }[]; action: "resolve" | "reopen" | "assign"; assignee?: string | null }>(req);
+    const done: string[] = [];
+    for (const item of body.items) {
+      const store = app.workspace.decks.get(item.deck);
+      if (!store) continue;
+      if (body.action === "assign") comments.assign(store, item.id, body.assignee ?? null);
+      else comments.setStatus(store, item.id, body.action === "resolve" ? "resolved" : "open", workerOf(req));
+      done.push(item.id);
+    }
+    sendJson(res, 200, { done });
+  });
+}
+
+/** Uploads: streamed into staging, then claimed by a comment or reply. */
+function uploadRoutes(router: Router, app: FolioApp): void {
+  router.on("POST", "/:deck/uploads", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const name = decodeURIComponent(String(req.headers["x-file-name"] ?? "file"));
+    try {
+      sendJson(res, 201, await stageUpload(store, req, name, String(req.headers["content-type"] ?? "")));
+    } catch (error) {
+      sendProblem(res, 413, "Upload refused", (error as Error).message);
+    }
+  });
+  router.on("GET", "/:deck/uploads/:file", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store && !(/^u[0-9a-z]+-[A-Za-z0-9._-]+$/.test(p.file!) && sendFile(res, stagedPath(store), p.file!))) sendProblem(res, 404, "No such upload", p.file!);
+  });
+}

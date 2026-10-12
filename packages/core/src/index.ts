@@ -13,3 +13,7 @@ export * from "./ids.js";
 export * from "./patch.js";
 export * from "./deck.js";
 export * from "./stream.js";
+export * from "./hooks.js";
+export * from "./queue.js";
+export * from "./comments.js";
+export * from "./inbox.js";

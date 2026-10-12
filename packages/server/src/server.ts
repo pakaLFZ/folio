@@ -125,7 +125,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
  */
 export function createFolioServer(app: FolioApp, options: ServeOptions): Server {
   const router = buildRouter(app, options);
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (options.prefix && !url.pathname.startsWith(options.prefix)) return sendProblem(res, 404, "Not found", "");
     const path = url.pathname.slice(options.prefix.length) || "/";
@@ -137,6 +137,9 @@ export function createFolioServer(app: FolioApp, options: ServeOptions): Server 
       else res.end();
     }
   });
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 70_000;
+  return server;
 }
 
 /**

@@ -1,0 +1,81 @@
+/**
+ * `folio queue` and `folio run-hook`. The queue lives in the serving process,
+ * so `queue` asks the server on the port band; without a server it lists the
+ * figures that would be drawn and says no server is running.
+ */
+import { parseArgs } from "node:util";
+import { slideRoot } from "@folio/core";
+import { findWorkspace, FolioApp, hookedSlots, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt, type FolioApp as App } from "@folio/server";
+import { openDeck, splitSlideRef } from "./deckcmds.js";
+
+/**
+ * Find the running server of a workspace on its port band.
+ *
+ * @returns the base URL, or null when none answers.
+ */
+export async function findServer(app: App): Promise<string | null> {
+  for (let port = app.config.port; port < app.config.port + PORT_BAND; port += 1) {
+    const base = `http://127.0.0.1:${port}`;
+    const ok = await fetch(`${base}/api/decks`, { signal: AbortSignal.timeout(800) })
+      .then(async (r) => r.ok && ((await r.json()) as { decks: { dir: string }[] }).decks.every((d) => d.dir.startsWith(app.config.decksDir)))
+      .catch(() => false);
+    if (ok) return base;
+  }
+  return null;
+}
+
+/** `folio queue [path] [--json]` and `folio queue resume <hook>`. */
+export async function queueCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
+  const resume = positionals[0] === "resume";
+  const app = new FolioApp(loadConfig(findWorkspace(resume ? "." : (positionals[0] ?? "."))));
+  const base = await findServer(app);
+  await app.close();
+  if (resume) {
+    if (!positionals[1]) throw new Error("usage: folio queue resume <hook>");
+    if (!base) throw new Error("no folio server is running for this workspace; the queue resumes when it starts");
+    const r = (await (await fetch(`${base}/api/queue/resume`, { method: "POST", body: JSON.stringify({ hook: positionals[1] }) })).json()) as { resumed: string[] };
+    process.stdout.write(`resumed ${r.resumed.length ? r.resumed.join(", ") : `${positionals[1]} (nothing was paused)`}\n`);
+    return 0;
+  }
+  if (!base) {
+    process.stdout.write(values.json ? `${JSON.stringify({ server: null })}\n` : "no folio server is running for this workspace; hooks draw while folio serve runs\n");
+    return 0;
+  }
+  const snap = (await (await fetch(`${base}/api/queue`)).json()) as Record<string, any[]>;
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify(snap)}\n`);
+    return 0;
+  }
+  const row = (j: any) => `  ${j.state.padEnd(8)} ${`${j.slide}/${j.slot}`.padEnd(16)} ${j.hook.padEnd(16)} p${j.priority}  ${j.ageSeconds}s${j.attempt ? "  retry" : ""}`;
+  const lines = [...snap.running!.map(row), ...snap.queued!.map(row)];
+  lines.push(...snap.paused!.map((p) => `  paused   ${p.stamp} after ${p.failures} failures: folio queue resume ${p.stamp.split("@")[0]}`));
+  lines.push(...snap.failedRollouts!.map((f) => `  stopped  ${f.stamp}: canary ${f.reason}; old figures stay`));
+  lines.push(...snap.failed!.slice(-10).map((f) => `  failed   ${`${f.slide}/${f.slot}`.padEnd(16)} ${f.hook.padEnd(16)} ${f.status}  ${String(f.error).split("\n").filter(Boolean).pop() ?? ""}`));
+  process.stdout.write(lines.length ? `${lines.join("\n")}\n` : "queue empty: every hooked figure is drawn\n");
+  return 0;
+}
+
+/** `folio run-hook <deck>/<slide>/<slot>`: run one hook in the foreground with its full output. */
+export async function runHookCommand(args: string[]): Promise<number> {
+  const ref = args[0] ?? "";
+  const cut = ref.lastIndexOf("/");
+  const { deck, slide } = splitSlideRef(ref.slice(0, cut));
+  const slotName = ref.slice(cut + 1);
+  const { workspace, store } = openDeck(deck);
+  const record = store.readSlide(slide);
+  const found = hookedSlots(store, slide, record?.spec ?? null, workspace.packOf(store)).find((f) => (f.kind === "ok" ? f.slot.slot : f.slot) === slotName);
+  if (!found) throw new Error(`${slotName} on ${slide} is not a hooked figure slot (${record?.spec ? JSON.stringify(slideRoot(record.spec)?.props[slotName] ?? null) : "slide unreadable"})`);
+  if (found.kind === "unknown") throw new Error(`hook ${found.hook} is not in the deck's pack`);
+  if (found.kind === "invalid") throw new Error(`inputs fail the schema: ${found.issues.map((i) => `${i.jsonPath} ${i.reason}`).join("; ")}`);
+  const runtime = resolveRuntime(found.hook, workspace.config.runtimes);
+  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured; set it under [runtimes] in folio.local.toml`);
+  if (runtime.exe) {
+    const unmet = await unmetRequirement(runtime.exe, found.hook.requires);
+    if (unmet) process.stderr.write(`warning: ${runtime.exe} cannot import ${unmet}\n`);
+  }
+  const job = { ...found.slot, priority: 1, enqueuedAt: Date.now(), attempt: 0 };
+  const result = await runSpawn({ store, job, hook: found.hook, exe: runtime.exe, signal: new AbortController().signal, memoryMb: workspace.config.memoryMb });
+  process.stdout.write(`${JSON.stringify({ ...result, cached: cachedExt(store, job.key) }, null, 2)}\n`);
+  return result.status === "ok" ? 0 : 1;
+}

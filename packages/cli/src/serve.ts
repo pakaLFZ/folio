@@ -4,7 +4,7 @@
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { FolioApp, createFolioServer, findWorkspace, listenOnBand, loadConfig } from "@folio/server";
-import { extraRoutes, startServices } from "./services.js";
+import { attachServices } from "./services.js";
 
 /**
  * Serve a workspace until interrupted.
@@ -23,9 +23,10 @@ export async function serveCommand(args: string[]): Promise<number> {
   const app = new FolioApp(config);
   app.watchPacks();
   app.watchDecks();
-  const services = startServices(app);
-  const server = createFolioServer(app, { prefix, extraRoutes: (router) => extraRoutes(router, app, services) });
+  const services = attachServices(app, true);
+  const server = createFolioServer(app, { prefix, extraRoutes: services.routes });
   const port = await listenOnBand(server, config.host, config.port);
+  services.setBase(`http://127.0.0.1:${port}${prefix}`);
   const shown = config.host === "0.0.0.0" ? "<this-host>" : config.host === "127.0.0.1" ? "localhost" : config.host;
   process.stdout.write(`folio serving ${config.root} at http://${shown}:${port}${prefix}/\n`);
   for (const store of app.workspace.decks.values()) process.stdout.write(`  /${store.token}/  ${store.deck.title}  (${store.dir})\n`);

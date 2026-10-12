@@ -14,6 +14,7 @@ export interface WorkspaceConfig {
   port: number;
   concurrency: number;
   perHook: number;
+  memoryMb: number | null;
   runtimes: Record<string, string>;
   user: string;
 }
@@ -47,6 +48,7 @@ export function loadConfig(root: string): WorkspaceConfig {
     port: Number(pick("server", "port", 4310)),
     concurrency: Number(pick("queue", "concurrency", 4)),
     perHook: Number(pick("queue", "per_hook", 2)),
+    memoryMb: pick("queue", "memory_mb", null) === null ? null : Number(pick("queue", "memory_mb", null)),
     runtimes: { ...(base.runtimes ?? {}), ...(local.runtimes ?? {}) },
     user: pick("workspace", "user", "user"),
   };

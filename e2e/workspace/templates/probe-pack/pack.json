@@ -1,0 +1,23 @@
+{
+  "name": "probe-pack",
+  "version": 1,
+  "description": "Test pack: a grid of hooked figure slots.",
+  "canvas": { "w": 960, "h": 540, "unit": "pt" },
+  "roles": { "title": { "size": 20, "lineHeight": 1.2, "wrap": false } },
+  "backgrounds": { "plain": { "fill": "#FFFFFF", "ink": "#000000" } },
+  "defaultBackground": "plain",
+  "layouts": {
+    "grid": {
+      "description": "Title and six hooked figure slots.",
+      "slots": {
+        "title": { "role": "title", "box": [20, 10, 920, 30], "lines": 1 },
+        "fig:a": { "role": "figure", "box": [20, 60, 300, 200] },
+        "fig:b": { "role": "figure", "box": [330, 60, 300, 200] },
+        "fig:c": { "role": "figure", "box": [640, 60, 300, 200] },
+        "fig:d": { "role": "figure", "box": [20, 300, 300, 200] },
+        "fig:e": { "role": "figure", "box": [330, 300, 300, 200] },
+        "fig:f": { "role": "figure", "box": [640, 300, 300, 200] }
+      }
+    }
+  }
+}

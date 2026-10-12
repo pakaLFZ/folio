@@ -7,7 +7,7 @@ import { findWorkspace, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { openPrint, startHeadless } from "./headless.js";
 import { printReport, reportOptions, REPORT_OPTIONS } from "./report.js";
-import { commentPreamble, configureServices } from "./services.js";
+import { attachServices, commentPreamble } from "./services.js";
 
 /**
  * Run the check.
@@ -18,7 +18,7 @@ import { commentPreamble, configureServices } from "./services.js";
 export async function checkCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { ...REPORT_OPTIONS, timeout: { type: "string" } } });
   const target = openDeck(positionals[0] ?? ".").store;
-  const headless = await startHeadless(findWorkspace(target.dir), configureServices);
+  const headless = await startHeadless(findWorkspace(target.dir), (app) => attachServices(app, false).routes);
   try {
     const store = headless.app.workspace.findDeck(target.dir)!;
     const { page, measured } = await openPrint(headless, store.token, undefined, Number(values.timeout ?? 60) * 1000);

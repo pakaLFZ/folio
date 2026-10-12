@@ -1,0 +1,169 @@
+/**
+ * Comments in the editor: the deck's comments kept live, the comment in focus,
+ * and the draft being written (region, sketch, text, uploads), saved to the
+ * server about a second after each change so nothing is lost.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Box, FolioComment, Mark } from "@folio/core";
+import { call } from "../api";
+import { at } from "../boot";
+import { useDeck, type DeckStore } from "../editor/deckState";
+import { subscribe } from "../stream/client";
+
+export type Tool = "region" | "pen" | "rect" | "arrow";
+
+export interface Upload {
+  id: string;
+  file: string;
+  name: string;
+  type: string;
+  bytes: number;
+}
+
+export interface DraftState {
+  id: string;
+  slide: string;
+  slideRev: string;
+  region: Box | null;
+  marks: Mark[];
+  text: string;
+  uploads: Upload[];
+}
+
+export type CommentView = FolioComment & { orphaned?: string | null };
+
+export interface CommentsModel {
+  comments: CommentView[];
+  focus: string | null;
+  setFocus: (cid: string | null) => void;
+  tool: Tool;
+  setTool: (t: Tool) => void;
+  draft: DraftState | null;
+  editDraft: (update: (d: DraftState) => DraftState) => void;
+  discardDraft: () => Promise<void>;
+  send: () => Promise<void>;
+  reply: (cid: string, text: string, uploads: Upload[]) => Promise<void>;
+  setStatus: (cid: string, status: "open" | "resolved") => Promise<void>;
+  upload: (file: File) => Promise<Upload>;
+  shotUrl: (cid: string, file: string) => string;
+  uploadUrl: (u: Upload) => string;
+  step: number;
+  setStep: (n: number) => void;
+}
+
+/**
+ * Follow a deck's comments and the user's draft.
+ *
+ * @param store - the deck store.
+ * @returns the comments model.
+ */
+export function useComments(store: DeckStore): CommentsModel {
+  const state = useDeck(store);
+  const token = state.token;
+  const [comments, setComments] = useState<CommentView[]>([]);
+  const [focus, setFocusState] = useState<string | null>(() => new URLSearchParams(location.search).get("comment"));
+  const [tool, setTool] = useState<Tool>("region");
+  const [draft, setDraft] = useState<DraftState | null>(null);
+  const [step, setStep] = useState(-1);
+  const dirty = useRef(false);
+  useEffect(() => {
+    const load = () => void call<{ comments: CommentView[] }>(`${token}/comments?archived=1`).then((r) => setComments(r.comments));
+    load();
+    return subscribe([token], (m) => {
+      if (m.type === "resync") load();
+      if (m.type !== "comment") return;
+      const c = (m.data as { comment: CommentView }).comment;
+      setComments((prev) => (prev.some((x) => x.id === c.id) ? prev.map((x) => (x.id === c.id ? c : x)) : [...prev, c]));
+    });
+  }, [token]);
+  useDraftRestore(token, setDraft, store);
+  useEffect(() => {
+    if (!draft || !dirty.current) return;
+    const t = setTimeout(() => {
+      dirty.current = false;
+      void call(`${token}/drafts/${draft.id}`, { method: "PUT", json: { ...draft, uploads: draft.uploads.map((u) => u.id), uploadsMeta: draft.uploads } });
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [draft, token]);
+  const setFocus = useCallback((cid: string | null) => {
+    setFocusState(cid);
+    setStep(-1);
+    const url = new URL(location.href);
+    if (cid) url.searchParams.set("comment", cid);
+    else url.searchParams.delete("comment");
+    history.replaceState(null, "", url);
+  }, []);
+  const editDraft = useCallback(
+    (update: (d: DraftState) => DraftState) => {
+      dirty.current = true;
+      setDraft((d) => update(d ?? newDraft(store)));
+    },
+    [store],
+  );
+  return useMemo(() => {
+    const discardDraft = async () => {
+      if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
+      setDraft(null);
+    };
+    const send = async () => {
+      if (!draft || (!draft.text.trim() && !draft.uploads.length)) return;
+      const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide: draft.slide, region: draft.region, marks: draft.marks, text: draft.text, draft: draft.id, uploads: draft.uploads.map((u) => u.id) } });
+      setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
+      setDraft(null);
+      setFocus(made.id);
+      store.notify("Comment sent; agents see it in folio status and folio comments");
+    };
+    const reply = async (cid: string, text: string, uploads: Upload[]) => {
+      await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } });
+    };
+    const setStatus = async (cid: string, status: "open" | "resolved") => {
+      await call(`${token}/comments/${cid}/status`, { method: "POST", json: { status } });
+      store.notify(status === "resolved" ? "Resolved and moved to the archive" : "Reopened");
+    };
+    const upload = (file: File) => uploadFile(token, file);
+    const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
+    const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
+    return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, reply, setStatus, upload, shotUrl, uploadUrl, step, setStep };
+  }, [comments, focus, setFocus, tool, draft, editDraft, token, store, step]);
+}
+
+/**
+ * A new draft on the current slide.
+ *
+ * @returns an empty draft with a fresh id.
+ */
+function newDraft(store: DeckStore): DraftState {
+  const s = store.get();
+  const id = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  return { id, slide: s.current ?? "", slideRev: s.current ? (s.slides[s.current]?.rev ?? "") : "", region: null, marks: [], text: "", uploads: [] };
+}
+
+/**
+ * Restore a draft named in the URL (`?draft=<id>`), as the inbox links it.
+ */
+function useDraftRestore(token: string, setDraft: (d: DraftState) => void, store: DeckStore): void {
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("draft");
+    if (!id) return;
+    void call<{ drafts: (DraftState & { uploadsMeta?: Upload[] })[] }>(`${token}/drafts`).then((r) => {
+      const d = r.drafts.find((x) => x.id === id);
+      if (!d) return;
+      setDraft({ ...d, uploads: d.uploadsMeta ?? [] });
+      store.set((s) => ({ ...s, current: d.slide, mode: "comment" }));
+    });
+  }, [token, setDraft, store]);
+}
+
+/**
+ * Upload a file to the deck's staging area.
+ *
+ * @returns the staged upload, to send with a comment or reply.
+ */
+export async function uploadFile(token: string, file: File): Promise<Upload> {
+  const res = await fetch(at(`${token}/uploads`), { method: "POST", headers: { "content-type": file.type || "application/octet-stream", "x-file-name": encodeURIComponent(file.name) }, body: file });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.detail ?? `upload failed (${res.status})`);
+  return body as Upload;
+}
+
+

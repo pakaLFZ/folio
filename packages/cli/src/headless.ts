@@ -35,14 +35,14 @@ async function chromium() {
  * Serve a workspace on a free port and open a headless browser.
  *
  * @param root - the workspace folder.
- * @param configure - an optional hook to start services on the app.
+ * @param configure - attaches services to the app and returns their routes.
  * @returns the app, the base URL and the browser; `close` stops all three.
  */
-export async function startHeadless(root: string, configure?: (app: FolioApp) => void): Promise<Headless> {
+export async function startHeadless(root: string, configure?: (app: FolioApp) => ((router: import("@folio/server").Router) => void) | void): Promise<Headless> {
   const config: WorkspaceConfig = loadConfig(root);
   const app = new FolioApp(config);
-  configure?.(app);
-  const server: Server = createFolioServer(app, { prefix: "" });
+  const routes = configure?.(app) ?? undefined;
+  const server: Server = createFolioServer(app, { prefix: "", ...(routes ? { extraRoutes: routes } : {}) });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const browser = await (await chromium()).launch();

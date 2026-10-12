@@ -3,6 +3,7 @@
   "title": "Second deck",
   "template": "nus-icl@1",
   "order": [
-    "s001"
+    "s001",
+    "s003"
   ]
 }

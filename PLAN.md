@@ -30,6 +30,7 @@ This file is the full hand-over. A new agent can start from here without the con
 - **Per-deck hash in the URL; fast multi-deck open, sync and stream (added 2026-10-12).** The user's words: "learn from cavitas that each deck uses its own 8 digit hash after the server node so that multi deck can be opened at same time and optimize multi deck opening sync / stream." See section 4h. The user said 8 digits; cavitas itself uses 10 (see 4h). Follow the user: 8.
 - **Sketch layer for comments (added 2026-10-12).** The user's words: "add a quick canvas when user are in comment mode so that they can draw, put rectangles, draw arrows to help commentin". See section 4b.
 - **Comment opens its page with the drawing (added 2026-10-12).** The user's words: "in comment manager, when user clicks a comment, auto go to that page with the draft the user made, e.g. the drawing. design the whole thing pls". See section 4f.
+- **File attachments in comments (added 2026-10-12).** The user's words: "make comments image insertable pls", then "ie, comments are file attachable (upload". See section 4b.
 - **Open question, asked at hand-over:** "When I am viewing it, can I also edit? What's the freedom for me to edit?" See section 6. Confirm with the user before building the editing scope.
 
 **Answers given at the start of implementation (2026-10-12).**
@@ -184,6 +185,8 @@ The server's job:
 - can reply, and can press Resolve.
 
 **Sketch layer in comment mode (added 2026-10-12).** The user's words: "add a quick canvas when user are in comment mode so that they can draw, put rectangles, draw arrows to help commentin". In comment mode a transparent layer over the slide offers three tools: freehand pen, rectangle and arrow, plus undo and clear. The marks are vectors in pt on the pack canvas, stored in the comment as `marks: [{tool: "pen"|"rect"|"arrow", points: [[x, y], ...]}]` in the pack's canvas units, drawn in ink over the slide in the browser, and burnt into both screenshots, so an agent sees them in `shot-region.png` and `shot-slide.png`. If no region was dragged, the region defaults to the bounding box of the marks. The slide itself is never changed by a mark.
+
+**Attachments in messages (added 2026-10-12).** The user's words: "make comments image insertable pls", then "ie, comments are file attachable (upload". Any message, the first one or a reply, may carry files: the user uploads them with an attach button, or pastes or drops them into the composer; a worker passes `folio comment reply <cid> "text" --attach plot.png` (repeatable). Each file is stored beside the screenshots as `comments/<cid>/att-<n>-<safe name>` (at most 25 MB each, any type) and listed on the message as `attachments: [{file, name, type, bytes}]`. Images show as thumbnails that open full size; other files show as a chip with name and size that downloads the file. `folio comments` prints every attachment path so a multimodal agent can open them. Drafts keep their uploads until sent or discarded.
 
 **What gets recorded.** Each comment is one file, `decks/<deck>/comments/<cid>.json`. One file per comment means the user and parallel workers never write the same file.
 

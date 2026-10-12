@@ -17,6 +17,7 @@ export const hookDefSchema = z.object({
   timeout: z.number().positive().default(60),
   dpi: z.number().int().positive().default(200),
   mode: z.enum(["spawn", "warm"]).default("spawn"),
+  entry: z.string().regex(/^[\w.]+:\w+$/).nullable().default(null),
   requires: z.array(z.string()).default([]),
 });
 export type HookDef = z.infer<typeof hookDefSchema>;

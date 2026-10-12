@@ -1,0 +1,119 @@
+"""HTTP client for a running folio server (standard library only)."""
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+
+class FolioError(Exception):
+    """The server refused a request; ``problem`` is its RFC 9457 body."""
+
+    def __init__(self, status: int, problem: dict[str, Any]):
+        super().__init__(f"{status} {problem.get('title', '')}: {problem.get('detail', '')}")
+        self.status = status
+        self.problem = problem
+
+
+class RevisionConflict(FolioError):
+    """The slide changed since it was read; ``current`` holds the newer slide."""
+
+    @property
+    def current(self) -> dict[str, Any] | None:
+        return self.problem.get("current")
+
+
+def _call(url: str, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None) -> Any:
+    """Send one request and decode the JSON reply, raising FolioError on failure."""
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method, headers={"content-type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as res:
+            text = res.read().decode()
+            return json.loads(text) if text else None
+    except urllib.error.HTTPError as err:
+        problem = json.loads(err.read().decode() or "{}")
+        raise (RevisionConflict if err.code == 409 else FolioError)(err.code, problem) from None
+
+
+@dataclass
+class Slide:
+    """One slide: its id, its revision and its spec. ``patch`` and ``set`` send
+    the revision they were made on."""
+
+    deck: "Deck"
+    id: str
+    rev: str
+    spec: dict[str, Any] | None
+
+    @property
+    def props(self) -> dict[str, Any]:
+        """The slot contents."""
+        return (self.spec or {}).get("elements", {}).get((self.spec or {}).get("root", ""), {}).get("props", {})
+
+    def patch(self, ops: list[dict[str, Any]]) -> "Slide":
+        """Apply an RFC 6902 patch at this slide's revision.
+
+        Returns:
+            self, updated to the new revision. Raises RevisionConflict when stale.
+        """
+        reply = _call(self.deck.url(f"slides/{self.id}"), "PATCH", ops, {"if-match": f'"{self.rev}"', "x-folio-worker": self.deck.worker})
+        self.rev, self.spec = reply["rev"], reply["spec"]
+        return self
+
+    def set(self, slot: str, value: Any) -> "Slide":
+        """Set one slot (text, a figure path, or {"hook": ..., "inputs": ...})."""
+        token = slot.replace("~", "~0").replace("/", "~1")
+        return self.patch([{"op": "add", "path": f"/elements/{self.spec['root']}/props/{token}", "value": value}])
+
+    def reload(self) -> "Slide":
+        """Read the slide again."""
+        fresh = self.deck.slide(self.id)
+        self.rev, self.spec = fresh.rev, fresh.spec
+        return self
+
+
+class Deck:
+    """A deck on a folio server, addressed by its 8-hex token."""
+
+    def __init__(self, base: str, token: str, worker: str = "python"):
+        self.base = base.rstrip("/")
+        self.token = token
+        self.worker = worker
+
+    @classmethod
+    def open(cls, base: str, name: str, worker: str = "python") -> "Deck":
+        """Find a deck by token, folder name or title."""
+        decks = _call(f"{base.rstrip('/')}/api/decks")["decks"]
+        for d in decks:
+            if name in (d["token"], d["title"]) or d["dir"].rstrip("/").endswith("/" + name):
+                return cls(base, d["token"], worker)
+        raise FolioError(404, {"title": "No such deck", "detail": f"{name} is not one of {[d['title'] for d in decks]}"})
+
+    def url(self, path: str) -> str:
+        """An address under this deck."""
+        return f"{self.base}/{self.token}/{path}"
+
+    def manifest(self) -> list[dict[str, Any]]:
+        """Every slide's id, revision, layout and title, in order."""
+        return _call(self.url("manifest"))["slides"]
+
+    def slide(self, slide_id: str) -> Slide:
+        """Read one slide."""
+        r = _call(self.url(f"slides/{slide_id}"))
+        return Slide(self, r["id"], r["rev"], r["spec"])
+
+    def new_slide(self, layout: str, props: dict[str, Any] | None = None, after: str | None = None) -> Slide:
+        """Create a slide with the next free id and return it."""
+        made = _call(self.url("slides"), "POST", {"layout": layout, "props": props or {}, "after": after}, {"x-folio-worker": self.worker})
+        return self.slide(made["id"])
+
+    def warnings(self) -> list[dict[str, Any]]:
+        """The deck's current warnings (the same records folio check prints)."""
+        return _call(self.url("warnings"))["warnings"]
+
+    def prompt(self) -> str:
+        """The agent instructions generated from the deck's pack."""
+        return _call(self.url("pack"))["prompt"]

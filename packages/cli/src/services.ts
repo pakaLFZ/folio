@@ -1,60 +1,99 @@
 /**
- * Long-running services attached to the app (hooks, comments), their routes,
- * and the text they add to `check`, `status` and `pdf`. Filled in as each
- * service is built.
+ * The services attached to an app: the hook queue and the comments, their
+ * routes, and the text they add to `check`, `status` and `pdf`.
  */
-import type { DeckStore, FolioApp, Router } from "@folio/server";
+import { join, relative } from "node:path";
+import { commentLink, commentTurn } from "@folio/core";
+import {
+  CommentService, HookService, PlaywrightShots, commentRoutes, hookRoutes, listComments, shotsDir,
+  type DeckStore, type FolioApp, type Router,
+} from "@folio/server";
 
 export interface Services {
+  hooks: HookService;
+  comments: CommentService;
+  routes: (router: Router) => void;
+  setBase: (base: string) => void;
   close: () => Promise<void>;
 }
 
+const attached = new WeakMap<FolioApp, Services>();
+
 /**
- * Attach the services' warning providers to an app (used by every command).
+ * Attach the services to an app.
  *
  * @param app - the app.
+ * @param run - true in `folio serve`: the hook queue runs and comment
+ *   screenshots are taken. False for `check`, `status` and headless pages.
+ * @returns the services.
  */
-export function configureServices(app: FolioApp): void {
-  void app;
+export function attachServices(app: FolioApp, run: boolean): Services {
+  const existing = attached.get(app);
+  if (existing) return existing;
+  const hooks = new HookService(app, app.config.memoryMb);
+  const comments = new CommentService(app);
+  let base = `http://127.0.0.1:${app.config.port}`;
+  const shots = run ? new PlaywrightShots(() => base) : null;
+  comments.shots = shots;
+  if (run) hooks.start();
+  app.deckSummary = (store) => {
+    const warnings = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent" && !w.ack);
+    const count = (s: string) => warnings.filter((w) => w.severity === s).length;
+    return { openComments: listComments(store).length, warnings: { error: count("error"), warning: count("warning"), note: count("note") } };
+  };
+  const services: Services = {
+    hooks,
+    comments,
+    routes: (router) => {
+      hookRoutes(router, app, run ? hooks : null);
+      commentRoutes(router, app, comments);
+    },
+    setBase: (b) => void (base = b),
+    close: async () => {
+      hooks.close();
+      await shots?.close();
+    },
+  };
+  attached.set(app, services);
+  return services;
 }
 
 /**
- * Start the services for a serving app.
- *
- * @param app - the server state.
- * @returns a handle to stop them.
- */
-export function startServices(app: FolioApp): Services {
-  configureServices(app);
-  return { close: async () => {} };
-}
-
-/**
- * Register the services' routes.
- */
-export function extraRoutes(router: Router, app: FolioApp, services: Services): void {
-  void router;
-  void app;
-  void services;
-}
-
-/**
- * The open-comment table printed before warnings.
+ * The open-comment table printed before warnings, so a worker sees outstanding
+ * comments every time it compiles.
  *
  * @returns text, empty when the deck has no open comments.
  */
 export function commentPreamble(app: FolioApp, store: DeckStore): string {
-  void app;
-  void store;
-  return "";
+  const { comments } = attachServices(app, false);
+  const open = listComments(store).filter((c) => c.status !== "resolved");
+  if (!open.length) return "";
+  const lines = [`${open.length} open comment${open.length === 1 ? "" : "s"} on ${store.deck.title}:`];
+  for (const c of open) {
+    const last = c.thread[c.thread.length - 1];
+    const turn = c.status === "answered" ? "answered, user to resolve" : commentTurn(c.thread, comments.user) === "agent" ? "agent's turn" : "user's turn";
+    const shots = c.shots ? relative(app.config.root, join(shotsDir(store, c.id), c.shots.region)) : "screenshots pending";
+    lines.push(`  ${c.id}  ${c.slide}  [${c.components.map((k) => k.slot).join(", ") || "whole slide"}]  ${turn}${c.assignee ? `  assigned ${c.assignee}` : ""}`);
+    lines.push(`      ${last?.author}: ${(last?.text ?? "").replace(/\s+/g, " ").slice(0, 140)}`);
+    lines.push(`      ${shots}  ${commentLink(`http://localhost:${app.config.port}/`, store.token, c.slide, c.id)}`);
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 /**
- * One line on the hook queue for `status`.
+ * One line on the hook queue for `status`, from the queue ledger.
  *
- * @returns text, empty when nothing is queued.
+ * @returns text, empty when nothing is paused or failed.
  */
 export function queueLine(app: FolioApp): string {
-  void app;
-  return "";
+  const ledger = attachServices(app, false).hooks.ledger;
+  const paused = ledger.pausedStamps();
+  const failed = ledger.failedRollouts();
+  const parts = [...paused.map((p) => `paused ${p.stamp} after ${p.failures} failures`), ...failed.map((f) => `rollout stopped ${f.stamp}: ${f.reason}`)];
+  return parts.length ? `hooks: ${parts.join("; ")} (folio queue resume <hook>)\n` : "";
+}
+
+/** Attach the reporting side of the services (used by check, status, pdf). */
+export function configureServices(app: FolioApp): void {
+  attachServices(app, false);
 }

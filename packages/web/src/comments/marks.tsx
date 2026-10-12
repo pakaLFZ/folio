@@ -1,0 +1,51 @@
+/**
+ * Comment marks in canvas units (pt): the region outline, pen strokes,
+ * rectangles and arrows. Drawn in ink over the slide, the same in the live
+ * editor and in the screenshots, and never part of the slide itself.
+ */
+import type { Box, Mark } from "@folio/core";
+
+export const MARK_INK = "#0b0b0b";
+
+/**
+ * The SVG of one mark.
+ *
+ * @param mark - the mark.
+ * @param weight - stroke width in pt.
+ * @returns an SVG element, or null for a mark without enough points.
+ */
+export function MarkShape({ mark, weight = 2 }: { mark: Mark; weight?: number }) {
+  const pts = mark.points;
+  const common = { fill: "none", stroke: MARK_INK, strokeWidth: weight, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, vectorEffect: "non-scaling-stroke" as const };
+  if (mark.tool === "pen") return pts.length > 1 ? <polyline points={pts.map((p) => p.join(",")).join(" ")} {...common} /> : null;
+  if (pts.length < 2) return null;
+  const [[x1, y1], [x2, y2]] = [pts[0]!, pts[pts.length - 1]!];
+  if (mark.tool === "rect") return <rect x={Math.min(x1, x2)} y={Math.min(y1, y2)} width={Math.abs(x2 - x1)} height={Math.abs(y2 - y1)} {...common} />;
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const head = 12;
+  const wing = (a: number) => `${x2 - head * Math.cos(angle - a)},${y2 - head * Math.sin(angle - a)}`;
+  return (
+    <g>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} {...common} />
+      <polyline points={`${wing(0.45)} ${x2},${y2} ${wing(-0.45)}`} {...common} />
+    </g>
+  );
+}
+
+/**
+ * A comment's region and marks over a slide.
+ *
+ * @param props.canvas - the pack canvas size, for the viewBox.
+ * @param props.region - the region box, or null.
+ * @param props.marks - the sketch.
+ * @param props.dim - draw faintly (another comment than the one in focus).
+ */
+export function MarksLayer({ canvas, region, marks, dim = false, children }: { canvas: { w: number; h: number }; region: Box | null; marks: Mark[]; dim?: boolean; children?: React.ReactNode }) {
+  return (
+    <svg viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: dim ? 0.35 : 1, pointerEvents: "none" }}>
+      {region ? <rect x={region[0]} y={region[1]} width={region[2]} height={region[3]} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" /> : null}
+      {marks.map((m, i) => <MarkShape key={i} mark={m} />)}
+      {children}
+    </svg>
+  );
+}

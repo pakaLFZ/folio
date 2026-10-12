@@ -70,6 +70,17 @@ export class WarningService {
   }
 
   /**
+   * A slide's stored line measurement, if it is for the current revision.
+   *
+   * @returns the measured slots, or null.
+   */
+  measuredOf(store: DeckStore, id: string): MeasuredSlot[] | null {
+    const record = store.readSlide(id);
+    const stored = readJson<StoredSlideWarnings | null>(this.file(store, id), null);
+    return record && stored?.measuredRev === record.rev ? stored.measured : null;
+  }
+
+  /**
    * Whether a slide's stored measurement is for its current revision.
    *
    * @returns false when the slide must be rendered again to know its overflow.

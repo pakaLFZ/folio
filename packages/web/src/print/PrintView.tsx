@@ -43,23 +43,24 @@ function useAllSlides(): SlideRecord[] | null {
  *
  * @param props.figure - resolves figure slots, including hooked ones.
  */
-export function PrintView({ figure }: { figure?: FigureResolver }) {
+export function PrintView({ figure }: { figure: FigureResolver | null }) {
   const pack = boot.pack!;
   const slides = useAllSlides();
   const [fonts, setFonts] = useState(false);
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
   useEffect(() => void installPackFonts(pack).then(() => setFonts(true)), [pack]);
   useEffect(() => {
-    if (!slides || !fonts) return;
+    if (!slides || !fonts || !figure) return;
     requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
+      requestAnimationFrame(async () => {
+        await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r))))));
         window.__FOLIO_MEASURE__ = Object.fromEntries(slides.map((s) => [s.id, { rev: s.rev, slots: Object.values(measured.current[s.id] ?? {}) }]));
         window.__FOLIO_READY__ = true;
       }),
     );
-  }, [slides, fonts]);
+  }, [slides, fonts, figure]);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
-  if (!slides || !fonts) return null;
+  if (!slides || !fonts || !figure) return null;
   return (
     <div className="folio-print">
       <style>{`@page{size:${pack.canvas.w}pt ${pack.canvas.h}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pack.canvas.w}pt;height:${pack.canvas.h}pt;overflow:hidden}`}</style>
