@@ -10,6 +10,7 @@ import { api, call } from "../api";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Segmented } from "../ui/segmented";
+import { Tip } from "../ui/tooltip";
 import type { DeckState, DeckStore } from "./deckState";
 import { LayoutCards } from "./LayoutCards";
 
@@ -89,9 +90,11 @@ function DeckActions({ store, state, pack, id }: { store: DeckStore; state: Deck
   return (
     <>
       <Section title="This slide">
-        <div className="grid grid-cols-2 gap-1.5">
-          <Button variant="outline" size="sm" className="text-[12px] [&_svg]:size-3.5" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
-          <Button variant="outline" size="sm" className="text-[12px] text-ink-muted hover:border-danger/40 hover:bg-danger/[0.06] hover:text-danger active:bg-danger/10 [&_svg]:size-3.5" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive />Archive</Button>
+        <div className="flex gap-1.5">
+          <Button variant="outline" size="sm" className="flex-1 text-[12px] [&_svg]:size-3.5" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
+          <Tip label="Archive this slide">
+            <Button variant="outline" size="iconSm" aria-label="Archive" className="text-ink-muted hover:border-danger/40 hover:bg-danger/[0.06] hover:text-danger active:bg-danger/10 [&_svg]:size-3.5" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive /></Button>
+          </Tip>
         </div>
       </Section>
       <Section title="Insert" aside={position > 0 ? <span className="num text-[11px] text-ink-faint">after {position}</span> : null}>
