@@ -213,7 +213,9 @@
   tool.
 - With a shape tool chosen, a drag on the slide draws the shape; Shift keeps
   a rectangle or ellipse square (a circle) and snaps an arrow or line to 45
-  degrees. Release writes the slot and its content in one write, under the
+  degrees. Shift counts once the drag has begun: Shift held before the
+  press is the pan mode (`spec/chrome/zoom.md`), so it still pans, as it
+  does over a comment region. Release writes the slot and its content in one write, under the
   next free name (`shape:a` ... `shape:z`, then `shape:aa`), selects the new
   shape and goes back to the Cursor. A drag under 4 pt draws nothing.
   Escape cancels the drag, then the tool.

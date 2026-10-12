@@ -1,8 +1,8 @@
 // Browser check for shapes in the editor (spec/slides/editing.md, "Shapes in the editor"), on its own
 // workspace with one canvas slide on the built-in plain pack: the top row's Rectangle tool draws a box by
-// dragging, the Ellipse tool with Shift draws a circle (a square box) while the slide is zoomed, the Arrow
+// dragging, the Ellipse tool with Shift pressed after the press (Shift before it pans) draws a circle (a square box) while the slide is zoomed, the Arrow
 // tool draws an arrow with its ends inside its box; a shape dragged with the Cursor moves by the drag in pt;
-// an arrow key nudges it 10 pt with Shift; Delete removes one shape (override and prop) and archives no slide.
+// an arrow key nudges it 10 pt with Shift; its corner handle resizes it; the Shape section sets its stroke width; Delete removes one shape (override and prop) and archives no slide.
 // Every step is asserted on the slide file on disk.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -42,8 +42,9 @@ async function screen([x, y]) {
 async function drag(a, b, { shift = false } = {}) {
   const [p, q] = [await screen(a), await screen(b)];
   await page.mouse.move(p[0], p[1]);
-  if (shift) await page.keyboard.down("Shift");
   await page.mouse.down();
+  await page.mouse.move(p[0] + 2, p[1] + 2);
+  if (shift) await page.keyboard.down("Shift");
   for (let i = 1; i <= 5; i++) await page.mouse.move(p[0] + ((q[0] - p[0]) * i) / 5, p[1] + ((q[1] - p[1]) * i) / 5);
   await page.mouse.up();
   if (shift) await page.keyboard.up("Shift");
@@ -80,6 +81,20 @@ check("dragging a shape with the Cursor moves it by the drag, in pt", !!movedBox
 await page.keyboard.press("Shift+ArrowRight");
 const nudged = await until(() => (near(slots()["shape:a"]?.box, [before[0] + 50, before[1] + 40, before[2], before[3]], 0.2) ? true : null));
 check("Shift+ArrowRight nudges the selected shape 10 pt and keeps the slide", !!nudged && new URL(page.url()).searchParams.get("slide") === "s001", JSON.stringify(slots()["shape:a"]?.box));
+
+const handle = await page.locator('[data-shape-selected="shape:a"] [data-shape-handle="se"]').boundingBox();
+const grip = [handle.x + handle.width / 2, handle.y + handle.height / 2];
+await page.mouse.move(grip[0], grip[1]);
+await page.mouse.down();
+const [toX, toY] = await screen([150 + 200 + 20, 140 + 100 + 30]);
+await page.mouse.move(toX, toY, { steps: 5 });
+await page.mouse.up();
+const grown = await until(() => (near(slots()["shape:a"]?.box, [150, 140, 220, 130]) ? true : null));
+check("the corner handle resizes the shape, the opposite corner staying", !!grown, JSON.stringify(slots()["shape:a"]?.box));
+await page.getByLabel("Stroke width in pt").fill("3");
+await page.getByLabel("Stroke width in pt").press("Enter");
+const styled = await until(() => props()["shape:a"]?.strokeWidth === 3);
+check("the Shape section writes the stroke width into the shape's prop", !!styled, JSON.stringify(props()["shape:a"]));
 
 await page.locator('[data-shape-hit="shape:b"]').click({ force: true });
 await page.keyboard.press("Delete");

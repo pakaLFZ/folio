@@ -43,11 +43,11 @@ function ColorWell({ label, value, onCommit }: { label: string; value: string | 
 }
 
 /** A one-line field that writes on Enter or when it loses focus. */
-function CommitField({ label, value, onCommit, type = "text", className }: { label: string; value: string; onCommit: (v: string) => void; type?: string; className?: string }) {
+function CommitField({ label, value, onCommit, type = "text", className, placeholder }: { label: string; value: string; onCommit: (v: string) => void; type?: string; className?: string; placeholder?: string }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const commit = () => draft !== value && onCommit(draft);
-  return <Input aria-label={label} type={type} value={draft} className={className} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()} />;
+  return <Input aria-label={label} placeholder={placeholder} type={type} value={draft} className={className} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()} />;
 }
 
 /**
@@ -76,7 +76,7 @@ export function ShapeSection({ store, state, id }: { store: DeckStore; state: De
           </Row>
         )}
         <Row label="Stroke">
-          <CommitField label="Stroke width in pt" type="number" className="num h-7 w-16 text-right text-[12px]" value={c.strokeWidth === undefined ? "" : String(c.strokeWidth)} onCommit={(v) => set({ strokeWidth: v === "" || !(Number(v) >= 0) ? undefined : Number(v) })} />
+          <CommitField label="Stroke width in pt" placeholder="pt" type="number" className="num h-7 w-16 text-right text-[12px]" value={c.strokeWidth === undefined ? "" : String(c.strokeWidth)} onCommit={(v) => set({ strokeWidth: v === "" || !(Number(v) >= 0) ? undefined : Number(v) })} />
           <ColorWell label="Stroke colour" value={c.stroke ?? undefined} onCommit={(stroke) => set({ stroke })} />
         </Row>
         <Segmented label="Dash" className="w-full" value={(c.dash as string) ?? "solid"} onChange={(dash) => set({ dash: dash === "solid" ? undefined : dash })} options={DASHES.map((d) => ({ value: d, label: DASH_LABELS[d] }))} />
