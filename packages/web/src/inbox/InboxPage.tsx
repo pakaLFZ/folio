@@ -11,6 +11,7 @@ import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { Select } from "../ui/select";
 import { BoardCard, type Move } from "./BoardCard";
 import { ChatPanel } from "./ChatPanel";
 import { useFollowNotifications } from "./notify";
@@ -102,28 +103,23 @@ function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams })
   );
 }
 
-/** The header: title, unread count, filters, Following and Drafts. */
+/** The header: title, unread count, search, the deck filter and Drafts. */
 function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; showDrafts: boolean; onDrafts: () => void }) {
-  const decks = [...new Map((data?.rows ?? []).map((r) => [r.deck, r.deckTitle])).entries()];
-  const field = "h-8 rounded-full border border-line bg-raised px-3 text-[12px]";
+  const cards = (data?.rows ?? []).filter((r) => r.view !== "drafts");
+  const decks = new Map<string, { value: string; label: string; count: number }>();
+  for (const r of cards) {
+    const d = decks.get(r.deck) ?? { value: r.deck, label: r.deckTitle, count: 0 };
+    decks.set(r.deck, { ...d, count: d.count + 1 });
+  }
   return (
     <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chatOpen && "sm:pr-[400px]")}>
       <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
       <h1 className="text-[13px] font-medium">Inbox</h1>
       <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
       <span className="flex-1" />
-      <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className={cn(field, "w-40 sm:w-56")} />
-      <select value={filter.get("deck") ?? ""} onChange={(e) => update("deck", e.target.value)} aria-label="Deck" className={field}>
-        <option value="">Every deck</option>
-        {decks.map(([token, title]) => <option key={token} value={token}>{title}</option>)}
-      </select>
-      <select value={filter.get("role") ?? ""} onChange={(e) => update("role", e.target.value)} aria-label="Slot role" className={field}>
-        <option value="">Any slot</option>
-        {["title", "subtitle", "body", "label", "caption", "note", "figure"].map((r) => <option key={r}>{r}</option>)}
-      </select>
-      <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className={cn(field, "w-24")} />
-      <Button size="sm" variant={filter.get("following") ? "solid" : "outline"} onClick={() => update("following", filter.get("following") ? "" : "1")} aria-pressed={!!filter.get("following")}>Following</Button>
-      <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
+      <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-full border border-line bg-raised px-3 text-[12px] sm:w-56" />
+      <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />
+      <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts} className="h-8 text-[12px]">Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
     </header>
   );
 }
@@ -179,18 +175,21 @@ export function InboxPage() {
   const query = useMemo(() => {
     const q = new URLSearchParams(filter);
     q.set("view", "all");
+    q.delete("deck");
     return q.toString();
   }, [filter]);
   const data = useInbox(query);
+  const deck = filter.get("deck");
+  const rows = useMemo(() => (data?.rows ?? []).filter((r) => !deck || r.deck === deck || r.deckTitle === deck), [data, deck]);
   const [dragged, setDragged] = useState<InboxRow | null>(null);
   const [showDrafts, setShowDrafts] = useState(filter.get("view") === "drafts");
   const [chat, setChat] = useState<InboxRow | null>(null);
   useFollowNotifications();
   const byView = useMemo(() => {
     const out: Record<string, InboxRow[]> = {};
-    for (const r of data?.rows ?? []) (out[r.view] ??= []).push(r);
+    for (const r of rows) (out[r.view] ??= []).push(r);
     return out;
-  }, [data]);
+  }, [rows]);
   const { onDrop, onMove } = boardMoves(byView);
   return (
     <div className="flex h-full flex-col" onDragEnd={() => setDragged(null)}>
