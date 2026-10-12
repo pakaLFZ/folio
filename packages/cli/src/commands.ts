@@ -52,6 +52,8 @@ export function usage(): string {
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
     "  comment next [--worker W]                      claim the top card of the queue and print it",
+    "  comment follow|unfollow <cid> [--worker W]     follow a comment's chat",
+    "  comment watch <cid>|--following [--until-reply] [--timeout S]  print new messages as JSON lines",
     "  comment answered <cid> | assign <cid> <worker> mark done for the user to review, or take a comment",
     "  inbox [--deck D] [--status open|queue|progress|review|held|done] [--json]  the board as a list",
     "  queue [path] [--json]                          hook jobs running, queued, paused and failed",

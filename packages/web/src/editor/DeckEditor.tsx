@@ -78,7 +78,10 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => void (pack && installPackFonts(pack).then(() => setFontsReady(true))), [pack]);
   useEffect(() => subscribe([state.token], (m) => store.apply(m)), [store, state.token]);
-  useEffect(() => onStatus((connected) => store.set((s) => ({ ...s, connected }))), [store]);
+  useEffect(() => {
+    const off = onStatus((connected) => store.set((s) => ({ ...s, connected })));
+    return () => void off();
+  }, [store]);
   useEffect(() => {
     if (state.current) void store.ensure(state.current);
     const url = new URL(location.href);

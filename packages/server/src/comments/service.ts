@@ -5,7 +5,7 @@
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
 import {
-  commentTurn, intersectingSlots, rankOf, makeWarning, marksBounds, slideRoot, textSlots,
+  commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideRoot, textSlots,
   type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type Mark,
 } from "@folio/core";
 import type { FolioApp } from "../app.js";
@@ -77,7 +77,7 @@ export class CommentService {
     const comment: FolioComment = {
       id, deck: store.token, slide: input.slide, slideRev: record.rev, region, marks: input.marks,
       components: this.snapshot(store, input.slide, region), shots: null,
-      thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}) }], status: "open", assignee: null, createdAt: now, updatedAt: now,
+      thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}) }], status: "open", assignee: null, followers: [author], createdAt: now, updatedAt: now,
     };
     writeComment(store, comment);
     this.changed(store, comment);
@@ -116,6 +116,7 @@ export class CommentService {
     const lastRev = [...comment.thread].reverse().find((m) => m.slideRev)?.slideRev ?? comment.slideRev;
     const attachments = claimUploads(store, cid, uploads);
     comment.thread.push({ author, at: new Date().toISOString(), text, slideRev: rev, ...(attachments.length ? { attachments } : {}) });
+    comment.followers = withFollower(comment.followers ?? [comment.thread[0]!.author], author);
     if (author !== this.user) comment.status = answered ? "answered" : comment.status === "resolved" || comment.status === "held" ? comment.status : "open";
     else if (comment.status === "answered") comment.status = "open";
     comment.updatedAt = new Date().toISOString();
@@ -149,6 +150,7 @@ export class CommentService {
     const comment = readComment(store, cid);
     if (!comment) throw new Error(`no comment ${cid}`);
     comment.assignee = assignee;
+    if (assignee) comment.followers = withFollower(comment.followers ?? [comment.thread[0]!.author], assignee);
     comment.updatedAt = new Date().toISOString();
     writeComment(store, comment);
     this.changed(store, comment);
@@ -178,6 +180,22 @@ export class CommentService {
     if (column === "progress" && !comment.assignee) throw new Error("a card enters In progress when a worker claims it: folio comment next");
     if (rank !== undefined) comment.rank = rank;
     comment.updatedAt = new Date().toISOString();
+    writeComment(store, comment);
+    this.changed(store, comment);
+    return comment;
+  }
+
+  /**
+   * Follow or unfollow a comment.
+   *
+   * @param who - the user or a worker name.
+   * @param follow - true to follow, false to stop.
+   * @returns the updated comment.
+   */
+  follow(store: DeckStore, cid: string, who: string, follow: boolean): FolioComment {
+    const comment = readComment(store, cid);
+    if (!comment) throw new Error(`no comment ${cid}`);
+    comment.followers = withFollower(comment.followers ?? [comment.thread[0]?.author ?? this.user], who, follow);
     writeComment(store, comment);
     this.changed(store, comment);
     return comment;

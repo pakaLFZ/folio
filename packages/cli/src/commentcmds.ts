@@ -13,6 +13,7 @@ import { openDeck } from "./deckcmds.js";
 import { startHeadless } from "./headless.js";
 import { findServer } from "./queuecmds.js";
 import { attachServices } from "./services.js";
+import { watchCommand } from "./watchcmd.js";
 
 /**
  * Print comments as a table or JSON.
@@ -81,6 +82,7 @@ async function commentAction(app: FolioApp, store: DeckStore, worker: string, pa
 
 /** `folio comment reply|answered|assign <cid> ...` */
 export async function commentCommand(args: string[]): Promise<number> {
+  if (args[0] === "watch") return watchCommand(args.slice(1));
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { worker: { type: "string" }, answered: { type: "boolean" }, attach: { type: "string", multiple: true } } });
   const [verb, cid, ...rest] = positionals;
   if (verb === "next") return claimNextCommand(values.worker ?? "agent");
@@ -98,10 +100,11 @@ export async function commentCommand(args: string[]): Promise<number> {
     const uploads = base ? await Promise.all(files.map((f) => uploadFile(base, store, f))) : files;
     result = await commentAction(app, store, worker, `comments/${cid}/reply`, { text, answered: !!values.answered, uploads }, () => replyLocally(app, store, cid, worker, text, !!values.answered, files));
   } else if (verb === "answered") result = await commentAction(app, store, worker, `comments/${cid}/status`, { status: "answered" }, () => comments.setStatus(store, cid, "answered", worker));
+  else if (verb === "follow" || verb === "unfollow") result = await commentAction(app, store, worker, `comments/${cid}/follow`, { follow: verb === "follow" }, () => comments.follow(store, cid, worker, verb === "follow"));
   else if (verb === "assign") result = await commentAction(app, store, worker, `comments/${cid}/assign`, { assignee: rest[0] ?? null }, () => comments.assign(store, cid, rest[0] ?? null));
-  else throw new Error(`unknown comment action ${verb}; use reply, answered or assign`);
+  else throw new Error(`unknown comment action ${verb}; use next, reply, answered, assign, follow, unfollow or watch`);
   const c = result as FolioComment;
-  process.stdout.write(`${c.id} ${c.status}, ${c.thread.length} messages${c.assignee ? `, assigned ${c.assignee}` : ""}\n`);
+  process.stdout.write(`${c.id} ${c.status}, ${c.thread.length} messages${c.assignee ? `, assigned ${c.assignee}` : ""}, followed by ${(c.followers ?? []).join(", ") || "nobody"}\n`);
   await app.close();
   return 0;
 }

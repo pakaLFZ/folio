@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { call } from "./api";
 import { CommentsTab } from "./comments/CommentsTab";
 import { InboxWalk, inboxOrigin } from "./inbox/InboxWalk";
+import { useFollowNotifications } from "./inbox/notify";
 import { CommentToolbar } from "./comments/CommentToolbar";
 import { Sketch } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
@@ -37,6 +38,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const unread = useUnread();
   const [origin] = useState(inboxOrigin);
   useArrival(store, comments.focus);
+  useFollowNotifications();
   const count = warnings.totals.error + warnings.totals.warning;
   const jobs = (queue?.running.length ?? 0) + (queue?.queued.length ?? 0);
   const open = comments.comments.filter((c) => c.status !== "resolved").length;

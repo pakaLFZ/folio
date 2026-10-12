@@ -12,6 +12,8 @@ import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { BoardCard, type Move } from "./BoardCard";
+import { ChatPanel } from "./ChatPanel";
+import { useFollowNotifications } from "./notify";
 import { ago, filterFromUrl, rowLink, useInbox } from "./inboxData";
 
 const COLUMNS: { view: Exclude<InboxView, "drafts">; title: string; hint: string; drop: "queue" | "held" | "done" | null }[] = [
@@ -35,9 +37,9 @@ function moveCard(row: InboxRow, column: "queue" | "held" | "done", rank?: numbe
 }
 
 /** One column with its drop zone. */
-function Column({ col, rows, filter, dragged, setDragged, onDrop, onMove }: {
+function Column({ col, rows, filter, dragged, setDragged, onDrop, onMove, onOpen }: {
   col: (typeof COLUMNS)[number]; rows: InboxRow[]; filter: URLSearchParams; dragged: InboxRow | null;
-  setDragged: (r: InboxRow | null) => void; onDrop: (col: (typeof COLUMNS)[number], index: number) => void; onMove: (row: InboxRow, m: Move) => void;
+  setDragged: (r: InboxRow | null) => void; onDrop: (col: (typeof COLUMNS)[number], index: number) => void; onMove: (row: InboxRow, m: Move) => void; onOpen: (row: InboxRow) => void;
 }) {
   const [insertAt, setInsertAt] = useState<number | null>(null);
   const [more, setMore] = useState(false);
@@ -62,7 +64,7 @@ function Column({ col, rows, filter, dragged, setDragged, onDrop, onMove }: {
       >
         {shown.map((r, i) => (
           <Fragment key={r.id} line={insertAt === i}>
-            <BoardCard row={r} filter={filter} dragging={dragged?.id === r.id} onDragStart={() => setDragged(r)} onMove={(m) => onMove(r, m)} />
+            <BoardCard row={r} filter={filter} dragging={dragged?.id === r.id} onDragStart={() => setDragged(r)} onMove={(m) => onMove(r, m)} onOpen={() => onOpen(r)} />
           </Fragment>
         ))}
         {insertAt === shown.length ? <li aria-hidden className="h-0.5 rounded-full bg-ink" /> : null}
@@ -115,6 +117,8 @@ export function InboxPage() {
   const data = useInbox(query);
   const [dragged, setDragged] = useState<InboxRow | null>(null);
   const [showDrafts, setShowDrafts] = useState(filter.get("view") === "drafts");
+  const [chat, setChat] = useState<InboxRow | null>(null);
+  useFollowNotifications();
   const byView = useMemo(() => {
     const out: Record<string, InboxRow[]> = {};
     for (const r of data?.rows ?? []) (out[r.view] ??= []).push(r);
@@ -147,7 +151,7 @@ export function InboxPage() {
   };
   return (
     <div className="flex h-full flex-col" onDragEnd={() => setDragged(null)}>
-      <header className="flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4">
+      <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chat && "sm:pr-[400px]")}>
         <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
         <h1 className="text-[13px] font-medium">Inbox</h1>
         <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
@@ -162,12 +166,15 @@ export function InboxPage() {
           {["title", "subtitle", "body", "label", "caption", "note", "figure"].map((r) => <option key={r}>{r}</option>)}
         </select>
         <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className="h-8 w-24 rounded-full border border-line bg-raised px-3 text-[12px]" />
+        <Button size="sm" variant={filter.get("following") ? "solid" : "outline"} onClick={() => update("following", filter.get("following") ? "" : "1")} aria-pressed={!!filter.get("following")}>Following</Button>
         <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={() => setShowDrafts(!showDrafts)}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
       </header>
       {showDrafts ? <div className="px-3 sm:px-4"><Drafts rows={byView.drafts ?? []} filter={filter} /></div> : null}
       <main className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 sm:snap-none sm:px-4">
-        {COLUMNS.map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={onDrop} onMove={onMove} />)}
+        {COLUMNS.map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={onDrop} onMove={onMove} onOpen={setChat} />)}
+        {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
+      {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} filter={filter} onClose={() => setChat(null)} /> : null}
     </div>
   );
 }

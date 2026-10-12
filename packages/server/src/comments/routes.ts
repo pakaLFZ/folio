@@ -20,7 +20,7 @@ export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
   const rows = inboxIndex(all, readState(app.config.root, comments.user), comments.user);
   const drafts = [...app.workspace.decks.values()].flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
     id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
-    lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, rank: 0, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, orphaned: null, text: d.text.toLowerCase(),
+    lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, rank: 0, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, following: true, followers: [comments.user], orphaned: null, text: d.text.toLowerCase(),
   })));
   return [...drafts, ...rows];
 }
@@ -76,6 +76,16 @@ export function commentRoutes(router: Router, app: FolioApp, comments: CommentSe
       sendProblem(res, 403, "Status refused", (error as Error).message);
     }
   });
+  router.on("POST", "/:deck/comments/:cid/follow", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ follow: boolean }>(req);
+    try {
+      sendJson(res, 200, comments.follow(store, p.cid!, workerOf(req), body.follow !== false));
+    } catch (error) {
+      sendProblem(res, 404, "Follow refused", (error as Error).message);
+    }
+  });
   router.on("POST", "/:deck/comments/:cid/assign", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (store) sendJson(res, 200, comments.assign(store, p.cid!, (await readBody<{ assignee: string | null }>(req)).assignee ?? null));
@@ -110,7 +120,7 @@ function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): v
   router.on("GET", "/api/inbox", (_req, res, _p, url) => {
     const q: InboxQuery = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, /Days$/.test(k) ? Number(v) : v]));
     const rows = inboxRows(app, comments);
-    const unread = rows.reduce((n, r) => n + (r.view !== "done" ? r.unread : 0), 0);
+    const unread = rows.reduce((n, r) => n + (r.view !== "done" && r.following ? r.unread : 0), 0);
     sendJson(res, 200, { rows: filterInbox(rows, q), counts: inboxCounts(rows), unread });
   });
   router.on("POST", "/api/inbox/read", async (req, res) => {

@@ -4,25 +4,19 @@
  * and screenshots; the user replies, resolves or reopens.
  */
 import { Check, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { commentTurn, intersectingSlots, type Pack } from "@folio/core";
-import { call } from "../api";
 import type { DeckState, DeckStore } from "../editor/deckState";
 import { Section } from "../editor/SlideTab";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { AttachmentList, Composer } from "./Composer";
-import type { CommentsModel, CommentView, Upload } from "./useComments";
+import { Chat, FollowBell } from "./Chat";
+import { Composer } from "./Composer";
+import type { CommentsModel, CommentView } from "./useComments";
 
 /** One thread. */
 function Thread({ c, n, model, open, onOpen }: { c: CommentView; n: number; model: CommentsModel; open: boolean; onOpen: () => void }) {
-  const [text, setText] = useState("");
-  const [uploads, setUploads] = useState<Upload[]>([]);
   const turn = c.status === "answered" ? "answered: yours to resolve" : commentTurn(c.thread) === "agent" ? "waiting on agent" : "your turn";
-  useEffect(() => {
-    if (open) void call("api/inbox/read", { method: "POST", json: { seen: { [c.id]: c.thread.length } } }).catch(() => {});
-  }, [open, c.id, c.thread.length]);
-  const send = () => void model.reply(c.id, text, uploads).then(() => (setText(""), setUploads([])));
   return (
     <li className={cn("rounded-md", open ? "bg-whisper p-2" : "hover:bg-whisper")}>
       <button className="flex w-full items-center gap-2 px-1 py-1 text-left" onClick={onOpen}>
@@ -32,23 +26,12 @@ function Thread({ c, n, model, open, onOpen }: { c: CommentView; n: number; mode
       </button>
       {open ? (
         <div className="space-y-2 px-1 pt-1">
-          <p className="num text-[11px] text-ink-faint">{c.components.map((k) => k.slot).join(", ") || "whole slide"}{c.assignee ? ` / ${c.assignee}` : ""}</p>
+          <div className="flex items-center gap-1">
+            <p className="num min-w-0 flex-1 truncate text-[11px] text-ink-faint">{c.components.map((k) => k.slot).join(", ") || "whole slide"}{c.assignee ? ` / ${c.assignee}` : ""}</p>
+            <FollowBell comment={c} />
+          </div>
           {c.orphaned ? <p className="text-[12px] text-danger">{c.orphaned}</p> : null}
-          <ol className="space-y-2">
-            {c.thread.map((m, i) => (
-              <li key={i} className="space-y-1">
-                <p className="text-[11px] text-ink-faint"><span className="num text-ink-muted">{m.author}</span> {new Date(m.at).toLocaleString()}</p>
-                {m.text ? <p className="whitespace-pre-wrap text-[12px] leading-snug">{m.text}</p> : null}
-                <AttachmentList items={[
-                  ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: model.shotUrl(c.id, a.file) })),
-                  ...(m.shots ? [{ key: m.shots.region, name: i === 0 ? "region when written" : "region at this reply", type: "image/png", bytes: 0, url: model.shotUrl(c.id, m.shots.region) }] : []),
-                ]} />
-              </li>
-            ))}
-          </ol>
-          {c.status !== "resolved" ? (
-            <Composer text={text} onText={setText} uploads={uploads} onUploads={setUploads} upload={model.upload} uploadUrl={model.uploadUrl} onSend={send} sendLabel="Reply" placeholder="Reply to the agent" />
-          ) : null}
+          <Chat comment={c} compact />
           <div className="flex gap-1.5">
             {c.status === "resolved" ? (
               <Button size="sm" variant="outline" onClick={() => void model.setStatus(c.id, "open")}><RotateCcw />Reopen</Button>

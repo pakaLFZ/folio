@@ -30,7 +30,8 @@ const cliRows = JSON.parse(cli(["inbox", "--json", "--status", "open"])).rows.ma
 const pageRows = (await (await fetch(`${base}/api/inbox?view=open`)).json()).rows.filter((r) => r.view !== "drafts").map((r) => r.id).sort();
 check("folio inbox --json matches the page", JSON.stringify(cliRows) === JSON.stringify(pageRows), `${cliRows.length} rows each`);
 await page.goto(`${base}/inbox`, { waitUntil: "load" });
-await page.locator(`a[href*="comment=${c1.id}"]`).click();
+await page.locator(`li[data-card="${c1.id}"] a`).click();
+await page.getByRole("link", { name: "Open on its slide" }).click();
 await page.waitForURL(/comment=/);
 const threadOpen = await page.waitForSelector("text=Shortened it to two sentences.", { timeout: 5000 }).then(() => true, () => false);
 const mode = await page.getByRole("radio", { name: /Comment/ }).getAttribute("aria-checked");

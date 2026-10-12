@@ -32,6 +32,7 @@ This file is the full hand-over. A new agent can start from here without the con
 - **Comment opens its page with the drawing (added 2026-10-12).** The user's words: "in comment manager, when user clicks a comment, auto go to that page with the draft the user made, e.g. the drawing. design the whole thing pls". See section 4f.
 - **File attachments in comments (added 2026-10-12).** The user's words: "make comments image insertable pls", then "ie, comments are file attachable (upload". See section 4b.
 - **Inbox as a task board (added 2026-10-12).** The user's words: "can u design it so that its like an industry task trackpad, with held, done, queue, and queue can adjust priority with dragging. so its like multiple column." See section 4f.
+- **Followable comments with a tiny chat (added 2026-10-12).** The user's words: "can u , for each comment, make it like followable so that agent can follow it and user can follow it as well, like having a tiny chat inside." See section 4f.
 - **Open question, asked at hand-over:** "When I am viewing it, can I also edit? What's the freedom for me to edit?" See section 6. Confirm with the user before building the editing scope.
 
 **Answers given at the start of implementation (2026-10-12).**
@@ -363,6 +364,12 @@ In each case the slot shows the last good figure with a red warning badge, or a 
 - Dragging between columns changes status: to Held sets `held`, to Queue sets `open` and clears the assignee, to Done resolves (user only), out of Done reopens. In progress is entered only by a worker claiming a card. Every move also has keyboard and button equivalents on the card.
 - `folio comments` and `folio inbox` list the queue in rank order; `folio comment next --worker W` claims the top Queue card and prints it, so parallel workers take different cards.
 - Drafts are a separate toggle on the board, not a column; they are the user's own.
+
+**Every comment is a tiny chat, and can be followed (added 2026-10-12).**
+- Clicking a card on the board opens the comment as a chat panel beside the board: messages as bubbles (the user's on the right, agents' on the left, each with author and time), attachments and screenshots inline, a composer with attach, paste and drop at the foot, and a link to open it on its slide. New messages appear live. The editor's Comments tab draws threads with the same chat view.
+- A comment stores `followers: string[]`. The user follows every comment they create; a worker follows a comment it claims or replies to. Anyone can follow or unfollow with the bell on the chat panel or `folio comment follow|unfollow <cid> --worker W`.
+- Unread counts and the optional browser notification come only from followed comments. The board has a "Following" filter.
+- An agent can listen: `folio comment watch <cid> --worker W` prints each new message as one JSON line as it arrives; `--until-reply` exits after the first message from someone else, so an agent can ask the user a question and wait. `folio comment watch --following --worker W` listens to every comment the worker follows.
 
 **Agent and CLI side.**
 - `folio inbox [--deck D] [--status open] [--json]` gives the same list across decks.

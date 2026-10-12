@@ -26,6 +26,8 @@ export interface InboxRow {
   updatedAt: string;
   createdAt: string;
   unread: number;
+  following: boolean;
+  followers: string[];
   orphaned: string | null;
   text: string;
 }
@@ -67,6 +69,7 @@ export function inboxIndex(comments: { comment: FolioComment; deckTitle: string;
         lastMessage: last?.text ?? "", lastAuthor: last?.author ?? user,
         authors: [...new Set(c.thread.map((m) => m.author))], assignee: c.assignee, rank: rankOf(c),
         updatedAt: c.updatedAt, createdAt: c.createdAt, unread, orphaned,
+        following: (c.followers ?? [c.thread[0]?.author ?? user]).includes(user), followers: c.followers ?? [c.thread[0]?.author ?? user],
         text: c.thread.map((m) => m.text).join("\n").toLowerCase(),
       };
     })
@@ -93,6 +96,7 @@ export interface InboxQuery {
   olderThanDays?: number;
   newerThanDays?: number;
   search?: string;
+  following?: boolean | string;
 }
 
 /**
@@ -110,6 +114,7 @@ export function filterInbox(rows: InboxRow[], q: InboxQuery, now = Date.now()): 
     if (q.view === "open" ? r.view === "done" || r.view === "drafts" : q.view === "board" ? r.view === "drafts" : q.view && q.view !== "all" && r.view !== q.view) return false;
     if ((q.deck && r.deck !== q.deck && r.deckTitle !== q.deck) || (q.slide && r.slide !== q.slide)) return false;
     if ((q.role && !r.roles.includes(q.role)) || (q.author && !r.authors.includes(q.author))) return false;
+    if ((q.following === true || q.following === "true" || q.following === "1") && !r.following) return false;
     const age = (now - Date.parse(r.updatedAt)) / day;
     if ((q.olderThanDays !== undefined && age < q.olderThanDays) || (q.newerThanDays !== undefined && age > q.newerThanDays)) return false;
     return !needle || r.text.includes(needle) || r.slots.some((s) => s.includes(needle));

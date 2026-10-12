@@ -55,6 +55,8 @@ export interface FolioComment {
   thread: CommentMessage[];
   status: CommentStatus;
   assignee: string | null;
+  /** Who follows the thread: its new messages count as their unread ones. */
+  followers?: string[];
   /** Queue order: lower comes first. Missing means the creation time in ms. */
   rank?: number;
   createdAt: string;
@@ -205,4 +207,16 @@ export function rankBetween(before: number | undefined, after: number | undefine
   if (before === undefined) return after! - 1000;
   if (after === undefined) return before + 1000;
   return (before + after) / 2;
+}
+
+/**
+ * Add or remove a follower.
+ *
+ * @returns the follower list after the change, without duplicates.
+ */
+export function withFollower(followers: string[] | undefined, name: string, follow = true): string[] {
+  const set = new Set(followers ?? []);
+  if (follow) set.add(name);
+  else set.delete(name);
+  return [...set];
 }

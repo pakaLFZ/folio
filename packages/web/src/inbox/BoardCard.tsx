@@ -27,8 +27,10 @@ function Act({ label, onClick, children }: { label: string; onClick: () => void;
  * @param props.filter - the board filter, carried into the editor link.
  * @param props.onMove - a move from the card's buttons.
  * @param props.onDragStart - starts a drag of this card.
+ * @param props.onOpen - opens the card's chat beside the board (a modified
+ *   click opens its slide instead).
  */
-export function BoardCard({ row, filter, onMove, onDragStart, dragging }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onDragStart: () => void; dragging: boolean }) {
+export function BoardCard({ row, filter, onMove, onDragStart, onOpen, dragging }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onDragStart: () => void; onOpen: () => void; dragging: boolean }) {
   const thumb = at(`${row.deck}/comments/${row.id}/shot-region.png`);
   const queue = row.view === "queue";
   return (
@@ -38,12 +40,12 @@ export function BoardCard({ row, filter, onMove, onDragStart, dragging }: { row:
       className={cn("group relative rounded-md bg-surface outline outline-1 outline-line transition-opacity duration-[120ms]", dragging && "opacity-40")}
       data-card={row.id}
     >
-      <a href={rowLink(row, filter)} draggable={false} className="block rounded-md p-2 focus-visible:outline-2">
+      <a href={rowLink(row, filter)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-md p-2 focus-visible:outline-2">
         <span className="mb-1.5 block h-14 overflow-hidden rounded-sm bg-white outline outline-1 outline-line-soft">
           <img src={thumb} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
-          {row.unread ? <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}
+          {row.unread && row.following ? <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}
           <span className="truncate text-ink-muted">{row.deckTitle}</span>
           <span className="num shrink-0">{row.slide}</span>
           <span className="num ml-auto shrink-0">{ago(row.updatedAt)}</span>
