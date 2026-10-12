@@ -52,7 +52,7 @@ check("a redrawn region moves the bubble and keeps the text", moved.y !== first.
 check("the bubble does not cover the selection at 1440x900", !meet(sel, moved), `bubble ${JSON.stringify(moved)} selection ${JSON.stringify(sel)}`);
 check("the bubble is fully on screen at 1440x900", onScreen(moved, 1440, 900), JSON.stringify(moved));
 await page.screenshot({ path: join(root, "comment-bubble.png") });
-await page.getByRole("radio", { name: /^Arrow/ }).click();
+await page.getByRole("radio", { name: "Arrow (A)" }).click();
 check("drawing tools hide the input bar without losing its draft", !(await bubble.isVisible()), "after choosing Arrow");
 await drag(page, at(700, 250), at(560, 330));
 await page.getByRole("radio", { name: /^Region/ }).click();

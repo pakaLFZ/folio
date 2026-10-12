@@ -33,8 +33,8 @@ async function open(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   await page.goto(`${server.base}/${server.token("example-b")}/?slide=s001&mode=comment`, { waitUntil: "load" });
   await page.waitForSelector(group);
-  const modes = await page.locator('[data-chrome="mode"] [role="radio"]').count();
-  if (modes !== 2 || (await page.locator('[data-chrome="mode"] [role="radio"]').first().getAttribute("aria-checked")) !== "true") failures.push(`?mode=comment at ${width}: ${modes} mode segments, Edit not checked`);
+  const modes = await page.locator('[data-chrome="mode"] [aria-label="Mode"] [role="radio"]').count();
+  if (modes !== 2 || (await page.locator('[data-chrome="mode"] [aria-label="Mode"] [role="radio"]').first().getAttribute("aria-checked")) !== "true") failures.push(`?mode=comment at ${width}: ${modes} mode segments, Edit not checked`);
   return page;
 }
 
