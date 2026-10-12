@@ -2,7 +2,7 @@
  * The deck editor page at `/<deck8>/`: scene, rail, panel and their corner
  * controls, wired to the live stream.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
@@ -42,6 +42,14 @@ function useWide(): boolean {
     return () => removeEventListener("resize", on);
   }, []);
   return wide;
+}
+
+/**
+ * The room the panes take from the scene, as CSS variables for the chrome
+ * that floats over the scene: the same numbers the scene fits the slide to.
+ */
+function sceneInsetVars(inset: { left: number; right: number; bottom: number }): CSSProperties {
+  return { "--scene-left": `${inset.left}px`, "--scene-right": `${inset.right}px`, "--scene-bottom": `${inset.bottom}px` } as CSSProperties;
 }
 
 export interface EditorExtensions {
@@ -85,15 +93,16 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   if (!fontsReady) return null;
   const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
+  const inset = { left: railOpen && wide ? RAIL_ROOM : 0, right: panelOpen && wide ? PANEL_ROOM : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? RAIL_ROOM : 0} insetRight={panelOpen && wide ? PANEL_ROOM : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} open={railOpen} />
       <Panel state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
-      {ext.chrome}
+      <div className="contents" style={sceneInsetVars(inset)}>{ext.chrome}</div>
       <Notice notice={state.notice} />
     </>
   );
