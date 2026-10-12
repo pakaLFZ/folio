@@ -1,6 +1,7 @@
-// Browser check for slide actions in the panel: duplicate, archive (moved, not deleted),
-// a layout card showing its usage note (when sentence under the name, whole note as tooltip) and inserting a slide of its layout right after the current one and selecting it; the Slide tab
-// lists no slot rows and prints no slide id, layout or revision.
+// Browser check for the Slide tab: duplicate and archive (moved, not deleted) through the API, with no
+// "This slide" section, Duplicate/Archive buttons or Insert heading in the panel; a layout card showing only
+// its preview and name (no usage note, no tooltip) and inserting a slide of its layout right after the current
+// one and selecting it; the Slide tab lists no slot rows and prints no slide id, layout or revision.
 // Needs a server on port 4390 serving decks/example-b.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -15,13 +16,16 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
-await page.getByRole("button", { name: "Duplicate" }).waitFor();
+const slideApi = (id, action) => page.request.post(`http://localhost:4390/7d2e0f16/slides/${id}/${action}`, { data: {} });
+await page.getByRole("button", { name: /^Insert .* slide$/ }).first().waitFor();
 const shown = JSON.parse(execFileSync("node", ["packages/cli/bin/folio.mjs", "show", "decks/example-b/s001"], { cwd: root, encoding: "utf8" }));
 const panel = await page.locator('aside[aria-label="Deck panel"]').innerText();
 const leaks = [/\bSlots\b/, /\b\d+\/\d+\b/, /\bempty\b/, new RegExp(shown.rev.slice(0, 6))].filter((r) => r.test(panel));
 console.log("Slide tab free of slot rows and rev text:", leaks.length === 0, leaks.map(String).join(" "));
 if (leaks.length) throw new Error(`Slide tab still shows ${leaks.join(", ")}`);
-await page.getByRole("button", { name: "Duplicate" }).click();
+const panelButtons = await page.locator('aside[aria-label="Deck panel"]').getByRole("button", { name: /^(Duplicate|Archive)$/ }).count();
+check("no This slide, Insert heading or Duplicate/Archive buttons in the panel", !/^This slide$|^Insert$|after \d+/m.test(panel) && panelButtons === 0, `buttons ${panelButtons}, panel text ${JSON.stringify(panel.slice(0, 80))}`);
+await slideApi("s001", "duplicate");
 await page.waitForTimeout(600);
 const order = orderOf();
 const copy = order[1];
@@ -31,7 +35,7 @@ await page.locator("nav button[draggable]").nth(1).click();
 await page.waitForTimeout(300);
 const pickers = await page.locator(`aside[aria-label="Deck panel"] [aria-label="Background"]`).count();
 check("no background picker", pickers === 0, `background pickers in the panel ${pickers}`);
-await page.getByRole("button", { name: "Archive" }).click();
+await slideApi(copy, "archive");
 await page.waitForTimeout(600);
 const day = new Date().toISOString().slice(0, 10);
 const archived = existsSync(`${deck}/slides/.archive/${day}/${copy}.json`);
@@ -46,12 +50,11 @@ const layout = "three-figures";
 check("cards replace the select", (await page.getByRole("combobox").count()) === 0 && (await page.getByRole("button", { name: "New", exact: true }).count()) === 0, "no layout select, no New button");
 const usage = JSON.parse(readFileSync(`${root}templates/nus-icl/pack.json`, "utf8")).layouts[layout].usage;
 const card = page.getByRole("button", { name: `Insert ${layout} slide` });
-check("card shows its when sentence under the name", (await card.innerText()).includes(usage.when), `card text ${JSON.stringify(await card.innerText())}`);
+check("card shows only the layout name", (await card.innerText()).trim() === layout && !(await card.innerText()).includes(usage.when), `card text ${JSON.stringify(await card.innerText())}`);
 await card.hover();
-const tip = page.getByRole("tooltip");
-await tip.waitFor({ timeout: 3000 }).catch(() => {});
-const tipText = (await tip.count()) ? await tip.first().innerText() : "";
-check("card tooltip holds the whole note", tipText.includes(usage.when) && tipText.includes(usage.how), `tooltip ${JSON.stringify(tipText.slice(0, 80))}`);
+await page.waitForTimeout(1000);
+const tips = await page.getByRole("tooltip").count();
+check("card has no tooltip", tips === 0, `tooltips ${tips}`);
 await page.mouse.move(0, 0);
 await page.getByRole("button", { name: `Insert ${layout} slide` }).click();
 await page.waitForFunction((n) => document.querySelectorAll("nav button[draggable]").length === n, before.length + 1, { timeout: 5000 }).catch(() => {});

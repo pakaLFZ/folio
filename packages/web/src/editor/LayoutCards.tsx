@@ -1,18 +1,16 @@
 /**
  * The layout cards: one live preview per layout of the deck's pack; pressing a
  * card inserts a slide of that layout after the current one and selects it.
- * A layout with a usage note shows its "when" sentence under the name and the
- * whole note as the card's tooltip.
+ * A card shows only its preview and its layout name; usage notes are for agents.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Pack, Usage } from "@folio/core";
+import type { Pack } from "@folio/core";
 import { makeSlideSpec, textSlots } from "@folio/core";
 import { api } from "../api";
 import type { FigureState, SlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
 import { SlideView } from "../slide/SlideView";
 import { cn } from "../ui/cn";
-import { Tip } from "../ui/tooltip";
 import type { DeckState, DeckStore } from "./deckState";
 
 /**
@@ -49,23 +47,12 @@ function useWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
-/** The tooltip body of a usage note: when to choose the layout, then how to fill it. */
-function UsageTip({ usage }: { usage: Usage }) {
-  return (
-    <span className="grid gap-1.5">
-      <span><span className="font-medium">When</span> <span className="text-ink-muted">{usage.when}</span></span>
-      {usage.how ? <span><span className="font-medium">How</span> <span className="text-ink-muted">{usage.how}</span></span> : null}
-    </span>
-  );
-}
-
-/** One card: the preview, the layout name, and the pack's sentence on when to choose it; the full note is its tooltip. */
+/** One card: the preview and the layout name. */
 function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: string; busy: boolean; onInsert: () => void }) {
   const { ref, width } = useWidth<HTMLSpanElement>();
   const spec = useMemo(() => makeSlideSpec(layout, sampleProps(pack, layout)), [pack, layout]);
   const env = useMemo<SlideEnv>(() => ({ pack, slideId: `layout-${layout}`, mode: "thumb", overflow: {}, limits: {}, selectedSlot: null, figure: (slot) => sampleFigure(slot) }), [pack, layout]);
-  const usage = pack.layouts[layout]?.usage ?? null;
-  const card = (
+  return (
     <button
       type="button"
       disabled={busy}
@@ -76,13 +63,9 @@ function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: stri
       <span ref={ref} className="relative block w-full overflow-hidden bg-white outline outline-1 outline-line transition-[outline-color] duration-[120ms] group-hover:outline-line-strong" style={{ aspectRatio: `${pack.canvas.w} / ${pack.canvas.h}` }}>
         {width > 0 ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}
       </span>
-      <span className="grid gap-0.5 px-0.5">
-        <span className="num truncate text-[11px] text-ink-muted group-hover:text-ink">{layout}</span>
-        {usage ? <span className="line-clamp-3 text-[11px] leading-snug text-ink-faint group-hover:text-ink-muted">{usage.when}</span> : null}
-      </span>
+      <span className="num truncate px-0.5 text-[11px] text-ink-muted group-hover:text-ink">{layout}</span>
     </button>
   );
-  return usage ? <Tip label={<UsageTip usage={usage} />} side="left">{card}</Tip> : card;
 }
 
 /**

@@ -53,9 +53,8 @@
   `usage`: `{"when": "...", "how": "..."}`. `when` is one plain sentence on
   when to choose it; `how` (optional) says which slot holds what, line limits
   and figure hooks. Plain sentences, no markup. Two fields rather than one
-  string, because the two readers need different parts: a person scanning the
-  Insert grid needs only "when", in a line short enough to sit under a card;
-  an agent filling a slide needs "how" as well. The name is `usage`, not
+  string, because an agent choosing a layout needs only "when", and an agent
+  filling a slide needs "how" as well. The name is `usage`, not
   `note`, because `note` is already a role and a slot name.
   - A pack without notes stays valid. A wrong shape is refused with the path
     and the fix, e.g. `layouts.title.usage: must be an object {"when": "...",
@@ -64,9 +63,9 @@
     a usage note holds only "when" and "how"`.
   - Where it shows: `folio prompt` prints `When:` and `How:` lines between a
     layout's description and its slots, and the pack's own note under the
-    first line; the editor's layout cards show `when` under the layout name
-    and the whole note as the card's tooltip (see `editing.md`). The pack-level
-    note is for agents only; the editor does not show it.
+    first line. Notes are for agents only: the editor shows neither a
+    layout's note nor the pack's, on its cards or as a tooltip (see
+    `editing.md`).
   - It lives in `pack.json`, so `folio pack export` and `import`, which copy
     the folder, carry it unchanged; `folio pack schema` describes it.
   - Example (`nus-icl`, `title`):
