@@ -26,7 +26,7 @@ export function CommentToolbar({ model, state }: { model: CommentsModel; state: 
   useEffect(() => model.setTool("cursor"), [state.mode, model.setTool]);
   const undo = () => model.editDraft((d) => (d.marks.length ? { ...d, marks: d.marks.slice(0, -1) } : { ...d, region: null }));
   return (
-    <div data-chrome="sketch-toolbar" className="pointer-events-none fixed bottom-[calc(var(--scene-bottom,0px)+4rem)] left-[var(--scene-left,0px)] right-[var(--scene-right,0px)] z-[20] flex flex-col items-center gap-2 px-3">
+    <div data-chrome="sketch-toolbar" className="pointer-events-none fixed bottom-[calc(var(--scene-bottom,0px)+var(--panel-inset)+var(--glass-edge-w)+var(--tabbar-margin))] left-[var(--scene-left,0px)] right-[var(--scene-right,0px)] z-[20] flex flex-col items-center gap-2 px-3">
       {state.mode === "edit" ? (
         <div role="toolbar" aria-label="Tools" className="glass pointer-events-auto flex items-center gap-0.5 rounded-control bg-sunken p-0.5">
           <ToolChoice tool={model.tool} setTool={model.setTool} />

@@ -28,7 +28,7 @@ export function ExportPdfButton({ store }: { store: DeckStore }) {
   };
   return (
     <Tip label="Export PDF">
-      <button type="button" onClick={run} disabled={busy} aria-busy={busy} aria-label="Export PDF" className="flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control text-ink hover:bg-whisper disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4">
+      <button type="button" onClick={run} disabled={busy} aria-busy={busy} aria-label="Export PDF" className="corner-fill flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control text-ink hover:bg-whisper disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4">
         <FileDown />
       </button>
     </Tip>

@@ -12,7 +12,7 @@ import { cn } from "./cn";
  * @param props.options - value, label, an optional title, and the accessible name when the label can hide its text.
  * @param props.onChange - called with the new value.
  */
-export function Segmented<T extends string>({ value, options, onChange, className, label }: { value: T; options: { value: T; label: ReactNode; title?: string; name?: string }[]; onChange: (v: T) => void; className?: string; label: string }) {
+export function Segmented<T extends string>({ value, options, onChange, className, itemClassName, label }: { value: T; options: { value: T; label: ReactNode; title?: string; name?: string }[]; onChange: (v: T) => void; className?: string; itemClassName?: string; label: string }) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -27,7 +27,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
           value={o.value}
           title={o.title}
           aria-label={o.name}
-          className="flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-chip px-2.5 text-[12px] text-ink-muted transition-colors duration-[120ms] hover:text-ink data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-[var(--control-shadow)] [&_svg]:size-3.5"
+          className={cn("flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-chip px-2.5 text-[12px] text-ink-muted transition-colors duration-[120ms] hover:text-ink data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-[var(--control-shadow)] [&_svg]:size-3.5", itemClassName)}
         >
           {o.label}
         </ToggleGroup.Item>

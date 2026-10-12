@@ -64,6 +64,7 @@
   --corner-gap: 5px;
   --corner-x: calc(var(--panel-inset) + var(--glass-edge-w) + var(--panel-header-pad));
   --gutter: var(--panel-inset);
+  --tabbar-margin: 8px;
   --panel-pad: 12px;
   --thumb-pad: calc(var(--panel-pad) / 2);
   --section-pad: 8px;
@@ -236,11 +237,29 @@
     right: var(--corner-x);
   }
 
+  /*
+   * A corner button's painted hover/press background, inset from every edge
+   * of its --corner-btn hit box by the header padding, so it never touches a
+   * pane's top or side edge; box-sizing keeps the hit box and the icon's
+   * centre exactly where they were.
+   */
+  .corner-fill {
+    padding: var(--panel-header-pad);
+    background-clip: content-box;
+  }
+
+  /* The panel header's inbox and theme buttons, one gutter's width of row left of the panel toggle. */
+  .corner-panel-icons {
+    right: calc(var(--corner-x) + var(--corner-btn) + var(--corner-gap));
+  }
+
   .mode-pill {
     --rail-toggles-w: var(--corner-btn);
     position: fixed;
     top: var(--panel-inset);
     left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
+    height: var(--corner-btn);
+    align-items: center;
     z-index: var(--z-panel);
   }
 
@@ -309,12 +328,12 @@
     align-items: center;
     overflow-y: auto;
     scrollbar-gutter: stable both-edges;
-    padding-block-start: var(--panel-pad);
+    padding-block-start: var(--panel-header-pad);
     padding-block-end: calc(var(--panel-pad) - var(--thumb-pad));
   }
 
   .panel-body {
-    margin-top: calc(var(--panel-pad) - var(--section-pad));
+    margin-top: var(--panel-header-pad);
   }
 
   .section-title {
