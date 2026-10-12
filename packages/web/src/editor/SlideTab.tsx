@@ -14,7 +14,7 @@ import { LayoutCards } from "./LayoutCards";
 /** A titled block separated from the next by air. */
 export function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <section className="space-y-1.5 py-2">
+    <section className="space-y-1.5 py-[var(--section-pad)]">
       <div className="flex items-center justify-between">
         <h3 className="section-title">{title}</h3>
         {aside}

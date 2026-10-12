@@ -23,6 +23,14 @@ function measure() {
     mode: box('[data-chrome="mode"] [role="radiogroup"], [data-chrome="mode"] > *'),
     railToggle: box('[data-chrome="rail-toggles"] button'),
     panelToggle: box('[data-chrome="panel-toggle"] button'),
+    thumbInset: ((token) => {
+    const probe = document.createElement("div");
+    probe.style.cssText = `position:absolute;visibility:hidden;width:var(${token})`;
+    document.body.append(probe);
+    const px = probe.getBoundingClientRect().width;
+    probe.remove();
+    return px;
+  })("--thumb-inset"),
     grips: [...document.querySelectorAll('[role="separator"].pane-resizer')].map((g) => ({ side: g.dataset.side, now: Number(g.getAttribute("aria-valuenow")), min: Number(g.getAttribute("aria-valuemin")), max: Number(g.getAttribute("aria-valuemax")), box: g.getBoundingClientRect().toJSON() })),
   };
 }
@@ -42,7 +50,7 @@ async function drag(page, side, dx) {
 function checkGeometry(m, label) {
   expect(m.slide.left >= m.rail.right - 1 && m.slide.right <= m.panel.left + 1, `${label}: slide ${m.slide.left}-${m.slide.right} not between rail ${m.rail.right} and panel ${m.panel.left}`);
   expect(near(m.mode.left, m.rail.right + 12), `${label}: mode switch at ${m.mode.left}, rail ends ${m.rail.right}`);
-  expect(near(m.thumb.width, m.rail.width - 46), `${label}: thumbnail ${m.thumb.width} for rail ${m.rail.width}`);
+  expect(near(m.thumb.width, m.rail.width - 2 * m.thumbInset), `${label}: thumbnail ${m.thumb.width} for rail ${m.rail.width}, inset ${m.thumbInset}`);
   expect(m.panel.left - m.rail.right >= 319, `${label}: scene ${m.panel.left - m.rail.right} < 320`);
 }
 

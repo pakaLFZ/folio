@@ -18,7 +18,6 @@ export const SCENE_MIN = 320;
 export const PANE_INSET = 12;
 export const RESIZE_STEP = 16;
 export const WIDE_MIN = 900;
-const THUMB_MARGIN = PANE_LIMITS.rail.initial - 150;
 const STORE_KEYS: Record<Side, string> = { rail: "folio.rail-w", panel: "folio.panel-w" };
 const CSS_VARS: Record<Side, string> = { rail: "--rail-w", panel: "--panel-w" };
 const INITIAL: PaneWidths = { rail: PANE_LIMITS.rail.initial, panel: PANE_LIMITS.panel.initial };
@@ -27,8 +26,18 @@ const otherSide = (side: Side): Side => (side === "rail" ? "panel" : "rail");
 const within = (side: Side, w: number) => Math.round(Math.min(PANE_LIMITS[side].max, Math.max(PANE_LIMITS[side].min, w)));
 const room = (side: Side, widths: PaneWidths, open: PanesOpen) => (open[side] ? PANE_INSET + widths[side] : 0);
 
-/** A rail thumbnail's width for a rail this wide: the rail less its padding, as at the initial 196 px. */
-export const thumbWidth = (rail: number) => rail - THUMB_MARGIN;
+/** A rail thumbnail's width: the rail less `inset` on each side, so it stays centred. */
+export const thumbWidth = (rail: number, inset: number) => rail - 2 * inset;
+
+/** A length token from `styles.css`, resolved to px. */
+function cssLength(token: string): number {
+  const probe = document.createElement("div");
+  probe.style.cssText = `position:absolute;visibility:hidden;width:var(${token})`;
+  document.body.append(probe);
+  const px = probe.getBoundingClientRect().width;
+  probe.remove();
+  return px;
+}
 
 /** The widest `side` may be beside the other pane as it stands, in px. */
 export function paneMax(side: Side, widths: PaneWidths, open: PanesOpen, viewport: number): number {
@@ -82,6 +91,7 @@ function usePaneVars(widths: PaneWidths, wide: boolean): void {
 
 export interface PaneSizing {
   widths: PaneWidths;
+  thumb: number;
   max: PaneWidths;
   resize: (side: Side, width: number) => void;
   reset: (side: Side) => void;
@@ -96,6 +106,7 @@ export interface PaneSizing {
 export function usePaneWidths(open: PanesOpen, viewport: number): PaneSizing {
   const wide = viewport >= WIDE_MIN;
   const [stored, setStored] = useState<PaneWidths>(() => ({ rail: readStored("rail"), panel: readStored("panel") }));
+  const [thumbInset] = useState(() => cssLength("--thumb-inset"));
   const widths = wide ? fitWidths(stored, open, viewport) : INITIAL;
   usePaneVars(widths, wide);
   useEffect(() => {
@@ -105,5 +116,5 @@ export function usePaneWidths(open: PanesOpen, viewport: number): PaneSizing {
   const max = { rail: paneMax("rail", widths, open, viewport), panel: paneMax("panel", widths, open, viewport) };
   const resize = (side: Side, width: number) => setStored((s) => ({ ...s, [side]: Math.min(max[side], within(side, width)) }));
   const reset = (side: Side) => resize(side, PANE_LIMITS[side].initial);
-  return { widths, max, resize, reset };
+  return { widths, thumb: thumbWidth(widths.rail, thumbInset), max, resize, reset };
 }

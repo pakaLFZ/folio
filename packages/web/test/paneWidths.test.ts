@@ -28,7 +28,7 @@ describe("pane widths", () => {
   });
 
   it("scales the thumbnails with the rail", () => {
-    expect(thumbWidth(196)).toBe(150);
-    expect(thumbWidth(400) - thumbWidth(140)).toBe(260);
+    expect(thumbWidth(196, 20)).toBe(156);
+    expect(thumbWidth(400, 20) - thumbWidth(140, 20)).toBe(260);
   });
 });

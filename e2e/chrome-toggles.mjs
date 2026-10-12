@@ -3,7 +3,8 @@
 // past the rail's toggle (rail shut) or past the rail (rail open), the visible segmented switch's
 // top edge on the panes' top (--panel-inset), with no shell (no wrapper with a background or
 // border) around it. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
-// stays open across a reload, its toggle in place.
+// stays open across a reload, its toggle in place. At 1440, each open pane's header row ends at its
+// toggle's bottom edge (the header padding and one --corner-btn), so its content starts right under it.
 // Needs a server on port 4390 serving decks/example-b. Optional argument: a folder for screenshots.
 import { chromium } from "playwright";
 const shots = process.argv[2];
@@ -52,6 +53,8 @@ async function check(width, height) {
     states[name] = await measure(page);
     states[name].shells = await shells(page);
     if (rail) states[name].railPane = await rect(page, 'nav[aria-label="Slides"]');
+    if (rail) states[name].railHeader = await rect(page, 'nav[aria-label="Slides"] .pane-header');
+    if (panel) states[name].panelHeader = await rect(page, 'aside[aria-label="Deck panel"] .pane-header');
     if (shots && width === 1440) await page.screenshot({ path: `${shots}/chrome-${name.replace(" ", "-")}.png` });
   }
   const open = states["both open"], railShut = states["rail closed"];
@@ -62,6 +65,8 @@ async function check(width, height) {
     expect(s.mode.y === open.mode.y, `${width}: mode pill top moved`);
     expect(s.mode.y === inset, `${width}: mode switch top ${s.mode.y} != panes' top ${inset}`);
     expect(s.shells.length === 0, `${width}: mode switch inside a shell: ${s.shells.join(", ")}`);
+    if (width >= 900 && s.railHeader) expect(Math.abs(s.railHeader.bottom - s.rail.bottom) < 0.01, `${width}: rail header ends ${s.railHeader.bottom}, toggle ${s.rail.bottom}`);
+    if (width >= 900 && s.panelHeader) expect(Math.abs(s.panelHeader.bottom - s.panel.bottom) < 0.01, `${width}: panel header ends ${s.panelHeader.bottom}, toggle ${s.panel.bottom}`);
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);

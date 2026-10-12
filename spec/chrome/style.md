@@ -56,6 +56,12 @@
   stands at the panes' top edge.
 - "left and right panel drag to change width pls" *(user, 2026-10-12)*: the
   rail and the panel are each resized by dragging their inner edge.
+- Of the space between each pane's header buttons and its first content
+  (about 60 px in the rail, 47 px in the panel at 1900 px wide): "verticle
+  margin too large" *(user, 2026-10-12)*.
+- Of the rail toggle's icon and the thumbnails below it, whose left edges
+  stood 5 px apart: "slide preview card and icon edge should align"
+  *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -71,8 +77,8 @@
   cavitas: the rail's header holds the rail toggle alone, one corner button;
   the panel's header holds, right-aligned, the inbox, the theme switch and
   the panel toggle, and nothing else: no deck title, no totals line and no
-  live dot. The row keeps its height (one `--corner-btn` tall), so the
-  toggle's corner is unchanged. The error and warning total is the Warnings
+  live dot. The header row is the header padding and one `--corner-btn`:
+  it ends at the toggles' bottom edge, so the toggle's corner is unchanged. The error and warning total is the Warnings
   tab's count. Every deck (a link to the landing page) is hidden by default and stands before the rail
   toggle, `--corner-gap` from it, only when the workspace's `folio.toml` sets
   `[editor] show_deck_list = true`; the server reads it and writes it into the
@@ -113,11 +119,39 @@
   gutter below the control row.~~ *Superseded (user, 2026-10-12): there is no
   control row above the panes, and the mode pill is not set on the toggle
   row; the rail, the panel and the mode pill all start at `--panel-inset`.*
+- **First content under the header** *(user, 2026-10-12: "verticle margin
+  too large")*: in both panes the first content starts one `--thumb-pad`
+  below the header row, which ends at the header buttons' bottom edge. In the
+  rail that is the first thumbnail's card, its selected highlight touching
+  the toggle row; in the panel it is the first section's title (the tab
+  body's top is pulled up by `--section-pad`, the 8 px every section and
+  list opens with). At 1440 px both stand at y = 62, where the rail card was
+  at 81 and the panel title at 68. *(Chosen 2026-10-12: the brief said one
+  `--panel-pad` below a 50 px header row, which would have put both at 75 and
+  moved the panel's content down 7 px against the user's words; `--thumb-pad`
+  under the buttons is the tightest rhythm in which no content runs under a
+  toggle's hit area.)*
+- **Thumbnail edge on the glyph's edge** *(user, 2026-10-12: "slide preview
+  card and icon edge should align")*: the thumbnail's visible left edge (its
+  1 px hairline, `--thumb-hairline`) stands on the rail toggle glyph's visible
+  left edge, the icon's ink: the pane's hairline, the header padding, the
+  button's centring of its `--corner-icon` (16 px), and the 2/24 of the icon
+  the Lucide stroke stands inside its box (`--corner-icon-ink`). That is
+  `--corner-glyph-x`; `--thumb-inset` is it plus the hairline, rounded to a
+  whole pixel (20 px) so the card's hairline stays crisp. The right inset
+  equals the left, so each thumbnail is the rail's width less two
+  `--thumb-inset` (156 px at the initial 196 px), read from the token at run
+  time. *(Chosen: the glyph's ink rather than the icon's box, because the
+  ink and the hairline are what the eye compares; they now differ by a third
+  of a pixel.)* The panel has no button on its left, so its content keeps
+  `--panel-pad` inside its edge.
 - Each rail thumbnail is centred in the rail, its left inset equal to its
   right; its number is a small mono label inside the card's lower-left
   corner, so no number column pushes it off centre. Consecutive thumbnails are
-  one panel padding apart (twice the highlight padding), and the first sits as
-  far from the rail's top as from its sides.
+  one panel padding apart (twice the highlight padding). ~~The first sits as
+  far from the rail's top as from its sides.~~ *Superseded (user,
+  2026-10-12): "verticle margin too large"; the first content stands one
+  `--thumb-pad` under the header row.*
 - Achromatic: ink, greys and hairlines of translucent ink; corners from the
   radius scale below; mono tabular figures for every number and id; nothing in the
   chrome above 13 px. The one filled button is the action that sends or leaves
@@ -163,8 +197,8 @@
   2026-10-12: the slide is scaled as one piece, never re-laid-out, so a live
   refit costs one transform; a ghost line with a refit on release would make
   the user judge the result from a preview.)* The rail's thumbnails follow
-  the rail: each is the rail's width less 46 px (150 px at the initial
-  196 px), so their insets and rhythm do not change. The comment toolbar's
+  the rail: each is the rail's width less two `--thumb-inset` (156 px at
+  the initial 196 px), so their insets and rhythm do not change. The comment toolbar's
   centre (`--scene-left`, `--scene-right`) follows the same widths.
 - **Limits.** The rail is 140 to 400 px wide (initially 196); the panel 280
   to 560 px (initially 328). Neither may leave the scene less than 320 px
@@ -266,6 +300,11 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   thumbnail that the right side does not balance; a highlight wider on one
   side than the other; thumbnails that touch while the rail's top inset is
   large.
+- An empty band under a pane's header buttons wider than `--thumb-pad`, or
+  a different one in the rail and the panel. *(user, 2026-10-12)*
+- A thumbnail edge off the rail toggle glyph's edge, or a thumbnail width
+  written as a number instead of following `--thumb-inset`.
+  *(user, 2026-10-12)*
 - `OpenAI Sans` bundled: it is listed first and falls back to system fonts.
 - A page counter (previous, "n / m", next) in the chrome.
 - The rail open by default: the editor is for one slide at a time until the
@@ -300,20 +339,24 @@ pre-paint script in `packages/web/index.html`.
 panes open, the rail closed and the panel closed, at 1440x900 and 390x844
 (no Every deck link, the rail's pill one `--corner-btn` wide, the mode pill
 one `--gutter` past the toggle or the rail, the visible switch's top at
-`--panel-inset`, and no wrapper with a background or border around it);
+`--panel-inset`, no wrapper with a background or border around it, and at
+1440 each open pane's header row ending at its toggle's bottom edge);
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 
 `e2e/comments.mjs` (View mode: no region and no outlined slot on the slide;
 the Comments tab lists the issue with no input bar and no Resolve).
 `e2e/pane-resize.mjs` (at 1440x900: drag each grip, live widths, the slide
-between the panes, thumbnails at the rail less 46 px, the mode switch one
+between the panes, thumbnails at the rail less two `--thumb-inset`, the mode switch one
 gutter past the rail, toggles unmoved, the limits and the 320 px scene,
 double-click reset, arrow keys, the widths kept across a reload; at 390x844
 no grips). `packages/web/test/paneWidths.test.ts` (limits and fitting).
 `e2e/rail-spacing.mjs` (at 1440x900 and 390x844, rail open: the three
 gutters, every thumbnail's left and right inset, the gaps between thumbnails,
-and the selected highlight's four paddings, each within 1 px);
+and the selected highlight's four paddings, each within 1 px; every
+thumbnail's hairline on the rail toggle glyph's ink edge; the first thumbnail
+and, at 1440, the panel's first content one `--thumb-pad` under the header
+buttons; the panel's content `--panel-pad` inside its edge);
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
 above were computed per surface; side-by-side with `~/cavitas/scene.html`. `e2e/theme.mjs`: with storage
 cleared the editor and inbox pages have luminance at least 0.95; Dark is dark
