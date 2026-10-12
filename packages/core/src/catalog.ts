@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { HookDef } from "./hookdef.js";
 import type { Layout, Pack, Slot, Usage } from "./pack.js";
 import { defineSlideSchema, figureValueSchema } from "./schema.js";
+import { tableRowsThatFit, tableValueSchema } from "./tables.js";
 import { textSlots } from "./theme.js";
 
 /** What the prompt template needs beyond json-render's catalog data. */
@@ -20,13 +21,13 @@ interface PromptExtras {
  *
  * @param pack - the pack, for its background names.
  * @param layout - the layout whose slots become props.
- * @returns a strict object: every slot is nullable text or a figure value, plus
- *   `background`. Unknown keys are rejected so a misspelt slot is caught.
+ * @returns a strict object: every slot is nullable text, a figure value or a
+ *   table value, plus `background`. Unknown keys are rejected so a misspelt slot is caught.
  */
 export function layoutPropsSchema(pack: Pack, layout: Layout) {
   const shape: Record<string, z.ZodType> = {};
   for (const [name, slot] of Object.entries(layout.slots)) {
-    shape[name] = slot.role === "figure" ? figureValueSchema : z.string().nullable();
+    shape[name] = slot.role === "figure" ? figureValueSchema : slot.role === "table" ? tableValueSchema(Object.keys(pack.tables)) : z.string().nullable();
   }
   const backgrounds = Object.keys(pack.backgrounds) as [string, ...string[]];
   shape.background = z.enum(backgrounds).nullable();
@@ -54,7 +55,7 @@ export function usageLines(usage: Usage | null): string[] {
  * @returns plain text lines, one per slot.
  */
 export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: Record<string, HookDef>): string[] {
-  const lines = [`### ${name}`, layout.description, ...usageLines(layout.usage)];
+  const lines = [`### ${name}`, layout.description, ...usageLines(layout.usage), `Background: ${layout.background}`];
   const limits = new Map(textSlots(pack, layout).map((t) => [t.name, t]));
   for (const [slotName, slot] of Object.entries(layout.slots)) {
     const text = limits.get(slotName);
@@ -62,7 +63,9 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
     if (text) {
       const chars = pack.rules.maxChars[slot.role];
       const charNote = chars ? `, at most ${chars} characters` : "";
-      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}${textHookNote(slot, hooks)}`);
+      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote}${flowNote(slot)})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}${textHookNote(slot, hooks)}`);
+    } else if (slot.role === "table") {
+      lines.push(tableLine(pack, slotName, slot));
     } else {
       const hook = slot.hook ? hooks[slot.hook] : undefined;
       const hookNote = hook ? `; or {"hook": "${hook.name}", "inputs": ...} with inputs ${JSON.stringify(hook.inputs)}` : "";
@@ -70,6 +73,24 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
     }
   }
   return lines;
+}
+
+/** Where a flowed slot starts: `, starts 12 pt below table:b, so it loses lines as that grows`. */
+function flowNote(slot: Slot): string {
+  return slot.below ? `, starts ${slot.below.gap} pt below ${slot.below.slot}, so it loses lines as that grows` : "";
+}
+
+/**
+ * One table slot for agents: its width, how many rows fit, its style and the value shape.
+ */
+function tableLine(pack: Pack, name: string, slot: Slot): string {
+  const [, , w, h] = slot.box;
+  const style = pack.tables[slot.tableStyle ?? ""];
+  const fit = style ? `, at most ${tableRowsThatFit(style, h)} rows of one line at ${style.size} pt${style.header ? " under a header row" : ""}` : "";
+  const flow = flowNote(slot);
+  const others = Object.keys(pack.tables).filter((t) => t !== slot.tableStyle);
+  const pick = others.length ? `; "tableStyle" may pick ${others.map((t) => `"${t}"`).join(" or ")}` : "";
+  return `- \`${name}\` (table, ${w} pt wide${fit}${flow}, style ${slot.tableStyle}): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck${pick}${slot.description ? `. ${slot.description}` : ""}${sampleNote(slot)}`;
 }
 
 /**
@@ -107,7 +128,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "A slide is one JSON file: {\"root\": \"s\", \"elements\": {\"s\": {\"type\": LAYOUT, \"props\": {SLOT: CONTENT}, \"children\": []}}}.",
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
-    `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`, default ${pack.defaultBackground}).`,
+    `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
     "",
     "## Layouts",
   ];

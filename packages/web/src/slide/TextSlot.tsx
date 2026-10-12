@@ -6,11 +6,11 @@
  * raw text.
  */
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
-import { fontFamilyOf, hookedTextOf, linePitch, placeholderOf, type ResolvedTextSlot } from "@folio/core";
+import { fontFamilyOf, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
 import { domToMarkup, markupToHtml } from "./markupDom";
-import { measureText } from "./measure";
+import { measureText, PX_PER_PT } from "./measure";
 
 const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-start", middle: "center", bottom: "flex-end" };
 
@@ -44,23 +44,29 @@ function textStyle(text: ResolvedTextSlot, family: string, ink: string): CSSProp
  * @param props.text - the slot with its resolved style and limit.
  * @param props.value - the markup string, or null for an empty slot.
  * @param props.ink - the background variant's ink colour.
+ * @param props.box - the box as laid out: the declared one, or the flowed one
+ *   of a slot placed `below` another (its height may be zero or less).
+ * @param props.onReach - told how far the text reaches below the box top, in
+ *   pt, when another slot sits below this one.
  */
-export function TextSlot({ text, value, ink }: { text: ResolvedTextSlot; value: string | null; ink: string }) {
+export function TextSlot({ text: declared, value, ink, box, onReach }: { text: ResolvedTextSlot; value: string | null; ink: string; box: Box; onReach?: (pt: number) => void }) {
   const env = useSlideEnv();
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
-  const [x, y, w, h] = text.slot.box;
+  const [x, y, w, h] = box;
+  const text = { ...declared, lineLimit: lineLimitOf(declared.slot, declared.style, Math.max(0, h)) };
   const raw = value ?? "";
   const hooked = text.slot.hook && raw ? env.figure(text.name, { hook: text.slot.hook, input: raw }) : null;
-  const edit = useSlotEditing(text, raw, hookedTextOf(raw, hooked?.output), textRef, boxRef);
+  const edit = useSlotEditing(text, raw, hookedTextOf(raw, hooked?.output), textRef, boxRef, declared.slot.below ? h : undefined, onReach);
   const over = env.overflow[text.name];
-  const overflowing = !!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5));
-  const overflow = overflowing ? (over.lines > text.lineLimit ? "lines" : "width") : undefined;
+  const squeezed = !!declared.slot.below && h <= 0;
+  const overflowing = squeezed || (!!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5)));
+  const overflow = !overflowing ? undefined : squeezed ? "flow" : over!.lines > text.lineLimit ? "lines" : "width";
   const sample = env.mode === "edit" || env.mode === "thumb" ? placeholderOf(text.name, text.slot) : undefined;
   const outline = env.mode === "print" || env.mode === "thumb" || env.mode === "view" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
   return (
-    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
-      <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink), minHeight: sample ? `${linePitch(text.style)}pt` : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
+    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
+      <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink), minHeight: sample ? `${linePitch(text.style)}pt` : undefined, flexShrink: 0 }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
       {hooked && env.mode === "edit" ? <HookBadge figure={textHookState(hooked, raw)} /> : null}
     </div>
   );
@@ -82,15 +88,21 @@ function textHookState(hooked: FigureState, raw: string): FigureState {
  * @param shown - what the slot shows when not being edited: a text hook's
  *   output for `raw`, or `raw` itself.
  * @param textRef - the editable element; `boxRef` the slot box.
+ * @param flowedPt - the laid-out height of a slot placed `below` another, sent with the measurement.
+ * @param onReach - told the bottom of the last line, in pt below the box top (0 when empty).
  * @returns the event handlers for the editable element. While it has focus,
  *   the DOM is the user's and is not overwritten by a re-render.
  */
-function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>) {
+function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>, flowedPt?: number, onReach?: (pt: number) => void) {
   const env = useSlideEnv();
   const [editing, setEditing] = useState(false);
   const measure = () => {
-    markEmpty(textRef.current);
-    if (boxRef.current && textRef.current) env.onSlotMeasured?.(measureText(text.name, textRef.current, boxRef.current, linePitch(text.style)));
+    const el = textRef.current;
+    markEmpty(el);
+    if (!boxRef.current || !el) return;
+    const m = measureText(text.name, el, boxRef.current, linePitch(text.style));
+    env.onSlotMeasured?.(flowedPt === undefined ? m : { ...m, boxPt: flowedPt });
+    onReach?.(el.hasAttribute("data-empty") ? 0 : (el.offsetTop + el.offsetHeight) / PX_PER_PT);
   };
   useLayoutEffect(() => {
     if (!editing && textRef.current) textRef.current.innerHTML = markupToHtml(shown);

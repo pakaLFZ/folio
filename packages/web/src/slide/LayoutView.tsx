@@ -1,11 +1,15 @@
 /**
  * A layout instance: background variant, decorations, then every slot at its
  * box. This is the one component every json-render element type maps to.
+ * Slots that sit `below` another are placed from the measured reach of the
+ * slot above, so their boxes follow it on every render.
  */
-import { backgroundOf, fontFamilyOf, linePitch, resolveAliases, textSlots } from "@folio/core";
+import { useCallback, useMemo, useState } from "react";
+import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, resolveAliases, textSlots, type Layout, type Pack } from "@folio/core";
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
 import { FigureSlot } from "./FigureSlot";
+import { TableSlot } from "./TableSlot";
 import { TextSlot } from "./TextSlot";
 
 /**
@@ -16,36 +20,52 @@ import { TextSlot } from "./TextSlot";
  */
 export function LayoutView({ layout: layoutName, props: given }: { layout: string; props: Record<string, unknown> }) {
   const env = useSlideEnv();
+  const layout = env.pack.layouts[layoutName];
+  return layout ? <LayoutBody layout={layout} props={resolveAliases(given, layout.aliases)} /> : <UnknownLayout name={layoutName} />;
+}
+
+/** The slide of a known layout. */
+function LayoutBody({ layout, props }: { layout: Layout; props: Record<string, unknown> }) {
+  const env = useSlideEnv();
   const pack = env.pack;
-  const layout = pack.layouts[layoutName];
-  if (!layout) return <UnknownLayout name={layoutName} />;
-  const props = resolveAliases(given, layout.aliases);
-  const bg = backgroundOf(pack, props.background as string | null);
-  const texts = new Map(textSlots(pack, layout).map((t) => [t.name, t]));
+  const bg = backgroundOf(pack, layout, props.background as string | null);
+  const texts = useMemo(() => new Map(textSlots(pack, layout).map((t) => [t.name, t])), [pack, layout]);
+  const followed = useMemo(() => followedSlots(layout), [layout]);
+  const [reach, setReach] = useState<Record<string, number>>({});
+  const onReach = useCallback((name: string, pt: number) => setReach((r) => (r[name] !== undefined && Math.abs(r[name] - pt) < 0.05 ? r : { ...r, [name]: pt })), []);
+  const boxes = flowBoxes(layout, reach);
   return (
     <div style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
       {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
-      {layout.decorations
-        .filter((d) => !d.backgrounds || d.backgrounds.includes(bg.name))
-        .map((d, i) => {
-          const [x, y, w, h] = d.box;
-          const box = { position: "absolute" as const, left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt` };
-          if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" style={{ ...box, objectFit: "contain" }} />;
-          const style = d.style ? pack.roles[d.style] : undefined;
-          return style ? (
-            <div key={i} style={{ ...box, fontFamily: fontFamilyOf(pack, style), fontSize: `${style.size}pt`, fontWeight: style.weight, lineHeight: `${linePitch(style)}pt`, color: style.color ?? bg.ink, whiteSpace: "pre" }}>
-              {d.text}
-            </div>
-          ) : null;
-        })}
+      <Decorations pack={pack} layout={layout} background={bg.name} ink={bg.ink} />
       {Object.entries(layout.slots).map(([name, slot]) => {
         const text = texts.get(name);
         const value = props[name];
-        if (text) return <TextSlot key={name} text={text} value={typeof value === "string" ? value : null} ink={bg.ink} />;
-        return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} value={value ?? null} /> : null;
+        const box = boxes[name]!;
+        const report = followed.has(name) ? (pt: number) => onReach(name, pt) : undefined;
+        if (text) return <TextSlot key={name} text={text} box={box} value={typeof value === "string" ? value : null} ink={bg.ink} onReach={report} />;
+        if (slot.role === "table") return <TableSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} onReach={report} />;
+        return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} box={box} value={value ?? null} /> : null;
       })}
     </div>
   );
+}
+
+/** The layout's decorations shown on this background variant. */
+function Decorations({ pack, layout, background, ink }: { pack: Pack; layout: Layout; background: string; ink: string }) {
+  return layout.decorations
+    .filter((d) => !d.backgrounds || d.backgrounds.includes(background))
+    .map((d, i) => {
+      const [x, y, w, h] = d.box;
+      const box = { position: "absolute" as const, left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt` };
+      if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" style={{ ...box, objectFit: "contain" }} />;
+      const style = d.style ? pack.roles[d.style] : undefined;
+      return style ? (
+        <div key={i} style={{ ...box, fontFamily: fontFamilyOf(pack, style), fontSize: `${style.size}pt`, fontWeight: style.weight, lineHeight: `${linePitch(style)}pt`, color: style.color ?? ink, whiteSpace: "pre" }}>
+          {d.text}
+        </div>
+      ) : null;
+    });
 }
 
 /** Shown in place of a slide whose layout the pack does not have. */

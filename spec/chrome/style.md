@@ -11,6 +11,15 @@
   latest screenshot supersedes the earlier pane-radius request for buttons)*
 - The rail toggle sits directly on its panel with no gray well or selected
   fill around it. *(user, 2026-10-13)*
+- Blue circle on the panel toggle (the `PanelRight` icon at the far right of
+  the top-right icon group, inside the same gray well as Export PDF, Inbox
+  and Theme): "move the right panel open close button out of the button
+  gorup" *(user, 2026-10-13)*. The well keeps Export PDF, Inbox and Theme
+  only; the toggle stands on its own to the right of it, `--gutter` away,
+  with no gray well or selected fill of its own, the mirror of the rail
+  toggle: same icon size, same top-row centre line, and the same inset from
+  the pane's right edge as the rail toggle has from the left. The toggle does
+  not move when the panel opens or closes.
 - The bottom sketch toolbar's icon buttons, including its selected cursor,
   use the same square button size as the panel header icons. *(user,
   2026-10-13)*
@@ -147,10 +156,14 @@
   control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
   cavitas: the rail's header holds the rail toggle alone, one corner button;
-  the panel's header holds, right-aligned, the PDF export button, the inbox,
-  the theme switch and the panel toggle, and nothing else (the export button
-  `--corner-gap` left of the inbox, its size and hover; *user, 2026-10-12*): no deck title, no totals line and no
-  live dot. The header row is one `--corner-btn` less one `--glass-edge-w`
+  the panel's header holds, right-aligned, the PDF export button, the inbox
+  and the theme switch in one gray well, and nothing else (the export button
+  `--corner-gap` left of the inbox, its size and hover; *user, 2026-10-12*):
+  no deck title, no totals line and no live dot. The panel toggle stands
+  outside that well, `--gutter` to its right, with no gray well or selected
+  fill of its own: the mirror of the rail toggle, which sits directly on its
+  pane with no well *(user, 2026-10-13: "move the right panel open close
+  button out of the button gorup")*. The header row is one `--corner-btn` less one `--glass-edge-w`
   (the pane's own hairline, counted once since the toggle floats above it,
   outside the border): it ends at the toggles' bottom edge, so the toggle's
   corner is unchanged. The error and warning total is the Warnings
@@ -459,6 +472,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   number in a component instead of a token. *(user, 2026-10-12)*
 - Toggles floating outside their panes, or a toggle that moves or changes size
   when its pane opens or closes.
+- The panel toggle inside the icon well with Export PDF, Inbox and Theme.
+  *(user, 2026-10-13: "move the right panel open close button out of the
+  button gorup")*
 - Every deck in the editor's corner by default. *(user, 2026-10-12)*
 - A gap between the mode pill and the rail (or its toggle) other than the
   gutter. *(user, 2026-10-12)*
@@ -515,7 +531,11 @@ rail's first thumbnail or the panel's first content, on the Slide tab the
 Template bank header row), both `--panel-header-pad`, and the rail's first
 thumbnail and the panel's first content starting at the same y; the zoom chip hidden at fit, shown on the mode
 switch's centre line after a wheel zoom, and gone after the linger delay;
-and the sketch toolbar's centre line matching the panel's tab bar.
+and the sketch toolbar's centre line matching the panel's tab bar; and that
+the panel toggle sits outside the icon well, on the row's own centre line,
+`--gutter` right of the well, its inset from the pane's right edge equal to
+the rail toggle's inset from the left, with no painted background or border
+of its own.
 
 `e2e/comments.mjs` (View mode: no region and no outlined slot on the slide;
 the Comments tab lists the issue with no input bar and no Resolve).

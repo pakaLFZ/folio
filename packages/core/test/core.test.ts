@@ -153,12 +153,13 @@ describe("catalog.prompt()", () => {
     const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", output: "figure" as const, inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] } };
     await expect(buildCatalog(pack, hooks).prompt()).toMatchFileSnapshot("./golden/prompt-nus-icl.txt");
   });
-  it("prints each layout's usage note between its description and its slots", () => {
+  it("prints each layout's usage note and background between its description and its slots", () => {
     const prompt = buildCatalog(pack).prompt();
     const section = prompt.slice(prompt.indexOf("### note-figure"), prompt.indexOf("### three-figures")).split("\n");
     expect(section[2]).toBe(`When: ${pack.layouts["note-figure"]!.usage!.when}`);
     expect(section[3]).toBe(`How: ${pack.layouts["note-figure"]!.usage!.how}`);
-    expect(section[4]).toMatch(/^- `title`/);
+    expect(section[4]).toBe("Background: plain");
+    expect(section[5]).toMatch(/^- `title`/);
     expect(prompt.split("\n")[1]).toBe(`When: ${pack.usage!.when}`);
   });
 });

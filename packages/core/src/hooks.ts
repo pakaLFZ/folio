@@ -6,6 +6,7 @@
 import { Ajv, type ValidateFunction } from "ajv";
 import type { HookKind } from "./hookdef.js";
 import { hashParts } from "./ids.js";
+import { tableDataSchema, type TableData } from "./tables.js";
 import { makeWarning, type FolioLocation, type FolioWarning } from "./warnings.js";
 
 /** What identifies a hook's code: name, declared version and a hash of its files. */
@@ -89,7 +90,7 @@ export function slotHookKey(kind: HookKind, input: unknown, slot: { name: string
 }
 
 /** A text or table hook's output, as stored beside the input it was made from. */
-export type HookOutput = { text: string } | { columns: string[]; rows: unknown[][] };
+export type HookOutput = { text: string } | TableData;
 
 /**
  * Check what a text or table hook returned.
@@ -101,11 +102,10 @@ export type HookOutput = { text: string } | { columns: string[]; rows: unknown[]
 export function checkHookOutput(kind: Exclude<HookKind, "figure">, value: unknown): { ok: true; output: HookOutput } | { ok: false; reason: string } {
   const v = (value ?? {}) as Record<string, unknown>;
   if (kind === "text") return typeof v.text === "string" ? { ok: true, output: { text: v.text } } : { ok: false, reason: 'it printed no {"text": "..."} line' };
-  const columns = v.columns;
-  const rows = v.rows;
-  if (!Array.isArray(columns) || !columns.every((c) => typeof c === "string")) return { ok: false, reason: 'it printed no {"columns": [...], "rows": [...]} line with string columns' };
-  if (!Array.isArray(rows) || !rows.every((r) => Array.isArray(r) && r.length === columns.length)) return { ok: false, reason: `its rows are not lists of ${columns.length} cells` };
-  return { ok: true, output: { columns, rows: rows as unknown[][] } };
+  const table = tableDataSchema.safeParse({ columns: v.columns, rows: v.rows });
+  if (table.success) return { ok: true, output: table.data };
+  const issue = table.error.issues[0];
+  return { ok: false, reason: `its table is not {"columns": [...], "rows": [[...]]}: ${issue?.path.join(".") || "table"}: ${issue?.message ?? "invalid"}` };
 }
 
 /**
@@ -144,6 +144,25 @@ export function parseHookStdout(stdout: string): { warnings: RunRecord["warnings
 export function hookedTextOf(raw: string, cached: { input: unknown; output: unknown } | null | undefined): string {
   const text = (cached?.output as { text?: unknown } | undefined)?.text;
   return cached && cached.input === raw && typeof text === "string" ? text : raw;
+}
+
+/**
+ * The rows a hooked table slot shows.
+ *
+ * @param value - the slot's stored value: rows inline, or `{src}`.
+ * @param cached - the last good output with the input it was made from, if any.
+ * @param current - whether the hook's last good output is for the slot's
+ *   current input (the server's word, needed for a `{src}` table whose rows
+ *   the browser does not hold).
+ * @returns the hook's table when it was made from this content, else null:
+ *   the slot then draws its raw content.
+ */
+export function hookedTableOf(value: unknown, cached: { input: unknown; output: unknown } | null | undefined, current: boolean): TableData | null {
+  const output = tableDataSchema.safeParse(cached?.output);
+  if (!cached || !output.success) return null;
+  const v = (value ?? {}) as { columns?: unknown; rows?: unknown; src?: unknown };
+  if (typeof v.src === "string") return current ? output.data : null;
+  return canonicalJson(cached.input) === canonicalJson({ columns: v.columns, rows: v.rows }) ? output.data : null;
 }
 
 /**

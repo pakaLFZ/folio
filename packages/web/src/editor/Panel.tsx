@@ -66,8 +66,8 @@ export function Panel({ store, state, tabs, tab, onTab, unread, open, wide, onTo
         </Tip>
         <ThemeSwitch className="corner-fill size-[var(--corner-hit)] rounded-chip" /></> : null}
         </div>
-        <PanelToggle open={open} onToggle={onToggle} />
       </div>
+      <PanelToggle open={open} onToggle={onToggle} />
       <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
         <div className="pane-header" aria-hidden />
         <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">

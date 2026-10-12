@@ -60,6 +60,9 @@ async function measure(page) {
     inboxIcon: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] a') : null,
     exportIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]') : null,
     theme: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Theme"]').count() ? await rect(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]') : null,
+    toggleWellBg: await page.locator('[data-chrome="panel-toggle"]').first().evaluate((el) => getComputedStyle(el).backgroundColor),
+    toggleBox: await rect(page, '[data-chrome="panel-toggle"]'),
+    wellBox: await rect(page, '[data-chrome="panel-actions"]'),
     themeIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Theme"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]') : null,
     glyphs: await Promise.all([
       '[data-chrome="rail-toggles"] button', modeSwitch + ' button',
@@ -148,6 +151,10 @@ async function check(width, height) {
         expect(s.inboxFill.top > s.panelPane.y + 0.5, `${width}: inbox hover touches the panel's top edge`);
         expect(s.themeFill.top > s.panelPane.y + 0.5, `${width}: theme hover touches the panel's top edge`);
       }
+      // The panel toggle sits outside the icon well: a small gap from it, no
+      // painted well of its own.
+      expect(Math.abs(s.toggleBox.x - s.wellBox.right - gap) < 1, `${width}: panel toggle gap from the well ${(s.toggleBox.x - s.wellBox.right).toFixed(2)} != --gutter ${gap}`);
+      expect(s.toggleWellBg === "rgba(0, 0, 0, 0)", `${width}: panel toggle wrapper is painted (${s.toggleWellBg})`);
       // Equal space above the row (pane top to the hover fill's top) and below it (button bottom to the first
       // content), both the same --panel-header-pad token used to inset the hover boxes.
       if (s.railThumb) {
@@ -165,6 +172,10 @@ async function check(width, height) {
   }
   expect(Math.abs(railShut.mode.x - railShut.rail.right - gap) < 0.01, `${width}: rail shut, mode pill not one gutter past the toggle`);
   expect(Math.abs(open.mode.x - open.railPane.right - gap) < 0.01, `${width}: rail open, mode pill not one gutter past the rail`);
+  if (width >= 900) {
+    const railInset = open.rail.x - open.railPane.x, panelInset = open.panelPane.right - open.toggleBox.right;
+    expect(Math.abs(railInset - panelInset) < 1, `${width}: panel toggle inset from the pane's right edge ${panelInset.toFixed(2)} != rail toggle's inset from the left ${railInset.toFixed(2)}`);
+  }
   const closed = states["both closed"];
   expect(Math.abs(closed.rail.y - inset) < 0.01, `${width}: closed rail toggle top ${closed.rail.y}, not ${inset}`);
   expect(width < 900 || Math.abs(closed.panel.y - inset - 2) < 0.01, `${width}: closed panel toggle top ${closed.panel.y}, not ${inset + 2}`);

@@ -613,6 +613,7 @@ Steps 1 to 9 are built and committed; step 10 (the pptx importer) waits for the 
 - A hook's temporary working folder under `.folio/hooks/tmp/` is removed after the run. It is folio's own scratch, never user material; everything a run produces is either in the cache or in the hook log.
 - Spike 1b compares the browser with headless Chromium and with the PDF only, per the user's answer; PowerPoint was not compared.
 - Agents never see the user's drafts: `folio inbox` excludes them.
+- 2026-10-13: the pack-wide `defaultBackground` is gone; every layout names its `background` and a slide's own prop overrides it. Tables are a slot role with named styles in the pack's `tables`, and any slot may flow `below` another (`spec/slides/tables.md`). The flow is computed by a pure `flowBoxes` from what the page measures, so the live view and print agree.
 
 **Measured.** PDF MediaBox 960 x 540 pt; the PDF breaks the note on the same words as the live view (18 lines compared). One event stream carries ten tabs over two decks; a CLI edit reaches every tab of its deck in about 40 ms; 1000 readings on one deck leave another deck's edits at 4 to 10 ms. Warm Python hooks draw in 0.031 s after a 0.38 s first run, against 0.435 s per figure in spawn mode. Chrome greys pass 4.5:1 on every surface.
 

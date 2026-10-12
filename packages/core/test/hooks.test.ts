@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildCatalog, checkHookOutput, hookCacheKey, hookedTextOf, hookSlotProblems, hookWarnings, loadHookDef, loadPack,
+  buildCatalog, checkHookOutput, hookCacheKey, hookedTableOf, hookedTextOf, hookSlotProblems, hookWarnings, loadHookDef, loadPack,
   makeSlideSpec, parseHookStdout, slideContentWarnings, slotHookKey, slotKind, type HookDef, type RunRecord,
 } from "../src/index.js";
 
@@ -12,15 +12,17 @@ const packJson = {
   version: 1,
   canvas: { w: 960, h: 540, unit: "pt" },
   roles: { title: { size: 20, lineHeight: 1.2 }, body: { size: 14, lineHeight: 1.2 } },
+  tables: { plain: { size: 12, lineHeight: 1.2, cellPad: [2, 4, 2, 4], rule: { color: "#000", width: 0.5 } } },
   backgrounds: { plain: { fill: "#fff", ink: "#000" } },
-  defaultBackground: "plain",
   layouts: {
     notes: {
+      background: "plain",
       description: "A note whose text a hook rewrites.",
       slots: {
         title: { role: "title", box: [20, 10, 920, 30], lines: 1 },
         note: { role: "body", box: [20, 60, 920, 100], lines: 3, hook: "chem" },
         "fig:a": { role: "figure", box: [20, 200, 300, 200], hook: "plot" },
+        "table:a": { role: "table", box: [400, 200, 300, 200], tableStyle: "plain", hook: "gases" },
       },
     },
   },
@@ -35,7 +37,7 @@ const def = (json: object): HookDef => {
   if (!r.ok) throw new Error(r.problems.join("; "));
   return r.hook;
 };
-const hooks = { chem: def({ name: "chem", output: "text", description: "subscripts" }), plot: def({ name: "plot", inputs: { type: "object" } }) };
+const hooks = { chem: def({ name: "chem", output: "text", description: "subscripts" }), plot: def({ name: "plot", inputs: { type: "object" } }), gases: def({ name: "gases", output: "table" }) };
 const stamp = { name: "chem", version: 1, scriptHash: "abc" };
 const slot = { name: "note", role: "body", w: 920, h: 100 };
 
@@ -55,14 +57,15 @@ describe("hook.json output", () => {
 describe("pack load refuses a hook of the wrong kind", () => {
   it("names slot, hook and both kinds", () => {
     expect(hookSlotProblems(pack, hooks)).toEqual([]);
-    const swapped = { chem: hooks.plot, plot: hooks.chem };
+    const swapped = { chem: hooks.plot, plot: hooks.gases, gases: hooks.chem };
     expect(hookSlotProblems(pack, swapped)).toEqual([
       'layouts.notes.slots.note.hook: hook "chem" makes a figure, but note is a text slot (role body); name a hook with "output": "text"',
-      'layouts.notes.slots.fig:a.hook: hook "plot" makes a text, but fig:a is a figure slot (role figure); name a hook with "output": "figure"',
+      'layouts.notes.slots.fig:a.hook: hook "plot" makes a table, but fig:a is a figure slot (role figure); name a hook with "output": "figure"',
+      'layouts.notes.slots.table:a.hook: hook "gases" makes a text, but table:a is a table slot (role table); name a hook with "output": "table"',
     ]);
   });
   it("names a hook the pack lacks", () => {
-    expect(hookSlotProblems(pack, { plot: hooks.plot })[0]).toMatch(/^layouts\.notes\.slots\.note\.hook: hook "chem" is not in hooks\//);
+    expect(hookSlotProblems(pack, { plot: hooks.plot, gases: hooks.gases })[0]).toMatch(/^layouts\.notes\.slots\.note\.hook: hook "chem" is not in hooks\//);
   });
 });
 
@@ -94,9 +97,10 @@ describe("the hook response", () => {
     expect(checkHookOutput("text", { text: 3 }).ok).toBe(false);
   });
   it("accepts a plain {columns, rows} table and refuses ragged rows", () => {
-    const table = { columns: ["gas", "uptake"], rows: [["CO_{2}", 2.1], ["N_{2}", 0.3]] };
+    const table = { columns: ["gas", "uptake"], rows: [["CO_{2}", "2.1"], ["N_{2}", "0.3"]] };
     expect(checkHookOutput("table", table)).toEqual({ ok: true, output: table });
-    expect(checkHookOutput("table", { columns: ["a", "b"], rows: [["x"]] })).toEqual({ ok: false, reason: "its rows are not lists of 2 cells" });
+    expect(checkHookOutput("table", { columns: ["a", "b"], rows: [["x"]] })).toEqual({ ok: false, reason: 'its table is not {"columns": [...], "rows": [[...]]}: rows.0: row 1 has 1 cells; the table has 2 columns' });
+    expect(checkHookOutput("table", { columns: ["a"], rows: [[1]] }).ok).toBe(false);
     expect(checkHookOutput("table", { rows: [] }).ok).toBe(false);
   });
   it("turns an unusable output into FOLIO-HOOK-012", () => {
@@ -122,6 +126,24 @@ describe("what a hooked text slot shows", () => {
     expect(slideContentWarnings(where, spec, pack, AT).map((w) => w.code)).toEqual([]);
     const long = { note: { input: "short", output: { text: "a much longer text" } } };
     expect(slideContentWarnings(where, spec, pack, AT, long).map((w) => w.code)).toEqual(["FOLIO-TXT-001"]);
+  });
+});
+
+describe("what a hooked table slot shows", () => {
+  const raw = { columns: ["gas"], rows: [["CO2"]] };
+  const cached = { input: raw, output: { columns: ["gas"], rows: [["CO_{2}"]] } };
+  it("shows the hook's table made from these rows, whatever the key order or tableStyle", () => {
+    expect(hookedTableOf({ rows: [["CO2"]], columns: ["gas"], tableStyle: "plain" }, cached, false)).toEqual(cached.output);
+  });
+  it("falls back to the raw rows when they changed, before the first run, or when the output is no table", () => {
+    expect(hookedTableOf({ columns: ["gas"], rows: [["N2"]] }, cached, true)).toBeNull();
+    expect(hookedTableOf(raw, null, true)).toBeNull();
+    expect(hookedTableOf(raw, { input: raw, output: { text: "x" } }, true)).toBeNull();
+  });
+  it("trusts the server for a {src} table", () => {
+    const fromFile = { input: raw, output: cached.output };
+    expect(hookedTableOf({ src: "gases.table.json" }, fromFile, true)).toEqual(cached.output);
+    expect(hookedTableOf({ src: "gases.table.json" }, fromFile, false)).toBeNull();
   });
 });
 

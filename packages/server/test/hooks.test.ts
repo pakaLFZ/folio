@@ -41,6 +41,7 @@ describe("accepting a text or table output", () => {
   it("caches a plain {columns, rows} table", () => {
     const store = fakeStore();
     const table = { columns: ["gas"], rows: [["CO_{2}"]] };
+    expect(acceptOutput(store, job("table", { columns: ["gas"], rows: [["CO2"]] }), hookOf({ output: "table" }), "", { columns: ["gas"], rows: [[2]] })?.status).toBe("output");
     expect(acceptOutput(store, job("table", { columns: ["gas"], rows: [["CO2"]] }), hookOf({ output: "table" }), "", table)).toBeNull();
     expect(readOutput(store, "0123456789abcdef")?.output).toEqual(table);
   });
@@ -54,7 +55,7 @@ describe("accepting a text or table output", () => {
 describe("a pack folder", () => {
   it("is refused when a text slot names a figure hook", () => {
     const dir = mkdtempSync(join(tmpdir(), "folio-pack-"));
-    const pack = { name: "p", version: 1, canvas: { w: 100, h: 100, unit: "pt" }, roles: { body: { size: 10, lineHeight: 1.2 } }, backgrounds: { plain: { fill: "#fff", ink: "#000" } }, defaultBackground: "plain", layouts: { l: { description: "", slots: { note: { role: "body", box: [0, 0, 100, 100], hook: "plot" } } } } };
+    const pack = { name: "p", version: 1, canvas: { w: 100, h: 100, unit: "pt" }, roles: { body: { size: 10, lineHeight: 1.2 } }, backgrounds: { plain: { fill: "#fff", ink: "#000" } }, layouts: { l: { background: "plain", description: "", slots: { note: { role: "body", box: [0, 0, 100, 100], hook: "plot" } } } } };
     writeFileSync(join(dir, "pack.json"), JSON.stringify(pack));
     mkdirSync(join(dir, "hooks/plot"), { recursive: true });
     writeFileSync(join(dir, "hooks/plot/hook.json"), JSON.stringify({ name: "plot", command: ["d.py"], inputs: {} }));

@@ -30,6 +30,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 |--------|------|-------|
 | `slides/` | `packs.md` | Portable template packs: theme, layouts, slots, roles, aliases, export and import; the Slide tab's template manager |
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
+| | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
 | | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
 | `live/` | `server-and-addresses.md` | One server per workspace, the port band, `/<deck8>/`, the bootstrap |

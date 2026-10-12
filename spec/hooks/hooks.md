@@ -43,10 +43,9 @@
     nothing in the slide names the hook. It runs whenever the slot receives
     content: from an agent through the CLI or HTTP, or from a browser edit
     (saved on blur or Ctrl+S, as every edit is). An empty slot runs nothing.
-  - **Table**: the layout's `hook` runs on the table content the slot
-    receives (`{columns, rows}`). *Status: the schema, the request, the
-    runner and the cache support it; drawing a table's hook output waits for
-    the table slot (a sibling branch) to be merged.*
+  - **Table**: the layout's `hook` runs on the rows the slot receives: the
+    inline `{columns, rows}`, or the rows read from its `{src}` file. A slide's
+    `tableStyle` is not part of the input, so switching style runs nothing.
 - **One request for every kind**, one JSON object on stdin:
   `{"kind", "slot", "role", "box": {"w", "h"}, "deck", "slide", "input",
   "deck_dir"}`. `input` is what the slot received: the raw text for a text
@@ -55,7 +54,8 @@
   2026-10-12), `dpi`, `out` and `format`.
 - **One response by kind.** Figure: the file written at `out`, at exactly the
   box size, as before. Text: one stdout line `{"text": "<text>"}`. Table: one
-  stdout line `{"columns": [...], "rows": [[...], ...]}`. Any kind may also
+  stdout line `{"columns": [...], "rows": [[...], ...]}`, every cell a string
+  and every row as long as `columns` (the table slot's own shape). Any kind may also
   print warning lines `{"warning", "field"}`. Text output is plain text with
   the slot's own inline markup (`**bold**`, `X_{sub}`, `X^{sup}`) and
   nothing else.
@@ -72,14 +72,17 @@
   `<key>.json` beside it.
 - **What the slot shows.**
   - A figure slot shows its figure; a text slot shows the hook's text for the
-    current raw text. That output is what renders, what the line measurement
-    (overflow) and the character rule (`maxChars`) measure, and what goes
-    into the PDF.
+    current raw text; a table slot draws the hook's rows for its current
+    rows (for a `{src}` table, while the server says the output is current).
+    That output is what renders, what the line measurement (overflow,
+    `OVF-001`), the table measurement (`OVF-003`, `OVF-004`) and the
+    character rule (`maxChars`) measure, what a slot flowing `below` follows,
+    and what goes into the PDF.
   - **While it runs**, a figure slot keeps its last good figure, faded; a
-    text slot shows the raw text. Both carry the quiet "drawing" mark in
+    text or table slot shows its raw content. Both carry the quiet "drawing" mark in
     Edit.
   - **On failure** a figure slot keeps its last good figure (or a placeholder)
-    and a text slot falls back to the raw text; both carry the danger badge in
+    and a text or table slot falls back to its raw content; both carry the danger badge in
     Edit and raise the same warnings.
   - In Edit, focusing a hooked text slot swaps the output for the raw text,
     which is what the user edits; leaving it shows the output again once the
@@ -131,15 +134,17 @@
   stays the only per-slide call). A per-slide call on a text slot would turn
   the stored string into an object that the editor, the markup and the
   character rule all read as text; not built until asked for.
-- Table output is checked and cached but not yet drawn (see above).
+- A `{src}` table's hook runs again when the slide changes, not when only
+  its `.table.json` file is edited.
 
 ## Where it lives
 
 `packages/core/src/hookdef.ts` (`output`, `hookSlotProblems`, `slotKind`),
-`hooks.ts` (`slotHookKey`, `checkHookOutput`, `hookedTextOf`),
+`hooks.ts` (`slotHookKey`, `checkHookOutput`, `hookedTextOf`,
+`hookedTableOf`),
 `packages/server/src/hooks/` (`slots.ts`, `runner.ts`, `state.ts`,
 `routes.ts`, `warm.ts`), `packages/web/src/hooks/useHooks.ts`,
-`slide/FigureSlot.tsx`, `slide/TextSlot.tsx`, `python/folio_hook/`,
+`slide/FigureSlot.tsx`, `slide/TextSlot.tsx`, `slide/TableSlot.tsx`, `python/folio_hook/`,
 `templates/nus-icl/hooks/line-plot/`, `templates/nus-icl/hooks/chem-subscripts/`.
 
 ## Checks
@@ -147,10 +152,16 @@
 `e2e/hooks-queue.mjs` (13 checks, own workspace `e2e/workspace` with probe
 hooks that sleep, fail, warn, crash or draw the wrong size).
 `e2e/hooks-any-slot.mjs` (own workspace `e2e/workspace`, text slots with a
-hook: text set through the API renders the hook's output and the slide keeps
-the raw text; the output is what overflow measures; a failing hook falls back
-to the raw text with `FOLIO-HOOK-002`; a figure hook still draws).
+hook: text set through the API and the CLI renders the hook's output and the
+slide keeps the raw text; the output is what overflow measures; a failing hook
+falls back to the raw text with `FOLIO-HOOK-002`; an empty answer is
+`FOLIO-HOOK-012`; a browser edit edits the raw text; a table slot with a table
+hook draws the hook's rows, inline or from a file, `OVF-003` counts the hook's
+rows, and a failure falls back to the raw rows; a hooked caption flowing
+below the table shows its output under it; a figure hook still draws).
 `packages/core/test/hooks.test.ts` (hook.json `output`, the request and
 response shapes, the cache key, a table output `{columns, rows}`, the pack
-refusing a kind mismatch, the fallback to raw text, `maxChars` measuring the
-output).
+refusing a kind mismatch, the fallback to raw text and raw rows, `maxChars`
+measuring the output), `packages/server/test/hooks.test.ts` (the request
+envelope, caching text and table outputs, nothing cached on failure,
+`chem-subscripts` run as a spawned hook).

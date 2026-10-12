@@ -5,12 +5,13 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
-  hashParts, hookWarnings, makeWarning, resolveAliases, slideRoot, slotHookKey, slotKind, stampOf, validateHookInputs,
+  hashParts, hookWarnings, tableDataSchema, makeWarning, resolveAliases, slideRoot, slotHookKey, slotKind, stampOf, validateHookInputs,
   type FolioWarning, type HookKind, type HookSlot, type SlideSpec, type Slot,
 } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
 import type { LoadedPack } from "../workspace.js";
 import type { LoadedHook } from "./runner.js";
+import { readJson } from "../fsutil.js";
 import { readSlideState } from "./state.js";
 
 export type FoundSlot =
@@ -91,9 +92,24 @@ export function hookedSlots(store: DeckStore, slide: string, spec: SlideSpec | n
   const out: FoundSlot[] = [];
   for (const [name, decl] of Object.entries(layout.slots)) {
     const call = hookCall(decl, props[name]);
-    if (call) out.push(foundSlot(store, slide, name, decl, call, pack));
+    const input = call && slotKind(decl.role) === "table" ? tableInput(store, call.input) : call?.input;
+    if (call && input !== undefined) out.push(foundSlot(store, slide, name, decl, { hook: call.hook, input }, pack));
   }
   return out;
+}
+
+/**
+ * What a table hook receives: the rows alone, inline or read from the deck's
+ * `.table.json` file, so a style change does not run the hook again.
+ *
+ * @returns `{columns, rows}`, or undefined when the rows are not a valid table
+ *   (the slot then reports its own problem and draws nothing from a hook).
+ */
+function tableInput(store: DeckStore, value: unknown): unknown {
+  const v = value as { src?: unknown; columns?: unknown; rows?: unknown };
+  const raw = typeof v.src === "string" ? readJson<unknown>(join(store.dir, v.src), null) : { columns: v.columns, rows: v.rows };
+  const table = tableDataSchema.safeParse(raw);
+  return table.success ? table.data : undefined;
 }
 
 /** One hooked slot, checked against its hook. */
@@ -124,7 +140,7 @@ export function hookSlotWarnings(store: DeckStore, slide: string, found: FoundSl
   const states = readSlideState(store, slide);
   const out: FolioWarning[] = [];
   for (const f of found) {
-    const location = { deck: store.token, slide, slot: f.slot as string };
+    const location = { deck: store.token, slide, slot: f.kind === "ok" ? f.slot.slot : f.slot };
     if (f.kind === "unknown") out.push(makeWarning("FOLIO-HOOK-010", location, { hook: f.hook, pack: packName }, { at, subject: f.hook }));
     if (f.kind === "invalid") for (const i of f.issues) out.push(makeWarning("FOLIO-HOOK-001", location, { jsonPath: i.jsonPath, reason: i.reason }, { at, subject: i.jsonPath }));
     if (f.kind === "mismatch") out.push(makeWarning("FOLIO-HOOK-012", location, { hook: f.hook, reason: f.reason }, { at, subject: f.hook }));

@@ -12,6 +12,21 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Severity: warning; kind: fail; source: overflow
 - Message: Slot <slot> text runs <overPt> pt past its box width; the slot does not wrap.
 
+## FOLIO-OVF-003
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Table <slot> is <heightPt> pt tall with <rows> rows; its box holds <maxPt> pt.
+
+## FOLIO-OVF-004
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Table <slot>: <cell> wraps onto <lines> lines; every table row is one line.
+
+## FOLIO-OVF-005
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Slot <slot> sits below <above> and is left <heightPt> pt tall.
+
 ## FOLIO-TXT-001
 
 - Severity: warning; kind: fail; source: rule
@@ -36,6 +51,11 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 
 - Severity: warning; kind: fail; source: figure
 - Message: Figure file <path> does not exist.
+
+## FOLIO-TAB-001
+
+- Severity: warning; kind: fail; source: figure
+- Message: Table file <path> cannot be used: <reason>.
 
 ## FOLIO-HOOK-001
 

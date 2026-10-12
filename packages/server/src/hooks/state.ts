@@ -107,11 +107,12 @@ export function logHook(store: DeckStore, record: Record<string, unknown>): void
  * What the browser needs of a slot's state.
  *
  * @returns phase, the last good key and its extension, and for a text or
- *   table hook the last good output with the input it was made from.
+ *   table hook the last good output with the input it was made from, and
+ *   whether it is for the slot's current input.
  */
 export function slotView(store: DeckStore, state: SlotState) {
   const ext = state.goodKey ? cachedExt(store, state.goodKey) : null;
-  return { phase: state.phase, goodKey: state.goodKey, ext, ...(ext === OUTPUT_EXT ? { output: readOutput(store, state.goodKey) } : {}) };
+  return { phase: state.phase, goodKey: state.goodKey, ext, ...(ext === OUTPUT_EXT ? { output: readOutput(store, state.goodKey), current: state.goodKey === state.key } : {}) };
 }
 
 /**

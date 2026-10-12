@@ -19,6 +19,8 @@ export interface FigureState {
   url: string | null;
   state: "ok" | "drawing" | "failed" | "paused" | "stale" | "missing" | "none";
   output?: HookOutput | null;
+  /** Whether `output` was made from the slot's current input (the server's word). */
+  current?: boolean;
   message?: string;
 }
 
@@ -33,6 +35,8 @@ export interface SlideEnv {
   selectedSlot: string | null;
   /** A slot's figure or hook state; a hooked text slot passes `{hook, input}`. */
   figure: (slot: string, value: unknown) => FigureState;
+  /** The URL of a deck-relative file, such as a table's `.table.json`; absent where no deck is open. */
+  fileUrl?: (path: string) => string;
   onSlotMeasured?: (m: MeasuredSlot) => void;
   onCommit?: (slot: string, value: string) => void;
   onSelectSlot?: (slot: string | null) => void;
