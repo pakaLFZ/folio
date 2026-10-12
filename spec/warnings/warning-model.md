@@ -31,9 +31,9 @@
 - Output: human lines with a total (errors, warnings, notes), `--json`,
   `--sarif` (SARIF 2.1.0), `--format github`. Exit 0 by default;
   `--max-warnings N` and `--fail-on new` exit 1; 2 is for usage or faults.
-- In the browser: the slot's outline and counter, a dot on the rail, totals in
-  the panel header, and the Warnings tab grouped by slide with Acknowledge
-  (reason required).
+- In the browser: the slot's outline and counter, a dot on the rail, the
+  error and warning total as the Warnings tab's count, and the Warnings tab
+  grouped by slide with Acknowledge (reason required).
 
 ## Never
 

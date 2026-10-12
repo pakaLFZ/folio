@@ -43,6 +43,9 @@
   top (the middle view mode thing)" *(user, 2026-10-12)*. The pill stood on
   the toggle row inside the panes' headers, its top 8 px (one hairline and
   the header padding) below the panes' tops.
+- Of the deck title and the "0 err 0 warn 1 note" line in the panel header,
+  struck in red: "remove them" *(user, 2026-10-12)*. The header keeps only its
+  buttons; the counts reach the user through the Warnings tab's count.
 
 ## Behaviour
 
@@ -56,8 +59,11 @@
   control row at the top, the comment toolbar at the foot.
 - Each pane's toggle stands inside the pane, in its header row, as in
   cavitas: the rail's header holds the rail toggle alone, one corner button;
-  the panel's header holds the panel toggle after the inbox. Every deck (a
-  link to the landing page) is hidden by default and stands before the rail
+  the panel's header holds, right-aligned, the inbox, the theme switch and
+  the panel toggle, and nothing else: no deck title, no totals line and no
+  live dot. The row keeps its height (one `--corner-btn` tall), so the
+  toggle's corner is unchanged. The error and warning total is the Warnings
+  tab's count. Every deck (a link to the landing page) is hidden by default and stands before the rail
   toggle, `--corner-gap` from it, only when the workspace's `folio.toml` sets
   `[editor] show_deck_list = true`; the server reads it and writes it into the
   deck page's bootstrap (`window.__FOLIO__.editor.showDeckList`). The landing
@@ -211,6 +217,8 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   gutter. *(user, 2026-10-12)*
 - A mode pill whose top edge is not the panes' top edge, or set on the
   toggle row inside the panes' headers. *(user, 2026-10-12)*
+- The deck title and the err/warn/note line in the panel header.
+  *(user, 2026-10-12)*
 
 ## Where it lives
 
