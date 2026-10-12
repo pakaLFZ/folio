@@ -12,6 +12,7 @@ import {
 } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
 import { atomicWrite, formatJson, readJson } from "./fsutil.js";
+import { slideOutputs } from "./hooks/state.js";
 import type { Workspace } from "./workspace.js";
 
 /** A source of warnings for one slide, plugged in by the hook and comment services. */
@@ -66,7 +67,7 @@ export class WarningService {
     const pack = this.workspace.packOf(store);
     if (!record.spec) current.push(makeWarning("FOLIO-SPEC-003", where, { reason: record.error ?? "unreadable" }, { at }));
     else if (pack) {
-      current.push(...slideContentWarnings(where, record.spec, pack.pack, at), ...this.figureWarnings(store, id, record.spec, at));
+      current.push(...slideContentWarnings(where, record.spec, pack.pack, at, slideOutputs(store, id)), ...this.figureWarnings(store, id, record.spec, at));
     }
     const fresh = measured && measured.rev === record.rev ? measured : null;
     const slots = fresh?.slots ?? (previous?.measuredRev === record.rev ? previous.measured : null);

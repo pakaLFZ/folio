@@ -6,7 +6,7 @@ import type { FolioApp } from "../app.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpkit.js";
 import { deckOr404 } from "../routes-deck.js";
 import type { HookService } from "./service.js";
-import { cachedExt, deckHookState, hooksDir, type SlotState } from "./state.js";
+import { deckHookState, hooksDir, slotView, type SlotState } from "./state.js";
 
 /**
  * Register the hook routes.
@@ -19,7 +19,7 @@ export function hookRoutes(router: Router, app: FolioApp, hooks: HookService | n
   router.on("GET", "/:deck/hooks", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
-    const view = (s: SlotState) => ({ phase: s.phase, goodKey: s.goodKey, ext: s.goodKey ? cachedExt(store, s.goodKey) : null, message: s.record && s.record.status !== "ok" ? s.record.status : undefined });
+    const view = (s: SlotState) => ({ ...slotView(store, s), message: s.record && s.record.status !== "ok" ? s.record.status : undefined });
     const slides = Object.fromEntries(Object.entries(deckHookState(store)).map(([slide, slots]) => [slide, Object.fromEntries(Object.entries(slots).map(([slot, s]) => [slot, view(s)]))]));
     sendJson(res, 200, { slides });
   });

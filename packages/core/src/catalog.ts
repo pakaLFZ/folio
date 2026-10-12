@@ -63,7 +63,7 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
     if (text) {
       const chars = pack.rules.maxChars[slot.role];
       const charNote = chars ? `, at most ${chars} characters` : "";
-      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote}${flowNote(slot)})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}`);
+      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote}${flowNote(slot)})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}${textHookNote(slot, hooks)}`);
     } else if (slot.role === "table") {
       lines.push(tableLine(pack, slotName, slot));
     } else {
@@ -91,6 +91,17 @@ function tableLine(pack: Pack, name: string, slot: Slot): string {
   const others = Object.keys(pack.tables).filter((t) => t !== slot.tableStyle);
   const pick = others.length ? `; "tableStyle" may pick ${others.map((t) => `"${t}"`).join(" or ")}` : "";
   return `- \`${name}\` (table, ${w} pt wide${fit}${flow}, style ${slot.tableStyle}): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck${pick}${slot.description ? `. ${slot.description}` : ""}${sampleNote(slot)}`;
+}
+
+/**
+ * What an agent must know about a text slot whose layout names a hook.
+ *
+ * @returns `. Hook "name" rewrites ...` with the hook's description, or "".
+ */
+function textHookNote(slot: Slot, hooks: Record<string, HookDef>): string {
+  const hook = slot.hook ? hooks[slot.hook] : undefined;
+  if (!hook) return "";
+  return `. Hook "${hook.name}" rewrites this text before it is shown; write the plain text, the slide keeps it as written${hook.description ? ` (${hook.description})` : ""}`;
 }
 
 /**

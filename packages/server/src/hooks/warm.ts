@@ -1,6 +1,6 @@
 /**
  * Warm mode: a few long-lived Python workers per hook version import the hook
- * once and draw one figure per request. One job per worker at a time; a timeout
+ * once and answer one request at a time (a figure, a text or a table). One job per worker at a time; a timeout
  * or crash kills the worker's process group and the next job gets a fresh one;
  * a worker is retired after 50 jobs so a leak cannot grow without end.
  */
@@ -12,7 +12,7 @@ import { execa, type ResultPromise } from "execa";
 import type { Job, RunRecord } from "@folio/core";
 import { hookEnv } from "./runtime.js";
 import { hooksDir } from "./state.js";
-import { hookRequest, storeFigure, verifyOutput, type RunOptions } from "./runner.js";
+import { acceptOutput, hookRequest, type RunOptions } from "./runner.js";
 
 export const RECYCLE_AFTER = 50;
 
@@ -83,7 +83,7 @@ export class WarmPool {
    */
   async run(o: RunOptions): Promise<RunRecord> {
     const started = Date.now();
-    const base = (status: RunRecord["status"], extra: Partial<RunRecord> = {}): RunRecord => ({ key: o.job.key, hook: o.job.hook, stamp: o.job.stamp, deck: o.job.deck, slide: o.job.slide, slot: o.job.slot, inputs: o.job.inputs, exit: null, seconds: (Date.now() - started) / 1000, stderrTail: "", warnings: [], at: new Date().toISOString(), status, ...extra });
+    const base = (status: RunRecord["status"], extra: Partial<RunRecord> = {}): RunRecord => ({ key: o.job.key, kind: o.job.kind, hook: o.job.hook, stamp: o.job.stamp, deck: o.job.deck, slide: o.job.slide, slot: o.job.slot, inputs: o.job.inputs, exit: null, seconds: (Date.now() - started) / 1000, stderrTail: "", warnings: [], at: new Date().toISOString(), status, ...extra });
     const worker = await this.acquire(o);
     if (!worker) return base("error", { detail: "the warm worker did not start" });
     const tmp = join(hooksDir(o.store), "tmp", `${o.job.key}-${randomBytes(4).toString("hex")}`);
@@ -96,12 +96,9 @@ export class WarmPool {
         worker.kill();
         return base(o.signal.aborted ? "cancelled" : "timeout");
       }
-      const reply = JSON.parse(line) as { ok: boolean; warnings?: RunRecord["warnings"]; error?: string };
+      const reply = JSON.parse(line) as { ok: boolean; warnings?: RunRecord["warnings"]; error?: string; response?: unknown };
       if (!reply.ok) return base("exit", { exit: 1, stderrTail: reply.error ?? "", warnings: reply.warnings ?? [] });
-      const problem = verifyOutput(out, o.job, o.hook);
-      if (problem) return base(problem.size ? "size" : "error", { warnings: reply.warnings ?? [], ...(problem.size ? { size: problem.size } : { detail: problem.reason }) });
-      storeFigure(o.store, o.job, o.hook, out);
-      return base("ok", { exit: 0, warnings: reply.warnings ?? [] });
+      return base("ok", { exit: 0, warnings: reply.warnings ?? [], ...acceptOutput(o.store, o.job, o.hook, out, reply.response) });
     } finally {
       worker.busy = false;
       worker.jobs += 1;

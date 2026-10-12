@@ -14,7 +14,7 @@ import { runSpawn, type LoadedHook } from "./runner.js";
 import { resolveRuntime, unmetRequirement } from "./runtime.js";
 import { hookedSlots, hookSlotWarnings } from "./slots.js";
 import { readJson } from "../fsutil.js";
-import { cachedExt, hooksDir, logHook, readSlideState, writeSlotState, type SlotPhase, type SlotState } from "./state.js";
+import { cachedExt, hooksDir, logHook, readSlideState, slotView, writeSlotState, type SlotPhase, type SlotState } from "./state.js";
 import { WarmPool } from "./warm.js";
 
 export const DEBOUNCE_MS = 300;
@@ -156,8 +156,8 @@ export class HookService {
     return !!job.rollout && this.ledger.rollout(job.stamp).phase !== "rolling";
   }
 
-  private emptyRecord(slot: { key: string; hook: string; stamp: string; deck: string; slide: string; slot: string; inputs: unknown }): Omit<RunRecord, "status"> {
-    return { key: slot.key, hook: slot.hook, stamp: slot.stamp, deck: slot.deck, slide: slot.slide, slot: slot.slot, inputs: slot.inputs, exit: null, seconds: 0, stderrTail: "", warnings: [], at: new Date().toISOString() };
+  private emptyRecord(slot: { key: string; kind: Job["kind"]; hook: string; stamp: string; deck: string; slide: string; slot: string; inputs: unknown }): Omit<RunRecord, "status"> {
+    return { key: slot.key, kind: slot.kind, hook: slot.hook, stamp: slot.stamp, deck: slot.deck, slide: slot.slide, slot: slot.slot, inputs: slot.inputs, exit: null, seconds: 0, stderrTail: "", warnings: [], at: new Date().toISOString() };
   }
 
   /** Stop a slot's queued or running job (latest wins; not a failure). */
@@ -247,7 +247,7 @@ export class HookService {
   private setState(store: DeckStore, slide: string, slot: string, state: SlotState, reading = false): void {
     writeSlotState(store, slide, slot, state);
     const message = state.record && state.record.status !== "ok" ? `${state.record.status}${state.record.detail ? `: ${state.record.detail}` : ""}` : undefined;
-    const data = { slide, slot, phase: state.phase, goodKey: state.goodKey, ext: state.goodKey ? cachedExt(store, state.goodKey) : null, message };
+    const data = { slide, slot, ...slotView(store, state), message };
     if (reading) this.app.hub.publish(store.token, "hook", data, "reading", `${slide}/${slot}`);
     else this.app.emit(store.token, "hook", data);
   }

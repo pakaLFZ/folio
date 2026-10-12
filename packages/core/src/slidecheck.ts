@@ -3,6 +3,7 @@
  * layout, and do text slots respect the pack's character rules.
  */
 import { layoutPropsSchema } from "./catalog.js";
+import { hookedTextOf } from "./hooks.js";
 import { plainText } from "./markup.js";
 import type { Pack } from "./pack.js";
 import { resolveAliases, slideRoot, type SlideSpec } from "./schema.js";
@@ -15,11 +16,13 @@ import { makeWarning, type FolioWarning } from "./warnings.js";
  * @param spec - the parsed slide spec.
  * @param pack - the deck's pack.
  * @param at - the time of the check (ISO).
+ * @param hooked - the last good output of each text slot's hook, with the
+ *   input it was made from; the character rule measures what is shown.
  * @returns FOLIO-SPEC-002 when the layout is unknown, else one FOLIO-SPEC-001 per
  *   schema issue (an unknown slot, a wrong type) and FOLIO-TXT-001 per slot over
  *   its role's `maxChars`.
  */
-export function slideContentWarnings(where: { deck: string; slide: string }, spec: SlideSpec, pack: Pack, at: string): FolioWarning[] {
+export function slideContentWarnings(where: { deck: string; slide: string }, spec: SlideSpec, pack: Pack, at: string, hooked: Record<string, { input: unknown; output: unknown } | null> = {}): FolioWarning[] {
   const root = slideRoot(spec);
   if (!root) return [makeWarning("FOLIO-SPEC-003", where, { reason: `root "${spec.root}" names no element` }, { at })];
   const layout = pack.layouts[root.layout];
@@ -35,8 +38,9 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
   }
   for (const [slotName, slot] of Object.entries(layout.slots)) {
     const limit = pack.rules.maxChars[slot.role];
-    const value = props[slotName];
-    if (!limit || typeof value !== "string") continue;
+    const raw = props[slotName];
+    if (!limit || typeof raw !== "string") continue;
+    const value = hookedTextOf(raw, hooked[slotName]);
     const chars = [...plainText(value)].length;
     if (chars > limit) out.push(makeWarning("FOLIO-TXT-001", { ...where, slot: slotName }, { slot: slotName, chars, limit }, { at }));
   }

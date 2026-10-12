@@ -69,6 +69,7 @@ const geometry = () => page.evaluate(() => {
 });
 await page.goto(`${server.base}/${token}/?slide=s001&mode=view`, { waitUntil: "load" });
 const g3 = await until(geometry);
+await until(async () => (await (await fetch(`${server.base}/api/streams`)).json()).streams >= 1, 10000);
 const close = (a, b) => Math.abs(a - b) < 0.6;
 check("table height is header plus rows x row height", !!g3 && close(g3.table, 4 * ROW), `${g3?.table} pt for 3 rows, expected ${4 * ROW}`);
 check("note starts 12 pt under the table, bottom fixed", !!g3 && close(g3.noteTop, TABLE_BOX[1] + g3.table + 12) && close(g3.noteTop + g3.noteHeight, NOTE_BOX[1] + NOTE_BOX[3]), JSON.stringify(g3));

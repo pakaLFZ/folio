@@ -1,9 +1,12 @@
 /**
- * Plot hooks, pure part: the cache key of a figure, input validation against
- * the hook's JSON Schema, the expected output size, and the warnings of a run.
+ * Hooks, pure part: the cache key of a hooked slot of any kind, input
+ * validation against the hook's JSON Schema, the expected figure size, the
+ * check of a text or table output, and the warnings of a run.
  */
 import { Ajv, type ValidateFunction } from "ajv";
+import type { HookKind } from "./hookdef.js";
 import { hashParts } from "./ids.js";
+import { tableDataSchema, type TableData } from "./tables.js";
 import { makeWarning, type FolioLocation, type FolioWarning } from "./warnings.js";
 
 /** What identifies a hook's code: name, declared version and a hash of its files. */
@@ -21,8 +24,9 @@ export interface RunRecord {
   deck: string;
   slide: string;
   slot: string;
+  kind?: HookKind;
   inputs: unknown;
-  status: "ok" | "schema" | "exit" | "timeout" | "signal" | "size" | "runtime" | "requirement" | "cancelled" | "error";
+  status: "ok" | "schema" | "exit" | "timeout" | "signal" | "size" | "output" | "runtime" | "requirement" | "cancelled" | "error";
   exit: number | null;
   seconds: number;
   stderrTail: string;
@@ -70,6 +74,98 @@ export function hookCacheKey(inputs: unknown, box: { w: number; h: number; dpi: 
 }
 
 /**
+ * The cache key of a hooked slot of any kind.
+ *
+ * @param kind - what the hook makes.
+ * @param input - what the slot received: text, figure inputs or a table.
+ * @param slot - slot name, role and box size in pt.
+ * @param dpi - the figure dpi (ignored for text and tables).
+ * @param stamp - the hook's stamp.
+ * @returns a figure's key exactly as `hookCacheKey` gives it; for text and
+ *   tables the same hash over kind, slot, role and input, with no dpi.
+ */
+export function slotHookKey(kind: HookKind, input: unknown, slot: { name: string; role: string; w: number; h: number }, dpi: number, stamp: HookStamp): string {
+  if (kind === "figure") return hookCacheKey(input, { w: slot.w, h: slot.h, dpi }, stamp);
+  return hookCacheKey({ kind, slot: slot.name, role: slot.role, input }, { w: slot.w, h: slot.h, dpi: 0 }, stamp);
+}
+
+/** A text or table hook's output, as stored beside the input it was made from. */
+export type HookOutput = { text: string } | TableData;
+
+/**
+ * Check what a text or table hook returned.
+ *
+ * @param kind - `text` or `table`.
+ * @param value - the parsed response line, or undefined when there was none.
+ * @returns the output with only its own keys, or the reason it is unusable.
+ */
+export function checkHookOutput(kind: Exclude<HookKind, "figure">, value: unknown): { ok: true; output: HookOutput } | { ok: false; reason: string } {
+  const v = (value ?? {}) as Record<string, unknown>;
+  if (kind === "text") return typeof v.text === "string" ? { ok: true, output: { text: v.text } } : { ok: false, reason: 'it printed no {"text": "..."} line' };
+  const table = tableDataSchema.safeParse({ columns: v.columns, rows: v.rows });
+  if (table.success) return { ok: true, output: table.data };
+  const issue = table.error.issues[0];
+  return { ok: false, reason: `its table is not {"columns": [...], "rows": [[...]]}: ${issue?.path.join(".") || "table"}: ${issue?.message ?? "invalid"}` };
+}
+
+/**
+ * Split what a hook printed into warning lines and its response line.
+ *
+ * @param stdout - everything the hook wrote to stdout.
+ * @returns the `{"warning", "field"}` lines, and the last other JSON object
+ *   line (the response of a text or table hook), if any.
+ */
+export function parseHookStdout(stdout: string): { warnings: RunRecord["warnings"]; response: Record<string, unknown> | undefined } {
+  const warnings: RunRecord["warnings"] = [];
+  let response: Record<string, unknown> | undefined;
+  for (const line of stdout.split("\n")) {
+    let v: unknown;
+    try {
+      v = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+    const o = v as Record<string, unknown>;
+    if (typeof o.warning === "string") warnings.push({ warning: o.warning, ...(o.field ? { field: String(o.field) } : {}) });
+    else response = o;
+  }
+  return { warnings, response };
+}
+
+/**
+ * The text a hooked text slot shows.
+ *
+ * @param raw - the slot's stored text.
+ * @param cached - the last good output with the input it was made from, if any.
+ * @returns the hook's text when it was made from this raw text, else the raw
+ *   text: while the hook runs, after it fails, or before it ever ran.
+ */
+export function hookedTextOf(raw: string, cached: { input: unknown; output: unknown } | null | undefined): string {
+  const text = (cached?.output as { text?: unknown } | undefined)?.text;
+  return cached && cached.input === raw && typeof text === "string" ? text : raw;
+}
+
+/**
+ * The rows a hooked table slot shows.
+ *
+ * @param value - the slot's stored value: rows inline, or `{src}`.
+ * @param cached - the last good output with the input it was made from, if any.
+ * @param current - whether the hook's last good output is for the slot's
+ *   current input (the server's word, needed for a `{src}` table whose rows
+ *   the browser does not hold).
+ * @returns the hook's table when it was made from this content, else null:
+ *   the slot then draws its raw content.
+ */
+export function hookedTableOf(value: unknown, cached: { input: unknown; output: unknown } | null | undefined, current: boolean): TableData | null {
+  const output = tableDataSchema.safeParse(cached?.output);
+  if (!cached || !output.success) return null;
+  const v = (value ?? {}) as { columns?: unknown; rows?: unknown; src?: unknown };
+  if (typeof v.src === "string") return current ? output.data : null;
+  return canonicalJson(cached.input) === canonicalJson({ columns: v.columns, rows: v.rows }) ? output.data : null;
+}
+
+/**
  * The pixel size a figure must have.
  *
  * @param box - width and height in pt, and dpi.
@@ -112,7 +208,8 @@ export function validateHookInputs(schema: object, inputs: unknown): { jsonPath:
  * @param at - the time (ISO).
  * @returns HOOK-001 per schema issue, HOOK-002/003 for a failed or timed-out
  *   run, HOOK-004 per printed warning, HOOK-005 for a wrong size, HOOK-006 for
- *   a missing runtime and HOOK-009 for an unmet requirement.
+ *   a missing runtime, HOOK-009 for an unmet requirement and HOOK-012 for an
+ *   unusable text or table output.
  */
 export function hookWarnings(record: RunRecord, location: FolioLocation, at: string): FolioWarning[] {
   const hook = record.hook;
@@ -123,6 +220,7 @@ export function hookWarnings(record: RunRecord, location: FolioLocation, at: str
   if (record.status === "timeout" || record.status === "signal") add("FOLIO-HOOK-003", { hook, seconds: Math.round(record.seconds) });
   if (record.status === "runtime") add("FOLIO-HOOK-006", { runtime: record.detail ?? "?" });
   if (record.status === "requirement") add("FOLIO-HOOK-009", { hook, requirement: record.detail ?? "?", runtime: "python" });
+  if (record.status === "output") add("FOLIO-HOOK-012", { hook, reason: record.detail ?? "it returned nothing usable" });
   if (record.status === "size" && record.size) add("FOLIO-HOOK-005", { w: record.size.w, h: record.size.h, ew: record.size.ew, eh: record.size.eh });
   record.warnings.forEach((w, i) => add("FOLIO-HOOK-004", { hook, text: w.field ? `${w.warning} (${w.field})` : w.warning }, `${hook}#${i}:${w.field ?? ""}`));
   const failed = out.find((w) => w.code === "FOLIO-HOOK-002");

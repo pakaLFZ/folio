@@ -1,0 +1,12 @@
+{
+  "name": "chem-subscripts",
+  "version": 1,
+  "output": "text",
+  "description": "Writes the digits of chemical formulas as subscripts: CO2 becomes CO_{2}, Zr6O4(OH)4 becomes Zr_{6}O_{4}(OH)_{4}; other numbers stay as written.",
+  "runtime": "python",
+  "command": ["transform.py"],
+  "entry": "transform:transform",
+  "mode": "spawn",
+  "timeout": 10,
+  "inputs": { "type": "string" }
+}

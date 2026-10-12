@@ -8,7 +8,7 @@ import os
 import sys
 from typing import Any, Callable
 
-from .request import Request, parse_request
+from .request import Request, SlotRequest, parse_request
 
 
 class HookFailure(Exception):
@@ -38,7 +38,7 @@ def fail(message: str) -> None:
     raise HookFailure(message)
 
 
-def read_request(stream: Any = None) -> Request:
+def read_request(stream: Any = None) -> Request | SlotRequest:
     """Read the request folio wrote on stdin.
 
     Returns:
@@ -67,29 +67,52 @@ def save_figure(fig: Any, request: Request) -> str:
     return request.out
 
 
-def run(draw: Callable[[Request], None]) -> None:
-    """Run a hook script once: read the request, draw, exit.
+def response_of(request: Request | SlotRequest, result: Any) -> dict[str, Any] | None:
+    """The response line of a hook's return value.
 
-    Exits 0 on success, 1 after fail() or an exception (the message goes to
-    stderr, which folio shows as the stderr tail).
+    A figure hook returns nothing (its figure is the file). A text hook returns
+    the new text; a table hook returns ``{"columns": [...], "rows": [[...]]}``.
+
+    Returns:
+        ``{"text": ...}``, ``{"columns": ..., "rows": ...}``, or None for a figure.
+    """
+    if isinstance(request, Request):
+        return None
+    if request.kind == "text":
+        return {"text": result}
+    table = result if isinstance(result, dict) else {}
+    return {"columns": table.get("columns"), "rows": table.get("rows")}
+
+
+def run(fn: Callable[[Any], Any]) -> None:
+    """Run a hook script once: read the request, call fn, answer, exit.
+
+    One entry point for every kind: a figure hook's fn saves its figure; a text
+    hook's fn returns the new text; a table hook's fn returns the table. Exits
+    0 on success, 1 after fail() or an exception (the message goes to stderr,
+    which folio shows as the stderr tail).
     """
     try:
-        draw(read_request())
+        request = read_request()
+        response = response_of(request, fn(request))
     except HookFailure as failure:
         sys.stderr.write(f"{failure}\n")
         sys.exit(1)
+    if response is not None:
+        sys.stdout.write(json.dumps(response) + "\n")
+        sys.stdout.flush()
 
 
-def collect(draw: Callable[[Request], None], data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Run draw for one request inside a warm worker, collecting warnings.
+def collect(fn: Callable[[Any], Any], data: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Run fn for one request inside a warm worker, collecting warnings.
 
     Returns:
-        The warnings the draw function reported.
+        The warnings fn reported, and the response of a text or table hook.
     """
     global _warnings
     _warnings = []
     try:
-        draw(parse_request(data))
-        return _warnings
+        request = parse_request(data)
+        return _warnings, response_of(request, fn(request))
     finally:
         _warnings = None

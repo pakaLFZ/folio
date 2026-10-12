@@ -7,7 +7,7 @@
  */
 import { useLayoutEffect } from "react";
 import { fontFamilyOf, placeholderOf, type Box, type Slot } from "@folio/core";
-import { useSlideEnv } from "./env";
+import { useSlideEnv, type FigureState } from "./env";
 
 const LABEL: Record<string, string> = { drawing: "drawing", failed: "hook failed", paused: "hook paused", stale: "stale", missing: "file missing" };
 
@@ -27,7 +27,7 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
   const figure = env.figure(name, value);
   const chrome = env.mode === "edit";
   const selected = env.selectedSlot === name;
-  const danger = figure.state === "failed" || figure.state === "paused" || figure.state === "stale" || figure.state === "missing";
+  const danger = isDanger(figure.state);
   return (
     <div
       className="folio-slot"
@@ -40,16 +40,36 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
       ) : chrome || env.mode === "thumb" ? (
         <EmptyFigure name={name} slot={slot} size={chrome} />
       ) : null}
-      {chrome && figure.state !== "ok" && figure.state !== "none" ? (
-        <span
-          title={figure.message}
-          className="num"
-          style={{ position: "absolute", right: 4, top: 4, font: `500 ${11 / (env.scale ?? 1)}px var(--font-mono)`, padding: `${1 / (env.scale ?? 1)}px ${6 / (env.scale ?? 1)}px`, borderRadius: `calc(var(--radius-chip) / ${env.scale ?? 1})`, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
-        >
-          {LABEL[figure.state] ?? figure.state}
-        </span>
-      ) : null}
+      {chrome ? <HookBadge figure={figure} /> : null}
     </div>
+  );
+}
+
+/** Whether a slot's hook state is drawn as a problem. */
+export function isDanger(state: FigureState["state"]): boolean {
+  return state === "failed" || state === "paused" || state === "stale" || state === "missing";
+}
+
+/**
+ * The quiet "drawing" mark, or the danger badge, at a hooked slot's top right.
+ * Shown in Edit only; sized against the canvas scale so it keeps its size.
+ *
+ * @param props.figure - the slot's hook state.
+ */
+export function HookBadge({ figure }: { figure: FigureState }) {
+  const env = useSlideEnv();
+  if (figure.state === "ok" || figure.state === "none") return null;
+  const danger = isDanger(figure.state);
+  const scale = env.scale ?? 1;
+  return (
+    <span
+      title={figure.message}
+      className="num"
+      data-hook-badge={figure.state}
+      style={{ position: "absolute", right: 4, top: 4, font: `500 ${11 / scale}px var(--font-mono)`, padding: `${1 / scale}px ${6 / scale}px`, borderRadius: `calc(var(--radius-chip) / ${scale})`, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
+    >
+      {LABEL[figure.state] ?? figure.state}
+    </span>
   );
 }
 

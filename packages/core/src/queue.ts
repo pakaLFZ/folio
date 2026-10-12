@@ -5,11 +5,15 @@
  * paused, and how a new hook version rolls out.
  */
 
-/** A hooked slot as found in the slides. */
+import type { HookKind } from "./hookdef.js";
+
+/** A hooked slot as found in the slides. `inputs` is what the slot received. */
 export interface HookSlot {
   deck: string;
   slide: string;
   slot: string;
+  kind: HookKind;
+  role: string;
   hook: string;
   stamp: string;
   key: string;

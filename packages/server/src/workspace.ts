@@ -4,7 +4,7 @@
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { buildCatalog, loadHookDef, loadPack, parsePackRef, type FolioCatalog, type HookDef, type Pack } from "@folio/core";
+import { buildCatalog, hookSlotProblems, loadHookDef, loadPack, parsePackRef, type FolioCatalog, type HookDef, type Pack } from "@folio/core";
 import type { WorkspaceConfig } from "./config.js";
 import { DeckStore } from "./deckstore.js";
 import { readJson } from "./fsutil.js";
@@ -43,6 +43,7 @@ export function loadPackDir(dir: string): { ok: true; loaded: LoadedPack } | { o
     if (hookResult.ok) hooks[hookResult.hook.name] = { ...hookResult.hook, dir: join(dir, "hooks", name) };
     else problems.push(...hookResult.problems.map((p) => `hooks/${name}/hook.json ${p}`));
   }
+  if (!problems.length) problems.push(...hookSlotProblems(result.pack, hooks));
   if (problems.length) return { ok: false, problems };
   return { ok: true, loaded: { pack: result.pack, dir, hooks, catalog: buildCatalog(result.pack, hooks) } };
 }

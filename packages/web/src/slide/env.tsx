@@ -8,9 +8,19 @@ import type { MeasuredSlot, Pack } from "@folio/core";
 
 export type SlideMode = "view" | "edit" | "print" | "thumb";
 
+/** A text or table hook's last good output, with the input it was made from. */
+export interface HookOutput {
+  input: unknown;
+  output: unknown;
+}
+
+/** A slot's hook state as the renderer sees it: a figure URL or a text or table output. */
 export interface FigureState {
   url: string | null;
   state: "ok" | "drawing" | "failed" | "paused" | "stale" | "missing" | "none";
+  output?: HookOutput | null;
+  /** Whether `output` was made from the slot's current input (the server's word). */
+  current?: boolean;
   message?: string;
 }
 
@@ -23,6 +33,7 @@ export interface SlideEnv {
   overflow: Record<string, MeasuredSlot>;
   limits: Record<string, number>;
   selectedSlot: string | null;
+  /** A slot's figure or hook state; a hooked text slot passes `{hook, input}`. */
   figure: (slot: string, value: unknown) => FigureState;
   /** The URL of a deck-relative file, such as a table's `.table.json`; absent where no deck is open. */
   fileUrl?: (path: string) => string;

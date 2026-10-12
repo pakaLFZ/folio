@@ -17,6 +17,14 @@
   `run(draw)`, `read_request()`, `save_figure(fig, request)` at exactly the box
   size, `warn(message, field)`, `fail(message)`. One `draw(request)` function
   serves both modes.
+- One entry point for every kind *(2026-10-13, "hook works for everything")*:
+  `run(fn)` reads the request and dispatches on its `kind`. A figure hook's
+  `fn` saves the figure; a text hook's `fn` returns the new text
+  (`request.text`, `request.slot`, `request.role`); a table hook's `fn`
+  returns `{"columns", "rows"}` (`request.table`). `run` prints the response
+  line; warm mode returns it in the protocol reply. A text hook is:
+  `def transform(request): return request.text.upper()` and
+  `run(transform)`.
 - **Modes.** `spawn` (default): a fresh process per figure. `warm`: a few
   long-lived workers per hook version import once and draw one figure per
   request; a timeout or crash kills the worker's group and the next job gets a

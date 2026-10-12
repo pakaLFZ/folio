@@ -3,11 +3,14 @@
  * the pack's named table styles, as tall as its rows. The box height is only a
  * maximum: a taller table, or a cell that wraps, is measured and warned about,
  * never shrunk. Rules are drawn as inset shadows and an outline, so they never
- * add to the height the rows give.
+ * add to the height the rows give. A slot whose layout names a table hook draws
+ * the hook's rows made from its content, and its raw rows while the hook runs
+ * or after it fails; the measurement is of what is drawn.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { columnAlign, fontFamilyOf, placeholderOf, tableDataSchema, tableStyleOf, type Box, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
-import { useSlideEnv } from "./env";
+import { columnAlign, fontFamilyOf, hookedTableOf, placeholderOf, tableDataSchema, tableStyleOf, type Box, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
+import { useSlideEnv, type FigureState } from "./env";
+import { HookBadge } from "./FigureSlot";
 import { markupToHtml } from "./markupDom";
 import { PX_PER_PT } from "./measure";
 
@@ -26,7 +29,10 @@ export function TableSlot({ name, slot, box, value, ink, onReach }: { name: stri
   const tableRef = useRef<HTMLTableElement>(null);
   const [x, y, w, h] = box;
   const { name: styleName, style } = tableStyleOf(env.pack, slot, value);
-  const { data, error, loading } = useTableData(value, env.fileUrl);
+  const raw = useTableData(value, env.fileUrl);
+  const hooked = slot.hook && value ? env.figure(name, { hook: slot.hook, input: value }) : null;
+  const derived = hooked ? hookedTableOf(value, hooked.output, !!hooked.current) : null;
+  const { data, error, loading } = derived ? { data: derived, error: null, loading: false } : raw;
   const [over, setOver] = useState(false);
   useLayoutEffect(() => {
     const table = tableRef.current;
@@ -46,6 +52,7 @@ export function TableSlot({ name, slot, box, value, ink, onReach }: { name: stri
       ) : chrome || env.mode === "thumb" ? (
         <EmptyTable name={name} slot={slot} style={style} message={error} />
       ) : null}
+      {hooked && chrome ? <HookBadge figure={derived || hooked.state !== "ok" ? hooked : ({ ...hooked, state: "drawing" } satisfies FigureState)} /> : null}
     </div>
   );
 }

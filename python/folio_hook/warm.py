@@ -3,7 +3,8 @@
 Usage (started by folio): python -m folio_hook.warm <hook_dir> <module>:<function>
 
 Protocol: one JSON request per line on stdin; one JSON result per line on the
-real stdout: {"ok": true, "warnings": [...]} or {"ok": false, "error": "..."}.
+real stdout: {"ok": true, "warnings": [...], "response": {...} | null} or
+{"ok": false, "error": "..."}. The response is a text or table hook's answer.
 Anything the hook prints goes to stderr, so it cannot corrupt the protocol.
 """
 from __future__ import annotations
@@ -30,7 +31,8 @@ def main(argv: list[str]) -> int:
         if not line.strip():
             continue
         try:
-            result = {"ok": True, "warnings": collect(draw, json.loads(line))}
+            warnings, response = collect(draw, json.loads(line))
+            result = {"ok": True, "warnings": warnings, "response": response}
         except HookFailure as failure:
             result = {"ok": False, "error": str(failure)}
         except Exception:  # the hook's own bug: report it, keep serving

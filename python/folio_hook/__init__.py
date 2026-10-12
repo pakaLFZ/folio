@@ -1,4 +1,4 @@
-"""folio_hook: write a folio plot hook as plotting code only.
+"""folio_hook: write a folio hook as the function that fills one slot.
 
     from folio_hook import run, save_figure, warn
 
@@ -12,10 +12,20 @@
     if __name__ == "__main__":
         run(draw)
 
-The same ``draw`` function serves both modes: ``"mode": "spawn"`` runs the
-script once per figure, ``"mode": "warm"`` keeps a worker that imports it once.
+A text hook (``"output": "text"`` in hook.json) returns the new text:
+
+    def transform(request):
+        return request.text.upper()
+
+    if __name__ == "__main__":
+        run(transform)
+
+A table hook returns ``{"columns": [...], "rows": [[...], ...]}`` from
+``request.table``. The same function serves both modes: ``"mode": "spawn"``
+runs the script once per request, ``"mode": "warm"`` keeps a worker that
+imports it once.
 """
 from .api import HookFailure, fail, read_request, run, save_figure, warn
-from .request import Request, parse_request
+from .request import Request, SlotRequest, parse_request
 
-__all__ = ["HookFailure", "Request", "fail", "parse_request", "read_request", "run", "save_figure", "warn"]
+__all__ = ["HookFailure", "Request", "SlotRequest", "fail", "parse_request", "read_request", "run", "save_figure", "warn"]
