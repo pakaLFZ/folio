@@ -129,9 +129,11 @@
 ## Where it lives
 
 `packages/core/src/pack.ts` (`shape` role, `colors`, `shapes`, refusals),
-`colors.ts`, `shapes.ts` (content schema, resolved shape, text box, text
-limits, next name), `shapegeometry.ts` (arrow heads, dashes), `catalog.ts`
-(prompt), `overflow.ts`; `packages/web/src/slide/ShapeSlot.tsx`,
+`colors.ts`, `shapes.ts` (content schema, resolved shape, text
+limits, next name), `shapegeometry.ts` (arrow heads, dashes, text box),
+`shapeedit.ts` (the add and remove patches), `catalog.ts` (prompt),
+`overflow.ts`; `packages/server/src/checks.ts`, `comments/service.ts` (a
+comment's snapshot of a shape); `packages/web/src/slide/ShapeSlot.tsx`,
 `LayoutView.tsx`; `packages/cli/src/shapecmd.ts`;
 `packages/server/packs/plain/pack.json`, `templates/nus-icl/pack.json`.
 
