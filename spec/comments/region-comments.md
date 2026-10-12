@@ -39,6 +39,8 @@
 - Of the Edit / Comment / View switch, circled: "merge comment and edit to
   edit" *(user, 2026-10-12)*. Commenting moves into Edit; the switch keeps
   Edit and View.
+- "since we merge edit and comment, thus default in edit mode there is a
+  cursor tool, so that we can select text and edit" *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -46,14 +48,16 @@
   to edit")*. ~~A separate Comment mode in the top row: a drag on the slide
   set the region, a click took the slot under the pointer.~~ *Superseded.* In
   Edit the floating toolbar at the foot of the scene is always shown. It
-  offers the **Edit** tool (a text cursor), a hairline divider, then the
+  offers the **Cursor** tool (lucide `MousePointer2`, tooltip "Edit text
+  (V)"), a hairline divider, then the
   comment tools **Region**, **Pen**, **Rectangle** and **Arrow**, a second
   divider, then Undo and Clear. Marks are vectors in pt on the pack canvas,
   drawn in ink over the slide; they never change the slide. Without a region,
   the region is the sketch's bounding box.
 - **The tool decides what a press on the slide does; nothing else does**
-  *(chosen 2026-10-12)*. One rule, stated per tool:
-  - **Edit** (the default when the editor opens): the comment layer takes no
+  *(user, 2026-10-12: "default in edit mode there is a cursor tool, so that
+  we can select text and edit")*. One rule, stated per tool:
+  - **Cursor** (chosen whenever Edit is entered): the comment layer takes no
     pointer at all. A press in a text slot places the caret, a drag selects
     text, a click on a figure slot selects it, exactly as Edit did before. A
     drag never draws a region, wherever it starts. The selected issue's
@@ -64,17 +68,17 @@
   - **Pen, Rectangle, Arrow**: a press draws that mark. Text slots do not
     take the caret.
   The cursor shows the tool: a crosshair for Region, a cell cross for the
-  marks, the slot's own cursor for Edit. A chosen tool stays chosen after a
-  comment is sent, so several comments can be drawn in a row; V or Esc (with
-  no draft open) returns to Edit. Choosing a comment tool opens the Comments
-  tab. *(Rejected: one Edit tool that guesses, drawing a region when a drag
+  marks, the slot's own cursor for Cursor. A drawing tool lasts one comment:
+  sending or discarding it (Enter, Send, a click away or Esc) returns to
+  Cursor; V or Esc with no draft open returns to Cursor too. Choosing a
+  comment tool opens the Comments tab. *(Rejected: one tool that guesses, drawing a region when a drag
   starts outside a text slot or travels past a threshold before text is
   selected. A drag that begins a hair outside a slot to select its first
   word would turn into a comment, a figure click would compete with a
   region click, and nothing on screen would say which one was coming. With
   explicit tools a press means one thing, the toolbar and the cursor say
   which, and typing can never start a sketch.)*
-- **Tool keys**: V Edit, R Region, P Pen, B Rectangle (box), A Arrow. They act
+- **Tool keys**: V Cursor, R Region, P Pen, B Rectangle (box), A Arrow. They act
   only in Edit, only when focus is outside a text slot, an input or a menu,
   and only without Ctrl, Cmd, Alt or Shift, so a letter typed into a slot is
   always text and Ctrl+V is still paste. Each tool's tooltip names its key.
@@ -87,7 +91,7 @@
   are zero across, so it is centred on the screen, and it stands above the
   bottom sheet. It is one button group with no shell around it: the group
   itself carries the glass material and `--radius-control`, a sunken well like
-  the mode switch; the Edit tool, a hairline divider, the four comment
+  the mode switch; the Cursor tool, a hairline divider, the four comment
   tools, a hairline divider, then Undo and Clear, all at the segments'
   height. *(user, 2026-10-12)*
 - **The bubble.** Releasing a region (or finishing a mark) with a comment tool
@@ -117,7 +121,7 @@
   These presses do not leave it: on the slide while a comment tool is
   chosen (drawing a new region, which moves the bar, or a mark); on the
   sketch toolbar (switching tools included); the paperclip's file picker;
-  the zoom chip; a pan (Shift or the middle button). With the Edit tool a
+  the zoom chip; a pan (Shift or the middle button). With the Cursor tool a
   press on the slide is a press elsewhere: it leaves the bar by the rule
   above, then places the caret.
 - The bar has no hint line. *(user, 2026-10-12: "red means remove (for
@@ -155,8 +159,7 @@
   nothing of the existing comments is drawn. Selecting an issue in the list,
   or opening one by its address (`?comment=`), draws it and scrolls the tab
   to it. With a comment tool, clicking empty slide space starts a new region
-  and the bubble; with the Edit tool it does not. Then / Now shows in Edit for
-  a selected issue whose slide changed since.
+  and the bubble; with the Cursor tool it does not.
   Resolving the selected issue clears the selection.
 - **The record** is one file, `comments/<cid>.json`: slide, the slide's
   revision, region, marks, the covered slots as they were (text, figure path, or
@@ -183,7 +186,7 @@
   Comment mode only)*. View draws no comment region, mark or draft; Edit
   draws the selected issue and the draft. Opening a comment from the inbox
   (`?comment=`) lands in Edit with that comment selected, its region and
-  sketch drawn, and the Edit tool chosen. ~~Edit drew no region, mark or
+  sketch drawn, and the Cursor tool chosen. ~~Edit drew no region, mark or
   draft; opening a comment, or selecting one in the tab from Edit, switched
   to Comment mode.~~ *Superseded (user, 2026-10-12: "merge comment and edit
   to edit").* In View the tab is read-only (see `spec/chrome/style.md`).
@@ -252,9 +255,9 @@
 
 ## Checks
 
-`e2e/comments.mjs`: Edit and the Edit tool are the defaults; R outside a
-text slot picks Region; with the Edit tool a drag draws no region and opens
-no bubble; an old `?mode=comment` address on the phone opens in Edit; the
+`e2e/comments.mjs`: Edit and the Cursor tool are the defaults; R outside a
+text slot picks Region; Esc on a draft returns to Cursor; with the Cursor
+tool a drag draws no region and opens no bubble; an old `?mode=comment` address on the phone opens in Edit; the
 bubble opens within 200 ms of the mouseup, beside the
 region and not over it, on screen at 1440x900 and 390x844, with its text field
 focused; it is the bare input bar (no card, head line, close button or
@@ -265,7 +268,7 @@ both screenshots exist; the arrow and the attachment are kept; `folio status`
 prints the comment first; a worker's reply appears live; the selected issue
 is its first bubble with no bell or status and its Send inside the card; no
 pin is drawn; the selected issue's region shows and clearing the selection
-removes it; Edit with the Edit tool draws the selected region and no pin;
+removes it; Edit with the Cursor tool draws the selected region and no pin;
 View draws no region and no slot outline and lists the issue without an
 input bar or Resolve; Resolve archives it.
 `e2e/comment-toolbar.mjs`: `?mode=comment` opens in Edit with two mode

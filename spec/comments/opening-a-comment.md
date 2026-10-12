@@ -14,7 +14,7 @@
 - Every comment has one address, `/<deck8>/?slide=<id>&comment=<cid>`, printed
   by `folio comments` and the status table and used by the board.
 - Opening it puts the editor on that slide in Edit (*superseded 2026-10-12:
-  in comment mode; "merge comment and edit to edit"*), with the Edit tool,
+  in comment mode; "merge comment and edit to edit"*), with the Cursor tool,
   draws the
   comment's region and sketch exactly as drawn, selects it in the Comments
   tab with its thread open, and marks it read. No other comment of the slide

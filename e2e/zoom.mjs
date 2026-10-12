@@ -89,6 +89,7 @@ check("0 returns to fit from below fit", (await chip.count()) === 0 && Math.abs(
 async function regionAt(a, b) {
   const box = await slideBox();
   const at = ([u, v]) => [box.x + box.width * u, box.y + box.height * v];
+  await page.getByRole("radio", { name: /^Region/ }).click();
   await page.mouse.move(...at(a));
   await page.mouse.down();
   await page.mouse.move(...at(b), { steps: 6 });
@@ -125,7 +126,7 @@ check("Shift shows a grab hand, grabbing while dragging", held === "grab" && mov
 check("Shift-drag pans by the drag and draws no region", Math.abs(dragged[0] - panned[0] - 80) <= 2 && Math.abs(dragged[1] - panned[1] - 40) <= 2 && (await page.locator("main svg rect[stroke-dasharray]").count()) === 0, `${panned} -> ${dragged}`);
 check("releasing Shift restores the cursor", (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
 
-await page.getByRole("radio", { name: /^Edit:/ }).click();
+await page.getByRole("radio", { name: /^Edit text/ }).click();
 const note = page.locator('main [data-slot="note"] .folio-text');
 await note.click();
 await page.keyboard.down("Shift");

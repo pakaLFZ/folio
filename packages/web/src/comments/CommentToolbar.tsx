@@ -1,11 +1,12 @@
 /**
  * The floating sketch toolbar at the foot of the scene in Edit, centred
  * between the rail and the panel (the `--scene-*` insets the editor sets):
- * the Edit tool (text, the default), then the comment tools region, pen,
+ * the Cursor tool (text editing, the default), then the comment tools region, pen,
  * rectangle and arrow, undo and clear; and, for a comment whose slide has
  * changed since, the steps from "then" to "now".
  */
-import { MoveUpRight, PenLine, Square, SquareDashedMousePointer, TextCursor, Undo2, Eraser } from "lucide-react";
+import { MousePointer2, MoveUpRight, PenLine, Square, SquareDashedMousePointer, Undo2, Eraser } from "lucide-react";
+import { useEffect } from "react";
 import { revisionSteps } from "@folio/core";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -27,6 +28,7 @@ export function CommentToolbar({ model, state }: { model: CommentsModel; state: 
   const moved = state.mode === "edit" && focused && (steps.length > 1 || steps[0]?.rev !== currentRev);
   const draft = model.draft?.slide === state.current ? model.draft : null;
   useToolKeys(state.mode === "edit", !!draft, model.setTool);
+  useEffect(() => model.setTool("cursor"), [state.mode, model.setTool]);
   const undo = () => model.editDraft((d) => (d.marks.length ? { ...d, marks: d.marks.slice(0, -1) } : { ...d, region: null }));
   return (
     <div data-chrome="sketch-toolbar" className="pointer-events-none fixed bottom-[calc(var(--scene-bottom,0px)+4rem)] left-[var(--scene-left,0px)] right-[var(--scene-right,0px)] z-[20] flex flex-col items-center gap-2 px-3">
@@ -51,11 +53,11 @@ export function CommentToolbar({ model, state }: { model: CommentsModel; state: 
   );
 }
 
-/** The Edit tool, a divider, then the four comment tools: one choice across two groups. */
+/** The Cursor tool, a divider, then the four comment tools: one choice across two groups. */
 function ToolChoice({ tool, setTool }: { tool: Tool; setTool: (t: Tool) => void }) {
   return (
     <>
-      <Segmented<Tool> label="Edit tool" className="bg-transparent p-0" value={tool} onChange={setTool} options={[{ value: "edit", label: <TextCursor />, title: `Edit: type into text slots (${TOOL_KEYS.edit})` }]} />
+      <Segmented<Tool> label="Cursor tool" className="bg-transparent p-0" value={tool} onChange={setTool} options={[{ value: "cursor", label: <MousePointer2 />, title: `Edit text (${TOOL_KEYS.cursor})` }]} />
       <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
       <Segmented<Tool>
         label="Comment tool"

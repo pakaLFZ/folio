@@ -111,8 +111,11 @@
   to edit")*. The mode switch has two segments: Edit (pencil) and View (eye,
   *user, 2026-10-12: "change view's icon to eye"*). Edit is the default. It
   types into text slots and carries everything Comment mode did: the sketch
-  toolbar, the selected issue's region and marks, the new-comment bubble,
-  Then / Now, and the live Comments tab (see
+  toolbar (its Cursor tool, chosen on entering Edit, selects and edits text:
+  "since we merge edit and comment, thus default in edit mode there is a
+  cursor tool, so that we can select text and edit" *(user, 2026-10-12)*),
+  the selected issue's region and marks, the new-comment bubble and the live
+  Comments tab (see
   `spec/comments/region-comments.md` for how one press is told apart from
   another). View draws the clean slide and the read-only tab, as below. An
   address or stored state naming `mode=comment` opens in Edit; any value but

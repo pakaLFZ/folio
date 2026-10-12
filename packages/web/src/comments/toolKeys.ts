@@ -2,13 +2,14 @@
  * Single-letter keys for the sketch toolbar's tools, live only in Edit and
  * only while focus is outside a text slot, an input or a menu, so typing a
  * letter into the slide never switches a tool. Esc with no draft open goes
- * back to the Edit tool; with a draft open, Esc belongs to the bubble.
+ * back to the Cursor tool; with a draft open, Esc belongs to the bubble,
+ * whose discard returns to Cursor too.
  */
 import { useEffect, useRef } from "react";
 import type { Tool } from "./useComments";
 
 /** Each tool's key, as its tooltip names it. */
-export const TOOL_KEYS: Record<Tool, string> = { edit: "V", region: "R", pen: "P", rect: "B", arrow: "A" };
+export const TOOL_KEYS: Record<Tool, string> = { cursor: "V", region: "R", pen: "P", rect: "B", arrow: "A" };
 
 const BY_KEY = Object.fromEntries(Object.entries(TOOL_KEYS).map(([tool, key]) => [key.toLowerCase(), tool as Tool]));
 
@@ -21,7 +22,7 @@ function typingIn(target: EventTarget | null): boolean {
 /** The tool a key press asks for, if any. */
 function toolOf(e: KeyboardEvent, drafting: boolean): Tool | null {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || typingIn(e.target)) return null;
-  if (e.key === "Escape") return drafting ? null : "edit";
+  if (e.key === "Escape") return drafting ? null : "cursor";
   return BY_KEY[e.key.toLowerCase()] ?? null;
 }
 

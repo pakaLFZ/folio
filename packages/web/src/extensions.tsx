@@ -51,7 +51,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
-    focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "edit" ? "comments:tool" : null,
+    focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
     totals: warnings.totals,
     warned: warnings.warned,
     tabs: [

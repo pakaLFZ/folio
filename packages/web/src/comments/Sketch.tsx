@@ -1,6 +1,6 @@
 /**
  * The comment layer over the slide, in canvas units, drawn only in Edit.
- * Which tool is chosen decides what a press on the slide does: with the Edit
+ * Which tool is chosen decides what a press on the slide does: with the Cursor
  * tool the layer takes no pointer at all, so text slots get every press; with
  * Region a drag sets the region (a click takes the slot under the pointer),
  * and Pen, Rectangle and Arrow draw marks. Of the existing comments only
@@ -42,7 +42,7 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const svg = useRef<SVGSVGElement>(null);
   const slide = state.current;
   const active = state.mode === "edit";
-  const sketching = active && model.tool !== "edit";
+  const sketching = active && model.tool !== "cursor";
   const focused = model.comments.find((c) => c.id === model.focus && c.slide === slide);
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
