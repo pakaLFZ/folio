@@ -41,9 +41,9 @@
         "how": "title holds the talk or section name in at most two lines; subtitle adds one qualifying phrase and may stay empty; author names the speaker, with the affiliation or date on a second line. There are no figure slots: the group and NUS marks are drawn by the layout and switch to white on the black background."
       },
       "slots": {
-        "title": { "role": "title", "style": "cover-title", "box": [25.0, 190.3, 720.0, 145.5] },
-        "subtitle": { "role": "subtitle", "style": "cover-subtitle", "box": [25.0, 345.1, 720.0, 104.1] },
-        "author": { "role": "body", "style": "cover-author", "box": [26.0, 455.9, 439.3, 58.3] }
+        "title": { "role": "title", "style": "cover-title", "box": [25.0, 190.3, 720.0, 145.5], "placeholder": "Title of the talk" },
+        "subtitle": { "role": "subtitle", "style": "cover-subtitle", "box": [25.0, 345.1, 720.0, 104.1], "placeholder": "What the talk answers, in one line" },
+        "author": { "role": "body", "style": "cover-author", "box": [26.0, 455.9, 439.3, 58.3], "placeholder": "Presenter, group and date" }
       },
       "decorations": [
         { "text": "DENG GROUP", "style": "wordmark", "box": [26.1, 15.0, 305.1, 38.3] },
@@ -60,12 +60,12 @@
         "how": "title names the topic in one line and subtitle states the finding as one sentence. note holds the explanation, justified, up to its line limit. label:a names the figure in one line; fig:a takes a picture made at exactly its box size, or the line-plot hook. caption gives the source or the conditions in one line."
       },
       "slots": {
-        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1 },
-        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1 },
-        "note": { "role": "note", "box": [25.7, 109.8, 439.6, 400.0] },
-        "label:a": { "role": "label", "box": [494.8, 109.8, 439.6, 23.0], "lines": 1 },
-        "fig:a": { "role": "figure", "box": [494.8, 132.8, 439.6, 360.2], "hook": "line-plot" },
-        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1 }
+        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1, "placeholder": "Title of the slide" },
+        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1, "placeholder": "One sentence on what the figure shows" },
+        "note": { "role": "note", "box": [25.7, 109.8, 439.6, 400.0], "placeholder": "The method and the result are described here, in the passive voice. The note is read beside the figure, so it states what was done and what is seen." },
+        "label:a": { "role": "label", "box": [494.8, 109.8, 439.6, 23.0], "lines": 1, "placeholder": "What the figure plots" },
+        "fig:a": { "role": "figure", "box": [494.8, 132.8, 439.6, 360.2], "hook": "line-plot", "placeholder": "Figure, drawn at its box size" },
+        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1, "placeholder": "One-line caption: the source of the data or the conditions" }
       }
     },
     "three-figures": {
@@ -75,16 +75,16 @@
         "how": "title and subtitle work as on note-figure. label:a, label:b and label:c name the panels in one line each; fig:a, fig:b and fig:c take pictures made at exactly their box size, or the line-plot hook, so the three share one scale. fig:k is an optional key or legend for all three, at the top right. There is no body text: explain in the one-line caption, or use note-figure instead."
       },
       "slots": {
-        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1 },
-        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1 },
-        "fig:k": { "role": "figure", "box": [810.0, 44.0, 124.4, 38.0], "description": "key or legend picture" },
-        "label:a": { "role": "label", "box": [25.7, 159.0, 290.9, 23.0], "lines": 1 },
-        "fig:a": { "role": "figure", "box": [25.7, 182.0, 290.9, 239.0], "hook": "line-plot" },
-        "label:b": { "role": "label", "box": [334.6, 159.0, 290.9, 23.0], "lines": 1 },
-        "fig:b": { "role": "figure", "box": [334.6, 182.0, 290.9, 239.0], "hook": "line-plot" },
-        "label:c": { "role": "label", "box": [643.5, 159.0, 290.9, 23.0], "lines": 1 },
-        "fig:c": { "role": "figure", "box": [643.5, 182.0, 290.9, 239.0], "hook": "line-plot" },
-        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1 }
+        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1, "placeholder": "Title of the slide" },
+        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1, "placeholder": "One sentence on what the three figures show" },
+        "fig:k": { "role": "figure", "box": [810.0, 44.0, 124.4, 38.0], "description": "key or legend picture", "placeholder": "Key or legend" },
+        "label:a": { "role": "label", "box": [25.7, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(a) First case" },
+        "fig:a": { "role": "figure", "box": [25.7, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure a" },
+        "label:b": { "role": "label", "box": [334.6, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(b) Second case" },
+        "fig:b": { "role": "figure", "box": [334.6, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure b" },
+        "label:c": { "role": "label", "box": [643.5, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(c) Third case" },
+        "fig:c": { "role": "figure", "box": [643.5, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure c" },
+        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1, "placeholder": "One-line caption: the source of the data or the conditions" }
       }
     }
   },

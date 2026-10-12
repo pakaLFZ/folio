@@ -51,6 +51,13 @@ const slotSchema = z.object({
   hook: z.string().nullable().default(null),
   style: z.string().nullable().default(null),
   description: z.string().nullable().default(null),
+  placeholder: z
+    .string({ error: "placeholder must be a string: the sample text the editor shows in the empty slot" })
+    .trim()
+    .min(1, { error: "placeholder is empty: write the sample text, or remove the field to show the role's default" })
+    .max(200, { error: "placeholder is longer than 200 characters: shorten it to a hint of what belongs in the slot" })
+    .nullable()
+    .default(null),
 });
 export type Slot = z.infer<typeof slotSchema>;
 

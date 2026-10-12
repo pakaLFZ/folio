@@ -5,7 +5,7 @@
 import { defineCatalog, type PromptContext } from "@json-render/core";
 import { z } from "zod";
 import type { HookDef } from "./hookdef.js";
-import type { Layout, Pack, Usage } from "./pack.js";
+import type { Layout, Pack, Slot, Usage } from "./pack.js";
 import { defineSlideSchema, figureValueSchema } from "./schema.js";
 import { textSlots } from "./theme.js";
 
@@ -62,14 +62,23 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
     if (text) {
       const chars = pack.rules.maxChars[slot.role];
       const charNote = chars ? `, at most ${chars} characters` : "";
-      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote})${slot.description ? `: ${slot.description}` : ""}`);
+      lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}`);
     } else {
       const hook = slot.hook ? hooks[slot.hook] : undefined;
       const hookNote = hook ? `; or {"hook": "${hook.name}", "inputs": ...} with inputs ${JSON.stringify(hook.inputs)}` : "";
-      lines.push(`- \`${slotName}\` (figure, ${w} x ${h} pt): a file path relative to the deck, drawn at exactly this size${hookNote}`);
+      lines.push(`- \`${slotName}\` (figure, ${w} x ${h} pt): a file path relative to the deck, drawn at exactly this size${hookNote}${sampleNote(slot)}`);
     }
   }
   return lines;
+}
+
+/**
+ * The pack's own placeholder of a slot, as a hint of what belongs there.
+ *
+ * @returns `. Placeholder: "..."` when the slot declares a placeholder, else "".
+ */
+function sampleNote(slot: Slot): string {
+  return slot.placeholder ? `. Placeholder: "${slot.placeholder}"` : "";
 }
 
 /**

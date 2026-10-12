@@ -1,10 +1,11 @@
 /**
  * A figure slot: a picture drawn at exactly its box, from a deck file or a hook.
  * While a hook draws, the last good figure stays with a quiet "drawing" mark; a
- * failed hook keeps the last good figure and shows a danger badge. In View,
- * print and thumbnails nothing but the picture is drawn.
+ * failed hook keeps the last good figure and shows a danger badge. In View and
+ * print nothing but the picture is drawn; a thumbnail shows an empty slot's
+ * faint placeholder so an empty slide is still recognisable.
  */
-import type { Slot } from "@folio/core";
+import { fontFamilyOf, placeholderOf, type Slot } from "@folio/core";
 import { useSlideEnv } from "./env";
 
 const LABEL: Record<string, string> = { drawing: "drawing", failed: "hook failed", paused: "hook paused", stale: "stale", missing: "file missing" };
@@ -32,10 +33,8 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
     >
       {figure.url ? (
         <img src={figure.url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", opacity: figure.state === "drawing" ? 0.55 : 1 }} />
-      ) : chrome ? (
-        <div className="num" style={{ width: "100%", height: "100%", border: "1px dashed rgb(0 0 0 / 0.18)", display: "grid", placeItems: "center", color: "#616161", font: "9pt var(--font-mono)" }}>
-          {name} {w} x {h} pt
-        </div>
+      ) : chrome || env.mode === "thumb" ? (
+        <EmptyFigure name={name} slot={slot} size={chrome} />
       ) : null}
       {chrome && figure.state !== "ok" && figure.state !== "none" ? (
         <span
@@ -44,6 +43,31 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
           style={{ position: "absolute", right: 4, top: 4, font: `500 ${11 / (env.scale ?? 1)}px var(--font-mono)`, padding: `${1 / (env.scale ?? 1)}px ${6 / (env.scale ?? 1)}px`, borderRadius: `calc(var(--radius-chip) / ${env.scale ?? 1})`, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
         >
           {LABEL[figure.state] ?? figure.state}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * An empty figure slot in the editor: a faint dashed frame with the slot's
+ * placeholder centred in the pack's caption face and, under it, the box size
+ * in small mono. The slide's ink is used at low strength, so the frame reads on
+ * every background variant.
+ *
+ * @param props.size - whether to print the slot name and box size (not in thumbnails).
+ */
+function EmptyFigure({ name, slot, size }: { name: string; slot: Slot; size: boolean }) {
+  const env = useSlideEnv();
+  const [, , w, h] = slot.box;
+  const caption = env.pack.roles.caption;
+  const textPt = Math.min(caption?.size ?? 14, h / 3);
+  return (
+    <div data-placeholder={placeholderOf(name, slot)} style={{ width: "100%", height: "100%", boxSizing: "border-box", border: "1px dashed color-mix(in srgb, currentColor 22%, transparent)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "3pt", padding: "4pt", overflow: "hidden", textAlign: "center", pointerEvents: "none", userSelect: "none" }}>
+      <span style={{ fontFamily: caption ? fontFamilyOf(env.pack, caption) : env.pack.fontFallback, fontSize: `${textPt}pt`, lineHeight: 1.2, opacity: 0.4 }}>{placeholderOf(name, slot)}</span>
+      {size && h >= 40 ? (
+        <span className="num" style={{ font: "8pt var(--font-mono)", opacity: 0.45, whiteSpace: "nowrap" }}>
+          {name} {w} x {h} pt
         </span>
       ) : null}
     </div>
