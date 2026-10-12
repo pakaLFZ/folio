@@ -2,6 +2,10 @@
   "name": "nus-icl",
   "version": 1,
   "description": "16:9 research deck on the ICL theme with Deng group and NUS marks. Geometry copied by hand from a 960 x 540 pt PowerPoint deck.",
+  "usage": {
+    "when": "A research talk or group-meeting update from the Deng group at NUS, shown on a 16:9 screen.",
+    "how": "Open with a title slide, then give each result its own slide: note-figure when one figure needs explaining, three-figures when three results are compared. Change the mood with the background variant (plain, smoke, khaki, black), never with colour in the text."
+  },
   "canvas": { "w": 960, "h": 540, "unit": "pt" },
   "fontFallback": "Arial, Helvetica, sans-serif",
   "fonts": [
@@ -32,6 +36,10 @@
   "layouts": {
     "title": {
       "description": "Cover or section page: a large title, an optional subtitle and the author, with the group and university marks.",
+      "usage": {
+        "when": "The opening slide of a talk, or a break that starts a new part of it.",
+        "how": "title holds the talk or section name in at most two lines; subtitle adds one qualifying phrase and may stay empty; author names the speaker, with the affiliation or date on a second line. There are no figure slots: the group and NUS marks are drawn by the layout and switch to white on the black background."
+      },
       "slots": {
         "title": { "role": "title", "style": "cover-title", "box": [25.0, 190.3, 720.0, 145.5] },
         "subtitle": { "role": "subtitle", "style": "cover-subtitle", "box": [25.0, 345.1, 720.0, 104.1] },
@@ -47,6 +55,10 @@
     },
     "note-figure": {
       "description": "A justified note on the left and one labelled figure on the right, with a one-line caption at the bottom.",
+      "usage": {
+        "when": "One result carried by one figure that needs a paragraph beside it: a method, a mechanism, or how to read a plot.",
+        "how": "title names the topic in one line and subtitle states the finding as one sentence. note holds the explanation, justified, up to its line limit. label:a names the figure in one line; fig:a takes a picture made at exactly its box size, or the line-plot hook. caption gives the source or the conditions in one line."
+      },
       "slots": {
         "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1 },
         "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1 },
@@ -58,6 +70,10 @@
     },
     "three-figures": {
       "description": "A row of three labelled figures, an optional key picture at the top right, and a one-line caption.",
+      "usage": {
+        "when": "Three parallel results side by side: one quantity across three systems, conditions or methods.",
+        "how": "title and subtitle work as on note-figure. label:a, label:b and label:c name the panels in one line each; fig:a, fig:b and fig:c take pictures made at exactly their box size, or the line-plot hook, so the three share one scale. fig:k is an optional key or legend for all three, at the top right. There is no body text: explain in the one-line caption, or use note-figure instead."
+      },
       "slots": {
         "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1 },
         "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1 },

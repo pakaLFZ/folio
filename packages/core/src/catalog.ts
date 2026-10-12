@@ -5,7 +5,7 @@
 import { defineCatalog, type PromptContext } from "@json-render/core";
 import { z } from "zod";
 import type { HookDef } from "./hookdef.js";
-import type { Layout, Pack } from "./pack.js";
+import type { Layout, Pack, Usage } from "./pack.js";
 import { defineSlideSchema, figureValueSchema } from "./schema.js";
 import { textSlots } from "./theme.js";
 
@@ -34,6 +34,17 @@ export function layoutPropsSchema(pack: Pack, layout: Layout) {
 }
 
 /**
+ * A usage note as prompt lines.
+ *
+ * @param usage - the layout's or pack's note, or null.
+ * @returns `When: ...` and `How: ...`, or nothing when there is no note.
+ */
+export function usageLines(usage: Usage | null): string[] {
+  if (!usage) return [];
+  return [`When: ${usage.when}`, ...(usage.how ? [`How: ${usage.how}`] : [])];
+}
+
+/**
  * Describe one layout for agents: each slot with its role, size and limit.
  *
  * @param pack - the layout's pack.
@@ -43,7 +54,7 @@ export function layoutPropsSchema(pack: Pack, layout: Layout) {
  * @returns plain text lines, one per slot.
  */
 export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: Record<string, HookDef>): string[] {
-  const lines = [`### ${name}`, layout.description];
+  const lines = [`### ${name}`, layout.description, ...usageLines(layout.usage)];
   const limits = new Map(textSlots(pack, layout).map((t) => [t.name, t]));
   for (const [slotName, slot] of Object.entries(layout.slots)) {
     const text = limits.get(slotName);
@@ -71,6 +82,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
   const { pack, hooks } = extras;
   const out = [
     context.options.system ?? `You write slides for the folio template pack "${pack.name}@${pack.version}".`,
+    ...usageLines(pack.usage),
     "",
     "A slide is one JSON file: {\"root\": \"s\", \"elements\": {\"s\": {\"type\": LAYOUT, \"props\": {SLOT: CONTENT}, \"children\": []}}}.",
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
