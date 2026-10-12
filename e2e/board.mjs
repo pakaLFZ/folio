@@ -31,6 +31,13 @@ const slotted = (await (await fetch(`${base}/api/inbox`)).json()).rows.filter((r
 const slotLines = await page.locator("li[data-card]").evaluateAll((els, rows) => rows.filter((r) => els.some((el) => el.dataset.card === r.id && [...el.querySelectorAll("*")].some((n) => n.textContent.trim() === r.slots.join(", ")))).map((r) => r.id), slotted);
 check("no board card renders its slot list", slotted.length > 0 && slotLines.length === 0, `${slotted.length} slotted cards, slot line on ${slotLines.length}`);
 
+const columns = ["Queue", "In progress", "Review", "Held", "Done"];
+const headers = await page.locator("main > section > header").evaluateAll((els) => els.map((e) => ({ text: e.textContent.trim(), children: e.children.length })));
+const subtitles = ["Waiting for an agent; top first", "Claimed by a worker", "The agent answered; your turn", "Parked; agents leave these", "Resolved and archived"];
+const bodyText = await page.locator("body").innerText();
+const leftover = subtitles.filter((s) => bodyText.includes(s));
+check("column headers hold only title and count, no subtitle", headers.length === columns.length && headers.every((h, i) => h.children === 1 && new RegExp(`^${columns[i]}\\d+$`).test(h.text)) && !leftover.length, `${headers.map((h) => h.text).join(" | ")}; subtitles: ${leftover.length}`);
+
 /** Press on a card, move past the activation distance, then to a point in steps. */
 async function lift(id) {
   const box = await card(id).boundingBox();

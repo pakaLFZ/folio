@@ -13,6 +13,9 @@
 - "add a setting button here, and in there we can hide the done column"
 - "when I drag it should be real drag" (said of the faded browser ghost that
   drifted beside the cursor while the card stayed behind, greyed).
+- The five column subtitles ("Waiting for an agent; top first", "Claimed by
+  a worker", "The agent answered; your turn", "Parked; agents leave these",
+  "Resolved and archived") struck through in red: remove them.
   *(user, 2026-10-12)*
 
 ## Behaviour
@@ -25,6 +28,9 @@
   - **Held**: parked by the user; agents must not work on it, and it raises no
     "awaits a reply" note.
   - **Done**: resolved and archived (the newest 30 shown, the rest on request).
+- A column header holds only its title and its count; the empty-state line
+  inside a column ("No task waits for an agent.", "Nothing needs you.",
+  "Empty") stays.
 - A card shows, top to bottom, the region's screenshot; deck, slide and age
   on one line, with an unread dot (followed comments only); the last message
   and its author; the assignee, and "orphaned" when its slot or slide is
@@ -90,6 +96,8 @@
 - Native HTML5 drag ghost images: a translucent copy beside the cursor while
   the card stays greyed in place (replaced 2026-10-12 by the lifted card,
   @dnd-kit).
+- Column subtitles: a one-line description under each column title (removed
+  2026-10-12; the column names say it).
 
 ## Where it lives
 
@@ -107,7 +115,8 @@ the dragging in `boardDnd.tsx` and `boardDndParts.tsx`).
 `e2e/board.mjs`, driving the mouse in steps: the lifted card stays under the
 pointer at opacity 1; the Queue shows a gap at the hovered index; the drop
 lands at that index with the server's status and rank to match; dragging
-reorders the queue; `folio comment next` claims the
+reorders the queue; each column header holds only its title and count, and
+no former subtitle appears on the page; `folio comment next` claims the
 top card and it moves to In progress; a held card raises no note and agents
 skip it; dragging back releases it; dragging to Done archives it; no card
 renders its comment's slot list; the settings button opens its popover; turning "Show Done column" off removes
