@@ -1,0 +1,86 @@
+/**
+ * The print view, `/<deck8>/?print=1`: every slide at 1:1 on its own page, in
+ * the same renderer and fonts as the live view. `folio check` reads the line
+ * measurements it publishes; `folio pdf` prints it.
+ *
+ * When everything is laid out it sets `window.__FOLIO_READY__ = true` and
+ * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[]}}`.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MeasuredSlot } from "@folio/core";
+import { api } from "../api";
+import { boot, type SlideRecord } from "../boot";
+import type { SlideEnv } from "../slide/env";
+import { installPackFonts } from "../slide/fonts";
+import { SlideView } from "../slide/SlideView";
+import { limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
+
+declare global {
+  interface Window {
+    __FOLIO_READY__?: boolean;
+    __FOLIO_MEASURE__?: Record<string, { rev: string; slots: MeasuredSlot[] }>;
+    __FOLIO_ERROR__?: string;
+  }
+}
+
+/**
+ * Load every slide named in the URL (all by default).
+ *
+ * @returns the slide records in deck order, or null while loading.
+ */
+function useAllSlides(): SlideRecord[] | null {
+  const [slides, setSlides] = useState<SlideRecord[] | null>(null);
+  useEffect(() => {
+    const only = new URLSearchParams(location.search).get("slides")?.split(",");
+    const ids = boot.deck!.slides.map((s) => s.id).filter((id) => !only || only.includes(id));
+    Promise.all(ids.map((id) => api.slide(boot.deck!.token, id))).then(setSlides, (e: Error) => (window.__FOLIO_ERROR__ = e.message));
+  }, []);
+  return slides;
+}
+
+/**
+ * The page.
+ *
+ * @param props.figure - resolves figure slots, including hooked ones.
+ */
+export function PrintView({ figure }: { figure?: FigureResolver }) {
+  const pack = boot.pack!;
+  const slides = useAllSlides();
+  const [fonts, setFonts] = useState(false);
+  const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
+  useEffect(() => void installPackFonts(pack).then(() => setFonts(true)), [pack]);
+  useEffect(() => {
+    if (!slides || !fonts) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        window.__FOLIO_MEASURE__ = Object.fromEntries(slides.map((s) => [s.id, { rev: s.rev, slots: Object.values(measured.current[s.id] ?? {}) }]));
+        window.__FOLIO_READY__ = true;
+      }),
+    );
+  }, [slides, fonts]);
+  const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
+  if (!slides || !fonts) return null;
+  return (
+    <div className="folio-print">
+      <style>{`@page{size:${pack.canvas.w}pt ${pack.canvas.h}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pack.canvas.w}pt;height:${pack.canvas.h}pt;overflow:hidden}`}</style>
+      {slides.map((s) => {
+        const layout = s.spec ? (s.spec.elements[s.spec.root]?.type ?? null) : null;
+        const env: SlideEnv = {
+          pack,
+          slideId: s.id,
+          mode: "print",
+          overflow: {},
+          limits: limitsOf(pack, layout),
+          selectedSlot: null,
+          figure: (slot, value) => resolve(s.id, slot, value),
+          onSlotMeasured: (m) => void ((measured.current[s.id] ??= {})[m.slot] = m),
+        };
+        return (
+          <section key={s.id} className="folio-print-page" data-slide={s.id}>
+            <SlideView spec={s.spec} error={s.error} scale={1} env={env} />
+          </section>
+        );
+      })}
+    </div>
+  );
+}

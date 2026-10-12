@@ -3,9 +3,11 @@
  * watchers, and the publishing of every change as a stream event.
  */
 import { watch, type FSWatcher } from "chokidar";
+import { summarize } from "@folio/core";
 import { dirname, join, relative } from "node:path";
 import type { WorkspaceConfig } from "./config.js";
 import { DeckStore } from "./deckstore.js";
+import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
 import { LazyWatchers, watchDeck } from "./watcher.js";
@@ -16,6 +18,7 @@ export type Listener = (token: string, type: string, data: unknown) => void;
 export class FolioApp {
   readonly workspace: Workspace;
   readonly hub = new Hub();
+  readonly warnings: WarningService;
   readonly manifests = new Map<string, DeckManifest>();
   private readonly watchers: LazyWatchers;
   private packWatcher: FSWatcher | null = null;
@@ -29,6 +32,7 @@ export class FolioApp {
    */
   constructor(readonly config: WorkspaceConfig) {
     this.workspace = new Workspace(config);
+    this.warnings = new WarningService(this.workspace);
     this.watchers = new LazyWatchers((token) => this.startDeckWatcher(token));
     this.hub.onInterest = (token, watching) => this.watchers.interest(token, watching);
   }
@@ -77,7 +81,19 @@ export class FolioApp {
    */
   slideTouched(store: DeckStore, id: string): void {
     const result = this.manifestOf(store).refresh(id);
-    if (result) this.emit(store.token, "slide", { ...result.change, entry: result.entry });
+    if (!result) return;
+    this.emit(store.token, "slide", { ...result.change, entry: result.entry });
+    if (!result.change.removed) this.publishWarnings(store, id, null);
+  }
+
+  /**
+   * Recompute a slide's warnings and publish them.
+   *
+   * @param measured - a fresh measurement, or null to reuse the stored one.
+   */
+  publishWarnings(store: DeckStore, id: string, measured: { rev: string; slots: import("@folio/core").MeasuredSlot[] } | null): void {
+    const warnings = this.warnings.slideWarnings(store, id, measured);
+    this.emit(store.token, "warnings", { slide: id, warnings });
   }
 
   /**
@@ -152,10 +168,10 @@ export class FolioApp {
   }
 
   /** Counters shown on the landing page; services replace this function. */
-  deckSummary: (store: DeckStore) => { openComments: number; warnings: { error: number; warning: number; note: number } } = () => ({
-    openComments: 0,
-    warnings: { error: 0, warning: 0, note: 0 },
-  });
+  deckSummary: (store: DeckStore) => { openComments: number; warnings: { error: number; warning: number; note: number } } = (store) => {
+    const s = summarize(this.warnings.deckWarnings(store));
+    return { openComments: 0, warnings: { error: s.error, warning: s.warning, note: s.note } };
+  };
 
   /** Path of a deck-relative file. */
   deckPath(store: DeckStore, rel: string): string {

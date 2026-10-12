@@ -4,7 +4,7 @@
  */
 import { readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { packJsonSchema, type PatchOp } from "@folio/core";
+import { packJsonSchema, type MeasuredSlot, type PatchOp } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
@@ -82,6 +82,7 @@ export function deckRoutes(router: Router, app: FolioApp): void {
     sendJson(res, 201, made);
   });
   slideActionRoutes(router, app);
+  warningRoutes(router, app);
   router.on("GET", "/:deck/pack", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
@@ -149,4 +150,31 @@ export function listFigures(dir: string): string[] {
     .map((e) => `${e.parentPath.slice(dir.length + 1)}${e.parentPath.length > dir.length ? "/" : ""}${e.name}`)
     .filter((p) => !/(^|\/)(\.folio|\.archive|slides|comments)(\/|$)/.test(p))
     .sort();
+}
+
+/** Warnings: the list, live measurements from the browser, acknowledgements. */
+function warningRoutes(router: Router, app: FolioApp): void {
+  router.on("GET", "/:deck/warnings", (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (store) sendJson(res, 200, { warnings: app.warnings.deckWarnings(store) });
+  });
+  router.on("POST", "/:deck/measure", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ slide: string; rev: string; slots: MeasuredSlot[] }>(req);
+    app.publishWarnings(store, body.slide, { rev: body.rev, slots: body.slots });
+    sendJson(res, 202, { ok: true });
+  });
+  router.on("POST", "/:deck/ack", async (req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    const body = await readBody<{ id: string; slide: string; reason: string; until?: string | null }>(req);
+    const warning = app.warnings.slideWarnings(store, body.slide, null).find((w) => w.id === body.id);
+    if (!warning) return sendProblem(res, 404, "No such warning", `Warning ${body.id} is not active on slide ${body.slide}.`);
+    if (!body.reason?.trim()) return sendProblem(res, 422, "Reason required", "An acknowledgement needs a reason.");
+    if (warning.source === "comment") return sendProblem(res, 422, "Comments cannot be acknowledged", "A comment closes when its thread is answered and resolved.");
+    app.warnings.acknowledge(store, warning, { by: workerOf(req), reason: body.reason.trim(), at: new Date().toISOString(), status: "accepted", ...(body.until ? { until: body.until } : {}) });
+    app.publishWarnings(store, body.slide, null);
+    sendJson(res, 200, { ok: true });
+  });
 }

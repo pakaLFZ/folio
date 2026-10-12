@@ -2,9 +2,15 @@
  * Picks the page from the bootstrap view, and plugs the services into the editor.
  */
 import { DeckEditor } from "./editor/DeckEditor";
+import { useEditorExtensions, usePrintFigure } from "./extensions";
 import { Landing } from "./landing/Landing";
+import { PrintView } from "./print/PrintView";
 import { TipProvider } from "./ui/tooltip";
-import { editorExtensions } from "./extensions";
+
+/** The print page with the services' figure resolution. */
+function Print() {
+  return <PrintView figure={usePrintFigure()} />;
+}
 
 /**
  * The application root.
@@ -12,10 +18,7 @@ import { editorExtensions } from "./extensions";
  * @param props.view - which page the server asked for.
  */
 export function App({ view }: { view: "landing" | "deck" | "inbox" }) {
-  const params = new URLSearchParams(location.search);
-  return (
-    <TipProvider>
-      {view === "deck" && params.has("print") ? null : view === "deck" ? <DeckEditor ext={editorExtensions()} /> : <Landing />}
-    </TipProvider>
-  );
+  const print = new URLSearchParams(location.search).has("print");
+  if (view === "deck" && print) return <Print />;
+  return <TipProvider>{view === "deck" ? <DeckEditor useExtensions={useEditorExtensions} /> : <Landing />}</TipProvider>;
 }

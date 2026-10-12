@@ -32,6 +32,9 @@ importers:
       '@folio/server':
         specifier: workspace:*
         version: link:../server
+      playwright:
+        specifier: 1.62.1
+        version: 1.62.1
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

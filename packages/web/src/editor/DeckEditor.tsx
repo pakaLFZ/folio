@@ -45,29 +45,34 @@ function useWide(): boolean {
 }
 
 export interface EditorExtensions {
-  figure?: (store: DeckStore) => FigureResolver;
-  tabs?: (store: DeckStore, pack: Pack) => PanelTab[];
-  totals?: () => Totals;
-  warned?: () => Set<string>;
-  overlay?: (store: DeckStore, pack: Pack) => ReactNode;
-  unread?: () => number;
+  figure?: FigureResolver;
+  tabs?: PanelTab[];
+  totals?: Totals;
+  warned?: Set<string>;
+  overlay?: ReactNode;
+  unread?: number;
+  sceneHandlers?: { onPointerDown?: (e: React.PointerEvent) => void };
 }
+
+/** A hook that builds the editor's extensions from the live deck state. */
+export type UseExtensions = (store: DeckStore, pack: Pack | null) => EditorExtensions;
 
 /**
  * The page.
  *
- * @param props.ext - the services built on the editor (warnings, comments,
- *   hooks) plug their tabs, overlays and figure resolution in here.
+ * @param props.useExtensions - the services built on the editor (warnings,
+ *   comments, hooks) plug their tabs, overlays and figure resolution in here.
  */
-export function DeckEditor({ ext = {} }: { ext?: EditorExtensions }) {
+export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) {
   const store = useMemo(initialStore, []);
   const state = useDeck(store);
-  const pack = boot.pack;
+  const pack = boot.pack ?? null;
+  const ext = useExtensions(store, pack);
   const wide = useWide();
   const [tab, setTab] = useState("slide");
   const [railOpen, setRailOpen] = useState(wide);
   const [panelOpen, setPanelOpen] = useState(wide);
-  const [, setFontsReady] = useState(false);
+  const [fontsReady, setFontsReady] = useState(false);
   useEffect(() => void (pack && installPackFonts(pack).then(() => setFontsReady(true))), [pack]);
   useEffect(() => subscribe([state.token], (m) => store.apply(m)), [store, state.token]);
   useEffect(() => onStatus((connected) => store.set((s) => ({ ...s, connected }))), [store]);
@@ -79,14 +84,15 @@ export function DeckEditor({ ext = {} }: { ext?: EditorExtensions }) {
   }, [state.current, state.manifest, store]);
   useKeys(store);
   if (!pack) return <p className="p-6 text-danger">The pack {boot.deck?.template} is not installed in this workspace.</p>;
-  const figure = ext.figure?.(store) ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
-  const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs?.(store, pack) ?? [])];
+  if (!fontsReady) return null;
+  const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
+  const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
   const index = state.manifest.findIndex((e) => e.id === state.current);
   const go = (d: number) => store.set((s) => ({ ...s, current: s.manifest[Math.max(0, Math.min(s.manifest.length - 1, index + d))]?.id ?? s.current, selectedSlot: null }));
   const inset = 12;
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? 196 + inset : 0} insetRight={panelOpen && wide ? 328 + inset : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay?.(store, pack)} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={railOpen && wide ? 196 + inset : 0} insetRight={panelOpen && wide ? 328 + inset : 0} insetBottom={panelOpen && !wide ? innerHeight * 0.45 : 0} overlay={ext.overlay} />
       <div className="fixed left-3 right-3 top-3 z-[20] flex items-center gap-1.5">
         <div className="glass flex items-center gap-0.5 rounded-full p-0.5">
           <Tip label="Every deck"><Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button></Tip>
@@ -105,8 +111,8 @@ export function DeckEditor({ ext = {} }: { ext?: EditorExtensions }) {
         <div className="flex-1" />
         <Tip label={panelOpen ? "Hide panel" : "Show panel"}><Button size="icon" className="glass" onClick={() => setPanelOpen(!panelOpen)} aria-label="Toggle panel"><PanelRight /></Button></Tip>
       </div>
-      {railOpen ? <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned?.() ?? new Set()} className={wide ? "fixed bottom-3 left-3 top-[60px] z-[20] w-[196px]" : "fixed left-0 right-0 top-[56px] z-[25] max-h-[40vh]"} /> : null}
-      {panelOpen ? <Panel state={state} totals={ext.totals?.() ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread?.() ?? 0} className={wide ? "fixed bottom-3 right-3 top-[60px] z-[20] w-[328px]" : "fixed inset-x-0 bottom-0 z-[25] h-[45vh] rounded-b-none"} /> : null}
+      {railOpen ? <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} className={wide ? "fixed bottom-3 left-3 top-[60px] z-[20] w-[196px]" : "fixed left-0 right-0 top-[56px] z-[25] max-h-[40vh]"} /> : null}
+      {panelOpen ? <Panel state={state} totals={ext.totals ?? { error: 0, warning: 0, note: 0 }} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} className={wide ? "fixed bottom-3 right-3 top-[60px] z-[20] w-[328px]" : "fixed inset-x-0 bottom-0 z-[25] h-[45vh] rounded-b-none"} /> : null}
       <Notice notice={state.notice} />
     </>
   );
