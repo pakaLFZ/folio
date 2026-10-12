@@ -1,43 +1,74 @@
 /**
  * The board's settings: an icon button at the end of the top bar that opens a
- * glass popover of setting rows. "Show Done column" is kept per browser and in
- * the URL as `done=hidden`.
+ * glass popover with one "Show <column>" switch per column. The hidden columns
+ * are kept per browser (`folio.board.hiddenColumns`, a JSON list) and in the
+ * URL as `hide=<view>,<view>`. The older `folio.board.showDone = "0"` key and
+ * `done=hidden` address still read as Done hidden.
  */
 import { SlidersHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
 import { Button } from "../ui/button";
 import { SettingsList, Toggle, type SettingsRow } from "../ui/settings";
 
-const DONE_KEY = "folio.board.showDone";
+const HIDDEN_KEY = "folio.board.hiddenColumns";
+const LEGACY_DONE_KEY = "folio.board.showDone";
 
-/** Whether this browser last chose to show the Done column; shown when unknown. */
-export function storedDoneShown(): boolean {
+export interface NamedColumn {
+  view: string;
+  title: string;
+}
+
+/** The columns this browser last chose to hide; none when unknown. */
+export function storedHidden(): string[] {
   try {
-    return localStorage.getItem(DONE_KEY) !== "0";
+    const kept = localStorage.getItem(HIDDEN_KEY);
+    if (kept === null) return localStorage.getItem(LEGACY_DONE_KEY) === "0" ? ["done"] : [];
+    const list: unknown = JSON.parse(kept);
+    return Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : [];
   } catch {
-    return true;
+    return [];
   }
 }
 
-/** Keep this browser's choice for the Done column. */
-export function storeDoneShown(shown: boolean) {
+/** Keep this browser's hidden columns. */
+export function storeHidden(hidden: string[]) {
   try {
-    localStorage.setItem(DONE_KEY, shown ? "1" : "0");
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden));
   } catch {
     return;
   }
 }
 
 /**
+ * A set of columns to hide, as the board keeps it.
+ *
+ * @returns those of `views` that are columns, in board order; none when that would hide every column.
+ */
+export function hiddenColumns(views: Iterable<string>, columns: NamedColumn[]): string[] {
+  const named = new Set(views);
+  const hidden = columns.map((c) => c.view).filter((v) => named.has(v));
+  return hidden.length < columns.length ? hidden : [];
+}
+
+/** The hidden columns a board filter names, with the older `done=hidden` read as `hide=done`. */
+export function hiddenOf(filter: URLSearchParams, columns: NamedColumn[]): string[] {
+  const named = (filter.get("hide") ?? "").split(",");
+  return hiddenColumns(filter.get("done") === "hidden" ? [...named, "done"] : named, columns);
+}
+
+/**
  * The settings button and its popover.
  *
- * @param props.doneShown - whether the Done column is shown.
- * @param props.onDoneShown - called with the new choice.
+ * @param props.columns - every column, in board order.
+ * @param props.hidden - the hidden ones.
+ * @param props.onShown - called with a column and whether it is now shown.
  */
-export function BoardSettings({ doneShown, onDoneShown }: { doneShown: boolean; onDoneShown: (shown: boolean) => void }) {
-  const rows: SettingsRow[] = [
-    { label: "Show Done column", control: (id) => <Toggle id={id} checked={doneShown} onChange={onDoneShown} /> },
-  ];
+export function BoardSettings({ columns, hidden, onShown }: { columns: NamedColumn[]; hidden: string[]; onShown: (view: string, shown: boolean) => void }) {
+  const lastShown = columns.length - hidden.length <= 1;
+  const rows: SettingsRow[] = columns.map((c) => {
+    const shown = !hidden.includes(c.view);
+    return { label: `Show ${c.title} column`, control: (id) => <Toggle id={id} checked={shown} disabled={shown && lastShown} onChange={(on) => onShown(c.view, on)} /> };
+  });
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
@@ -53,17 +84,16 @@ export function BoardSettings({ doneShown, onDoneShown }: { doneShown: boolean; 
 }
 
 /**
- * While Done is hidden, the search matches it holds, with a way to show them.
+ * While a search is typed, the matches each hidden column holds, with a way to show it.
  *
- * @param props.count - the matching Done cards.
- * @param props.onShow - shows the Done column again.
+ * @param props.columns - the hidden columns and their matching cards.
+ * @param props.onShow - shows a column again.
  */
-export function HiddenDoneMatches({ count, onShow }: { count: number; onShow: () => void }) {
-  if (!count) return null;
-  return (
-    <p role="status" className="flex items-center gap-2 px-3 pb-2 text-[12px] text-ink-muted sm:px-4">
-      <span><span className="num">{count}</span> {count === 1 ? "match is" : "matches are"} in the hidden Done column.</span>
-      <Button size="sm" variant="outline" onClick={onShow}>Show Done</Button>
+export function HiddenMatches({ columns, onShow }: { columns: (NamedColumn & { count: number })[]; onShow: (view: string) => void }) {
+  return columns.filter((c) => c.count).map((c) => (
+    <p key={c.view} role="status" className="flex items-center gap-2 px-3 pb-2 text-[12px] text-ink-muted sm:px-4">
+      <span><span className="num">{c.count}</span> {c.count === 1 ? "match is" : "matches are"} in the hidden {c.title} column.</span>
+      <Button size="sm" variant="outline" onClick={() => onShow(c.view)}>Show {c.title}</Button>
     </p>
-  );
+  ));
 }

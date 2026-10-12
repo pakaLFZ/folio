@@ -31,6 +31,8 @@
   session.
 - The deck filter ("Every deck 75 / Example deck 54 / Second deck 21") struck
   out in red: "in single deck mode remove this." *(user, 2026-10-12)*
+- "just make draft a new column" *(user, 2026-10-12)*
+- "in setting we can select which column to show" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -41,7 +43,7 @@
   - In single deck mode the board shows one deck: the one named by `from`,
     else the workspace's only deck. Without `from` in a workspace of several
     decks it shows every deck. The page asks `/api/inbox?scope=<token>`, which
-    narrows the rows, the column counts, the unread count and the Drafts
+    narrows the rows, the column counts (Drafts included) and the unread
     count to that deck.
   - The deck filter is not rendered, and a `deck` key in the URL is ignored.
   - A card (and a draft) drops the deck name: its line reads slide id, then
@@ -53,8 +55,10 @@
   - `folio inbox`, `folio comment next` and agents are unaffected: they see
     every deck unless they filter.
 
-- `/inbox` shows every comment of every deck as cards in five columns, left to
-  right:
+- `/inbox` shows the user's drafts and every comment of every deck as cards
+  in six columns, left to right:
+  - **Drafts**: the user's unsent comments (`.folio/drafts/`), newest saved
+    first. Agents never see them; they are not tasks yet.
   - **Queue**: open, the agent's turn, unclaimed; in priority order, top first.
   - **In progress**: claimed by a worker (`assignee`), the agent's turn.
   - **Review**: a worker replied last or marked it answered; the user's turn.
@@ -62,8 +66,15 @@
     "awaits a reply" note.
   - **Done**: resolved and archived (the newest 30 shown, the rest on request).
 - A column header holds only its title and its count; the empty-state line
-  inside a column ("No task waits for an agent.", "Nothing needs you.",
-  "Empty") stays.
+  inside a column ("No drafts", "No task waits for an agent.", "Nothing
+  needs you.", "Empty") stays.
+- **A draft card** is the same card as a comment's: the region preview, the
+  slide id (after the deck name in deck list mode), the age, and the draft's
+  text ("(sketch only)" when it has none). A draft has no screenshot until it
+  is sent, so its preview is an empty dashed frame. Clicking it opens the
+  editor on its slide with `?draft=<id>` to finish it; it opens no chat. Its
+  one hover action, "Discard draft", moves it to the drafts archive
+  (`.folio/drafts/<user>/.archive/<day>/`); nothing is deleted.
 - A card shows, top to bottom, the region's screenshot; deck, slide and age
   on one line, with an unread dot (followed comments only); the last message
   and its author; the assignee, and "orphaned" when its slot or slide is
@@ -73,7 +84,9 @@
   the midpoint of its new neighbours' ranks, so only its own file is written.
   Dragging between columns: to Held parks it, to Queue releases it (and clears
   the assignee), to Done resolves it, out of Done reopens it. In progress and
-  Review are entered by agents' actions.
+  Review are entered by agents' actions. Drafts are neither a source nor a
+  target: a draft cannot be dragged, and no card can be dropped on Drafts.
+  A draft becomes a Queue card only by being sent from the editor.
 - **A drag is real.** The card itself lifts and follows the pointer at full
   opacity, held at the point the pointer took it, slightly larger (1.02), with
   the glass shadow and a tilt under 1 degree. Where it came from a gap of its
@@ -104,9 +117,8 @@
   has one, else to `/`. It is always an `<a href>`, so a middle-click opens a
   new tab. The landing page at `/` still exists when visited directly.
 - The top bar holds, after the title: Search, the deck filter (deck list
-  mode only) and Drafts,
-  all 32 px high with one 8 px gap. Drafts open from a toggle above the
-  board. The filter lives in the URL.
+  mode only), board settings and the theme switch, all 32 px high with one
+  8 px gap. The filter lives in the URL.
 - The deck filter is the chrome's `Select`: a 6 px button naming the current deck
   (or "Every deck") with a small chevron, its hairline darker while a deck is
   set. It opens a glass menu (10 px radius, `--radius-menu`, hairline edge, soft lift) with a
@@ -121,17 +133,27 @@
 - **Board settings**: an icon button ("Board settings") at the far right of
   the top bar opens a small glass popover, operable by keyboard and closed by
   Esc or a click outside. It holds a list of rows, each a label and a control;
-  a later setting is one more row. The first row is "Show Done column", on by
-  default.
-- With Done hidden, the other four columns share the width; counts, drags
-  between them and the card buttons work as before. Done comments still exist
-  and still match a search: while a search is typed, a line above the board
-  says how many matches sit in the hidden Done column, with a "Show Done"
-  button that turns the column back on.
-- The choice is kept per browser (`localStorage`, shown if it cannot be read)
-  and in the URL as `done=hidden`, which travels with the rest of the filter
-  into the editor and back; an address that says `done=hidden` wins over the
-  browser's choice.
+  a later setting is one more row. It holds one switch per column, in board
+  order: "Show Drafts column", "Show Queue column", "Show In progress
+  column", "Show Review column", "Show Held column", "Show Done column", all
+  on by default. (Supersedes the single "Show Done column" row.)
+- A hidden column leaves the layout and the remaining columns share the
+  width; counts, drags between the shown columns and the card buttons work as
+  before. At least one column stays shown: the switch of the last shown
+  column is disabled.
+- Drag and drop ignores hidden columns: they are neither sources nor targets.
+- Hidden cards still exist and still match a search: while a search is
+  typed, a line above the board says how many matches sit in each hidden
+  column that holds any ("2 matches are in the hidden Done column"), with a
+  "Show Done" (or "Show Held", ...) button that turns that column back on.
+- The choice is kept per browser in one `localStorage` key,
+  `folio.board.hiddenColumns`, a JSON list of the hidden columns (all shown
+  if it cannot be read), and in the URL as `hide=<view>,<view>` (e.g.
+  `hide=drafts,done`), which travels with the rest of the filter; an address
+  that says `hide=` wins over the browser's choice. Earlier choices carry
+  over: the old `folio.board.showDone = "0"` key reads as Done hidden while
+  the new key is unset, and an old `done=hidden` address reads as
+  `hide=done`.
 - **Agents**: `folio comment next --worker W` claims the top Queue card and
   prints it (parallel workers take different cards); `folio inbox [--status
   queue|progress|review|held|done|open] [--json]` lists the board; `folio
@@ -162,13 +184,21 @@
   deck the user came from).
 - A native `<select>` anywhere in the chrome: its OS list, blue highlight and
   system font are not the chrome.
+- A Drafts toggle button and a strip above the board (replaced 2026-10-12 by
+  the Drafts column).
+- Dragging a draft into a task column, or a card into Drafts: a draft turns
+  into a task only when it is sent.
+- Hiding every column: the last shown column's switch is disabled.
+- A single "Show Done column" setting with its own `folio.board.showDone`
+  key and `done=hidden` address (replaced 2026-10-12 by one switch per
+  column; both are still read once, as migration).
 
 ## Where it lives
 
 `packages/core/src/inbox.ts` (`viewOf`, `boardOrder`, `filterInbox`),
 `comments.ts` (`rankBetween`), `packages/server/src/comments/service.ts`
 (`move`, `claimNext`), `routes.ts` (`/api/inbox/*`),
-`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardCard.tsx`, `inboxData.ts`,
+`packages/web/src/inbox/` (`InboxPage.tsx`, `BoardColumns.tsx`, `BoardCard.tsx`, `inboxData.ts`,
 `BoardSettings.tsx`, `ReturnButton.tsx`; the dragging in `boardDnd.tsx` and `boardDndParts.tsx`),
 `packages/web/src/ui/settings.tsx` (`SettingsList`, `Toggle`),
 `packages/web/src/ui/select.tsx`.
@@ -182,9 +212,12 @@ reorders the queue; each column header holds only its title and count, and
 no former subtitle appears on the page; `folio comment next` claims the
 top card and it moves to In progress; a held card raises no note and agents
 skip it; dragging back releases it; dragging to Done archives it; no card
-renders its comment's slot list; the settings button opens its popover;
-turning "Show Done column" off removes Done while the other four stay, the
-choice survives a reload, and turning it on brings Done back with its count;
+renders its comment's slot list; the settings button opens its popover
+with one switch per column; turning "Show Done column" off removes Done
+while the other five stay and the URL says `hide=done`, the choice survives
+a reload, and turning it on brings Done back with its count; hiding all but
+Queue disables Queue's switch; an old `folio.board.showDone = "0"` key
+alone still hides Done; the Drafts column comes first and is not draggable;
 Space, ArrowRight, Space moves a card one column; a refused move returns with
 a note; a plain click still opens the card; no Author input, Following
 toggle, slot filter or native `<select>` on the bar; picking a deck from the
@@ -193,8 +226,10 @@ editor's inbox link carries `from` and `slide`, the board has no Every deck
 link, and the return button links to and opens that deck at that slide.
 In single deck mode, opened with `from`, only that deck's cards show,
 with no deck filter and no deck name on a card, and the Queue, unread and
-Drafts counts equal `/api/inbox?scope=`; without `from` both decks show and
+Drafts column counts equal `/api/inbox?scope=`; without `from` both decks show and
 still no filter; the deck menu checks run with `showDeckList` patched on in
 the page bootstrap, where cards name their deck.
 `e2e/inbox.mjs`: two decks on one board, unread dot, `folio inbox --json`
-matches the page, bulk resolve.
+matches the page, a draft in the Drafts column reopens on its slide with its
+text and region, no Drafts toggle on the bar, "Discard draft" retires a
+draft to the archive, bulk resolve.

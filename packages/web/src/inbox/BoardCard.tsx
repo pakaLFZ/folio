@@ -1,16 +1,18 @@
 /**
  * One card on the inbox board: the region's thumbnail, where it is, the last
  * message and who wrote it. Dragging moves it; the small buttons do the same
- * moves from the keyboard.
+ * moves from the keyboard. A draft is the same card: an empty dashed preview
+ * (it has no screenshot until sent), a link that opens it on its slide, and one
+ * action, "Discard draft".
  */
-import { ArrowDown, ArrowUp, Check, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Pause, Play, X } from "lucide-react";
 import type { InboxRow } from "@folio/core";
 import { at } from "../boot";
 import { cn } from "../ui/cn";
 import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
 
-export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kind: "step"; delta: -1 | 1 };
+export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kind: "step"; delta: -1 | 1 } | { kind: "discard" };
 
 /** A small square action on a card. */
 function Act({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
@@ -29,18 +31,16 @@ function Act({ label, onClick, children }: { label: string; onClick: () => void;
  * @param props.onMove - a move from the card's buttons.
  * @param props.dnd - the drag wiring for the card and its link, from `DragCard`.
  * @param props.onOpen - opens the card's chat beside the board (a modified
- *   click opens its slide instead).
+ *   click opens its slide instead); a draft always opens on its slide.
  * @param props.deckShown - names the deck before the slide; off when the
  *   board shows one deck (single deck mode), where the slide id leads.
  */
 export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }: { row: InboxRow; filter: URLSearchParams; onMove: (m: Move) => void; onOpen: () => void; dnd?: CardDnd; deckShown?: boolean }) {
-  const thumb = at(`${row.deck}/comments/${row.id}/shot-region.png`);
+  const draft = row.view === "drafts";
   return (
     <li {...dnd?.liProps} className="group relative rounded-card bg-surface outline outline-1 outline-line" data-card={row.id}>
-      <a {...dnd?.linkProps} href={rowLink(row)} draggable={false} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-card p-2 focus-visible:outline-2">
-        <span className="mb-1.5 block h-14 overflow-hidden rounded-chip bg-paper outline outline-1 outline-line-soft">
-          <img src={thumb} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
-        </span>
+      <a {...dnd?.linkProps} href={rowLink(row)} draggable={false} onClick={(e) => !draft && !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-card p-2 focus-visible:outline-2">
+        <Preview row={row} />
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
           {row.unread && row.following ? <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}
           {deckShown ? <span className="truncate text-ink-muted">{row.deckTitle}</span> : null}
@@ -48,8 +48,8 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
           <span className="num ml-auto shrink-0">{ago(row.updatedAt)}</span>
         </span>
         <span className="mt-1 line-clamp-3 text-[12px] leading-snug">
-          <span className="num text-[10px] text-ink-muted">{row.lastAuthor} </span>
-          {row.lastMessage || "(attachment)"}
+          {draft ? null : <span className="num text-[10px] text-ink-muted">{row.lastAuthor} </span>}
+          {row.lastMessage || (draft ? "(sketch only)" : "(attachment)")}
         </span>
         {row.assignee || row.orphaned ? (
           <span className="mt-1.5 flex flex-wrap gap-1">
@@ -63,11 +63,24 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
   );
 }
 
-/** The card's move buttons: up and down the queue, hold or release, resolve. */
+/** The region's screenshot; a draft, which has none yet, shows an empty dashed frame. */
+function Preview({ row }: { row: InboxRow }) {
+  if (row.view === "drafts") return <span aria-hidden className="mb-1.5 block h-14 rounded-chip bg-paper outline outline-1 -outline-offset-1 outline-dashed outline-line-strong" />;
+  return (
+    <span className="mb-1.5 block h-14 overflow-hidden rounded-chip bg-paper outline outline-1 outline-line-soft">
+      <img src={at(`${row.deck}/comments/${row.id}/shot-region.png`)} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
+    </span>
+  );
+}
+
+const ACTIONS = "glass absolute right-3 top-3 flex items-center gap-0.5 rounded-control p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100";
+
+/** The card's move buttons: up and down the queue, hold or release, resolve; a draft's discard. */
 function CardActions({ row, onMove }: { row: InboxRow; onMove: (m: Move) => void }) {
   const queue = row.view === "queue";
+  if (row.view === "drafts") return <div className={ACTIONS}><Act label="Discard draft" onClick={() => onMove({ kind: "discard" })}><X /></Act></div>;
   return (
-    <div className="glass absolute right-3 top-3 flex items-center gap-0.5 rounded-control p-0.5 opacity-0 transition-opacity duration-[120ms] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+    <div className={ACTIONS}>
       {queue ? <Act label="Move up the queue" onClick={() => onMove({ kind: "step", delta: -1 })}><ArrowUp /></Act> : null}
       {queue ? <Act label="Move down the queue" onClick={() => onMove({ kind: "step", delta: 1 })}><ArrowDown /></Act> : null}
       {row.view === "held" || row.view === "done" ? <Act label="Back to the queue" onClick={() => onMove({ kind: "column", column: "queue" })}><Play /></Act> : <Act label="Hold" onClick={() => onMove({ kind: "column", column: "held" })}><Pause /></Act>}

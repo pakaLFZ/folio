@@ -3,7 +3,9 @@
  * pointer, the column it leaves keeps a gap until it is gone, and the column
  * under it opens one where it will land. Mouse, touch and keyboard drive the
  * same moves; the server call follows the drop, and a refused move animates
- * the card back with a note saying why.
+ * the card back with a note saying why. Only the task columns take part:
+ * the Drafts column, and any column the board hides, is neither a source nor
+ * a target.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -22,6 +24,7 @@ type Settled = { id: string; to: string; items: Items };
 export type Returning = { id: string; rect: DOMRect };
 
 const COLUMN = "col:";
+const DRAFTS = "drafts";
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 export const DURATION = 180;
 
@@ -202,14 +205,15 @@ function useDragHandlers(byView: Record<string, InboxRow[]>, base: Items, rows: 
  * The board's drag and drop.
  *
  * @param props.byView - the server's cards per column, in board order.
- * @param props.columns - the columns and where a drop on each moves a card.
+ * @param props.columns - the shown columns and where a drop on each moves a card.
  * @param props.onDrop - sends a drop to the server: the card, its new column and its index there.
  * @param props.renderLifted - the card as drawn while lifted.
  */
-export function BoardDnd({ byView, columns, onDrop, renderLifted, children }: {
+export function BoardDnd({ byView, columns: shown, onDrop, renderLifted, children }: {
   byView: Record<string, InboxRow[]>; columns: BoardColumn[]; onDrop: DropHandler; renderLifted: (row: InboxRow) => ReactNode; children: ReactNode;
 }) {
-  const rows = useMemo(() => new Map(Object.values(byView).flat().map((r) => [r.id, r])), [byView]);
+  const columns = useMemo(() => shown.filter((c) => c.view !== DRAFTS), [shown]);
+  const rows = useMemo(() => new Map(columns.flatMap((c) => byView[c.view] ?? []).map((r) => [r.id, r])), [byView, columns]);
   const base = useMemo(() => itemsOf(byView, columns), [byView, columns]);
   const { drag, overColumn, settled, refusal, handlers } = useDragHandlers(byView, base, rows, columns, onDrop);
   const reduced = useReducedMotion();

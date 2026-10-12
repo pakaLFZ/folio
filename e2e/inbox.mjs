@@ -1,7 +1,7 @@
 // Inbox checks (PLAN 4f and 8) against decks/example and decks/example-b on port 4390.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 const repo = new URL("..", import.meta.url).pathname;
 const base = "http://localhost:4390";
@@ -73,16 +73,30 @@ await page.mouse.move(box.x + 300 * k, box.y + 200 * k, { steps: 5 });
 await page.mouse.up();
 await page.locator('[aria-label="New comment"] :is(textarea, input:not([type=file]))').first().fill("Half-written thought about the title");
 await page.waitForTimeout(1800);
-await page.goto(`${base}/inbox?view=drafts`, { waitUntil: "load" });
-await page.getByRole("button", { name: /^Drafts/ }).waitFor();
-const draftLink = page.locator('li:has-text("Half-written thought about the title") a[href*="draft="]').last();
+await page.goto(`${base}/inbox`, { waitUntil: "load" });
+await page.locator('section[aria-label="Drafts"]').waitFor();
+const draftToggles = await page.getByRole("button", { name: /^Drafts/ }).count();
+check("drafts are a column, with no Drafts toggle on the bar", draftToggles === 0, `Drafts buttons ${draftToggles}`);
+const draftLink = page.locator('section[aria-label="Drafts"] li:has-text("Half-written thought about the title") a[href*="draft="]').last();
 await draftLink.waitFor({ timeout: 5000 });
+const draftId = new URL(await draftLink.getAttribute("href"), base).searchParams.get("draft");
 await draftLink.click();
 await page.waitForURL(/draft=/);
 await page.waitForFunction(() => document.querySelector('[aria-label="New comment"] :is(textarea, input:not([type=file]))')?.value, null, { timeout: 5000 }).catch(() => {});
 const restored = await page.locator('[aria-label="New comment"] :is(textarea, input:not([type=file]))').first().inputValue().catch(() => "");
 const region = await page.locator("main svg rect[stroke-dasharray]").count();
 check("a draft reopens with its text and region", restored === "Half-written thought about the title" && region >= 1, `text "${restored}", region drawn ${region}`);
+
+await page.goto(`${base}/inbox`, { waitUntil: "load" });
+const draftCard = page.locator(`section[aria-label="Drafts"] li:has(a[href*="draft=${draftId}"])`);
+await draftCard.waitFor({ timeout: 5000 });
+await draftCard.hover();
+await draftCard.getByRole("button", { name: "Discard draft" }).click();
+const cardGone = await draftCard.waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false);
+const stillListed = (await (await fetch(`${base}/${b}/drafts`)).json()).drafts.some((d) => d.id === draftId);
+const draftsRoot = join(repo, "decks/example-b/.folio/drafts");
+const archivedDraft = existsSync(draftsRoot) && readdirSync(draftsRoot).some((user) => existsSync(join(draftsRoot, user, ".archive", new Date().toISOString().slice(0, 10), `${draftId}.json`)));
+check("Discard draft moves the draft to the drafts archive", cardGone && !stillListed && archivedDraft, `card gone ${cardGone}, still listed ${stillListed}, archived ${archivedDraft}`);
 
 await post("api/inbox/bulk", { items: [{ deck: a, id: c1.id }, { deck: b, id: c2.id }], action: "resolve" });
 const day = new Date().toISOString().slice(0, 10);

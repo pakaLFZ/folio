@@ -23,9 +23,10 @@
   through each reply that carried new screenshots to "Now" (the live slide).
 - **Drafts.** A comment being written is saved about a second after each
   change to `.folio/drafts/<user>/`, never to `comments/`, so agents never see
-  it. The board's Drafts toggle lists them; opening one restores its slide,
-  region, sketch, text and uploads. Send files it as a comment; Discard moves
-  it to the drafts archive.
+  it. The board's Drafts column lists them, first on the left; opening one
+  restores its slide, region, sketch, text and uploads. Send files it as a
+  comment; Discard, here or on the draft's board card, moves it to the drafts
+  archive.
 - **From the board and back.** The chat panel's open-in-page button, and a
   card opened in a new tab, are plain links to the comment's address and
   carry no inbox parameters. The editor opens that comment as above and shows
