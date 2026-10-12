@@ -13,7 +13,11 @@
   folio. *(user, 2026-10-12)*
 - For the first template, "have a taste of" the `01_co2-movement` deck: copy
   its geometry and style by hand; do not import it. A pptx importer is a later
-  step and needs the user's go-ahead. *(user)*
+  step and needs the user's go-ahead. *(user)* *Lifted 2026-10-13 for
+  `nus-icl` v2, below; the pptx importer itself is still not built.*
+- "folio's current nus-icl is a bad template": replace it with the real
+  template of `01_co2-movement.pptx`, read from the pptx and its master. Go
+  ahead. *(user, 2026-10-13, relayed)*
 - Build on json-render core; learn its style. *(user)*
 - "top prioritiy is customized overwrite > slide's own style. there should be
   no second global backgroundstyle" *(user, 2026-10-13)*: every layout names
@@ -41,7 +45,7 @@
 - Three layers: the **theme** (canvas in pt, fonts, text roles, backgrounds),
   the **layout** (slot boxes against the theme's canvas), the **slide**
   (content only). A slide names its layout; a deck names its pack and version
-  (`"template": "nus-icl@1"`).
+  (`"template": "nus-icl@2"`).
 - A slot has a box `[x, y, w, h]` in pt, a role (`title`, `subtitle`, `body`,
   `label`, `caption`, `note`, `figure`, `table`; tables in `tables.md`) and, for text, a line limit (declared,
   or the whole lines its box holds). The role fixes font, size, weight, line
@@ -62,7 +66,7 @@
   declared placeholder after the slot (`Placeholder: "..."`) as a hint for
   agents; defaults are not printed. How the editor shows it is in
   `editing.md`.
-- `nus-icl` declares a placeholder for every slot of its three layouts.
+- `nus-icl` declares a placeholder for every slot of its layouts.
 - Background variants are part of the theme (`plain`, `smoke`, `khaki`,
   `black` in `nus-icl`); a slide switches variant, never paints a fill.
   Decorations (marks, a wordmark) belong to a layout and may be limited to
@@ -123,9 +127,26 @@
   <dir>` validates a folder and names every bad path; `folio pack export
   <deck>` copies the pack a deck uses; `folio pack import <dir|git-url>`
   validates and installs one, moving a replaced pack to `templates/.archive/`.
-- `nus-icl` holds `title`, `note-figure` and `three-figures`, copied by hand
-  from the 960 x 540 pt deck; Liberation Sans (OFL) stands in for Arial.
-  Each layout and the pack carry a usage note.
+- `nus-icl` is at version 2 (2026-10-13), measured from the 960 x 540 pt
+  `01_co2-movement.pptx`, its master and its week-7 pages. It holds 27
+  layouts, each with its own background and a usage note:
+  - 11 made from the deck's own pages: `title` (no subtitle slot; the
+    author right-aligned), `separator` and `closing` (both black),
+    `note-figure`, `note-wide-figure`, `three-figures`, `profile-pictures`,
+    `plot-table`, `plot-table-below`, `plot-note`, `summary-table`;
+  - 16 from the master: `title-classic` (title, subtitle, author),
+    `section-header`, `agenda`, `title-only`, `title-and-content`,
+    `two-content`, `three-content`, `three-images-captions`, `large-text`,
+    `title-text-content`, `content-four-images`, `content-nine-images`,
+    `text-and-content`, `content-and-text`, `end`, `blank`.
+  Liberation Sans (OFL) stands in for Arial; the DENG GROUP wordmark is
+  Roboto Bold (Apache-2.0). One table style, `default` (PowerPoint Light
+  Style 2 - Accent 1, accent black). The house `rules` (character limits,
+  passive voice) carry over from version 1 unchanged.
+- Version 1 (`title`, `note-figure`, `three-figures`, copied by hand) is
+  archived at `templates/.archive/nus-icl-v1/`. The example decks name
+  `nus-icl@2`; their cover slide lost its empty `subtitle`, which v2's
+  `title` has no slot for.
 
 ### The template manager (the Slide tab)
 
@@ -179,7 +200,8 @@
   template; changing it changes every slide that uses it. A per-slide override
   recreates the "many standards" problem the user rejected on 2026-10-09.
 - Theme values compiled into folio (no built-in canvas, font or colour).
-- Deck-specific code in a pack, or a pptx importer before the user says so.
+- Deck-specific code in a pack, or a pptx importer before the user says so
+  (reading the pptx by hand for `nus-icl` v2 was allowed, 2026-10-13).
 - Placeholder text saved into the slide: a placeholder lives in the pack and
   is shown by the editor; it is never slide content.
 - Placeholders in View mode or the PDF (see `editing.md`).
@@ -197,7 +219,9 @@
 
 ## Status
 
-- The pptx importer (PLAN step 10) is not built; it waits for the user.
+- The pptx importer (PLAN step 10) is not built. Reading
+  `01_co2-movement.pptx` was allowed for `nus-icl` v2 only *(user,
+  2026-10-13, relayed)*; an importer still waits for the user.
 
 ## Where it lives
 

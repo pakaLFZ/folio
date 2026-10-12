@@ -2247,5 +2247,18 @@
    "background": "plain",
    "slots": {}
   }
+ },
+ "rules": {
+  "maxChars": {
+   "title": 90,
+   "subtitle": 65,
+   "caption": 125
+  },
+  "guidance": [
+   "Slide text is written in the passive voice.",
+   "A caption is one line.",
+   "The subtitle is one sentence-case sentence with no full stop.",
+   "Figures are drawn at exactly their box size; never crop or rescale a picture to fit."
+  ]
  }
 }

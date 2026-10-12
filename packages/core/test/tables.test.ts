@@ -9,9 +9,10 @@ const AT = "2026-10-13T00:00:00.000Z";
 const where = { deck: "d", slide: "s001" };
 const nusIcl = JSON.parse(readFileSync(new URL("../../../templates/nus-icl/pack.json", import.meta.url), "utf8"));
 
-/** nus-icl with one extra layout: a table, a note below it, a figure at the side. */
+/** nus-icl with a second table style and one extra layout: a table, a note below it, a figure at the side. */
 function fixtureJson() {
   const json = structuredClone(nusIcl);
+  json.tables.minimal = { description: "No fills: a bold header and thin rules between rows.", size: 14, lineHeight: 1.2, align: "left", header: true, headerWeight: 700, cellPad: [3.6, 7.2, 3.6, 7.2], rule: { color: "#7F7F7F", width: 0.5, outer: false, rows: true, columns: false } };
   json.layouts["table-note"] = {
     background: "smoke",
     description: "A table with a note under it.",

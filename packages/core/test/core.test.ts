@@ -28,7 +28,7 @@ describe("pack", () => {
     expect(r.ok && r.pack.layouts.title!.usage).toBe(null);
   });
   it("loads each layout's usage note", () => {
-    expect(pack.layouts.title!.usage!.when).toMatch(/^The opening slide of a talk/);
+    expect(pack.layouts.title!.usage!.when).toBe("The first page of a deck.");
     expect(Object.values(pack.layouts).every((l) => l.usage?.when && l.usage.how)).toBe(true);
   });
   it("refuses a usage note of the wrong shape, naming the field and the fix", () => {
@@ -65,9 +65,9 @@ describe("pack", () => {
     expect(problems).toContainEqual(expect.stringMatching(/^layouts\.note-figure\.slots\.note\.placeholder: placeholder must be a string/));
   });
   it("falls back to a placeholder by role, and Author by name", () => {
-    const slots = pack.layouts.title!.slots;
+    const slots = pack.layouts["title-classic"]!.slots;
     const bare = (name: string) => ({ ...slots[name]!, placeholder: null });
-    expect(placeholderOf("title", slots.title!)).toBe("Title of the talk");
+    expect(placeholderOf("title", slots.title!)).toBe("TALK TITLE");
     expect(placeholderOf("title", bare("title"))).toBe("Title");
     expect(placeholderOf("subtitle", bare("subtitle"))).toBe("Subtitle");
     expect(placeholderOf("author", bare("author"))).toBe("Author");

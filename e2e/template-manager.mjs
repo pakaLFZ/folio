@@ -14,6 +14,7 @@ const root = workspace({ decks: ["example-b"] });
 const plainDir = join(root, "templates/plain");
 cpSync(join(root, "templates/nus-icl"), plainDir, { recursive: true });
 const plain = JSON.parse(readFileSync(join(plainDir, "pack.json"), "utf8"));
+const deckLayouts = Object.keys(plain.layouts).length;
 writeFileSync(join(plainDir, "pack.json"), JSON.stringify({ ...plain, name: "plain", layouts: { title: plain.layouts.title } }));
 const server = await start(root);
 const deckJson = () => readFileSync(join(server.deckDir("example-b"), "deck.json"), "utf8");
@@ -21,7 +22,7 @@ const results = [];
 const check = (name, ok, detail) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}`));
 
 const listed = (await (await fetch(`${server.base}/api/packs`)).json()).packs.map((p) => `${p.name}:${Object.keys(p.layouts).length}`);
-check("GET /api/packs lists both packs", listed.join() === "nus-icl:3,plain:1", listed.join());
+check("GET /api/packs lists both packs", listed.join() === `nus-icl:${deckLayouts},plain:1`, listed.join());
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -44,7 +45,7 @@ check("no divider between or under the sections", rules.length === 6 && rules.ev
 const checks = [await group("nus-icl").getByRole("img", { name: "In use" }).count(), await group("plain").getByRole("img", { name: "In use" }).count()];
 const rowText = (await rows.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 check("deck's pack carries the In use check and is selected, rows show names only", checks.join() === "1,0" && !rowText.some((t) => /layout/.test(t)) && (await group("nus-icl").getAttribute("aria-pressed")) === "true", `checks ${checks}, rows ${JSON.stringify(rowText)}`);
-check("deck's layouts insert", (await inserts()) === 3, `insert buttons ${await inserts()}`);
+check("deck's layouts insert", (await inserts()) === deckLayouts, `insert buttons ${await inserts()} of ${deckLayouts} layouts`);
 
 const before = deckJson();
 await group("plain").click();

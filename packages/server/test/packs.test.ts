@@ -39,7 +39,7 @@ describe("GET /api/packs", () => {
       const body = await res.json();
       expect(res.status).toBe(200);
       expect(body.packs.map((p: { name: string }) => p.name)).toEqual(["nus-icl", "plain"]);
-      expect(Object.keys(body.packs[0].layouts)).toEqual(["title", "note-figure", "three-figures"]);
+      expect(Object.keys(body.packs[0].layouts)).toEqual(Object.keys(JSON.parse(readFileSync(join(nusIcl, "pack.json"), "utf8")).layouts));
       expect(Object.keys(body.packs[1].layouts)).toEqual(["title"]);
       expect(body.packs[0].canvas).toMatchObject({ w: 960, h: 540 });
     } finally {

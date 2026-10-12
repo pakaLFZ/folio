@@ -1,6 +1,6 @@
-You write slides for the folio template pack "nus-icl@1".
+You write slides for the folio template pack "nus-icl@2".
 When: A research talk or group-meeting update from the Deng group at NUS, shown on a 16:9 screen.
-How: Open with a title slide, then give each result its own slide: note-figure when one figure needs explaining, three-figures when three results are compared. Change the mood with the background variant (plain, smoke, khaki, black), never with colour in the text.
+How: Open with title, put separator before each part, tell each experiment in two pages (note-wide-figure, then plot-table or profile-pictures), close with summary-table and closing. Values go in tables, paragraphs explain causes. The master's other layouts are there for pages the house kinds do not cover.
 
 A slide is one JSON file: {"root": "s", "elements": {"s": {"type": LAYOUT, "props": {SLOT: CONTENT}, "children": []}}}.
 Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.
@@ -9,41 +9,303 @@ Backgrounds: plain, smoke, khaki, black (prop `background`; without it a slide t
 
 ## Layouts
 ### title
-Cover or section page: a large title, an optional subtitle and the author, with the group and university marks.
-When: The opening slide of a talk, or a break that starts a new part of it.
-How: title holds the talk or section name in at most two lines; subtitle adds one qualifying phrase and may stay empty; author names the speaker, with the affiliation or date on a second line. There are no figure slots: the group and NUS marks are drawn by the layout and switch to white on the black background.
+Main title page: the talk name large at the bottom left, the presenter at the bottom right, group and university marks at the top.
+When: The first page of a deck.
+How: title holds the talk name in at most two lines, upper case; a qualifier goes on the second line in brackets. author holds the presenter's name, right-aligned. There is no subtitle.
 Background: plain
-- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "Title of the talk"
-- `subtitle` (subtitle, 48 pt, at most 2 lines, at most 65 characters). Placeholder: "What the talk answers, in one line"
-- `author` (body, 22 pt, at most 2 lines). Placeholder: "Presenter, group and date"
+- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "TALK TITLE
+(QUALIFIER)"
+- `author` (body, 22 pt, at most 2 lines). Placeholder: "Presenter"
+
+### separator
+Section separator: one section name large at the bottom left on black, with the marks in white.
+When: Between parts of a talk, before the first page of each part.
+How: title holds the section name in one or two lines, upper case. Nothing else goes on the page.
+Background: black
+- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "SECTION"
+
+### closing
+Closing page on black: a large line such as Thank you, an optional contact line, and the marks.
+When: The last page of a talk.
+How: title holds the closing line; contact names the presenter or an address on at most two lines.
+Background: black
+- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "Thank you"
+- `contact` (body, 22 pt, at most 1 line). Placeholder: "Presenter and contact"
 
 ### note-figure
-A justified note on the left and one labelled figure on the right, with a one-line caption at the bottom.
-When: One result carried by one figure that needs a paragraph beside it: a method, a mechanism, or how to read a plot.
-How: title names the topic in one line and subtitle states the finding as one sentence. note holds the explanation, justified, up to its line limit. label:a names the figure in one line; fig:a takes a picture made at exactly its box size, or the line-plot hook. caption gives the source or the conditions in one line.
+A justified note on the left and one labelled figure on the right.
+When: An abstract, or one result that needs a paragraph beside its figure.
+How: note holds the paragraph in the passive voice. label:a names the figure as (a) ...; fig:a takes a picture made at its box size or the line-plot hook. The caption is optional.
 Background: plain
 - `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
-- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the figure shows"
-- `note` (note, 14 pt, at most 22 lines). Placeholder: "The method and the result are described here, in the passive voice. The note is read beside the figure, so it states what was done and what is seen."
-- `label:a` (label, 14 pt, at most 1 line). Placeholder: "What the figure plots"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence stating the main finding"
+- `note` (note, 14 pt, at most 22 lines). Placeholder: "The question, why it matters, what was found and what it means, in plain words and the passive voice."
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) What the figure plots"
 - `fig:a` (figure, 439.6 x 360.2 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Figure, drawn at its box size"
-- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the source of the data or the conditions"
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### note-wide-figure
+Experiment description: a narrow note on the left and one wide example figure on the right.
+When: The first of an experiment's two pages: what was done, with one example such as a trail or a sequence.
+How: note says what was done; label:a and fig:a show one example; the caption names the view and the marks.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what was done"
+- `note` (note, 14 pt, at most 21 lines). Placeholder: "What was moved, how, and from where to where, in the passive voice."
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Example"
+- `fig:a` (figure, 554.4 x 367.2 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Example picture, drawn at its box size"
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
 
 ### three-figures
-A row of three labelled figures, an optional key picture at the top right, and a one-line caption.
-When: Three parallel results side by side: one quantity across three systems, conditions or methods.
-How: title and subtitle work as on note-figure. label:a, label:b and label:c name the panels in one line each; fig:a, fig:b and fig:c take pictures made at exactly their box size, or the line-plot hook, so the three share one scale. fig:k is an optional key or legend for all three, at the top right. There is no body text: explain in the one-line caption, or use note-figure instead.
+Three labelled figures in a row, an optional key at the top right, and a one-line caption.
+When: Three parallel views or cases side by side: one structure seen three ways, three patterns, three systems.
+How: label:a to label:c name the panels as (a) ...; fig:a to fig:c take pictures made at their box size; fig:k is an optional key for all three.
 Background: plain
 - `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
 - `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the three figures show"
-- `fig:k` (figure, 124.4 x 38 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Key or legend"
-- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) First case"
+- `fig:k` (figure, 124.4 x 38 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Key"
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Case"
 - `fig:a` (figure, 290.9 x 239 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Figure a"
-- `label:b` (label, 14 pt, at most 1 line). Placeholder: "(b) Second case"
+- `label:b` (label, 14 pt, at most 1 line). Placeholder: "(b) Case"
 - `fig:b` (figure, 290.9 x 239 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Figure b"
-- `label:c` (label, 14 pt, at most 1 line). Placeholder: "(c) Third case"
+- `label:c` (label, 14 pt, at most 1 line). Placeholder: "(c) Case"
 - `fig:c` (figure, 290.9 x 239 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Figure c"
-- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the source of the data or the conditions"
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### profile-pictures
+An energy profile at the top left and three structure pictures in a row beneath it.
+When: One band: its energy profile and the structure at the images the profile marks.
+How: fig:a is the profile, its dashed lines marking exactly the images pictured in fig:b to fig:d; label:b to label:d give each picture's place as Normalized path = x. fig:k is the key; fig:legend is optional.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what moves, with the total CO2 count"
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Energy profile"
+- `fig:a` (figure, 433.3 x 168.3 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Energy profile"
+- `fig:k` (figure, 130 x 40 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Key"
+- `fig:legend` (figure, 457.4 x 24 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Legend"
+- `label:b` (label, 14 pt, at most 1 line). Placeholder: "(b) Normalized path = 0.00"
+- `fig:b` (figure, 290.9 x 189.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture b"
+- `label:c` (label, 14 pt, at most 1 line). Placeholder: "(c) Normalized path = 0.00"
+- `fig:c` (figure, 290.9 x 189.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture c"
+- `label:d` (label, 14 pt, at most 1 line). Placeholder: "(d) Normalized path = 0.00"
+- `fig:d` (figure, 290.9 x 189.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture d"
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### plot-table
+A plot on the left and a table of its values on the right, with a note that follows the table down.
+When: The second of an experiment's two pages: all the data with a trend line, values in a table.
+How: fig:a holds the plot; table:b holds the values, one line per row; note explains a cause only, never a value, and starts below the table whatever its length.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on the trend, with the total CO2 count"
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Energy barrier against a count"
+- `fig:a` (figure, 433.3 x 383.4 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Plot with its fit line"
+- `table-label:b` (label, 14 pt, at most 1 line). Placeholder: "(b) Energy barrier of each band"
+- `table:b` (table, 444.4 pt wide, at most 13 rows of one line at 14 pt under a header row, style default): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck. Placeholder: "Table of values"
+- `note` (note, 14 pt, at most 13 lines, starts 12 pt below table:b, so it loses lines as that grows). Placeholder: "What causes the trend, in the passive voice."
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### plot-table-below
+A short plot with a note under it on the left, and a tall table on the right.
+When: As plot-table when the table has many rows or four columns.
+How: fig:a holds the plot and note sits under it; table:b holds the values, one line per row.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on the trend, with the total CO2 count"
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Energy barrier against a count"
+- `fig:a` (figure, 433.3 x 200 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Plot"
+- `note` (note, 14 pt, at most 8 lines). Placeholder: "What causes the trend, in the passive voice."
+- `table-label:b` (label, 14 pt, at most 1 line). Placeholder: "(b) Energy barrier of each band"
+- `table:b` (table, 472.4 pt wide, at most 14 rows of one line at 14 pt under a header row, style default): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck. Placeholder: "Table of values"
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### plot-note
+A plot on the left and a note on the right.
+When: A result whose plot needs a paragraph but no table.
+How: fig:a holds the plot; note explains it.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Energy barrier against a count"
+- `fig:a` (figure, 433.3 x 383.4 pt): a file path relative to the deck, drawn at exactly this size; or {"hook": "line-plot", "inputs": ...} with inputs {"type":"object"}. Placeholder: "Plot with its fit line"
+- `note` (note, 14 pt, at most 18 lines). Placeholder: "What the plot shows and why, in the passive voice."
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### summary-table
+One full-width table with a note that follows it down.
+When: A summary that lists every band with its value, over as many pages as it needs.
+How: table:a holds every row, one line each; note follows the table and may stay empty.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the table lists, with the total CO2 count"
+- `table-label:a` (label, 14 pt, at most 1 line). Placeholder: "(a) Energy barrier of each band"
+- `table:a` (table, 908.7 pt wide, at most 14 rows of one line at 14 pt under a header row, style default): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck. Placeholder: "Table of every band"
+- `note` (note, 14 pt, at most 1 line, starts 12 pt below table:a, so it loses lines as that grows). Placeholder: "A note on the table."
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+- `caption` (caption, 14 pt, at most 1 line, at most 125 characters). Placeholder: "One-line caption: the view, the marks and the conditions"
+
+### title-classic
+The master's title page: title, a large subtitle and the presenter at the bottom left.
+When: A title page that needs a subtitle line.
+How: title in at most two lines; subtitle one phrase; author the presenter.
+Background: plain
+- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "TALK TITLE"
+- `subtitle` (subtitle, 48 pt, at most 2 lines, at most 65 characters). Placeholder: "Subtitle"
+- `author` (body, 22 pt, at most 2 lines). Placeholder: "Presenter"
+
+### section-header
+A section name with a subtitle, without marks.
+When: A section break that needs a subtitle; use separator otherwise.
+How: title the section name; subtitle one phrase.
+Background: plain
+- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "SECTION"
+- `subtitle` (subtitle, 48 pt, at most 2 lines, at most 65 characters). Placeholder: "Subtitle"
+
+### agenda
+A large title on the left and a list on the right.
+When: An outline of the talk.
+How: title one or two words; body the items, one per line.
+Background: plain
+- `title` (title, 64 pt, at most 3 lines, at most 90 characters). Placeholder: "AGENDA"
+- `body` (body, 20 pt, at most 9 lines). Placeholder: "One item per line"
+
+### title-only
+Title and subtitle only; the rest of the page is free.
+When: A page whose content does not fit any other layout.
+How: title and subtitle as on every content page.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `set-id` (label, 12 pt, at most 1 line). Placeholder: "ID 0000abcd"
+
+### title-and-content
+Title, subtitle and one full-width text area.
+When: Text-only content.
+How: body holds the text.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `body` (body, 20 pt, at most 15 lines). Placeholder: "Text"
+
+### two-content
+Two equal columns under the title.
+When: Two parallel blocks of text or two figures.
+How: body:a and body:b hold one text block each.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `body:a` (body, 20 pt, at most 15 lines). Placeholder: "Text"
+- `body:b` (body, 20 pt, at most 15 lines). Placeholder: "Text"
+
+### three-content
+Three equal columns under the title.
+When: Three parallel blocks of text.
+How: body:a to body:c hold 18 pt text.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `body:a` (body, 18 pt, at most 16 lines). Placeholder: "Text"
+- `body:b` (body, 18 pt, at most 16 lines). Placeholder: "Text"
+- `body:c` (body, 18 pt, at most 16 lines). Placeholder: "Text"
+
+### three-images-captions
+Three pictures with a text block under each.
+When: Three items, each a picture and its explanation.
+How: fig:a to fig:c take pictures; body:a to body:c explain them in 18 pt.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `fig:a` (figure, 283.5 x 144.6 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture a"
+- `body:a` (body, 18 pt, at most 9 lines). Placeholder: "Text"
+- `fig:b` (figure, 283.5 x 144.6 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture b"
+- `body:b` (body, 18 pt, at most 9 lines). Placeholder: "Text"
+- `fig:c` (figure, 283.5 x 144.6 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture c"
+- `body:c` (body, 18 pt, at most 9 lines). Placeholder: "Text"
+
+### large-text
+One large statement filling the page.
+When: A single message to stay on screen.
+How: title holds the statement.
+Background: plain
+- `title` (title, 48 pt, at most 9 lines, at most 90 characters). Placeholder: "ONE STATEMENT"
+
+### title-text-content
+Title, subtitle and text in the left column; a full-height figure on the right.
+When: One tall figure with text beside it.
+How: body holds 18 pt text; fig:a the figure.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `body` (body, 18 pt, at most 16 lines). Placeholder: "Text"
+- `fig:a` (figure, 439.7 x 467.1 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Figure"
+
+### content-four-images
+A text column on the left and a 2 x 2 grid of pictures.
+When: Four pictures that share one explanation.
+How: body holds 18 pt text; fig:a to fig:d fill the grid row by row.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `body` (body, 18 pt, at most 16 lines). Placeholder: "Text"
+- `fig:a` (figure, 294.8 x 230.3 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture a"
+- `fig:b` (figure, 294.8 x 230.3 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture b"
+- `fig:c` (figure, 294.8 x 230.3 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture c"
+- `fig:d` (figure, 294.8 x 230.3 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture d"
+
+### content-nine-images
+A text column on the left and a 3 x 3 grid of pictures.
+When: Nine small pictures that share one explanation.
+How: body holds 18 pt text; fig:a to fig:i fill the grid row by row.
+Background: plain
+- `title` (title, 26 pt, at most 1 line, at most 90 characters). Placeholder: "Title of the slide"
+- `subtitle` (subtitle, 26 pt, at most 1 line, at most 65 characters). Placeholder: "One sentence on what the page shows"
+- `body` (body, 18 pt, at most 16 lines). Placeholder: "Text"
+- `fig:a` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture a"
+- `fig:b` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture b"
+- `fig:c` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture c"
+- `fig:d` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture d"
+- `fig:e` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture e"
+- `fig:f` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture f"
+- `fig:g` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture g"
+- `fig:h` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture h"
+- `fig:i` (figure, 194.2 x 151.7 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Picture i"
+
+### text-and-content
+A full-height text column and a full-height figure, with a small source line.
+When: Text first, figure second.
+How: body holds 18 pt text; fig:a the figure; source a small line under the figure.
+Background: plain
+- `body` (body, 18 pt, at most 20 lines). Placeholder: "Text"
+- `fig:a` (figure, 439.7 x 467.1 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Figure"
+- `source` (caption, 8.5 pt, at most 1 line, at most 125 characters). Placeholder: "Source"
+
+### content-and-text
+A full-height text column and a full-height figure, with a small source line.
+When: Figure first, text second.
+How: body holds 18 pt text; fig:a the figure; source a small line under the figure.
+Background: plain
+- `body` (body, 18 pt, at most 20 lines). Placeholder: "Text"
+- `fig:a` (figure, 439.7 x 467.1 pt): a file path relative to the deck, drawn at exactly this size. Placeholder: "Figure"
+- `source` (caption, 8.5 pt, at most 1 line, at most 125 characters). Placeholder: "Source"
+
+### end
+The group and university marks, large.
+When: A closing page with no text.
+How: No slots; the marks are drawn by the layout.
+Background: plain
+
+### blank
+An empty page.
+When: Content placed by hand outside the template system.
+How: No slots.
+Background: plain
 
 ## Rules
 - Slide text is written in the passive voice.

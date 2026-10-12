@@ -7,7 +7,7 @@ FOLIO="node $REPO/packages/cli/bin/folio.mjs"
 W=$(cd "$REPO" && node -e 'import("./e2e/lib/server.mjs").then((m) => console.log(m.workspace({ decks: [], name: "workers" })))')
 cd "$W" || exit 2
 D=decks/workers
-$FOLIO init-deck $D --template nus-icl@1 --title "Workers test" >/dev/null
+$FOLIO init-deck $D --template nus-icl@2 --title "Workers test" >/dev/null
 run() { for i in $(seq 1 15); do $FOLIO new $D --template note-figure --worker $1 --props "{\"title\":\"$1 $i\"}"; done; }
 run w1 > w1.out & run w2 > w2.out & wait
 ids=$(cat w1.out w2.out | awk '{print $1}' | sort)

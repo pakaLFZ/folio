@@ -33,11 +33,14 @@
   - `rule.outer` draws the border round the table, `rule.rows` a rule
     between rows (under the header too), `rule.columns` a rule between
     columns. Rules never add to the height.
-- `nus-icl` v1 ships `default`, PowerPoint's default table style (Medium
-  Style 2 - Accent 1: blue `#4472C4` header in white bold, bands `#CFD5EA` /
-  `#E9EBF5`, white 1 pt rules, 14 pt, line height 1.2, padding 3.6 / 7.2 pt,
-  every column left), and `minimal` (no fills, bold header, grey 0.5 pt rules
-  between rows) to show a second style working.
+- `nus-icl` v2 ships one style, `default`: PowerPoint Light Style 2 -
+  Accent 1 with accent black (black header row in white bold, a 1 pt black
+  outer border and a rule between body rows, no vertical rules, no fills;
+  14 pt, line height 1.2, padding 3.6 / 7.2 pt, every column left). The
+  checks add a second style, `minimal` (no fills, bold header, grey 0.5 pt
+  rules between rows), to their own fixture pack to show a slide switching
+  style. *(Before v2, nus-icl shipped Medium Style 2 - Accent 1 as `default`
+  and `minimal` beside it.)*
 
 ### Table slots (layout and slide)
 

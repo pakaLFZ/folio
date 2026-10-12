@@ -1,5 +1,6 @@
-// Browser check for table slots and below flow, on a fixture pack "table-pack" (nus-icl's fonts, one layout:
-// a table, a note below it with a 12 pt gap, a figure beside) and a deck "tables" written here:
+// Browser check for table slots and below flow, on a fixture pack "table-pack" (nus-icl's fonts and default table
+// style plus a second style "minimal", one layout: a table, a note below it with a 12 pt gap, a figure beside) and a
+// deck "tables" written here:
 // the table is as tall as its rows (header plus rows x row height), the note starts 12 pt under it and moves down
 // one row when a row is added, a slide's tableStyle switches to another named style, a table past its box's
 // height and a wrapping cell are warned by folio check, and the PDF carries the cell text as selectable text.
@@ -16,11 +17,13 @@ cpSync(join(root, "templates/nus-icl"), packDir, { recursive: true });
 rmSync(join(packDir, "hooks"), { recursive: true, force: true });
 const nus = JSON.parse(readFileSync(join(packDir, "pack.json"), "utf8"));
 const TABLE_BOX = [25, 100, 500, 300];
+const MINIMAL = { description: "No fills: a bold header and thin rules between rows.", size: 14, lineHeight: 1.2, align: "left", header: true, headerWeight: 700, cellPad: [3.6, 7.2, 3.6, 7.2], rule: { color: "#7F7F7F", width: 0.5, outer: false, rows: true, columns: false } };
 const NOTE_BOX = [25, 100, 500, 420];
 writeFileSync(join(packDir, "pack.json"), JSON.stringify({
   ...nus,
   name: "table-pack",
   usage: null,
+  tables: { ...nus.tables, minimal: MINIMAL },
   layouts: {
     "table-note": {
       background: "plain",
@@ -43,7 +46,7 @@ const rows = (n, text = (i) => `CO_{2} site ${i + 1}`) => Array.from({ length: n
 const slide = (props) => ({ root: "s", elements: { s: { type: "table-note", props, children: [] } } });
 const writeSlide = (id, props) => writeFileSync(join(deckDir, "slides", `${id}.json`), JSON.stringify(slide(props), null, 2));
 const columns = ["Adsorption site", "Binding energy"];
-writeFileSync(join(deckDir, "deck.json"), JSON.stringify({ id: "7ab1e5007ab1e500", title: "Tables", template: "table-pack@1", order: ["s001", "s002", "s003", "s004"] }, null, 2));
+writeFileSync(join(deckDir, "deck.json"), JSON.stringify({ id: "7ab1e5007ab1e500", title: "Tables", template: `table-pack@${nus.version}`, order: ["s001", "s002", "s003", "s004"] }, null, 2));
 writeSlide("s001", { title: "Inline table", "table:a": { columns, rows: rows(3) }, note: "The note sits under the table." });
 writeFileSync(join(deckDir, "sites.table.json"), JSON.stringify({ columns, rows: rows(2) }));
 writeSlide("s002", { title: "Table from a file, minimal style", "table:a": { src: "sites.table.json", tableStyle: "minimal" }, note: "Another style." });
@@ -76,7 +79,8 @@ const g4 = await until(async () => {
   return g && g.table > g3.table + 1 ? g : null;
 });
 check("adding a row moves the note down one row", !!g4 && close(g4.noteTop - g3.noteTop, ROW) && close(g4.table, 5 * ROW), `note ${g3?.noteTop} -> ${g4?.noteTop} pt, table ${g4?.table} pt`);
-check("layout's table style by default", g3?.style === "default" && g3.header === "rgb(68, 114, 196)", `${g3?.style} header ${g3?.header}`);
+const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+check("layout's table style by default", g3?.style === "default" && g3.header === rgb(style.headerFill), `${g3?.style} header ${g3?.header}, expected ${rgb(style.headerFill)}`);
 
 await page.goto(`${server.base}/${token}/?slide=s002&mode=view`, { waitUntil: "load" });
 const gm = await until(geometry);

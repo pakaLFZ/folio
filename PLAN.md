@@ -18,7 +18,7 @@ This file is the full hand-over. A new agent can start from here without the con
 - Use a **standalone repo** like `~/cavitas`. This one is `~/folio`, so the name "folio" is the user's choice.
 - Output is **PDF only** for now. The existing PowerPoint/COM pipeline stays as it is.
 - **Templates.** The user said "there is a template manager" in `deliverables/CLAUDE.md`. That is slidekit's kind catalog: the kinds plus `standards.py`, copied in `reference/slidekit/`.
-- For the first slide, "have a taste of" `week-7-ALF-ppts-new/01_co2-movement/01_co2-movement.pptx`, **but do not import it yet**. The deck is in `reference/pptx/`. Only copy its geometry and style by hand. A pptx importer is a later step and needs the user's go-ahead.
+- For the first slide, "have a taste of" `week-7-ALF-ppts-new/01_co2-movement/01_co2-movement.pptx`, **but do not import it yet**. The deck is in `reference/pptx/`. Only copy its geometry and style by hand. A pptx importer is a later step and needs the user's go-ahead. *Lifted for one purpose on 2026-10-13: "folio's current nus-icl is a bad template"; `nus-icl` v2 was read from this deck and its master, with the user's go-ahead (relayed). The importer is still not built.*
 - **The deck template must be portable and generalised.** The user added this at hand-over: "the deck template, of course, should be portable and made to be generalized". See "Portable templates" in section 4. The ALF/NUS look is one theme among many, never baked into folio.
 - **Region comments with threads (added 2026-10-12).** The user's words: "select regions in the ppt, and leave comments, and agent will have access to a list of the comment that gave, which include screenshot, involved component, and my message. and it can leave comments to my comments as well, until its resolved and the comment is archived. the comment list for agent, e.g. show during compile or status check." See section 4b.
 - **Install impeccable and import cavitas's style (theme).** Both are done; see section 4c. The editor UI chrome (panels, toolbar, comment threads) follows cavitas's design. The slide content follows the deck pack, not cavitas.
@@ -132,7 +132,7 @@ This mirrors slidekit's `kinds/*.py` + `standards.py`, with one standard defined
   - A *layout* is a slot geometry expressed against the theme's canvas.
   - A *slide* holds the content only.
 - **Self-contained template pack.** A theme and its layouts ship as one folder, `templates/<pack>/`. It contains `pack.json` (theme and layouts as JSON, validated by a published JSON Schema), its font files and its images. Copy the folder to another machine or repo and it works. Nothing in it points at an absolute path or at Fornax.
-- **Slides reference their pack.** A deck names its pack and version in `deck.json`, for example `"template": "nus-icl@1"`. Swapping the pack re-themes the deck, as long as the slot names match. A layout may declare aliases so slots from another pack can be mapped.
+- **Slides reference their pack.** A deck names its pack and version in `deck.json`, for example `"template": "nus-icl@2"`. Swapping the pack re-themes the deck, as long as the slot names match. A layout may declare aliases so slots from another pack can be mapped.
 - **Generic names in core.** Core and the catalog contain no project vocabulary: no CO2, no ALF, no formate. Slot roles are generic: `title`, `subtitle`, `body`, `label`, `caption`, `figure`, `note`. The ALF look is just the first pack, `nus-icl`, and the user's rules (passive voice, 65-character subtitle) live in that pack's optional `rules` block, not in folio.
 - **The catalog is built from packs at load time.** zod schemas and `catalog.prompt()` are generated from whatever packs are installed, so a new pack needs no code.
 - **Export and import of packs.** `folio pack export <deck>` writes the pack a deck uses. `folio pack import <folder|url>` installs one. The later pptx importer from step 8 outputs a pack, never deck-specific code.
@@ -176,7 +176,7 @@ The server's job:
 | `packages/web/` | Vite + React registry, canvas, DOM line measurer, editable slots, SSE client |
 | `packages/server/` | HTTP server, watcher, SSE, PATCH with revision, atomic write, log |
 | `packages/cli/` | `folio serve / new / patch / check / pdf` |
-| `templates/nus-icl/` | First portable pack: pack.json, Liberation Sans (OFL), logos; geometry from section 5 |
+| `templates/nus-icl/` | First portable pack, version 2: pack.json with 27 layouts from `01_co2-movement.pptx` and its master, Liberation Sans (OFL), Roboto Bold for the wordmark, logos; version 1 in `templates/.archive/nus-icl-v1/` |
 | `decks/example/` | One demo slide |
 
 ## 4b. Region comments (user requirement)
@@ -542,7 +542,7 @@ Python-based workers and notebooks can therefore build decks without the Node CL
 7. Python support first (section 4g: runtimes in `folio.toml`, the `folio_hook` helper, spawn mode), then plot hooks (section 4d) with queue management (section 4e): hook.json schema, derived queue, isolation guards, circuit breaker, canary rollout, `folio queue`, cache, warnings. The first hook is a simple line plot in the house plot style (skill `research-plot-style`).
 8. Region comments (section 4b), then the inbox (section 4f): region select, server screenshots, comment files, threads, `folio comments`, the comment table in `status`/`check`/`pdf`, and Resolve with archive.
 9. `folio pdf`.
-10. **Only on the user's say-so:** a pptx importer. It would turn the layouts and named boxes of `reference/pptx/01_co2-movement.pptx`, and the slidekit kinds (`profile-pictures`, `trend`, `note-figure`), into folio templates.
+10. **Only on the user's say-so:** a pptx importer. (Reading the deck by hand for `nus-icl` v2, 27 layouts, was allowed on 2026-10-13: "folio's current nus-icl is a bad template", go-ahead relayed. That lifts the "do not import it" line for v2 only, not for an importer.) It would turn the layouts and named boxes of `reference/pptx/01_co2-movement.pptx`, and the slidekit kinds (`profile-pictures`, `trend`, `note-figure`), into folio templates.
 
 ## 8. Verification
 
@@ -585,7 +585,7 @@ Python-based workers and notebooks can therefore build decks without the Node CL
 
 | Path | What it is |
 |---|---|
-| `pptx/01_co2-movement.pptx` | The deck the user wants to "taste". Read it; do not import it yet. |
+| `pptx/01_co2-movement.pptx` | The deck the user wants to "taste". `nus-icl` v2 was read from it (2026-10-13, with the user's go-ahead); no importer yet. |
 | `pptx/template_nus.pptx` | The house template: ICL theme, NUS and Deng logos. |
 | `alf-01-geometry.txt`, `alf-01-theme.txt` | Every slide's boxes (pt), font sizes and text; the theme fonts and colours. |
 | `pptx_geometry_dump.py`, `pptx_theme_dump.py` | The python-pptx scripts that wrote those dumps. |

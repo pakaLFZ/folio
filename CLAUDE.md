@@ -15,7 +15,9 @@
   or printing. Files stay under 500 lines (split at 400), functions under 40.
 - Load the impeccable skill before UI work; the chrome follows
   `theme/cavitas/`, slide content follows its pack.
-- Never import `reference/pptx/01_co2-movement.pptx` (step 10 needs the user).
+- Never import `reference/pptx/01_co2-movement.pptx` (step 10 needs the user);
+  lifted once, 2026-10-13, for `nus-icl` v2, read from it with the user's
+  go-ahead. A pptx importer still needs the user.
 - Checks: `bash e2e/run-all.sh` runs every check in parallel (cap
   `FOLIO_E2E_JOBS`), one line each with passes and seconds, logs under
   `scratch/e2e/`. Each check copies `e2e/fixtures/decks` into its own
