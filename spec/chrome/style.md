@@ -9,6 +9,10 @@
   `theme/cavitas`. *(user, 2026-10-12)*
 - "remove red bit": the red overflow counters and the comment pins drawn on
   the slide in Edit mode are gone. *(user, 2026-10-12)*
+- Of the top-left corner (the toggles, the mode pill and the rail of slide
+  thumbnails): "the spacing and mergins feels werid". *(user, 2026-10-12)*
+  One spacing system, taken from cavitas: one screen gutter, one panel
+  padding, one thumbnail rhythm, thumbnails centred in the rail.
 - Shadcn UI for interface chrome; mobile first, at least 200 px wide; no
   emoji anywhere (the user is on Windows). *(user, standing rules)*
 - "remove (red), move = blue. in cavitas, the left and right panel button is
@@ -53,6 +57,19 @@
   (`localStorage` `folio.rail`), and with nothing stored the rail is closed.
 - There is no page counter: slides change by the rail's thumbnails and by the
   keyboard (PageUp/PageDown always, arrows outside a text slot).
+- Spacing is three tokens in `styles.css`, all from cavitas: `--gutter`
+  (12 px, cavitas's `--panel-inset`) is the distance from the window to every
+  floating pane on the left, the right and the top; `--panel-pad` (12 px,
+  cavitas's panel body `px-3`) is the inner padding of both glass panels, the
+  rail and the right panel, with the scrollbar's gutter counted inside it;
+  `--thumb-pad` (half the panel padding) is the selected highlight's padding
+  on all four sides. The rail and the panel start at `--chrome-top`: one
+  gutter below the control row.
+- Each rail thumbnail is centred in the rail, its left inset equal to its
+  right; its number is a small mono label inside the card's lower-left
+  corner, so no number column pushes it off centre. Consecutive thumbnails are
+  one panel padding apart (twice the highlight padding), and the first sits as
+  far from the rail's top as from its sides.
 - Achromatic: ink, greys and hairlines of translucent ink; pills for controls;
   6 px for cards; mono tabular figures for every number and id; nothing in the
   chrome above 13 px. The one filled button is the action that sends or leaves
@@ -123,6 +140,11 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   page that takes the dark set.
 - A shadow inside a pane; a second filled surface inside a filled surface.
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
+- A screen gutter that differs between the left, the right and the top; a
+  pane's padding different from the other pane's; a number column beside the
+  thumbnail that the right side does not balance; a highlight wider on one
+  side than the other; thumbnails that touch while the rail's top inset is
+  large.
 - `OpenAI Sans` bundled: it is listed first and falls back to system fonts.
 - A page counter (previous, "n / m", next) in the chrome.
 - The rail open by default: the editor is for one slide at a time until the
@@ -143,6 +165,9 @@ panes open, the rail closed and the panel closed, at 1440x900 and 390x844;
 and checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place.
 
+`e2e/rail-spacing.mjs` (at 1440x900 and 390x844, rail open: the three
+gutters, every thumbnail's left and right inset, the gaps between thumbnails,
+and the selected highlight's four paddings, each within 1 px);
 `impeccable detect --json src` (no findings, 2026-10-12); the contrast figures
 above were computed per surface; side-by-side with `~/cavitas/scene.html`. `e2e/theme.mjs`: with storage
 cleared the editor and inbox pages have luminance at least 0.95; Dark is dark

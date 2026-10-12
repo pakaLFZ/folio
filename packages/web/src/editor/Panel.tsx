@@ -73,7 +73,7 @@ export function Panel({ state, totals, tabs, tab, onTab, unread, open, wide }: {
       </header>
       <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
         {tabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="scroll-stable min-h-0 flex-1 px-4 pb-3 outline-none">
+          <TabsContent key={t.value} value={t.value} className="scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
             {t.body}
           </TabsContent>
         ))}
