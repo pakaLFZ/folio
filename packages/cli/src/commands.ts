@@ -11,6 +11,7 @@ import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js"
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
 import { serveCommand } from "./serve.js";
+import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 
 export type Command = (args: string[]) => Promise<number>;
@@ -26,6 +27,7 @@ export const COMMANDS: Record<string, Command> = {
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
+  shot: shotCommand,
   pack: packCommand,
   ack: ackCommand,
   codes: codesCommand,
@@ -61,6 +63,9 @@ export function usage(): string {
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
+    "  shot <deck> [--slides ..] [--out DIR] [--width PX] [--sheet] [--marks] [--wait S] [--json]",
+    "                                                 one PNG per slide in <deck>/.shots/ (960 px); --sheet adds sheet.png of every",
+    "                                                 slide labelled with layout and warnings; --marks outlines slots and overflows",
     "  status [path] [--json]                         open comments, counts and stored warnings, no rendering",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",

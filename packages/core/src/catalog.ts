@@ -147,6 +147,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "",
     "A slide is one JSON file: {\"root\": \"s\", \"elements\": {\"s\": {\"type\": LAYOUT, \"props\": {SLOT: CONTENT}, \"children\": []}}}.",
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
+    "After writing or changing slides, look at them: `folio shot <deck> --sheet` writes one PNG per slide and sheet.png (every slide with its layout and warning count) into <deck>/.shots/; add `--marks` to see every slot's box and what overflows.",
     "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
     ...OVERRIDE_LINES,

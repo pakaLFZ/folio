@@ -26,7 +26,7 @@ export function watchDeck(dir: string, handlers: DeckWatchHandlers): FSWatcher {
   const watcher = watch(dir, {
     ignoreInitial: true,
     depth: 3,
-    ignored: (path) => /\/\.folio(\/|$)|\.tmp$|\/node_modules\//.test(path) || /\/slides\/\.archive\//.test(path),
+    ignored: (path) => /\/\.(folio|shots)(\/|$)|\.tmp$|\/node_modules\//.test(path) || /\/slides\/\.archive\//.test(path),
     awaitWriteFinish: false,
   });
   const route = (path: string) => {

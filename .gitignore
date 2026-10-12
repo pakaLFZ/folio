@@ -17,3 +17,6 @@ decks/*/slides/.archive/
 # Agent worktrees and typecheck output
 .claude/worktrees/
 tsconfig.tsbuildinfo
+
+# Slide pictures from folio shot
+.shots/
