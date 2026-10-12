@@ -25,7 +25,10 @@
   no pack-wide default.
 - Tables and the `below` flow are their own topic, `tables.md`.
 - Per-slide overrides of anything a layout gives a slide are their own topic,
-  `overrides.md`.
+  `overrides.md`, as is turning them into a new layout or into the slide's
+  own layout ("Design mechanism so that slide overwrite can be turned to a
+  new slide template", user, 2026-10-13). Such a change keeps the pack's
+  version, so exact pins such as `nus-icl@2` stay valid.
 - "edit so that for deck template there is this option of a note explain when
   and how to use the template" *(user, 2026-10-12)*
 - "empty template should have sample text, like ppt" *(user, 2026-10-12)*

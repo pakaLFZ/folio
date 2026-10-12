@@ -1,17 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  backgroundOf, buildCatalog, clearOverride, deepMerge, editOverrides, formatOverrideProblem, loadPack, makeSlideSpec, overrideEntries, overridesPatch,
+  applyPromoteEdits, backgroundOf, buildCatalog, promoteOverrides, promotedSlidePatch, clearOverride, deepMerge, editOverrides, formatOverrideProblem, loadPack, makeSlideSpec, overrideEntries, overridesPatch,
   overrideWriteProblem, requestedBackground, resolveOverrides, slideContentWarnings, slideLayout, slideOverflowWarnings, tableStyleOf, textSlots, type Pack,
 } from "../src/index.js";
 
 const AT = "2026-10-13T00:00:00.000Z";
 const where = { deck: "d", slide: "s001" };
+let rawPack: unknown;
 const theme = JSON.parse(readFileSync(new URL("../../../templates/nus-icl/pack.json", import.meta.url), "utf8"));
 
 /** nus-icl's theme with one layout of our own: a title, a note, a table and a figure. */
 function fixturePack(): Pack {
   const json = structuredClone(theme);
+  json.tables.minimal = { size: 14, lineHeight: 1.2, cellPad: [3, 6, 3, 6], rule: { color: "#7F7F7F", width: 0.5, outer: false } };
   json.layouts = {
     plainly: {
       background: "plain",
@@ -24,6 +26,7 @@ function fixturePack(): Pack {
       },
     },
   };
+  rawPack = json;
   const r = loadPack(json);
   if (!r.ok) throw new Error(r.problems.join("\n"));
   return r.pack;
@@ -150,5 +153,29 @@ describe("prompt", () => {
     const prompt = buildCatalog(pack).prompt();
     expect(prompt).toMatch(/Overrides: .* an override wins over the template/);
     expect(prompt).toMatch(/Prefer the template: override only when a slide truly needs a change/);
+  });
+});
+
+describe("promote", () => {
+  const props = { "table:a": { columns: ["a"], rows: [] }, overrides: { slots: { "table:a": { box: [450, 90, 480, 200], table: { headerFill: "#003d7c" } } } } };
+  it("bakes a table override into a new named table style the slot names, so the pack stays valid", () => {
+    const built = promoteOverrides(rawPack, pack, "plainly", props, { as: "plainly-blue" });
+    if (!built.ok) throw new Error(built.problems.join("\n"));
+    expect(built.edits.tables["plainly-blue-table-a"]).toMatchObject({ ...pack.tables.default, headerFill: "#003d7c" });
+    expect(built.edits.layout.value.slots).toMatchObject({ "table:a": { box: [450, 90, 480, 200], tableStyle: "plainly-blue-table-a" } });
+    expect(loadPack(applyPromoteEdits(rawPack, built.edits)).ok).toBe(true);
+  });
+  it("refuses to apply a table override when the slide's value picks its own style, and to apply nothing", () => {
+    const picked = { ...props, "table:a": { columns: ["a"], rows: [], tableStyle: "minimal" } };
+    expect(promoteOverrides(rawPack, pack, "plainly", picked, { into: true })).toEqual({ ok: false, problems: [expect.stringMatching(/^overrides\.slots\.table:a\.table: the slide's value of table:a picks its own tableStyle/)] });
+    expect(promoteOverrides(rawPack, pack, "plainly", {}, { into: true })).toEqual({ ok: false, problems: ["the slide has no overrides: there is nothing to apply to its layout"] });
+  });
+  it("moves the slide onto the new layout with its overrides and background prop gone", () => {
+    const spec = makeSlideSpec("plainly", { background: "smoke", overrides: { background: "black" } });
+    expect(promotedSlidePatch(spec, "plainly-dark")).toEqual([
+      { op: "remove", path: "/elements/s/props/overrides" },
+      { op: "remove", path: "/elements/s/props/background" },
+      { op: "replace", path: "/elements/s/type", value: "plainly-dark" },
+    ]);
   });
 });

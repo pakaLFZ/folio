@@ -6,6 +6,7 @@
  */
 import { parseArgs } from "node:util";
 import { editOverrides, overrideEntries, overridesPatch, overrideWriteProblem, resolveOverrides, slideRoot, formatOverrideProblem } from "@folio/core";
+import { promoteSlide } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 const USAGE = "usage: folio override <deck>/<slide> [PATH=JSON ...] [--clear PATH]... [--clear-all] [--rev REV] [--worker NAME] [--json]";
@@ -54,5 +55,26 @@ export async function overrideCommand(args: string[]): Promise<number> {
   }
   if (values.json) printOverrides(next, true, { id: slide, rev: result.rev });
   else process.stdout.write(`${slide} rev ${result.rev}, ${overrideEntries(next).length} override${overrideEntries(next).length === 1 ? "" : "s"}\n`);
+  return 0;
+}
+
+const PROMOTE_USAGE = "usage: folio slide promote <deck> <slide> (--as NAME [--description D] [--keep-slide] | --into-layout --all-slides) [--worker NAME] [--json]";
+
+/** `folio slide promote ...`: a slide's overrides become a new layout of the pack, or its own layout. */
+export async function slideCommand(args: string[]): Promise<number> {
+  const [sub, ...rest] = args;
+  if (sub !== "promote") throw new Error(PROMOTE_USAGE);
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { as: { type: "string" }, description: { type: "string" }, "keep-slide": { type: "boolean" }, "into-layout": { type: "boolean" }, "all-slides": { type: "boolean" }, worker: { type: "string" }, json: { type: "boolean" } } });
+  const ref = positionals.length >= 2 ? { deck: positionals[0]!, slide: positionals[1]! } : positionals[0] ? splitSlideRef(positionals[0]) : null;
+  if (!ref) throw new Error(PROMOTE_USAGE);
+  const { workspace, store } = openDeck(ref.deck);
+  const outcome = await promoteSlide(workspace, store, ref.slide, { as: values.as, description: values.description, keepSlide: values["keep-slide"], intoLayout: values["into-layout"], allSlides: values["all-slides"] }, values.worker ?? "cli");
+  if (!outcome.ok) {
+    process.stderr.write(`${outcome.status} ${outcome.reason}\n`);
+    return 2;
+  }
+  if (values.json) process.stdout.write(`${JSON.stringify(outcome)}\n`);
+  else if (outcome.created) process.stdout.write(`layout ${outcome.layout} added to pack ${outcome.pack}${outcome.slide ? `; ${ref.slide} now uses it, rev ${outcome.slide.rev}` : ""}\n`);
+  else process.stdout.write(`layout ${outcome.layout} of pack ${outcome.pack} updated; ${outcome.slidesChanged} slide${outcome.slidesChanged === 1 ? "" : "s"} use it; ${ref.slide} rev ${outcome.slide?.rev}\n`);
   return 0;
 }

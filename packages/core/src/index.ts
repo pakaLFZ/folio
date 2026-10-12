@@ -1,6 +1,7 @@
 export * from "./pack.js";
 export * from "./overrides.js";
 export * from "./overridepaths.js";
+export * from "./promote.js";
 export * from "./theme.js";
 export * from "./tables.js";
 export * from "./flow.js";

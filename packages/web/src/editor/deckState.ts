@@ -4,7 +4,7 @@
  * with both versions so nothing typed is lost.
  */
 import { useSyncExternalStore } from "react";
-import { applySlidePatch, setSlotOp, type MeasuredSlot, type PatchOp, type StreamMessage } from "@folio/core";
+import { applySlidePatch, setSlotOp, type MeasuredSlot, type Pack, type PatchOp, type StreamMessage } from "@folio/core";
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
@@ -37,6 +37,8 @@ export interface DeckState {
   conflicts: Record<string, Conflict>;
   connected: boolean;
   notice: NoticeMessage | null;
+  /** The deck's pack as last fetched after a pack change; absent until then (the boot pack holds). */
+  pack?: Pack;
 }
 
 type Updater = (s: DeckState) => DeckState;
@@ -95,6 +97,12 @@ export class DeckStore {
     await Promise.all(m.slides.filter((e) => this.state.slides[e.id] && this.state.slides[e.id]!.rev !== e.rev).map((e) => this.ensure(e.id)));
   }
 
+  /** Fetch the deck's pack again, after a layout was added or changed. */
+  async refreshPack(): Promise<void> {
+    const { pack } = await api.deckPack(this.state.token);
+    this.set((s) => ({ ...s, pack }));
+  }
+
   /**
    * Apply one live message.
    *
@@ -102,6 +110,7 @@ export class DeckStore {
    */
   apply(message: StreamMessage): void {
     const data = message.data as Record<string, unknown>;
+    if (message.type === "pack") void this.refreshPack();
     if (message.type === "resync" || message.type === "pack") void this.resync();
     else if (message.type === "order") this.applyOrder(data.order as string[], data.title as string);
     else if (message.type === "slide") this.applySlide(data as never);
