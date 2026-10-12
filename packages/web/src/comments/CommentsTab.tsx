@@ -1,17 +1,17 @@
 /**
- * The Comments tab: the comment being written, then this slide's threads, then
- * open threads on other slides. A thread shows every message with its files
- * and screenshots; the user replies, resolves or reopens.
+ * The Comments tab: this slide's threads, then open threads on other slides;
+ * the comment being written lives in the bubble on the canvas. A thread shows
+ * every message with its files and screenshots; the user replies, resolves or
+ * reopens.
  */
 import { Check, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { commentTurn, intersectingSlots, type Pack } from "@folio/core";
+import { commentTurn, type Pack } from "@folio/core";
 import type { DeckState, DeckStore } from "../editor/deckState";
 import { Section } from "../editor/SlideTab";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Chat, FollowBell } from "./Chat";
-import { Composer } from "./Composer";
 import type { CommentsModel, CommentView } from "./useComments";
 
 /** One thread. */
@@ -44,37 +44,12 @@ function Thread({ c, n, model, open, onOpen }: { c: CommentView; n: number; mode
   );
 }
 
-/** The comment being written. */
-function NewComment({ model, state, pack }: { model: CommentsModel; state: DeckState; pack: Pack }) {
-  const d = model.draft?.slide === state.current ? model.draft : null;
-  const record = state.current ? state.slides[state.current] : undefined;
-  const layout = record?.spec ? pack.layouts[record.spec.elements[record.spec.root]?.type ?? ""] : undefined;
-  const slots = d?.region && layout ? intersectingSlots(d.region, layout) : [];
-  const where = d?.region ? (slots.length ? `Region over ${slots.join(", ")}` : "Region over no slot") : d?.marks.length ? "Region: around the sketch" : null;
-  return (
-    <Section title="New comment" aside={d ? <button className="text-[11px] text-ink-faint hover:text-ink" onClick={() => void model.discardDraft()}>Discard</button> : null}>
-      <Composer
-        text={d?.text ?? ""}
-        onText={(t) => model.editDraft((x) => ({ ...x, text: t }))}
-        uploads={d?.uploads ?? []}
-        onUploads={(u) => model.editDraft((x) => ({ ...x, uploads: u }))}
-        upload={model.upload}
-        uploadUrl={model.uploadUrl}
-        onSend={() => void model.send()}
-        sendLabel="Send"
-        placeholder="What should change here?"
-        extra={where ? <p className="text-[11px] text-ink-muted">{where}{d?.marks.length ? `, ${d.marks.length} mark${d.marks.length === 1 ? "" : "s"}` : ""}</p> : null}
-      />
-    </Section>
-  );
-}
-
 /**
  * The tab.
  *
  * @param props.model - the comments model.
  */
-export function CommentsTab({ store, state, pack, model }: { store: DeckStore; state: DeckState; pack: Pack; model: CommentsModel }) {
+export function CommentsTab({ store, state, model }: { store: DeckStore; state: DeckState; pack: Pack; model: CommentsModel }) {
   const [archived, setArchived] = useState(false);
   const here = model.comments.filter((c) => c.slide === state.current && (archived || c.status !== "resolved"));
   const elsewhere = model.comments.filter((c) => c.slide !== state.current && c.status !== "resolved");
@@ -84,7 +59,7 @@ export function CommentsTab({ store, state, pack, model }: { store: DeckStore; s
   };
   return (
     <div className="divide-y divide-line-soft">
-      {state.mode === "comment" || model.draft ? <NewComment model={model} state={state} pack={pack} /> : <p className="py-3 text-[12px] text-ink-muted">Switch to Comment mode to mark a region or sketch on the slide.</p>}
+      {state.mode !== "comment" ? <p className="py-3 text-[12px] text-ink-muted">Switch to Comment mode to mark a region or sketch on the slide.</p> : model.draft?.slide !== state.current ? <p className="py-3 text-[12px] text-ink-muted">Draw a region on the slide to comment</p> : null}
       <Section title="This slide" aside={<button className="text-[11px] text-ink-faint hover:text-ink" onClick={() => setArchived(!archived)}>{archived ? "Hide resolved" : "Show resolved"}</button>}>
         {here.length ? <ul className="space-y-1">{here.map((c, i) => <Thread key={c.id} c={c} n={i + 1} model={model} open={model.focus === c.id} onOpen={() => go(c)} />)}</ul> : <p className="text-[12px] text-ink-faint">No comments on this slide.</p>}
       </Section>
