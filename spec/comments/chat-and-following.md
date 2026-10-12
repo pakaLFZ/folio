@@ -74,7 +74,7 @@
   View mode there is no Resolve. *(user, 2026-10-12)*
 - **A new-comment input bar sits at the top of the Comments tab**, above the
   issue list, the same width as the issue cards (same left and right edges).
-  Its placeholder is "Comment on this slide". Sending creates a comment on
+  Its placeholder is "New comment on this slide" *(user, 2026-10-12)*. Sending creates a comment on
   the current slide with no region: the server already falls back to the
   whole slide's box `[0, 0, canvas.w, canvas.h]` when a comment is created
   with `region: null` and no marks (`CommentService.create` in
