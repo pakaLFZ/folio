@@ -5,7 +5,7 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 ## FOLIO-OVF-001
 
 - Severity: warning; kind: fail; source: overflow
-- Message: Slot <slot> holds <lines> lines at <pt> pt; limit is <limit>.
+- Message: Slot <slot> holds <lines> lines at <pt> pt; limit is <limit>.<wrapped>
 
 ## FOLIO-OVF-002
 
@@ -52,10 +52,20 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Severity: warning; kind: fail; source: figure
 - Message: Figure file <path> does not exist.
 
+## FOLIO-FIG-002
+
+- Severity: note; kind: open; source: figure
+- Message: Figure <path> is a plain image that no hook made; it cannot be traced.
+
 ## FOLIO-TAB-001
 
 - Severity: warning; kind: fail; source: figure
 - Message: Table file <path> cannot be used: <reason>.
+
+## FOLIO-TAB-002
+
+- Severity: note; kind: open; source: figure
+- Message: Table <slot> holds numbers typed into the slide, which nothing traces; use a table hook or a .table.json file with a source block.
 
 ## FOLIO-HOOK-001
 
@@ -95,7 +105,7 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 ## FOLIO-HOOK-008
 
 - Severity: warning; kind: fail; source: hook
-- Message: Figure is stale: hook <hook> version <version> failed its canary run.
+- Message: Output is stale: hook <hook> version <version> failed its canary run.
 
 ## FOLIO-HOOK-009
 
@@ -110,7 +120,12 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 ## FOLIO-HOOK-011
 
 - Severity: note; kind: open; source: hook
-- Message: Figure is waiting for hook <hook> to draw it.
+- Message: Slot is waiting for hook <hook> to fill it.
+
+## FOLIO-HOOK-012
+
+- Severity: error; kind: fail; source: hook
+- Message: Hook <hook> cannot fill this slot: <reason>.
 
 ## FOLIO-CMT-001
 

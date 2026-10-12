@@ -99,7 +99,7 @@ describe("the hook response", () => {
   it("accepts a plain {columns, rows} table and refuses ragged rows", () => {
     const table = { columns: ["gas", "uptake"], rows: [["CO_{2}", "2.1"], ["N_{2}", "0.3"]] };
     expect(checkHookOutput("table", table)).toEqual({ ok: true, output: table });
-    expect(checkHookOutput("table", { columns: ["a", "b"], rows: [["x"]] })).toEqual({ ok: false, reason: 'its table is not {"columns": [...], "rows": [[...]]}: rows.0: row 1 has 1 cells; the table has 2 columns' });
+    expect(checkHookOutput("table", { columns: ["a", "b"], rows: [["x"]] })).toEqual({ ok: false, reason: 'its table is not {"columns": [...], "rows": [[...]]}: rows.0: row 1 has 1 cells; the table has 2 columns ("a", "b"), so every row has 2 cells' });
     expect(checkHookOutput("table", { columns: ["a"], rows: [[1]] }).ok).toBe(false);
     expect(checkHookOutput("table", { rows: [] }).ok).toBe(false);
   });

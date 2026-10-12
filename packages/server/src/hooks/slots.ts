@@ -171,7 +171,7 @@ export function hookSlotWarnings(store: DeckStore, slide: string, found: FoundSl
   for (const f of found) {
     const location = { deck: store.token, slide, slot: f.kind === "ok" ? f.slot.slot : f.slot };
     if (f.kind === "unknown") out.push(makeWarning("FOLIO-HOOK-010", location, { hook: f.hook, pack: packName }, { at, subject: f.hook }));
-    if (f.kind === "invalid") for (const i of f.issues) out.push(makeWarning("FOLIO-HOOK-001", location, { jsonPath: i.jsonPath, reason: i.reason }, { at, subject: i.jsonPath }));
+    if (f.kind === "invalid") for (const i of f.issues) out.push(makeWarning("FOLIO-HOOK-001", location, { jsonPath: i.jsonPath, reason: `${i.reason}; folio hook show ${packName}/${f.hook} prints an example` }, { at, subject: i.jsonPath }));
     if (f.kind === "mismatch") out.push(makeWarning("FOLIO-HOOK-012", location, { hook: f.hook, reason: f.reason }, { at, subject: f.hook }));
     if (f.kind !== "ok") continue;
     const state = states[f.slot.slot];

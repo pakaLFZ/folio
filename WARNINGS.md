@@ -48,7 +48,7 @@ interface FolioWarning {
 
 | Code | Default | Kind | Template |
 |---|---|---|---|
-| FOLIO-OVF-001 | warning | fail | `Slot {slot} holds {lines} lines at {pt} pt; limit is {limit}.` |
+| FOLIO-OVF-001 | warning | fail | `Slot {slot} holds {lines} lines at {pt} pt; limit is {limit}.{wrapped}` |
 | FOLIO-HOOK-001 | error | fail | `Hook input fails schema at {jsonPath}: {reason}.` |
 | FOLIO-HOOK-002 | error | fail | `Hook {hook} exited with code {exit}.` |
 | FOLIO-HOOK-003 | error | fail | `Hook {hook} timed out after {seconds} s.` |

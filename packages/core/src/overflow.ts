@@ -22,6 +22,8 @@ export interface WrappedCell {
 export interface MeasuredSlot {
   slot: string;
   lines: number;
+  /** The text of each rendered line, as the page broke it; given when a text slot holds more than one line. */
+  lineTexts?: string[];
   overPt: number;
   boxPt?: number;
   table?: { heightPt: number; rows: number; wrapped: WrappedCell[] };
@@ -43,7 +45,8 @@ export interface SlotLimit {
  * @param measured - the renderer's measurement of each text slot.
  * @param limits - the layout's limits for the same slots.
  * @param at - the time of the measurement (ISO).
- * @returns FOLIO-OVF-001 per slot over its line limit and FOLIO-OVF-002 per
+ * @returns FOLIO-OVF-001 per slot over its line limit, quoting each rendered
+ *   line when the page gave them, and FOLIO-OVF-002 per
  *   non-wrapping slot whose text is wider than its box. Slots without a limit
  *   are ignored.
  */
@@ -55,13 +58,29 @@ export function overflowWarnings(where: { deck: string; slide: string }, measure
     if (!limit) continue;
     const location = { ...where, slot: m.slot };
     if (m.lines > limit.limit) {
-      out.push(makeWarning("FOLIO-OVF-001", location, { slot: m.slot, lines: m.lines, pt: limit.size, limit: limit.limit }, { at, fix: { description: `Shorten the text of ${m.slot} to ${limit.limit} line${limit.limit === 1 ? "" : "s"}.`, applicability: "review" } }));
+      out.push(makeWarning("FOLIO-OVF-001", location, { slot: m.slot, lines: m.lines, pt: limit.size, limit: limit.limit, wrapped: wrappedAs(m.lineTexts, m.lines - limit.limit) }, { at, fix: { description: `Shorten the text of ${m.slot} to ${limit.limit} line${limit.limit === 1 ? "" : "s"}.`, applicability: "review" } }));
     }
     if (!limit.wrap && m.overPt > 0.5) {
       out.push(makeWarning("FOLIO-OVF-002", location, { slot: m.slot, overPt: Math.round(m.overPt * 10) / 10 }, { at }));
     }
   }
   return out;
+}
+
+/**
+ * Where a slot's text broke, for the OVF-001 message.
+ *
+ * @param lineTexts - each rendered line's text, if measured.
+ * @param over - how many lines the slot holds past its limit.
+ * @returns ` It wraps as: "AGENTS WRITE THE" / "DECK".` for up to six lines;
+ *   for more, its last lines, one more than it is over (` It ends: "..." /
+ *   "...".`), since paragraph gaps count as lines that hold no text; "" when
+ *   the page gave no lines.
+ */
+export function wrappedAs(lineTexts: string[] | undefined, over: number): string {
+  if (!lineTexts?.length) return "";
+  const quote = (lines: string[]) => lines.map((t) => JSON.stringify(t)).join(" / ");
+  return lineTexts.length <= 6 ? ` It wraps as: ${quote(lineTexts)}.` : ` It ends: ${quote(lineTexts.slice(-(over + 1)))}.`;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;

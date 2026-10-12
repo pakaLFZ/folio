@@ -1,9 +1,8 @@
 /**
- * Hooks, pure part: the cache key of a hooked slot of any kind, input
- * validation against the hook's JSON Schema, the expected figure size, the
- * check of a text or table output, and the warnings of a run.
+ * Hooks, pure part: the cache key of a hooked slot of any kind, the expected
+ * figure size, the check of a text or table output, and the warnings of a run.
+ * Input validation is in `hookinputs.ts`.
  */
-import { Ajv, type ValidateFunction } from "ajv";
 import type { HookKind } from "./hookdef.js";
 import { hashParts } from "./ids.js";
 import { tableDataSchema, type TableData } from "./tables.js";
@@ -179,31 +178,6 @@ export function hookedTableOf(value: unknown, cached: { input: unknown; output: 
  */
 export function expectedPixels(box: { w: number; h: number; dpi: number }): { w: number; h: number } {
   return { w: Math.round((box.w * box.dpi) / 72), h: Math.round((box.h * box.dpi) / 72) };
-}
-
-const ajv = new Ajv({ allErrors: true, strict: false });
-const compiled = new Map<string, ValidateFunction>();
-
-/**
- * Validate hook inputs against the hook's schema.
- *
- * @param schema - the `inputs` JSON Schema from `hook.json`.
- * @param inputs - what the slide gives.
- * @returns one issue per failure, with the JSON Pointer of the bad key; empty
- *   when the inputs are valid.
- */
-export function validateHookInputs(schema: object, inputs: unknown): { jsonPath: string; reason: string }[] {
-  const id = JSON.stringify(schema);
-  let validate = compiled.get(id);
-  if (!validate) {
-    validate = ajv.compile(schema);
-    compiled.set(id, validate);
-  }
-  if (validate(inputs)) return [];
-  return (validate.errors ?? []).map((e) => {
-    const extra = e.keyword === "additionalProperties" ? `/${(e.params as { additionalProperty: string }).additionalProperty}` : e.keyword === "required" ? `/${(e.params as { missingProperty: string }).missingProperty}` : "";
-    return { jsonPath: `${e.instancePath}${extra}` || "/", reason: e.message ?? e.keyword };
-  });
 }
 
 /**

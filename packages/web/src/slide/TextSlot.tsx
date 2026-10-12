@@ -100,7 +100,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     const el = textRef.current;
     markEmpty(el);
     if (!boxRef.current || !el) return;
-    const m = measureText(text.name, el, boxRef.current, linePitch(text.style));
+    const m = measureText(text.name, el, boxRef.current, linePitch(text.style), !editing);
     env.onSlotMeasured?.(flowedPt === undefined ? m : { ...m, boxPt: flowedPt });
     onReach?.(el.hasAttribute("data-empty") ? 0 : (el.offsetTop + el.offsetHeight) / PX_PER_PT);
   };

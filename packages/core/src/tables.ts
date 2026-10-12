@@ -18,7 +18,7 @@ export const tableDataSchema = z
   })
   .superRefine((table, ctx) => {
     table.rows.forEach((row, i) => {
-      if (row.length !== table.columns.length) ctx.addIssue({ code: "custom", path: ["rows", i], message: `row ${i + 1} has ${row.length} cells; the table has ${table.columns.length} columns` });
+      if (row.length !== table.columns.length) ctx.addIssue({ code: "custom", path: ["rows", i], message: `row ${i + 1} has ${row.length} cells; the table has ${table.columns.length} columns (${table.columns.map((c) => JSON.stringify(c)).join(", ")}), so every row has ${table.columns.length} cells` });
     });
   });
 export type TableData = z.infer<typeof tableDataSchema>;

@@ -56,7 +56,7 @@ interface CodeEntry {
 
 /** The single code catalog: default severity, kind, source and message template. */
 export const WARNING_CODES: Record<string, CodeEntry> = {
-  "FOLIO-OVF-001": { severity: "warning", kind: "fail", source: "overflow", template: "Slot {slot} holds {lines} lines at {pt} pt; limit is {limit}." },
+  "FOLIO-OVF-001": { severity: "warning", kind: "fail", source: "overflow", template: "Slot {slot} holds {lines} lines at {pt} pt; limit is {limit}.{wrapped}" },
   "FOLIO-OVF-002": { severity: "warning", kind: "fail", source: "overflow", template: "Slot {slot} text runs {overPt} pt past its box width; the slot does not wrap." },
   "FOLIO-OVF-003": { severity: "warning", kind: "fail", source: "overflow", template: "Table {slot} is {heightPt} pt tall with {rows} rows; its box holds {maxPt} pt." },
   "FOLIO-OVF-004": { severity: "warning", kind: "fail", source: "overflow", template: "Table {slot}: {cell} wraps onto {lines} lines; every table row is one line." },

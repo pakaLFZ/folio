@@ -17,14 +17,27 @@
   user struck through the red counters `24/22 lines` on the note and `+80 pt`
   on the caption, and kept the thin red outline. *(user, 2026-10-12)*
 
+- "made me guess twice how short "(AGENT-WRITTEN SLIDES)" had to be ... make
+  the overflow message say where the text wrapped ... so the fix is one try"
+  *(coordinator's dogfood finding, 2026-10-13, under the user's "It must be
+  easy to learn and use for agents")*
+
 ## Behaviour
 
 - Every text slot has a line limit. The rendered page measures each slot (the
   laid-out text height divided by the role's line pitch, which is fixed; sub-
   and superscripts take no line height) and a one-line slot that does not wrap
   is also measured for width.
-- More lines than the limit is `FOLIO-OVF-001`; a non-wrapping line wider than
-  its box is `FOLIO-OVF-002`. The pack's character rules give `FOLIO-TXT-001`.
+- More lines than the limit is `FOLIO-OVF-001`. Its message quotes each
+  rendered line, as the measuring page broke it: `Slot title holds 3 lines at
+  64 pt; limit is 2. It wraps as: "AGENTS WRITE THE" / "DECK" /
+  "(AGENT-WRITTEN SLIDES)".`, so an agent sees how much one line holds. A slot over six
+  lines quotes only its last lines, one more than it is over (`It ends:
+  "..." / "...".`): a paragraph gap counts as a line but holds no text, so
+  line numbers would mislead. The page
+  reads the lines from the laid-out words of any slot over one line;
+  `lineTexts` travels with the measurement.
+- A non-wrapping line wider than its box is `FOLIO-OVF-002`. The pack's character rules give `FOLIO-TXT-001`.
 - **Tables** (`tables.md`) are measured in the same page: the rendered
   table's height against its box's height (the flowed height when it sits
   `below` another slot), and each cell's text height against one line.

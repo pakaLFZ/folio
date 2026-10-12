@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { DeckStore, findWorkspace, loadConfig, Workspace } from "@folio/server";
-import { overrideWriteProblem, type PatchOp } from "@folio/core";
+import { DeckStore, findWorkspace, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
+import { makeSlideSpec, type PatchOp } from "@folio/core";
 
 /**
  * Open the workspace around a deck argument and find the deck.
@@ -51,7 +51,10 @@ export async function newCommand(args: string[]): Promise<number> {
   const { workspace, store } = openDeck(positionals[0]);
   const pack = workspace.packOf(store);
   if (!pack?.pack.layouts[values.template]) throw new Error(`layout ${values.template} is not in pack ${store.deck.template}; layouts: ${Object.keys(pack?.pack.layouts ?? {}).join(", ")}`);
-  const made = await store.newSlide(values.template, values.props ? JSON.parse(values.props) : {}, values.worker ?? "cli", values.after ?? null);
+  const props = values.props ? JSON.parse(values.props) : {};
+  const refused = slideWriteGuard(pack)?.(null, makeSlideSpec(values.template, props));
+  if (refused) return refusal(refused, "no slide was made");
+  const made = await store.newSlide(values.template, props, values.worker ?? "cli", values.after ?? null);
   process.stdout.write(values.json ? `${JSON.stringify(made)}\n` : `${made.id} rev ${made.rev}\n`);
   return 0;
 }
@@ -62,15 +65,27 @@ export async function patchCommand(args: string[]): Promise<number> {
   if (positionals.length < 2) throw new Error("usage: folio patch <deck>/<slide> <patch.json|-> [--rev REV] [--worker NAME]");
   const { deck, slide } = splitSlideRef(positionals[0]!);
   const { workspace, store } = openDeck(deck);
-  const pack = workspace.packOf(store)?.pack;
   const ops = JSON.parse(positionals[1] === "-" ? readFileSync(0, "utf8") : readFileSync(positionals[1]!, "utf8")) as PatchOp[];
-  const result = await store.patchSlide(slide, ops, values.rev ?? null, values.worker ?? "cli", pack && ((before, after) => overrideWriteProblem(pack, before, after)));
+  const result = await store.patchSlide(slide, ops, values.rev ?? null, values.worker ?? "cli", slideWriteGuard(workspace.packOf(store)));
+  if (!result.ok && result.status === 422 && result.current) return refusal(result.reason, `${slide} stays at rev ${result.current.rev}`);
   if (!result.ok) {
     process.stderr.write(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}\n`);
     return result.status === 409 ? 3 : 2;
   }
   process.stdout.write(values.json ? `${JSON.stringify({ id: slide, rev: result.rev })}\n` : `${slide} rev ${result.rev}\n`);
   return 0;
+}
+
+/**
+ * Print a refused write: one problem per line, each by JSON path.
+ *
+ * @param reason - the problems, one per line.
+ * @param kept - what stayed as it was.
+ * @returns exit code 2.
+ */
+function refusal(reason: string, kept: string): number {
+  process.stderr.write(`422 refused, nothing written; ${kept}:\n${reason.split("\n").map((l) => `  ${l}`).join("\n")}\n`);
+  return 2;
 }
 
 /** `folio show <deck>/<id>`: print the slide with its revision. */

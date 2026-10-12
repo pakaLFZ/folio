@@ -19,6 +19,8 @@ export * from "./patch.js";
 export * from "./deck.js";
 export * from "./stream.js";
 export * from "./hooks.js";
+export * from "./hookinputs.js";
+export * from "./writecheck.js";
 export * from "./provenance.js";
 export * from "./tabletrace.js";
 export * from "./queue.js";

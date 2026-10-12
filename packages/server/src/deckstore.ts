@@ -101,7 +101,7 @@ export class DeckStore {
    * @param ifRev - the revision the patch was made against; null skips the check.
    * @param worker - who writes, for the log.
    * @param refuse - optional: the reason the patched slide must not be written
-   *   (invalid overrides), or null to write it.
+   *   (the schema problems it adds, `slideWriteGuard`), or null to write it.
    * @returns the new revision, or 404/409/422 with the reason and current record.
    */
   async patchSlide(id: string, ops: PatchOp[], ifRev: string | null, worker: string, refuse?: (before: SlideSpec, after: SlideSpec) => string | null): Promise<WriteResult> {

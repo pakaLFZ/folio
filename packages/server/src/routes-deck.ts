@@ -4,9 +4,10 @@
  */
 import { readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { overrideWriteProblem, packJsonSchema, slideRoot, slideSpecSchema, type MeasuredSlot, type PatchOp } from "@folio/core";
+import { makeSlideSpec, packJsonSchema, slideRoot, slideSpecSchema, slideWriteRefusal, type MeasuredSlot, type PatchOp, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
+import type { LoadedPack } from "./workspace.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
 import { overrideRoutes } from "./routes-overrides.js";
 import { recordTableDrawn } from "./hooks/tablefiles.js";
@@ -31,6 +32,18 @@ export function workerOf(req: IncomingMessage): string {
 export function ifMatch(req: IncomingMessage): string | null {
   const value = req.headers["if-match"];
   return value ? value.replace(/^W\//, "").replace(/"/g, "") : null;
+}
+
+/**
+ * What refuses a slide write: the schema problems it would add, against the
+ * deck's pack and its hooks.
+ *
+ * @param loaded - the deck's pack; without one, nothing is refused.
+ * @returns the check `DeckStore.patchSlide` takes (before is null for a new
+ *   slide), or undefined.
+ */
+export function slideWriteGuard(loaded: LoadedPack | undefined): ((before: SlideSpec | null, after: SlideSpec) => string | null) | undefined {
+  return loaded && ((before, after) => slideWriteRefusal(loaded.pack, loaded.hooks, before, after));
 }
 
 /**
@@ -67,8 +80,7 @@ export function deckRoutes(router: Router, app: FolioApp): void {
     if (!store) return;
     const ops = await readBody<PatchOp[]>(req);
     if (!Array.isArray(ops)) return sendProblem(res, 400, "Bad patch", "The body must be a JSON Patch array.");
-    const pack = app.workspace.packOf(store)?.pack;
-    const result = await store.patchSlide(p.id!, ops, ifMatch(req), workerOf(req), pack && ((before, after) => overrideWriteProblem(pack, before, after)));
+    const result = await store.patchSlide(p.id!, ops, ifMatch(req), workerOf(req), slideWriteGuard(app.workspace.packOf(store)));
     if (!result.ok) return sendProblem(res, result.status, result.status === 409 ? "Revision conflict" : "Patch refused", result.reason, { current: result.current });
     app.slideTouched(store, p.id!);
     sendJson(res, 200, { id: p.id, rev: result.rev, spec: result.spec }, { etag: `"${result.rev}"` });
@@ -78,7 +90,9 @@ export function deckRoutes(router: Router, app: FolioApp): void {
     if (!store) return;
     const body = await readBody<{ layout: string; props?: Record<string, unknown>; after?: string | null }>(req);
     const pack = app.workspace.packOf(store);
-    if (!body?.layout || !pack?.pack.layouts[body.layout]) return sendProblem(res, 422, "Unknown layout", `Layout ${body?.layout} is not in the deck's pack.`);
+    if (!body?.layout || !pack?.pack.layouts[body.layout]) return sendProblem(res, 422, "Unknown layout", `Layout ${body?.layout} is not in the deck's pack; layouts: ${Object.keys(pack?.pack.layouts ?? {}).join(", ")}.`);
+    const refused = slideWriteGuard(pack)?.(null, makeSlideSpec(body.layout, body.props ?? {}));
+    if (refused) return sendProblem(res, 422, "Slide refused", refused);
     const made = await store.newSlide(body.layout, body.props ?? {}, workerOf(req), body.after ?? null);
     app.slideTouched(store, made.id);
     app.deckTouched(store);

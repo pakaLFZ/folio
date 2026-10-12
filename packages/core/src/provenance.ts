@@ -1,7 +1,7 @@
 /**
  * Provenance, pure part: the trace record kept beside every hook output, the
- * line that makes the output again, units of a direct call, an example of a
- * hook's inputs, and the `/FolioTrace` entry appended to an exported PDF.
+ * line that makes the output again, units of a direct call, and the
+ * `/FolioTrace` entry appended to an exported PDF.
  */
 import type { HookKind } from "./hookdef.js";
 import { canonicalJson } from "./hooks.js";
@@ -104,22 +104,6 @@ export function parseSize(size: string, unit: string): { ok: true; box: { w: num
   if (parts.length !== 2 || parts.some((n) => !Number.isFinite(n) || n <= 0)) return { ok: false, reason: `size "${size}" is not W,H with two positive numbers` };
   const k = UNITS[unit as Unit];
   return { ok: true, box: { w: Math.round(parts[0]! * k * 100) / 100, h: Math.round(parts[1]! * k * 100) / 100 } };
-}
-
-/**
- * An example of a hook's inputs, made from its JSON Schema.
- *
- * @param schema - the `inputs` schema.
- * @returns a value with every required property filled by a placeholder of its type.
- */
-export function exampleOf(schema: unknown): unknown {
-  const s = (schema ?? {}) as { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; required?: string[]; items?: unknown; minItems?: number };
-  if (s.enum?.length) return s.enum[0];
-  if (s.type === "object" || s.properties) return Object.fromEntries((s.required ?? []).map((k) => [k, exampleOf(s.properties?.[k])]));
-  if (s.type === "array") return Array.from({ length: Math.max(1, s.minItems ?? 1) }, (_, i) => (typeof exampleOf(s.items) === "number" ? i : exampleOf(s.items)));
-  if (s.type === "number" || s.type === "integer") return 0;
-  if (s.type === "boolean") return false;
-  return "";
 }
 
 /** One printed page of a deck, for `/FolioTrace`. */

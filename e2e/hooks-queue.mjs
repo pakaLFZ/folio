@@ -46,9 +46,21 @@ setFig("title", "Title changed, figure inputs unchanged");
 await sleep(1200);
 check("same inputs hit the cache", runs().length === before, `runs ${before} -> ${runs().length}`);
 
-setFig("fig:a", { hook: "probe", inputs: { label: 5, colour: "x" } });
+const badInputs = { hook: "probe", inputs: { label: 5, colour: "x" } };
+let refused = "";
+try {
+  setFig("fig:a", badInputs);
+} catch (error) {
+  refused = String(error.stderr);
+}
+check("folio patch refuses bad hook inputs, listing the allowed keys", /^422 refused, nothing written/.test(refused) && /fig:a\/inputs\/colour: "colour" is not an input of this hook; allowed: label, sleep, fail/.test(refused) && /folio hook show probe-pack\/probe/.test(refused), refused.trim());
+const slideFile = join(deckDir, "slides/s001.json");
+const handEdited = JSON.parse(readFileSync(slideFile, "utf8"));
+handEdited.elements.s.props["fig:a"] = badInputs;
+writeFileSync(slideFile, JSON.stringify(handEdited, null, 2));
 const bad = await waitFor(async () => (await warningsOf(t)).filter((w) => w.code === "FOLIO-HOOK-001"));
-check("a bad key is named by its path", !!bad && bad.some((w) => w.args.jsonPath === "/label") && bad.some((w) => w.args.jsonPath === "/colour"), JSON.stringify(bad?.map((w) => w.args.jsonPath)));
+const colour = bad?.find((w) => w.args.jsonPath === "/colour");
+check("a hand-edited bad key is named by its path, with the allowed keys", !!bad && bad.some((w) => w.args.jsonPath === "/label") && /allowed: label, sleep/.test(colour?.message ?? ""), JSON.stringify(bad?.map((w) => w.message)));
 
 setFig("fig:a", { hook: "probe", inputs: { label: "a", fail: true } });
 const failed = await waitFor(async () => (await states(t)).s001?.["fig:a"]?.phase === "failed" && (await states(t)).s001["fig:a"]);
