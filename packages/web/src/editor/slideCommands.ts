@@ -1,8 +1,9 @@
 /**
- * What the rail's menu and key bindings do to the selected slides: copy,
- * paste, duplicate and delete. Delete archives (the files move to
- * `slides/.archive/<date>/`), so it can be undone by hand. Copied slides are
- * held here, in the page, and also written to the system clipboard as JSON.
+ * What the rail's menu and key bindings do to the selected slides: cut,
+ * copy, paste, duplicate and delete. Delete archives (the files move to
+ * `slides/.archive/<date>/`), so it can be undone by hand; cut copies then
+ * archives, so nothing is erased either. Copied slides are held here, in the
+ * page, and also written to the system clipboard as JSON.
  */
 import type { SlideSpec } from "@folio/core";
 import { api } from "../api";
@@ -34,16 +35,35 @@ async function insert(store: DeckStore, specs: SlideSpec[], after: string | null
   }
 }
 
-/** Copy the selected slides. */
-export async function copySlides(store: DeckStore): Promise<void> {
-  const specs = await specsOf(store, selectedIds(store.get()));
-  if (!specs.length) return;
+/** Copy some slides into the clipboard, without notifying. */
+async function copyIds(store: DeckStore, ids: string[]): Promise<SlideSpec[]> {
+  const specs = await specsOf(store, ids);
+  if (!specs.length) return specs;
   clip = { template: template(), specs };
-  store.notify(`Copied ${slidesLabel(specs.length)}`);
   try {
     await navigator.clipboard?.writeText(JSON.stringify({ folio: "slides", template: clip.template, slides: specs }, null, 2));
   } catch {
     /* The in-page copy is the one paste reads; the system clipboard is a courtesy. */
+  }
+  return specs;
+}
+
+/** Copy the selected slides. */
+export async function copySlides(store: DeckStore): Promise<void> {
+  const specs = await copyIds(store, selectedIds(store.get()));
+  if (specs.length) store.notify(`Copied ${slidesLabel(specs.length)}`);
+}
+
+/** Copy the selected slides, then archive them in one request: nothing is erased. */
+export async function cutSlides(store: DeckStore): Promise<void> {
+  const ids = selectedIds(store.get());
+  const specs = await copyIds(store, ids);
+  if (!specs.length) return;
+  try {
+    const done = await api.archiveMany(store.get().token, ids);
+    store.notify(`Cut ${slidesLabel(done.archived.length)}`);
+  } catch (error) {
+    store.notify(`Cut failed: ${(error as Error).message}`, "error");
   }
 }
 

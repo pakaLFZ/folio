@@ -30,6 +30,7 @@
   and its "after 2" text, struck out in red: "remove these. add right click
   to left column for delete, copy, and copy paste should have key binds".
   *(user, 2026-10-12)*
+- "add cut" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -127,20 +128,26 @@
   glass with 13 px rows; a right-click outside the selection first selects
   that slide alone, inside a multi-selection the menu acts on all of them and
   is headed "N slides". Each row shows its key binding at the right in mono:
+  - **Cut** (Ctrl/Cmd+X): holds the slides' JSON in the page (same clipboard
+    Copy uses) and also puts it on the system clipboard, then archives the
+    slides in one request. Nothing is erased: the files move to
+    `slides/.archive/<date>/`, same as Delete;
   - **Copy** (Ctrl/Cmd+C): holds the slides' JSON in the page, and also puts
     it on the system clipboard;
   - **Paste** (Ctrl/Cmd+V): inserts the copied slides after the current
     slide as new slides with fresh ids, and selects them; a deck of another
-    pack refuses with a notice;
+    pack refuses with a notice. This holds whether the clipboard came from
+    Copy or Cut: pasting slides that were cut makes new slides, it does not
+    restore the archived ones;
   - **Duplicate** (Ctrl/Cmd+D): copy and paste in one step, right after the
     last selected slide;
   - **Delete** (Delete or Backspace): archives the slides. The word is the
     user's; the files move to `slides/.archive/<date>/`, which the row's
     tooltip says, and nothing is erased.
 - The bindings act when focus is in the rail, or anywhere in the editor
-  outside a text slot, an input or a menu; inside a text slot Ctrl+C and
-  Ctrl+V keep their meaning for text. Paste and Duplicate are one request
-  (`POST /<deck>/slides/paste`) and Delete is one request
+  outside a text slot, an input or a menu; inside a text slot Ctrl+C, Ctrl+X
+  and Ctrl+V keep their meaning for text. Paste and Duplicate are one request
+  (`POST /<deck>/slides/paste`), and Cut and Delete are each one request
   (`POST /<deck>/slides/archive`); each writes the order once under the deck
   lock.
 - These are the editor's only way to duplicate or archive a slide: the panel
@@ -205,5 +212,5 @@ saved or marked overflowing; none in View or on the print page; the rail
 thumbnail shows them), `e2e/rail-select.mjs` (Ctrl, Shift,
 Escape and Shift+Arrow selection; the 2 px insertion line at the gap with no
 highlighted thumbnail; a dragged pair landing together; the menu's rows and
-keys; Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
+keys; Ctrl+X, Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
 `packages/web/test/railSelection.test.ts`.
