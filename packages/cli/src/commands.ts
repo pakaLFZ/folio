@@ -51,7 +51,7 @@ export function usage(): string {
     "usage: folio <command> [options]",
     "",
     "  serve [workspace|deck] [--port N] [--expose]   serve every deck of the workspace",
-    "  init-deck <dir> --template PACK@V [--title T]  create a deck",
+    "  init-deck <dir> [--template PACK@V] [--title T]  create a deck; without --template, the built-in pack plain@1",
     "  new <deck> --template LAYOUT [--worker W]      add a slide with the next free id",
     "  patch <deck>/<id> <patch.json|-> [--rev R]     apply an RFC 6902 patch (exit 3 on a stale rev)",
     "  show <deck>/<id>                               print a slide and its revision",

@@ -60,8 +60,9 @@ describe("refusals by path", () => {
     const [p] = problems({ slots: { note: { colour: "red" } } });
     expect(p).toMatch(/^overrides\.slots\.note: unknown key "colour"; an override uses the template's own fields \(known: role, box, .*text, table\)/);
   });
-  it("names a slot the layout does not have", () => {
-    expect(problems({ slots: { notes: { lines: 2 } } })).toEqual(['overrides.slots.notes: "notes" is not a slot of layout plainly (slots: title, note, table:a, fig:a)']);
+  it("names a slot the layout does not have, when it is not a full slot to add", () => {
+    const why = '"notes" is not a slot of layout plainly (slots: title, note, table:a, fig:a); to add it as a new slot give its full definition, at least "role" and "box"';
+    expect(problems({ slots: { notes: { lines: 2 } } })).toEqual([`overrides.slots.notes.role: ${why}`, `overrides.slots.notes.box: ${why}`]);
   });
   it("names an unknown background and an unknown table style with the known names", () => {
     expect(problems({ background: "navy" })).toEqual([expect.stringMatching(/^overrides\.background: "navy" is not one of the theme's backgrounds \(known: plain/)]);

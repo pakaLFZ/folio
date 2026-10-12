@@ -13,6 +13,13 @@
   defines for it, as long as the result is still a valid value of the same
   TypeScript type the template uses and passes the same schema. The slide's
   override wins over the layout's value.
+- "Try use folio with some freeform plots ... Test both templates and none
+  template and try push the limit and interate." and "It must be easy to learn
+  and use for agents" *(user, 2026-10-13)*. Dogfooding found that a slide
+  could not add a slot: on `blank` an extra text box, picture or table was
+  refused (`"headline" is not a slot of layout blank (slots: )`), so a one-off
+  freeform page was impossible. Reading: an override may also **add** a slot,
+  given in full, as a pack layout would declare it.
 - This supersedes two older lines: `packs.md`'s Never line against a
   per-slide box move, resize, font or size, and `tables.md`'s Never line
   against free-form per-slide table styling. The concern behind them, that
@@ -47,6 +54,23 @@
     `DeepPartial<TableStyle>` laid over the table's named style.
   - `background`: one of the theme's background names.
   - `decorations`: the layout's decorations list, whole.
+- **Added slots.** `slots.<name>` for a name the layout does not have adds a
+  slot to this slide alone. It is a full slot definition, the pack's own
+  `slotSchema` (at least `role` and `box`; `lines`, `style`, `hook`,
+  `placeholder`, `tableStyle`, `below` as in `pack.json`), plus `text` or
+  `table` as for any slot. The slide's props then hold its content exactly as
+  for a template slot (`"headline": "..."`, `"fig:a": "plot.svg"` or a hook
+  call, `"table:a": {...}`), and rendering, measuring and overflow warnings,
+  hooks (figure, table, text), the editor's slot selection, comments,
+  `folio check` and `folio pdf` treat it as a slot. It draws above the
+  layout's own slots, in the order given.
+  - Names follow the pack's rules: a figure is `fig:<x>`, a table is
+    `table:<x>`, any other role a lower-case name, optionally with `:<x>`
+    (`headline`, `label:c`, `body:b`).
+  - Removing it is `--clear slots.<name>` (its content prop is then an
+    unknown slot, reported as FOLIO-SPEC-001 until it is removed too).
+  - `folio prompt` explains added slots with one example command:
+    `folio override <deck>/s010 'slots.headline={"role":"title","box":[60,200,840,80]}'`.
 - The zod schema is derived from the same zod schemas `pack.json` is
   validated with (defaults removed, every field optional, unknown keys
   refused), so what TypeScript accepts as an override and what the runtime
@@ -74,8 +98,14 @@
 
 - An invalid override is refused naming its JSON path and what was expected:
   - `overrides.slots.note.box.2: Too small: expected number to be >0`;
-  - `overrides.slots.notes: "notes" is not a slot of layout note-figure
-    (slots: title, subtitle, note, ...)`;
+  - a name the layout lacks, given without a full slot:
+    `overrides.slots.notes.role: "notes" is not a slot of layout note-figure
+    (slots: title, subtitle, note, ...); to add it as a new slot give its
+    full definition, at least "role" and "box"` (one line per missing field,
+    so a misspelt slot is still caught);
+  - an added slot with a name its role cannot have:
+    `overrides.slots.picture: an added figure slot is named "fig:<x>", like
+    "fig:a"; rename it`;
   - `overrides.background: "navy" is not one of the theme's backgrounds
     (known: plain, smoke, khaki, black)`;
   - `overrides.slots.title.text: only a text slot takes text style fields`;
@@ -120,6 +150,11 @@
     the fields laid over it; the slot names it in `style`. A `table` override
     becomes a new named table style the slot names in `tableStyle`. So every
     look stays defined once in the pack.
+  - An added slot becomes a slot of the new layout, with its definition as
+    given (and its `text` or `table` turned into named styles as above). A
+    new layout that gained slots does not copy the base layout's `usage`
+    note, which describes other slots (`canvas` says it has none); add one
+    with `folio pack edit`.
   - The slide is then moved onto the new layout with its overrides removed
     (and its `background` prop removed when an override background was
     saved, since the prop would otherwise win), so it renders exactly as
@@ -174,6 +209,8 @@
   unknown key dropped quietly, a merged layout the pack would refuse.
 - Concatenating arrays when merging (a box is replaced, never appended to).
 - Applying the valid part of an invalid override set.
+- An added slot from a partial definition (a box alone): a name the layout
+  lacks is either a full slot or a refusal, never a guess at its role.
 - A pack-wide or deck-wide override: overrides are per slide; a change for
   every slide belongs in the template.
 - Silently editing a shared layout: applying a slide's overrides to its
@@ -199,7 +236,9 @@ problems), `overridepaths.ts` (path edits), `promote.ts` (pack edits), `theme.ts
 
 ## Checks
 
-`packages/core/test/overrides.test.ts` (deep merge, arrays replace,
+`packages/core/test/overrides.test.ts` (deep merge, added slots: accepted
+in full, refused without role or box and by name, their content valid,
+promoted into a new layout, arrays replace,
 refusals by path, precedence over the layout background and the table
 style, line limit and overflow from the overridden box, path edits,
 table overrides baked into named styles, promote refusals);
@@ -211,4 +250,8 @@ every slide);
 the page, the overflow warning recomputes, "Reset to template" clears it, an
 invalid override is refused by path; "Save as new template..." adds a layout
 the template manager shows at once and the slide keeps its geometry;
-"Apply to template..." says how many slides change).
+"Apply to template..." says how many slides change);
+`e2e/freeform.mjs` (a deck made without `--template` on the built-in `plain`
+pack; slots added to a `canvas` slide by `folio override` render in the page
+at their boxes, with text, an SVG figure and a table; an added text slot past
+its lines is reported; a partial added slot is refused naming the field).
