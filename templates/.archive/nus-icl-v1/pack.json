@@ -1,0 +1,100 @@
+{
+  "name": "nus-icl",
+  "version": 1,
+  "description": "16:9 research deck on the ICL theme with Deng group and NUS marks. Geometry copied by hand from a 960 x 540 pt PowerPoint deck.",
+  "usage": {
+    "when": "A research talk or group-meeting update from the Deng group at NUS, shown on a 16:9 screen.",
+    "how": "Open with a title slide, then give each result its own slide: note-figure when one figure needs explaining, three-figures when three results are compared. Change the mood with the background variant (plain, smoke, khaki, black), never with colour in the text."
+  },
+  "canvas": { "w": 960, "h": 540, "unit": "pt" },
+  "fontFallback": "Arial, Helvetica, sans-serif",
+  "fonts": [
+    { "family": "Liberation Sans", "file": "fonts/LiberationSans-Regular.ttf", "weight": 400, "style": "normal" },
+    { "family": "Liberation Sans", "file": "fonts/LiberationSans-Bold.ttf", "weight": 700, "style": "normal" },
+    { "family": "Liberation Sans", "file": "fonts/LiberationSans-Italic.ttf", "weight": 400, "style": "italic" },
+    { "family": "Liberation Sans", "file": "fonts/LiberationSans-BoldItalic.ttf", "weight": 700, "style": "italic" }
+  ],
+  "roles": {
+    "title": { "size": 26, "weight": 700, "lineHeight": 1.08, "transform": "uppercase", "wrap": false },
+    "subtitle": { "size": 26, "lineHeight": 1.08, "wrap": false },
+    "body": { "size": 20, "lineHeight": 1.26 },
+    "label": { "size": 14, "lineHeight": 1.26, "wrap": false },
+    "caption": { "size": 14, "lineHeight": 1.26, "wrap": false },
+    "note": { "size": 14, "lineHeight": 1.26, "align": "justify" },
+    "cover-title": { "size": 64, "weight": 700, "lineHeight": 1.08, "anchor": "bottom" },
+    "cover-subtitle": { "size": 48, "lineHeight": 1.08 },
+    "cover-author": { "size": 22, "weight": 700, "lineHeight": 1.26, "anchor": "bottom" },
+    "wordmark": { "size": 40, "weight": 700, "lineHeight": 1.26, "wrap": false }
+  },
+  "backgrounds": {
+    "plain": { "fill": "#FFFFFF", "ink": "#000000" },
+    "smoke": { "fill": "#F5F5F5", "ink": "#000000" },
+    "khaki": { "fill": "#FBF7DC", "ink": "#000000" },
+    "black": { "fill": "#000000", "ink": "#FFFFFF" }
+  },
+  "defaultBackground": "plain",
+  "layouts": {
+    "title": {
+      "description": "Cover or section page: a large title, an optional subtitle and the author, with the group and university marks.",
+      "usage": {
+        "when": "The opening slide of a talk, or a break that starts a new part of it.",
+        "how": "title holds the talk or section name in at most two lines; subtitle adds one qualifying phrase and may stay empty; author names the speaker, with the affiliation or date on a second line. There are no figure slots: the group and NUS marks are drawn by the layout and switch to white on the black background."
+      },
+      "slots": {
+        "title": { "role": "title", "style": "cover-title", "box": [25.0, 190.3, 720.0, 145.5], "placeholder": "Title of the talk" },
+        "subtitle": { "role": "subtitle", "style": "cover-subtitle", "box": [25.0, 345.1, 720.0, 104.1], "placeholder": "What the talk answers, in one line" },
+        "author": { "role": "body", "style": "cover-author", "box": [26.0, 455.9, 439.3, 58.3], "placeholder": "Presenter, group and date" }
+      },
+      "decorations": [
+        { "text": "DENG GROUP", "style": "wordmark", "box": [26.1, 15.0, 305.1, 38.3] },
+        { "image": "images/deng-mark-black.svg", "box": [791.9, 15.0, 42.0, 38.3], "backgrounds": ["plain", "smoke", "khaki"] },
+        { "image": "images/nus-mark-black.svg", "box": [849.3, 15.0, 84.6, 38.3], "backgrounds": ["plain", "smoke", "khaki"] },
+        { "image": "images/deng-mark-white.svg", "box": [791.9, 15.0, 42.0, 38.3], "backgrounds": ["black"] },
+        { "image": "images/nus-mark-white.svg", "box": [849.3, 15.0, 84.6, 38.3], "backgrounds": ["black"] }
+      ]
+    },
+    "note-figure": {
+      "description": "A justified note on the left and one labelled figure on the right, with a one-line caption at the bottom.",
+      "usage": {
+        "when": "One result carried by one figure that needs a paragraph beside it: a method, a mechanism, or how to read a plot.",
+        "how": "title names the topic in one line and subtitle states the finding as one sentence. note holds the explanation, justified, up to its line limit. label:a names the figure in one line; fig:a takes a picture made at exactly its box size, or the line-plot hook. caption gives the source or the conditions in one line."
+      },
+      "slots": {
+        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1, "placeholder": "Title of the slide" },
+        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1, "placeholder": "One sentence on what the figure shows" },
+        "note": { "role": "note", "box": [25.7, 109.8, 439.6, 400.0], "placeholder": "The method and the result are described here, in the passive voice. The note is read beside the figure, so it states what was done and what is seen." },
+        "label:a": { "role": "label", "box": [494.8, 109.8, 439.6, 23.0], "lines": 1, "placeholder": "What the figure plots" },
+        "fig:a": { "role": "figure", "box": [494.8, 132.8, 439.6, 360.2], "hook": "line-plot", "placeholder": "Figure, drawn at its box size" },
+        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1, "placeholder": "One-line caption: the source of the data or the conditions" }
+      }
+    },
+    "three-figures": {
+      "description": "A row of three labelled figures, an optional key picture at the top right, and a one-line caption.",
+      "usage": {
+        "when": "Three parallel results side by side: one quantity across three systems, conditions or methods.",
+        "how": "title and subtitle work as on note-figure. label:a, label:b and label:c name the panels in one line each; fig:a, fig:b and fig:c take pictures made at exactly their box size, or the line-plot hook, so the three share one scale. fig:k is an optional key or legend for all three, at the top right. There is no body text: explain in the one-line caption, or use note-figure instead."
+      },
+      "slots": {
+        "title": { "role": "title", "box": [25.7, 19.8, 908.7, 29.8], "lines": 1, "placeholder": "Title of the slide" },
+        "subtitle": { "role": "subtitle", "box": [25.7, 48.8, 908.7, 29.3], "lines": 1, "placeholder": "One sentence on what the three figures show" },
+        "fig:k": { "role": "figure", "box": [810.0, 44.0, 124.4, 38.0], "description": "key or legend picture", "placeholder": "Key or legend" },
+        "label:a": { "role": "label", "box": [25.7, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(a) First case" },
+        "fig:a": { "role": "figure", "box": [25.7, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure a" },
+        "label:b": { "role": "label", "box": [334.6, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(b) Second case" },
+        "fig:b": { "role": "figure", "box": [334.6, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure b" },
+        "label:c": { "role": "label", "box": [643.5, 159.0, 290.9, 23.0], "lines": 1, "placeholder": "(c) Third case" },
+        "fig:c": { "role": "figure", "box": [643.5, 182.0, 290.9, 239.0], "hook": "line-plot", "placeholder": "Figure c" },
+        "caption": { "role": "caption", "box": [25.7, 508.0, 908.7, 24.0], "lines": 1, "placeholder": "One-line caption: the source of the data or the conditions" }
+      }
+    }
+  },
+  "rules": {
+    "maxChars": { "title": 90, "subtitle": 65, "caption": 125 },
+    "guidance": [
+      "Slide text is written in the passive voice.",
+      "A caption is one line.",
+      "The subtitle is one sentence-case sentence with no full stop.",
+      "Figures are drawn at exactly their box size; never crop or rescale a picture to fit."
+    ]
+  }
+}
