@@ -13,6 +13,7 @@ import { hookCommand, traceCommand } from "./hookcmds.js";
 import { boxCommand } from "./boxcmd.js";
 import { pyCommand } from "./pycmd.js";
 import { serveCommand } from "./serve.js";
+import { shapeCommand } from "./shapecmd.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 
@@ -26,6 +27,7 @@ export const COMMANDS: Record<string, Command> = {
   show: showCommand,
   override: overrideCommand,
   slide: slideCommand,
+  shape: shapeCommand,
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
@@ -68,6 +70,9 @@ export function usage(): string {
     "  slide list <deck> [--json]                     id, layout, title text and warning count, in presentation order",
     "  slide promote <deck> <id> --as NAME [--keep-slide]  save the slide's overrides as a new layout of the pack",
     "  slide promote <deck> <id> --into-layout --all-slides  apply them to the slide's layout, for every slide using it",
+    "  shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--text T] [--style S]",
+    "                                                 add the next free shape:<letter> slot and its shape in one write; prints the slot",
+    "  shape rm <deck>/<id> shape:a                   remove a shape: its added slot and its content",
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",

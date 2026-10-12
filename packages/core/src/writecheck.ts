@@ -49,7 +49,7 @@ export function slidePropProblems(spec: SlideSpec, pack: Pack): SlideProblem[] {
   const parsed = layoutPropsSchema(pack, layout).safeParse(props);
   for (const issue of parsed.success ? [] : parsed.error.issues) {
     if (issue.path[0] === "overrides") continue;
-    if (issue.code === "unrecognized_keys") for (const key of issue.keys) out.push({ jsonPath: at([...issue.path, key]), reason: unknownPropReason(key, root.layout, layout) });
+    if (issue.code === "unrecognized_keys" && !issue.path.length) for (const key of issue.keys) out.push({ jsonPath: at([key]), reason: unknownPropReason(key, root.layout, layout) });
     else out.push({ jsonPath: at(issue.path), reason: issue.path.length === 1 ? slotValueReason(pack, layout, String(issue.path[0]), issue.message) : issue.message });
   }
   for (const problem of resolveOverrides(pack, root.layout, props.overrides).problems) out.push({ jsonPath: at(["overrides", ...problem.path]), reason: problem.message });

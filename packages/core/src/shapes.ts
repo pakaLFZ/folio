@@ -73,7 +73,7 @@ export function shapeValueSchema(pack: Pick<Pack, "shapes" | "colors">) {
     .superRefine((shape, ctx) => {
       const allowed = KIND_FIELDS[shape.kind];
       for (const key of Object.keys(shape)) {
-        if (key !== "kind" && !allowed.includes(key)) ctx.addIssue({ code: "custom", path: [key], message: `a ${shape.kind} takes no "${key}"; its fields are ${allowed.join(", ")}, e.g. ${KIND_EXAMPLES[shape.kind]}` });
+        if (key !== "kind" && !allowed.includes(key)) ctx.addIssue({ code: "custom", path: [key], message: `${shape.kind === "arrow" || shape.kind === "ellipse" ? "an" : "a"} ${shape.kind} takes no "${key}"; its fields are ${allowed.join(", ")}, e.g. ${KIND_EXAMPLES[shape.kind]}` });
       }
     })
     .nullable();

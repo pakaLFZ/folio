@@ -38,6 +38,8 @@ export interface ComponentSnapshot {
   text?: string | null;
   figure?: string | null;
   hook?: { hook: string; inputs: unknown; phase?: string; lastRun?: unknown } | null;
+  /** A shape slot's shape as the slide holds it. */
+  shape?: unknown;
   overflow?: { lines: number; limit: number } | null;
 }
 
