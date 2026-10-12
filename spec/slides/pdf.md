@@ -43,7 +43,8 @@
   page with the same renderer, and writes the PDF by the rule above. It
   answers with the file name written, the number of active warnings and the
   number of figures still drawing.
-- Feedback is a toast at the foot of the window (the editor's notice,
+- Feedback is a toast at the top of the scene (the editor's notice, placed
+  as `spec/chrome/style.md` says,
   `aria-live="polite"`): "Exporting PDF…" while it runs, kept until the
   answer; then "Saved <name>.pdf" (with ", N warnings" and ", N figures still
   drawing" when there are any), gone after about 4 s; or "PDF export failed:
@@ -72,5 +73,6 @@ view (18 lines compared); the MediaBox is 960 x 540.
 `packages/server/test/pdf.test.ts`: the free name (`<name>.pdf`, then `-1`,
 then `-2`; concurrent writers get distinct files; nothing is overwritten) and
 the export route against a temporary deck with a fake printer.
-`e2e/export-pdf.mjs`: the button, the toast text, the file beside the deck,
+`e2e/export-pdf.mjs`: the button, the toast text and its place (below the
+top row, centred between the panes), the file beside the deck,
 a second click writing `-1`.

@@ -106,8 +106,10 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} />
       <PanelToggle open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)} />
-      <div className="contents" style={sceneInsetVars(inset)}>{ext.chrome}</div>
-      <Notice notice={state.notice} />
+      <div className="contents" style={sceneInsetVars(inset)}>
+        {ext.chrome}
+        <Notice notice={state.notice} />
+      </div>
     </>
   );
 }
