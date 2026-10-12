@@ -42,6 +42,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const [questionFocus, setQuestionFocus] = useQuestionFocus();
   const asked = (questions ?? []).filter((q) => q.status === "open");
   useArrival(store, comments.focus);
+  useOneToolAtATime(store, state.shapeTool ?? null, comments.tool, comments.setTool);
   useFollowNotifications();
   const count = warnings.totals.error + warnings.totals.warning;
   const jobs = (queue?.running.length ?? 0) + (queue?.queued.length ?? 0);
@@ -95,6 +96,20 @@ function useUnread(): { unread: number; questions: number } {
     return subscribe(["*"], (m) => (m.type === "comment" || isQuestionEvent(m.type) ? load() : undefined));
   }, []);
   return counts;
+}
+
+/**
+ * A shape tool and a comment tool are never chosen together: picking a shape
+ * tool puts the comment tool back to Cursor, picking a comment tool drops the
+ * shape tool.
+ */
+function useOneToolAtATime(store: DeckStore, shapeTool: string | null, commentTool: string, setCommentTool: (t: "cursor") => void): void {
+  useEffect(() => {
+    if (shapeTool) setCommentTool("cursor");
+  }, [shapeTool, setCommentTool]);
+  useEffect(() => {
+    if (commentTool !== "cursor") store.set((s) => (s.shapeTool ? { ...s, shapeTool: null } : s));
+  }, [commentTool, store]);
 }
 
 /**

@@ -8,6 +8,7 @@ import { applySlidePatch, setSlotOp, type MeasuredSlot, type Pack, type PatchOp,
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
+import type { ShapeKind } from "./shapeModel";
 import type { NoticeMessage, NoticeTone } from "../ui/notice";
 
 export type EditorMode = "edit" | "view";
@@ -41,6 +42,8 @@ export interface DeckState {
   notice: NoticeMessage | null;
   /** The deck's pack as last fetched after a pack change; absent until then (the boot pack holds). */
   pack?: Pack;
+  /** The shape tool chosen in the top row; a drag on the slide draws one. */
+  shapeTool?: ShapeKind | null;
   /** How often each `.table.json` file changed while open, so a table reads it again. */
   files?: Record<string, number>;
 }

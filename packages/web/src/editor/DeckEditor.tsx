@@ -16,6 +16,8 @@ import { Rail } from "./Rail";
 import { PaneGrips } from "./ResizeHandle";
 import { NO_SELECTION } from "./railSelection";
 import { Scene } from "./Scene";
+import { ShapeLayer } from "./ShapeLayer";
+import { ShapeTools, useShapeKeys } from "./ShapeTools";
 import { useSlideKeys } from "./slideKeys";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
@@ -108,12 +110,12 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={ext.overlay} onZoom={onZoom} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} onZoom={onZoom} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} asked={ext.asked} open={railOpen} thumbWidth={sizing.thumb} />
       <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} questions={ext.questions} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
-      <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />
+      <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom}><ShapeTools store={store} state={state} /></ModePill>
       <div className="contents" style={sceneInsetVars(inset)}>
         {ext.chrome}
         <Notice notice={state.notice} />
@@ -145,6 +147,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   }, [state.current, state.manifest, store]);
   useKeys(store);
   useSlideKeys(store);
+  useShapeKeys(store);
   return fontsReady;
 }
 
