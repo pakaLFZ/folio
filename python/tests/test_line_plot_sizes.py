@@ -18,7 +18,7 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 import draw  # noqa: E402
 from folio_hook import Request, save_figure  # noqa: E402
 
-SIZES = [(194.2, 151.7), (283.5, 144.6), (290.9, 239), (439.6, 360.2), (433.3, 200), (554.4, 367.2), (908.7, 300)]
+SIZES = [(300, 200), (194.2, 151.7), (283.5, 144.6), (290.9, 239), (439.6, 360.2), (433.3, 200), (554.4, 367.2), (908.7, 300)]
 INPUTS = {
     "title": "Energy profile",
     "x_label": "Reaction coordinate",
@@ -76,7 +76,7 @@ def problems_at(w: float, h: float) -> list[str]:
 
     size = Image.open(out).size
     want = request.size_pixels
-    if abs(size[0] - want[0]) > 1 or abs(size[1] - want[1]) > 1:
+    if size != want:
         found.append(f"{size} px, want {want}")
     return found
 

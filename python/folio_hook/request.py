@@ -9,6 +9,7 @@ and is never cropped or rescaled afterwards.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -42,8 +43,8 @@ class Request:
 
     @property
     def size_pixels(self) -> tuple[int, int]:
-        """The pixel size folio checks a PNG against."""
-        return (round(self.width_pt * self.dpi / PT_PER_INCH), round(self.height_pt * self.dpi / PT_PER_INCH))
+        """The pixel size folio checks a PNG against: pt x dpi / 72, halves rounded up (as folio's own check)."""
+        return (math.floor(self.width_pt * self.dpi / PT_PER_INCH + 0.5), math.floor(self.height_pt * self.dpi / PT_PER_INCH + 0.5))
 
 
 @dataclass(frozen=True)

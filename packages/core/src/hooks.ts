@@ -174,7 +174,8 @@ export function hookedTableOf(value: unknown, cached: { input: unknown; output: 
  * The pixel size a figure must have.
  *
  * @param box - width and height in pt, and dpi.
- * @returns width and height in pixels, rounded.
+ * @returns width and height in pixels: pt x dpi / 72, halves rounded up. A
+ *   PNG must have exactly this size (FOLIO-HOOK-005 otherwise).
  */
 export function expectedPixels(box: { w: number; h: number; dpi: number }): { w: number; h: number } {
   return { w: Math.round((box.w * box.dpi) / 72), h: Math.round((box.h * box.dpi) / 72) };

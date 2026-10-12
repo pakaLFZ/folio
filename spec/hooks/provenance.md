@@ -135,6 +135,13 @@
   (from its trace) at the slot's top left, clipped to the slot. While a
   redraw runs it is faded with the "drawing" mark; on failure it stays with
   the danger badge.
+- **Canonical pixel size** *(2026-10-13)*: a PNG figure is exactly
+  `floor(pt x dpi / 72 + 0.5)` pixels each way (halves round up), the size
+  core `expectedPixels`, `folio_hook`'s `Request.size_pixels` and every check
+  compute. The size check is exact: one pixel off is `FOLIO-HOOK-005`.
+  matplotlib truncates a raster figure's pixel size, so
+  `folio_hook.save_figure` sizes a raster figure a quarter pixel past that
+  size; a vector figure (SVG, PDF) is the box in pt, within 0.5 pt.
 - The `nus-icl` line-plot scales its text with the slot width from the 89 mm
   house sizes, never below them (7 pt labels, 8 pt title), and lays out its
   margins in points from those sizes, so a short or narrow box keeps every

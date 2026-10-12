@@ -61,7 +61,7 @@ def save_figure(fig: Any, request: Request) -> str:
     Returns:
         The path written.
     """
-    fig.set_size_inches(*request.size_inches)
+    fig.set_size_inches(*_figure_inches(request))
     tmp = f"{request.out}.part"
     import matplotlib
 
@@ -69,6 +69,22 @@ def save_figure(fig: Any, request: Request) -> str:
         fig.savefig(tmp, dpi=request.dpi, format=request.format)
     os.replace(tmp, request.out)
     return request.out
+
+
+VECTOR_FORMATS = {"svg", "pdf", "eps", "ps"}
+
+
+def _figure_inches(request: Request) -> tuple[float, float]:
+    """The figure size that gives exactly the box.
+
+    A vector figure is the box in inches. matplotlib truncates a raster
+    figure's pixel size, so a raster figure is sized a quarter pixel past the
+    rounded size folio checks (``request.size_pixels``), which truncates to it.
+    """
+    if request.format in VECTOR_FORMATS:
+        return request.size_inches
+    w, h = request.size_pixels
+    return ((w + 0.25) / request.dpi, (h + 0.25) / request.dpi)
 
 
 def response_of(request: Request | SlotRequest, result: Any) -> dict[str, Any] | None:
