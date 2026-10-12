@@ -11,6 +11,7 @@ import { isImageAttachment, MAX_ATTACHMENT_BYTES } from "@folio/core";
 import type { Upload } from "../comments/useComments";
 import { Button } from "./button";
 import { cn } from "./cn";
+import { Tip } from "./tooltip";
 
 const MAX_LINES = 6;
 
@@ -164,9 +165,13 @@ export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, di
       {error ? <p className="px-2 text-[12px] text-danger">{error}</p> : null}
       <div className={cn("flex min-w-0 items-end gap-1 rounded-control border border-line bg-raised p-[3px] focus-within:border-ink", over && "border-line-strong bg-whisper")}>
         <input ref={picker} type="file" multiple hidden onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ""))} />
-        <Button size="iconSm" className="shrink-0" aria-label="Attach files" title="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>
+        <Tip label="Attach files">
+          <Button size="iconSm" className="shrink-0" aria-label="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>
+        </Tip>
         <Field field={field} text={text} onText={setText} onEnter={() => void send()} onPaste={onPaste} placeholder={placeholder} autoFocus={autoFocus} disabled={disabled} />
-        <Button size="sm" variant="solid" className="shrink-0" disabled={!ready} onClick={() => void send()}>Send</Button>
+        <Tip label={<>Send (<span className="font-mono">Enter</span>) · <span className="font-mono">Shift+Enter</span> for a new line</>}>
+          <Button size="sm" variant="solid" className="shrink-0" disabled={!ready} onClick={() => void send()}>Send</Button>
+        </Tip>
       </div>
     </div>
   );
