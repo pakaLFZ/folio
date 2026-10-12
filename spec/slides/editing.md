@@ -13,6 +13,8 @@
   note 1/22, fig:a empty"): "remove these". The slide id, layout and revision
   beside the "Slide" label ("s001 note-figure a96a02"): "get rid of this".
   *(user, 2026-10-12)*
+- The Archive button under "This slide": "make archive an icon only with
+  tooltips". *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -35,10 +37,13 @@
   the pictures already in the deck folder), Duplicate, Archive (the file
   moves to `slides/.archive/<date>/`; the view moves to the neighbour), and a
   new slide of any layout after this one. The rail reorders by dragging.
-- **This slide**: Duplicate and Archive sit side by side as two equal buttons
-  under the title "This slide", because both act on the current slide.
-  Archive is reversible, so it is quiet ink at rest; danger red appears only
-  on hover or press.
+- **This slide**: Duplicate and Archive sit in one row under the title "This
+  slide", because both act on the current slide. Duplicate keeps its icon and
+  label and takes the row's width; Archive is a square icon-only button of the
+  same height at the row's right end, with the tooltip "Archive this slide"
+  and the accessible name "Archive". Archive is reversible, so it is quiet ink
+  at rest; danger red appears only on hover or press. This supersedes the
+  earlier two equal-width labelled buttons.
 - **Insert after N** (N is the current slide's position): one card per layout
   in the deck's pack, two to a row at any panel width. A card is a small live
   preview of the layout, drawn by the renderer the rail uses at the pack's
@@ -61,6 +66,8 @@
 - Deleting a slide: archive only.
 - A layout select plus a New button for inserting a slide: the layout is
   chosen by its picture, and the choice is the action.
+- Archive as an equal-width labelled button beside Duplicate: the user asked
+  for it icon-only with a tooltip.
 - Archive painted danger red at rest: it is reversible, and red is spent on
   warnings about the slide.
 - A per-slot line list in the panel (name, role, "1/22" counters): it
