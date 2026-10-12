@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, keyZoom, MAX_ZOOM, MIN_ZOOM, STEP, wheelIntent, wheelPixels, ZERO_ACCUM, type WheelAccum } from "../src/editor/zoom";
+import { clampAxis, clampZoom, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, STEP, wheelIntent, wheelPixels, ZERO_ACCUM, type WheelAccum } from "../src/editor/zoom";
 
 const wheel = (deltaX: number, deltaY: number, more: Partial<{ deltaMode: number; ctrlKey: boolean; shiftKey: boolean }> = {}) => ({ deltaX, deltaY, deltaMode: 0, ctrlKey: false, shiftKey: false, ...more });
 
@@ -81,5 +81,18 @@ describe("zoom rules", () => {
     expect(keyZoom("-")).toBe(1 / STEP);
     expect(keyZoom("0")).toBe(0);
     expect(keyZoom("a")).toBeNull();
+  });
+
+  it("bounds the pan so 48px (or 10% of the slide) stays visible", () => {
+    expect(panBound(500, 2000)).toBe((500 + 2000) / 2 - 200); // 10% of 2000 (200px) is the larger floor
+    expect(panBound(500, 100)).toBe((500 + 100) / 2 - 48); // 48px floor wins over 10% of 100 (10px)
+    expect(panBound(10, 20)).toBe(0); // a bound never goes negative, even for a tiny slide
+  });
+
+  it("clamps a value to within the bound on either side", () => {
+    expect(clampAxis(500, 200)).toBe(200);
+    expect(clampAxis(-500, 200)).toBe(-200);
+    expect(clampAxis(50, 200)).toBe(50);
+    expect(clampAxis(5, 0)).toBe(0);
   });
 });

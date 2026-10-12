@@ -34,9 +34,10 @@ export function useSize<T extends HTMLElement>() {
 }
 
 /**
- * Render the current slide. The scene is the scroll container: its padding is
- * the room the rail, the panel and the top row take, the slide is centred in
- * what is left at fit, and a zoom beyond fit scrolls (pans) it.
+ * Render the current slide. The scene's padding is the room the rail, the
+ * panel and the top row take; the slide is centred in what is left at fit,
+ * and at fit or above, `useZoom`'s own pan offset (not the scene's native
+ * scroll) translates it freely in both x and y.
  *
  * @param props.insetLeft - room taken by the rail, in px.
  * @param props.insetRight - room taken by the panel, in px.
@@ -48,12 +49,12 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
   const id = state.current;
   const record = id ? state.slides[id] : undefined;
   const fit = Math.min(Math.max(40, size.w) / (pack.canvas.w * PX_PER_PT), Math.max(40, size.h) / (pack.canvas.h * PX_PER_PT));
-  const { zoom, reset, grabbing } = useZoom(ref, sheet, `${id}:${fit}`);
+  const { zoom, pan, reset, grabbing } = useZoom(ref, sheet, `${id}:${fit}`);
   const room = { paddingLeft: insetLeft + PAD, paddingRight: insetRight + PAD, paddingTop: PAD + TOP_ROW, paddingBottom: insetBottom + PAD };
   return (
-    <main ref={ref} className="fixed inset-0 z-[0] flex overflow-hidden" style={room} onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))} onDoubleClick={(e) => e.target === e.currentTarget && reset()}>
+    <main ref={ref} className="fixed inset-0 z-[0] flex overflow-hidden" style={room} data-pan-x={pan.x} data-pan-y={pan.y} onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))} onDoubleClick={(e) => e.target === e.currentTarget && reset()}>
       {id && record ? (
-        <div ref={sheet} className="m-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line">
+        <div ref={sheet} className="m-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line" style={{ transform: `translate(${-pan.x}px, ${-pan.y}px)` }}>
           <SlideView spec={record.spec} error={record.error} scale={fit * zoom} env={slideEnv(store, state, pack, id, state.mode, figure)} overlay={overlay} />
         </div>
       ) : (
