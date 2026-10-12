@@ -19,6 +19,7 @@ export interface SlotView {
   output?: HookOutput | null;
   current?: boolean;
   message?: string;
+  box?: { w: number; h: number };
 }
 
 export type HookStates = Record<string, Record<string, SlotView>>;
@@ -38,7 +39,7 @@ export function hookResolver(token: string, states: HookStates): FigureResolver 
     const s = states[slide]?.[slot];
     if (!s) return { url: null, state: "drawing" };
     const url = s.goodKey && (s.ext === "png" || s.ext === "svg") ? at(`${token}/hookfig/${s.goodKey}.${s.ext}`) : null;
-    return { url, state: PHASE[s.phase], output: s.output ?? null, current: !!s.current, message: s.phase === "invalid" ? "inputs fail the hook's schema" : s.message };
+    return { url, state: PHASE[s.phase], output: s.output ?? null, current: !!s.current, message: s.phase === "invalid" ? "inputs fail the hook's schema" : s.message, ...(s.box ? { box: s.box } : {}) };
   };
 }
 
@@ -56,7 +57,7 @@ export function useHookStates(token: string, live: boolean): HookStates | null {
       if (m.type === "resync") void call<{ slides: HookStates }>(`${token}/hooks`).then((r) => setStates(r.slides));
       if (m.type !== "hook") return;
       const d = m.data as SlotView & { slide: string; slot: string };
-      setStates((prev) => ({ ...prev, [d.slide]: { ...prev?.[d.slide], [d.slot]: { phase: d.phase, goodKey: d.goodKey, ext: d.ext, output: d.output ?? null, current: !!d.current, ...(d.message ? { message: d.message } : {}) } } }));
+      setStates((prev) => ({ ...prev, [d.slide]: { ...prev?.[d.slide], [d.slot]: { phase: d.phase, goodKey: d.goodKey, ext: d.ext, output: d.output ?? null, current: !!d.current, ...(d.message ? { message: d.message } : {}), ...(d.box ? { box: d.box } : {}) } } }));
     });
   }, [token, live]);
   return states;

@@ -10,6 +10,15 @@
   "dpi": 200,
   "timeout": 60,
   "requires": ["matplotlib>=3.8"],
+  "example": {
+    "title": "Energy profile",
+    "x_label": "Reaction coordinate",
+    "y_label": "$\\Delta E$ / eV",
+    "series": [
+      { "name": "SC to SC", "x": [0, 1, 2, 3, 4], "y": [0, 0.3, 0.68, 0.3, 0] },
+      { "name": "SC to LC", "x": [0, 1, 2, 3, 4], "y": [0, 0.4, 0.74, 0.35, 0.05], "accent": true }
+    ]
+  },
   "inputs": {
     "type": "object",
     "additionalProperties": false,

@@ -1,0 +1,185 @@
+# Hooks: traced, reusable, redrawn at every size
+
+## Demand
+
+- "The idea is all plots made, can be traced, and the function is sort of
+  reusable direcly, and auto adjust for, eg, size change" *(user, 2026-10-13)*
+- Read as three goals, stated to the user with the brief of 2026-10-13:
+  1. **Traced**: every figure folio shows or exports can be traced to exactly
+     what made it: hook name, version and file hashes, the full inputs, box,
+     dpi, time, runtime, and the data files the inputs name, with their hashes.
+  2. **Reusable directly**: a hook can be called without a deck, from the
+     command line or from Python, through the same cache and the same code
+     path as deck rendering, so a reused figure is identical to one in a deck.
+  3. **Auto-adjusts to size**: any change of a slot's box redraws the figure
+     at the new size, never rescaled; the old figure stays, faded, with the
+     "drawing" mark, until the new one is ready.
+
+## Behaviour
+
+### The trace record
+
+- Every output a hook makes has a trace record beside it in the cache,
+  `.folio/hooks/<key>.json` next to `<key>.png|svg|pdf|out.json`, written in
+  the same step that moves the output into the cache (spawn and warm alike):
+
+  ```json
+  {"trace": 1, "key": "8c1e0f3a9b2d4e57", "kind": "figure",
+   "hook": {"pack": "nus-icl", "name": "line-plot", "version": 1,
+            "scriptHash": "…16 hex…", "stamp": "line-plot@1:…",
+            "files": {"draw.py": "<sha256>", "hook.json": "<sha256>", "style.py": "<sha256>"}},
+   "inputs": {...the whole inputs...}, "box": {"w": 439.6, "h": 360.2},
+   "dpi": 200, "format": "png",
+   "slot": {"deck": "d1b2c3d4", "slide": "s002", "slot": "fig:a", "role": "figure"},
+   "base": "/abs/path/decks/example",
+   "data": [{"path": "data/energies.csv", "sha256": "…"}],
+   "runtime": {"name": "python", "exe": "/…/python", "version": "Python 3.12.7", "mode": "spawn"},
+   "at": "2026-10-13T10:00:00.000Z", "seconds": 0.43,
+   "output": {"file": "8c1e0f3a9b2d4e57.png", "sha256": "…", "bytes": 81234}}
+  ```
+
+- `data` lists every string in the inputs that names an existing file under
+  `base` (the deck folder; for a direct call, the folder the call was made
+  from), with its sha256 at the time of the run. folio reads nothing into
+  the inputs; it only records what the inputs point at.
+- A run is reproducible: `SOURCE_DATE_EPOCH=0` is set for every hook, and
+  `folio_hook.save_figure` fixes matplotlib's SVG hash salt, so the same hook,
+  inputs, box and dpi give the same bytes (PNG, SVG and PDF).
+
+### Seeing it
+
+- `folio trace <deck>/<slide> <slot> [--json]` prints the record of the
+  figure the slot shows (its last good output) and one line that regenerates
+  it from scratch and compares the bytes:
+  `folio hook run nus-icl/line-plot --inputs <abs>/.folio/hooks/<key>.json --fresh --out <key>.png`.
+  A slot whose current inputs differ from the figure shown says so
+  (`drawing`, `failed`, `stale`) above the record.
+- A figure slot holding a plain image (a path, no hook) is **untraced**:
+  `folio trace` prints `untraced: fig:a shows plots/a.png, a plain image no
+  hook made`, and `folio check` lists it as the note `FOLIO-FIG-002` (a note,
+  never a warning; the user decides later whether it becomes one).
+- In the editor, selecting a figure slot shows in the Slide tab's Figure
+  section a quiet line "Made by line-plot v1" (faint ink, 12 px), an
+  "Inputs" disclosure with the inputs as JSON, box, dpi and time, and a copy
+  button that copies the regenerate command. An untraced picture shows
+  "Untraced: a plain image" in the same quiet style.
+- `GET /<deck>/trace/<slide>/<slot>` gives `{state, phase, trace, command}`,
+  `state` being `traced`, `untraced` or `none`.
+- An exported PDF (`folio pdf` and the editor's export) carries one info
+  entry, `/FolioTrace`, a compact JSON: `{"v":1,"pages":[{"slide":"s002",
+  "slots":{"fig:a":{"hook":"nus-icl/line-plot@1","key":"…","inputs":"<16 hex>"}}}]}`,
+  one page per slide in print order; an untraced figure is
+  `{"untraced":"plots/a.png"}`. It is appended as an incremental update, so
+  the printed pages are byte-for-byte the renderer's.
+
+### Calling a hook without a deck
+
+- `folio hook list` prints every hook of every pack:
+  `nus-icl/line-plot  v1  figure  Line plot of up to four series ...`.
+- `folio hook show <pack>/<hook> [--json]` prints the description, kind,
+  version, runtime, format and dpi, the inputs JSON Schema and an example
+  (the hook's `example` in `hook.json`, else one made from the schema's
+  required fields), and the line that runs it.
+- `folio hook run <pack>/<hook> --inputs inputs.json|- --size W,H
+  [--unit pt|mm|in] [--dpi N] [--format png|svg|pdf] --out FILE [--deck D]
+  [--fresh] [--json]`:
+  - `--inputs` is the inputs object, or a trace record: then the box, dpi,
+    format, slot, role and base come from the trace and `--size` is not
+    needed; the output's sha256 is compared with the trace's and the command
+    exits 1 when they differ.
+  - The size is converted to pt (1 in = 72 pt, 1 mm = 72/25.4 pt) and is the
+    box, exactly as a slot's box.
+  - The inputs are checked against the hook's schema (`FOLIO-HOOK-001`'s
+    paths, exit 2); the key is computed by the same function a slot uses;
+    the cache is looked up in the target cache (the deck's with `--deck`,
+    else the workspace's `.folio/hooks`) and in every deck's cache; a miss
+    runs the hook through the same runner, envelope and output checks as the
+    queue, and caches the output with its trace. `--fresh` skips the lookup
+    and draws into a scratch folder, so the bytes are made again.
+  - A format other than the hook's own adds the format to the key; the
+    deck's keys are unchanged.
+  - A text or table hook writes its response (`{"text"}` or
+    `{"columns","rows"}`) as JSON to `--out`.
+  - It prints `wrote FILE (W x H px, hook@v, key K, cached|drawn) sha256 …`,
+    and the trace path; `--json` prints `{out, key, cached, sha256, trace,
+    matches}`.
+- Python: `from folio_hook import call;
+  call("nus-icl/line-plot", inputs, size=(120, 80), unit="mm", out="fig.png")`
+  runs `folio hook run` (so it is the same path), from the workspace that
+  holds the working folder, and returns the `--json` result. The CLI is
+  `$FOLIO_BIN`, else the repository's `packages/cli/bin/folio.mjs` beside
+  `python/`, else `folio` on `PATH`.
+- A deck slot whose key a direct call already made takes that figure from
+  the workspace cache (copied with its trace into the deck's cache) instead
+  of drawing it again, and the other way round.
+
+### Redrawn at every size
+
+- The cache key holds the box (and dpi), so every change of a slot's size is
+  a new key and a new run. Each path that changes a box reaches the queue:
+  - a per-slide override (`overrides.slots.fig:a.box`): a slide change;
+  - a layout edit in `pack.json`, or a pack version change: the pack watcher
+    reconciles every slide of every deck on that pack;
+  - a deck's `deck.json` changing its pack pin: the queue reloads the deck
+    and reconciles every slide;
+  - another layout chosen for the slide: a slide change;
+  - a figure flowing `below` a table or text: its height is the measured
+    one. The live view and the print page report a flowed slot's laid-out
+    height (`boxPt`, rounded to 1 pt); the queue uses the last height
+    reported for the slot (the layout's until one arrives) and reconciles
+    when a measurement arrives. `folio pdf` and the editor's export post
+    their print measurement, wait for the redraw and print again when a
+    flowed figure changed.
+- A figure is always drawn at the box it was made for, never scaled: the
+  editor and the print page place the last good figure at its own size
+  (from its trace) at the slot's top left, clipped to the slot. While a
+  redraw runs it is faded with the "drawing" mark; on failure it stays with
+  the danger badge.
+- The `nus-icl` line-plot scales its text with the slot width from the 89 mm
+  house sizes, never below them (7 pt labels, 8 pt title), and lays out its
+  margins in points from those sizes, so a short or narrow box keeps every
+  label inside the figure and apart.
+
+## Never
+
+- A hooked figure that cannot be traced: an output in the cache without its
+  record, or a record without the hook's file hashes, the inputs and box.
+- A rescaled bitmap shown at a new size: a figure stretched or shrunk to a
+  box it was not drawn for.
+- A reuse path that differs from deck rendering: its own key, cache, runner,
+  request envelope or output check.
+- Data files copied into the trace, or a trace that rewrites the inputs.
+- Untraced pictures raised as warnings before the user decides.
+
+## Status
+
+- The data files a trace names are recorded, not part of the cache key: an
+  edited data file under the same name does not redraw the figure; its trace
+  then shows the hash of the file the figure was made from.
+- A hook's Python packages are not listed in the trace beyond the
+  interpreter's version.
+- The PDF entry is one document-level info entry, not per-page XMP.
+
+## Where it lives
+
+`packages/core/src/provenance.ts` (record shape, data candidates, the
+regenerate line, units, `/FolioTrace` and the PDF incremental update),
+`packages/server/src/hooks/trace.ts` (writing records, file hashes, runtime
+version), `hooks/direct.ts` (calling a hook without a deck, the shared
+cache lookup), `hooks/slots.ts` (`hookJob`, flowed heights),
+`hooks/routes.ts` (`/trace`), `pdf.ts`, `packages/cli/src/hookcmds.ts`
+(`hook list|show|run`, `trace`), `python/folio_hook/call.py`,
+`packages/web/src/editor/FigureTrace.tsx`, `slide/FigureSlot.tsx`,
+`templates/nus-icl/hooks/line-plot/style.py`.
+
+## Checks
+
+`packages/core/test/provenance.test.ts` (units, data candidates, regenerate
+line, PDF info update readable and pages untouched),
+`packages/server/test/provenance.test.ts` (the record's contents; a fresh
+run from a trace gives the same sha256; `hook run` and a deck slot share one
+key and one cache; an override box, a layout change and a flowed height give
+new keys and a queued redraw), `python/tests/test_line_plot_sizes.py`
+(exact pixel size, no text under 7 pt, labels inside and apart at several
+sizes), `e2e/plot-trace.mjs` (an override box redraws at the new pixel size;
+`folio trace`; the regenerate command matches; the "Made by" line).

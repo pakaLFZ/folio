@@ -66,6 +66,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-SPEC-002": { severity: "error", kind: "fail", source: "spec", template: "Layout {layout} is not in pack {pack}." },
   "FOLIO-SPEC-003": { severity: "error", kind: "fail", source: "spec", template: "Slide file cannot be read: {reason}." },
   "FOLIO-FIG-001": { severity: "warning", kind: "fail", source: "figure", template: "Figure file {path} does not exist." },
+  "FOLIO-FIG-002": { severity: "note", kind: "open", source: "figure", template: "Figure {path} is a plain image that no hook made; it cannot be traced." },
   "FOLIO-TAB-001": { severity: "warning", kind: "fail", source: "figure", template: "Table file {path} cannot be used: {reason}." },
   "FOLIO-HOOK-001": { severity: "error", kind: "fail", source: "hook", template: "Hook input fails schema at {jsonPath}: {reason}." },
   "FOLIO-HOOK-002": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} exited with code {exit}." },

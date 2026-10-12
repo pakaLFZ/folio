@@ -40,6 +40,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | `hooks/` | `hooks.md` | A template's script that fills any slot (text, figure, table) from what the slot receives |
 | | `queue.md` | The hook queue: derived, isolated, fair, paused, rolled out |
 | | `python.md` | Python in a TypeScript package: runtimes, `folio_hook`, warm workers, `folio_client` |
+| | `provenance.md` | Every hook figure traced (`folio trace`, the PDF entry, "Made by"), called without a deck (`folio hook run`, `folio_hook.call`), redrawn at every box size |
 | `comments/` | `region-comments.md` | A region, a sketch and a message on a slide; screenshots and components |
 | | `attachments.md` | Files uploaded with any message |
 | | `board.md` | The inbox as a task board: Queue, In progress, Review, Held, Done |

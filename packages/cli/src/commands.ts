@@ -9,6 +9,7 @@ import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
+import { hookCommand, traceCommand } from "./hookcmds.js";
 import { serveCommand } from "./serve.js";
 import { statusCommand } from "./status.js";
 
@@ -36,6 +37,8 @@ export const COMMANDS: Record<string, Command> = {
   ask: askCommand,
   answers: answersCommand,
   "run-hook": runHookCommand,
+  hook: hookCommand,
+  trace: traceCommand,
 };
 
 /**
@@ -76,6 +79,10 @@ export function usage(): string {
     "  queue [path] [--json]                          hook jobs running, queued, paused and failed",
     "  queue resume <hook>                            re-arm a paused hook",
     "  run-hook <deck>/<slide>/<slot>                 run one hook in the foreground, full output",
+    "  hook list | show <pack>/<hook> [--json]        a pack's hooks: inputs schema, example, how to run one",
+    "  hook run <pack>/<hook> --inputs F|- --size W,H [--unit pt|mm|in] [--dpi N] [--format png|svg|pdf] --out FILE [--deck D] [--fresh] [--json]",
+    "                                                 call a hook without a deck; --inputs may be a trace record",
+    "  trace <deck>/<slide> <slot> [--json]           what made the slot's figure, and the line that makes it again",
     "",
     "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
     "  codes                                          every warning code, as Markdown",

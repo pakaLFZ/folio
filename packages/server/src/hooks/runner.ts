@@ -11,20 +11,22 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs
 import { join } from "node:path";
 import { execa } from "execa";
 import { checkHookOutput, expectedPixels, parseHookStdout, pngSize, type HookDef, type Job, type RunRecord } from "@folio/core";
-import type { DeckStore } from "../deckstore.js";
 import { atomicWrite, formatJson } from "../fsutil.js";
 import { hookEnv } from "./runtime.js";
-import { figurePath, hooksDir, OUTPUT_EXT } from "./state.js";
+import { figurePath, hooksDir, OUTPUT_EXT, type HookCache } from "./state.js";
+import { writeTrace, type TraceContext } from "./trace.js";
 
-export type LoadedHook = HookDef & { dir: string };
+export type LoadedHook = HookDef & { dir: string; pack?: string };
 
 export interface RunOptions {
-  store: DeckStore;
+  store: HookCache;
   job: Job;
   hook: LoadedHook;
   exe: string | null;
   signal: AbortSignal;
   memoryMb: number | null;
+  /** A figure format other than the hook's own (a direct call). */
+  format?: string;
 }
 
 /**
@@ -34,9 +36,9 @@ export interface RunOptions {
  *   and the deck folder; a figure request adds `inputs` (the same object),
  *   dpi, output path and format.
  */
-export function hookRequest(job: Job, hook: HookDef, out: string, deckDir: string) {
+export function hookRequest(job: Job, hook: HookDef, out: string, deckDir: string, format: string = hook.outputs) {
   const envelope = { kind: job.kind, slot: job.slot, role: job.role, box: { w: job.box.w, h: job.box.h }, deck: job.deck, slide: job.slide, input: job.inputs, deck_dir: deckDir };
-  return job.kind === "figure" ? { ...envelope, inputs: job.inputs, dpi: hook.dpi, out, format: hook.outputs } : envelope;
+  return job.kind === "figure" ? { ...envelope, inputs: job.inputs, dpi: hook.dpi, out, format } : envelope;
 }
 
 /**
@@ -57,11 +59,12 @@ function commandLine(hook: LoadedHook, exe: string | null, memoryMb: number | nu
  *
  * @returns null when it is right, else the size problem or a reason.
  */
-export function verifyOutput(path: string, job: Job, hook: HookDef): { size?: RunRecord["size"]; reason?: string } | null {
+export function verifyOutput(path: string, job: Job, hook: HookDef, format: string = hook.outputs): { size?: RunRecord["size"]; reason?: string } | null {
   if (!existsSync(path)) return { reason: "the hook wrote no figure" };
   const bytes = readFileSync(path);
   const want = expectedPixels({ ...job.box, dpi: hook.dpi });
-  if (hook.outputs === "png") {
+  if (format === "pdf") return verifyPdf(bytes, job);
+  if (format === "png") {
     const got = pngSize(bytes);
     if (!got) return { reason: "the figure is not a PNG" };
     return Math.abs(got.w - want.w) <= 1 && Math.abs(got.h - want.h) <= 1 ? null : { size: { w: got.w, h: got.h, ew: want.w, eh: want.h } };
@@ -73,30 +76,38 @@ export function verifyOutput(path: string, job: Job, hook: HookDef): { size?: Ru
   return Math.abs(w - job.box.w) <= 0.5 && Math.abs(h - job.box.h) <= 0.5 ? null : { size: { w, h, ew: job.box.w, eh: job.box.h } };
 }
 
-/** Write the metadata beside a cached output. */
-function storeMeta(store: DeckStore, job: Job): void {
-  atomicWrite(join(hooksDir(store), `${job.key}.json`), formatJson({ key: job.key, kind: job.kind, hook: job.hook, stamp: job.stamp, inputs: job.inputs, box: job.box, at: new Date().toISOString() }));
+/** Check a PDF figure's first page against the box, within half a point. */
+function verifyPdf(bytes: Buffer, job: Job): { size?: RunRecord["size"]; reason?: string } | null {
+  const box = /\/MediaBox\s*\[\s*([\d.-]+)\s+([\d.-]+)\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(bytes.toString("latin1"));
+  if (!box) return { reason: "the figure is not a PDF with a MediaBox" };
+  const w = Number(box[3]) - Number(box[1]);
+  const h = Number(box[4]) - Number(box[2]);
+  return Math.abs(w - job.box.w) <= 0.5 && Math.abs(h - job.box.h) <= 0.5 ? null : { size: { w, h, ew: job.box.w, eh: job.box.h } };
 }
 
 /**
- * Check a finished run's output and move it into the cache.
+ * Check a finished run's output and move it into the cache with its trace.
  *
  * @param out - where a figure hook wrote its file.
  * @param response - the response line of a text or table hook.
+ * @param ctx - interpreter, mode, seconds and format, for the trace.
  * @returns null when the output is cached, else what the record must say.
  */
-export function acceptOutput(store: DeckStore, job: Job, hook: HookDef, out: string, response: unknown): Partial<RunRecord> | null {
+export function acceptOutput(store: HookCache, job: Job, hook: LoadedHook, out: string, response: unknown, ctx: Partial<TraceContext> = {}): Partial<RunRecord> | null {
+  const trace: TraceContext = { exe: null, mode: "spawn", seconds: 0, format: hook.outputs, ...ctx };
   if (job.kind !== "figure") {
     const checked = checkHookOutput(job.kind, response);
     if (!checked.ok) return { status: "output", detail: checked.reason };
-    atomicWrite(figurePath(store, job.key, OUTPUT_EXT), formatJson({ input: job.inputs, output: checked.output }));
-    storeMeta(store, job);
+    const file = figurePath(store, job.key, OUTPUT_EXT);
+    atomicWrite(file, formatJson({ input: job.inputs, output: checked.output }));
+    writeTrace(store, job, hook, trace, file);
     return null;
   }
-  const problem = verifyOutput(out, job, hook);
+  const problem = verifyOutput(out, job, hook, trace.format);
   if (problem) return { status: problem.size ? "size" : "error", ...(problem.size ? { size: problem.size } : { detail: problem.reason }) };
-  renameSync(out, figurePath(store, job.key, hook.outputs));
-  storeMeta(store, job);
+  const file = figurePath(store, job.key, trace.format);
+  renameSync(out, file);
+  writeTrace(store, job, hook, trace, file);
   return null;
 }
 
@@ -110,9 +121,10 @@ export async function runSpawn(o: RunOptions): Promise<RunRecord> {
   const started = Date.now();
   const tmp = join(hooksDir(o.store), "tmp", `${o.job.key}-${randomBytes(4).toString("hex")}`);
   mkdirSync(tmp, { recursive: true });
-  const out = join(tmp, `figure.${o.hook.outputs}`);
+  const format = o.format ?? o.hook.outputs;
+  const out = join(tmp, `figure.${format}`);
   const [program, ...args] = commandLine(o.hook, o.exe, o.memoryMb);
-  const child = execa(program!, args, { input: JSON.stringify(hookRequest(o.job, o.hook, out, o.store.dir)), cwd: tmp, env: hookEnv(), detached: true, reject: false, stripFinalNewline: false });
+  const child = execa(program!, args, { input: JSON.stringify(hookRequest(o.job, o.hook, out, o.store.dir, format)), cwd: tmp, env: hookEnv(), detached: true, reject: false, stripFinalNewline: false });
   let ended: "timeout" | "cancelled" | null = null;
   const killGroup = (why: "timeout" | "cancelled") => {
     ended ??= why;
@@ -132,7 +144,7 @@ export async function runSpawn(o: RunOptions): Promise<RunRecord> {
     if (ended) return { ...base, status: ended === "timeout" ? "timeout" : "cancelled" };
     if (result.signal) return { ...base, status: "signal", detail: result.signal };
     if (result.exitCode !== 0) return { ...base, status: "exit" };
-    return { ...base, status: "ok", ...acceptOutput(o.store, o.job, o.hook, out, printed.response) };
+    return { ...base, status: "ok", ...acceptOutput(o.store, o.job, o.hook, out, printed.response, { exe: o.exe, mode: "spawn", seconds: base.seconds, format }) };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

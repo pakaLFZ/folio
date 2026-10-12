@@ -5,7 +5,7 @@
  * print nothing but the picture is drawn; a thumbnail shows an empty slot's
  * faint placeholder so an empty slide is still recognisable.
  */
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, type CSSProperties } from "react";
 import { fontFamilyOf, placeholderOf, type Box, type Slot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 
@@ -33,16 +33,25 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
       className="folio-slot"
       data-slot={name}
       onClick={() => chrome && env.onSelectSlot?.(name)}
-      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: 2 }}
+      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, overflow: figure.box ? "hidden" : undefined, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: 2 }}
     >
       {figure.url ? (
-        <img src={figure.url} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", opacity: figure.state === "drawing" ? 0.55 : 1 }} />
+        <img src={figure.url} alt="" draggable={false} data-drawn-for={figure.box ? `${figure.box.w}x${figure.box.h}` : undefined} style={{ ...pictureSize(figure), opacity: figure.state === "drawing" ? 0.55 : 1 }} />
       ) : chrome || env.mode === "thumb" ? (
         <EmptyFigure name={name} slot={slot} size={chrome} />
       ) : null}
       {chrome ? <HookBadge figure={figure} /> : null}
     </div>
   );
+}
+
+/**
+ * The size a picture is drawn at: a hook figure at the box it was made for
+ * (top left, clipped by the slot while a redraw for a new box runs), a plain
+ * image fitted to the slot.
+ */
+function pictureSize(figure: FigureState): CSSProperties {
+  return figure.box ? { width: `${figure.box.w}pt`, height: `${figure.box.h}pt`, display: "block" } : { width: "100%", height: "100%", objectFit: "contain" };
 }
 
 /** Whether a slot's hook state is drawn as a problem. */

@@ -52,7 +52,11 @@ export function attachServices(app: FolioApp, run: boolean): Services {
       hookRoutes(router, app, run ? hooks : null);
       commentRoutes(router, app, comments);
       questionRoutes(router, app, questions);
-      if (pdfBrowser) pdfRoutes(router, app, (store) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeck(app, s, await pdfBrowser.get(), base)));
+      const remeasure = (store: DeckStore) => async (measured: Record<string, unknown>) => {
+        for (const slide of Object.keys(measured)) app.notify(store.token, "measured", { slide });
+        await hooks.idle(store.token, FIGURE_WAIT_MS);
+      };
+      if (pdfBrowser) pdfRoutes(router, app, (store) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeck(app, s, await pdfBrowser.get(), base), remeasure(store)));
     },
     setBase: (b) => void (base = b),
     close: async () => {

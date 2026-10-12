@@ -24,8 +24,14 @@ A table hook returns ``{"columns": [...], "rows": [[...], ...]}`` from
 ``request.table``. The same function serves both modes: ``"mode": "spawn"``
 runs the script once per request, ``"mode": "warm"`` keeps a worker that
 imports it once.
+
+Any hook can also be called without a deck, through folio's own cache:
+
+    from folio_hook import call
+    call("nus-icl/line-plot", inputs, size=(120, 80), unit="mm", out="fig.png")
 """
 from .api import HookFailure, fail, read_request, run, save_figure, warn
+from .call import call
 from .request import Request, SlotRequest, parse_request
 
-__all__ = ["HookFailure", "Request", "SlotRequest", "fail", "parse_request", "read_request", "run", "save_figure", "warn"]
+__all__ = ["HookFailure", "Request", "SlotRequest", "call", "fail", "parse_request", "read_request", "run", "save_figure", "warn"]

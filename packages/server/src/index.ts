@@ -15,6 +15,8 @@ export * from "./hooks/runtime.js";
 export * from "./hooks/slots.js";
 export * from "./hooks/service.js";
 export * from "./hooks/routes.js";
+export * from "./hooks/trace.js";
+export * from "./hooks/direct.js";
 export * from "./comments/store.js";
 export * from "./comments/service.js";
 export * from "./comments/shots.js";

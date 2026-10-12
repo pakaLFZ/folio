@@ -203,6 +203,7 @@ function warningRoutes(router: Router, app: FolioApp): void {
     if (!store) return;
     const body = await readBody<{ slide: string; rev: string; slots: MeasuredSlot[] }>(req);
     app.publishWarnings(store, body.slide, { rev: body.rev, slots: body.slots });
+    app.notify(store.token, "measured", { slide: body.slide });
     sendJson(res, 202, { ok: true });
   });
   router.on("POST", "/:deck/ack", async (req, res, p) => {
