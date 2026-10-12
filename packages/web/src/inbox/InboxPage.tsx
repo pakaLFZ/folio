@@ -4,11 +4,9 @@
  * the top card) and moves cards between columns; the user's drafts open from
  * a toggle above the board.
  */
-import { LayoutGrid } from "lucide-react";
 import { useMemo, useState } from "react";
 import { rankBetween, type InboxRow, type InboxView } from "@folio/core";
 import { call } from "../api";
-import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Select } from "../ui/select";
@@ -18,6 +16,7 @@ import { BoardSettings, HiddenDoneMatches, storeDoneShown, storedDoneShown } fro
 import { BoardDnd, useDropColumn } from "./boardDnd";
 import { ColumnCards, DragCard } from "./boardDndParts";
 import { ChatPanel } from "./ChatPanel";
+import { originParams, ReturnButton } from "./ReturnButton";
 import { useFollowNotifications } from "./notify";
 import { ago, filterFromUrl, rowLink, useInbox } from "./inboxData";
 
@@ -89,7 +88,7 @@ function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams })
   );
 }
 
-/** The header: title, unread count, search, the deck filter and Drafts. */
+/** The header: the way back to the deck, title, unread count, search, the deck filter and Drafts. */
 function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts, settings }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; showDrafts: boolean; onDrafts: () => void; settings: React.ReactNode }) {
   const cards = (data?.rows ?? []).filter((r) => r.view !== "drafts");
   const decks = new Map<string, { value: string; label: string; count: number }>();
@@ -99,7 +98,7 @@ function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts, set
   }
   return (
     <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chatOpen && "sm:pr-[400px]")}>
-      <Button asChild size="icon" aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
+      <ReturnButton />
       <h1 className="text-[13px] font-medium">Inbox</h1>
       <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : "reading every deck"}</span>
       <span className="flex-1" />
@@ -153,7 +152,7 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
     if (v) next.set(k, v);
     else next.delete(k);
     setFilter(next);
-    history.replaceState(null, "", `?${next}`);
+    history.replaceState(null, "", `?${new URLSearchParams([...originParams(), ...next])}`);
   };
   return [filter, update];
 }
