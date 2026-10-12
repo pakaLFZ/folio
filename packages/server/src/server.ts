@@ -55,6 +55,18 @@ function deckBoot(app: FolioApp, token: string): Record<string, unknown> | null 
 }
 
 /**
+ * The bootstrap of the inbox page: whether the deck list is shown (off is
+ * single deck mode) and the workspace's deck when it has exactly one.
+ *
+ * @param app - the server state.
+ * @returns the object.
+ */
+function inboxBoot(app: FolioApp): Record<string, unknown> {
+  const tokens = [...app.workspace.decks.keys()];
+  return { view: "inbox", editor: { showDeckList: app.config.showDeckList }, inbox: { onlyDeck: tokens.length === 1 ? tokens[0] : null } };
+}
+
+/**
  * Attach a Server-Sent Events stream.
  *
  * @param decks - deck tokens, or "all" for the inbox.
@@ -80,7 +92,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     res.end(pageHtml(options.prefix, boot));
   };
   router.on("GET", "/", (_req, res) => page(res, { view: "landing" }));
-  router.on("GET", "/inbox", (_req, res) => page(res, { view: "inbox" }));
+  router.on("GET", "/inbox", (_req, res) => page(res, inboxBoot(app)));
   streamRoutes(router, app);
   router.on("GET", "/assets/*rest", (_req, res, p) => {
     if (!sendFile(res, join(WEB_DIST, "assets"), p.rest!, true)) sendProblem(res, 404, "No such asset", p.rest!);

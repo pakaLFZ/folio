@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import type { InboxRow, InboxView } from "@folio/core";
 import { call } from "../api";
-import { at } from "../boot";
+import { at, boot } from "../boot";
 import { subscribe } from "../stream/client";
 
 export interface InboxData {
@@ -30,6 +30,21 @@ export function filterFromUrl(search = location.search): URLSearchParams {
   }
   if (!out.get("view")) out.set("view", "board");
   return out;
+}
+
+/** Single deck mode: folio.toml leaves `[editor] show_deck_list` off (the default). */
+export const singleDeckMode = boot.editor?.showDeckList !== true;
+
+/**
+ * The one deck the board shows in single deck mode: the deck the user came
+ * from (`?from=<token>`), else the workspace's only deck.
+ *
+ * @returns its token, or null for every deck (deck list mode, or no `from`
+ *   in a workspace of several decks).
+ */
+export function deckScope(search = location.search): string | null {
+  if (!singleDeckMode) return null;
+  return new URLSearchParams(search).get("from") || boot.inbox?.onlyDeck || null;
 }
 
 /**
