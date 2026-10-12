@@ -12,6 +12,7 @@ import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, Playwrigh
 import { openDeck } from "./deckcmds.js";
 import { startHeadless } from "./headless.js";
 import { findServer } from "./queuecmds.js";
+import { searchCommand } from "./searchcmd.js";
 import { attachServices } from "./services.js";
 import { watchCommand } from "./watchcmd.js";
 
@@ -83,10 +84,12 @@ async function commentAction(app: FolioApp, store: DeckStore, worker: string, pa
 /** `folio comment reply|answered|assign <cid> ...` */
 export async function commentCommand(args: string[]): Promise<number> {
   if (args[0] === "watch") return watchCommand(args.slice(1));
+  if (args[0] === "search") return searchCommand(args.slice(1));
+  if (args[0] === "show") return showCommentCommand(args.slice(1));
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { worker: { type: "string" }, answered: { type: "boolean" }, attach: { type: "string", multiple: true } } });
   const [verb, cid, ...rest] = positionals;
   if (verb === "next") return claimNextCommand(values.worker ?? "agent");
-  if (!verb || !cid) throw new Error('usage: folio comment next [--worker W] | reply <cid> "text" [--answered] [--attach F] | answered <cid> | assign <cid> <worker>');
+  if (!verb || !cid) throw new Error('usage: folio comment next [--worker W] | search "QUERY" | show <cid> | reply <cid> "text" [--answered] [--attach F] | answered <cid> | assign <cid> <worker>');
   const app = new FolioApp(loadConfig(findWorkspace(".")));
   const store = deckOfComment(app, cid);
   const worker = values.worker ?? "agent";
@@ -102,10 +105,24 @@ export async function commentCommand(args: string[]): Promise<number> {
   } else if (verb === "answered") result = await commentAction(app, store, worker, `comments/${cid}/status`, { status: "answered" }, () => comments.setStatus(store, cid, "answered", worker));
   else if (verb === "follow" || verb === "unfollow") result = await commentAction(app, store, worker, `comments/${cid}/follow`, { follow: verb === "follow" }, () => comments.follow(store, cid, worker, verb === "follow"));
   else if (verb === "assign") result = await commentAction(app, store, worker, `comments/${cid}/assign`, { assignee: rest[0] ?? null }, () => comments.assign(store, cid, rest[0] ?? null));
-  else throw new Error(`unknown comment action ${verb}; use next, reply, answered, assign, follow, unfollow or watch`);
+  else throw new Error(`unknown comment action ${verb}; use next, reply, answered, assign, follow, unfollow, watch, search or show`);
   const c = result as FolioComment;
   process.stdout.write(`${c.id} ${c.status}, ${c.thread.length} messages${c.assignee ? `, assigned ${c.assignee}` : ""}, followed by ${(c.followers ?? []).join(", ") || "nobody"}\n`);
   await app.close();
+  return 0;
+}
+
+/** `folio comment show <cid> [--json]`: the whole chat of one comment, archived or not. */
+async function showCommentCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
+  if (!positionals[0]) throw new Error("usage: folio comment show <cid> [--json]");
+  const app = new FolioApp(loadConfig(findWorkspace(".")));
+  try {
+    const store = deckOfComment(app, positionals[0]);
+    printComments(app, store, [readComment(store, positionals[0])!], !!values.json);
+  } finally {
+    await app.close();
+  }
   return 0;
 }
 

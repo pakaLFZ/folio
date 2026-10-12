@@ -7,6 +7,7 @@ import type { FolioApp } from "../app.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpkit.js";
 import { deckOr404, workerOf } from "../routes-deck.js";
 import { stagedPath, stageUpload } from "./attachments.js";
+import { searchQueryOf, searchWorkspace } from "./search.js";
 import type { CommentService } from "./service.js";
 import { listComments, listDrafts, markRead, readComment, readState, retireDraft, saveDraft, shotsDir, type Draft } from "./store.js";
 
@@ -33,6 +34,13 @@ export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
  * @param comments - the comment service.
  */
 export function commentRoutes(router: Router, app: FolioApp, comments: CommentService): void {
+  router.on("GET", "/api/comments/search", (_req, res, _p, url) => {
+    try {
+      sendJson(res, 200, searchWorkspace([...app.workspace.decks.values()], searchQueryOf(url.searchParams), comments.user));
+    } catch (error) {
+      sendProblem(res, 400, "Search refused", (error as Error).message);
+    }
+  });
   router.on("GET", "/:deck/comments", (_req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (store) sendJson(res, 200, { comments: listComments(store, url.searchParams.has("archived")).map((c) => ({ ...c, orphaned: comments.orphanReason(store, c) })) });

@@ -40,6 +40,8 @@ folio prompt decks/example
 | Take the next task | `folio comment next --worker w1` |
 | Answer a comment | `folio comment reply CID "text" [--attach FILE] [--answered] --worker w1` |
 | Wait for the user | `folio comment watch CID --worker w1 --until-reply` |
+| Search any comment | `folio comment search "QUERY" [--deck D] [--slot X] [--status open,held,resolved] [--author A] [--since DATE] [--json]` (every deck and status, the whole chat and file names) |
+| Read a whole chat | `folio comment show CID [--json]` |
 | Hook jobs | `folio queue`, `folio queue resume HOOK`, `folio run-hook decks/D/s003/fig:a` |
 | Accept a warning | `folio ack ID --reason "..." [--until DATE]` |
 | Packs | `folio pack schema | check DIR | export DECK | import DIR` |

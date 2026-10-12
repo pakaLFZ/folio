@@ -118,6 +118,24 @@ class Deck:
         """The deck's comments (open ones, or all with archived=True), oldest first."""
         return _call(self.url("comments" + ("?archived=1" if archived else "")))["comments"]
 
+    def search_comments(self, query: str = "", every_deck: bool = False, **filters: Any) -> list[dict[str, Any]]:
+        """Search every comment of this deck (or of every deck with every_deck=True), in any status.
+
+        Matches the whole chat and attachment names; every term must occur. Filters are
+        slide, slot, status (a name or a list: open, answered, held, resolved, archived,
+        queue, progress, review, done), author, since (a date) and limit.
+
+        Returns:
+            hits ranked by occurrences, then newest activity, each with its matching
+            messages and snippets (matches in [brackets]) and the comment's url.
+        """
+        import urllib.parse
+
+        if isinstance(filters.get("status"), (list, tuple)):
+            filters["status"] = ",".join(filters["status"])
+        params = {"q": query, **({} if every_deck else {"deck": self.token}), **{k: str(v) for k, v in filters.items() if v is not None}}
+        return _call(f"{self.base}/api/comments/search?{urllib.parse.urlencode(params)}")["hits"]
+
     def upload(self, path: str) -> str:
         """Upload a file for a comment message; returns the upload id."""
         import mimetypes
