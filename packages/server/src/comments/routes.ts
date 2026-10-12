@@ -139,7 +139,10 @@ function draftRoutes(router: Router, app: FolioApp, comments: CommentService): v
   });
   router.on("POST", "/:deck/drafts/:id/discard", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
-    if (store) sendJson(res, 200, { discarded: retireDraft(store, comments.user, p.id!) });
+    if (!store) return;
+    const discarded = retireDraft(store, comments.user, p.id!);
+    if (discarded) app.hub.publish(store.token, "draft", { id: p.id }, "reading", p.id);
+    sendJson(res, 200, { discarded });
   });
 }
 
