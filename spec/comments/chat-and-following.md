@@ -17,6 +17,8 @@
   select" *(user, 2026-10-12)*, with the number circles and follow bells of
   the Comments tab struck out in red. Following stays on the board's chat
   panel.
+- "can make resolve button an icon button on top left and only show when
+  hover on that card and add better card border?" *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -33,10 +35,22 @@
   wrote it (the user right, agents left) and hovering the bubble shows the
   author and the time as its title.
 - An issue in the Comments tab is its first message as a bubble; selected,
-  it adds the rest of the chat, the input bar and Resolve (see
+  it adds the rest of the chat and the input bar (see
   `region-comments.md`). It has no header row, so no number, status or bell
   *(superseded 2026-10-12: the header row with the bell)*. The bell lives in
   the board's chat panel header, and `folio comment follow` works as before.
+- **Each issue is a card** with a hairline border (`--color-line`) and the
+  card radius (`--radius-card`), no fill at rest, 10 px padding, and the
+  standard 8 px gap between cards. Hover darkens the border to
+  `--color-line-strong`; the selected card keeps that stronger border and
+  adds the faint `--color-whisper` fill. The region screenshot keeps its own
+  hairline and shrinks to stay inside the card's padding, never touching its
+  edge. *(user, 2026-10-12)*
+- **Resolve is an icon** (the Check icon, aria-label and tooltip "Resolve")
+  at the card's top-left corner, shown only while the pointer is over that
+  card or the card holds keyboard focus, on every card, selected or not. The
+  first bubble's row keeps a 32 px left inset so the icon never covers it. In
+  View mode there is no Resolve. *(user, 2026-10-12)*
 
 - Clicking a card on the board opens the comment as a chat panel beside the
   board (over it on a phone): bubbles in order, the user's on the right in ink,
@@ -73,6 +87,8 @@
 - The slot list ("title, subtitle, note, ...") as a row in a thread card.
 - A follow bell, a number or a status text in a Comments tab issue.
   *(user, 2026-10-12)*
+- A full-width Resolve button under the thread; a Comments tab card with a
+  grey fill and no border at rest. *(user, 2026-10-12)*
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a

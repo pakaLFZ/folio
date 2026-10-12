@@ -73,8 +73,10 @@
   bubble style (the user's in ink on the right), with its files and the
   region's screenshot as thumbnails. Pressing the bubble (or anywhere on the
   issue) selects it; pressing the selected bubble again clears the selection.
-  The selected issue adds, under the first bubble, the rest of the thread,
-  the shared input bar and Resolve, on a faint fill. Every issue, selected or
+  The selected issue adds, under the first bubble, the rest of the thread
+  and the shared input bar, on a faint fill. Resolve is an icon at the
+  card's top-left, shown on hover or focus (see `chat-and-following.md`;
+  *superseded 2026-10-12: a Resolve button under the thread*). Every issue, selected or
   not, has the same padding, so all share one left and one right edge, and
   the input bar's Send never runs past the issue's right edge. An issue has no
   header row: no number, no truncated title, no status text, no bell.

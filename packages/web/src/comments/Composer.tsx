@@ -18,12 +18,12 @@ export { fileSize };
 export function AttachmentList({ items, onRemove }: { items: (Pick<Attachment, "name" | "type" | "bytes"> & { url: string; key: string })[]; onRemove?: (key: string) => void }) {
   if (!items.length) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="flex min-w-0 max-w-full flex-wrap gap-1.5">
       {items.map((a) => (
-        <li key={a.key} className="group relative">
+        <li key={a.key} className="group relative min-w-0 max-w-full">
           {isImageAttachment(a) ? (
-            <a href={a.url} target="_blank" rel="noreferrer" title={`${a.name}, ${fileSize(a.bytes)}`} className="block overflow-hidden rounded-card outline outline-1 outline-line">
-              <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-40 object-cover" />
+            <a href={a.url} target="_blank" rel="noreferrer" title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full overflow-hidden rounded-card outline outline-1 -outline-offset-1 outline-line">
+              <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-[min(10rem,100%)] object-cover" />
             </a>
           ) : (
             <a href={a.url} download={a.name} className="flex h-8 max-w-56 items-center gap-1.5 rounded-control border border-line px-3 text-[12px] hover:bg-whisper">
