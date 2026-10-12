@@ -94,8 +94,10 @@
   works at any zoom. The new-comment bubble reads the slide's drawn rectangle
   and re-places itself when the slide's size changes and when the scene
   scrolls, so it stays beside its region through zoom and pan.
-- **Comment mode at any zoom.** A drag still sets the region and the pen,
-  rectangle and arrow draw, at any zoom: pointer positions are converted
+- **Comment tools at any zoom.** In Edit, with the Region tool a drag still
+  sets the region, and the pen, rectangle and arrow draw, at any zoom
+  (*superseded 2026-10-12: "Comment mode at any zoom"; Comment mode merged
+  into Edit*): pointer positions are converted
   through the slide's screen transform, and stored regions and marks stay in
   slide pt. Shift-drag and middle-drag pan instead of drawing.
 - **Measurement.** Overflow line measurement does not change with zoom:
@@ -141,7 +143,7 @@ overflow outline scale with the slide; the slot's line count is unchanged;
 `0` and the chip return to fit; zooming out below fit keeps shrinking the
 slide, the chip shows a percentage below 100%, the slide stays centred, and
 it stops at a quarter of fit; panning does nothing while zoomed out below
-fit; a region dragged in comment mode at 2x stores the same pt box as at
+fit; a region dragged with the Region tool at 2x stores the same pt box as at
 fit; holding Shift while zoomed shows `grab`, and a Shift left-drag pans by
 the drag and draws no region; with the caret in a text slot Shift shows no
 hand and a Shift-click does not pan; a right-drag pans the same way with

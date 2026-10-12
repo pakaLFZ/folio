@@ -90,6 +90,7 @@ check("0 returns to fit from below fit", (await chip.count()) === 0 && Math.abs(
 async function regionAt(a, b) {
   const box = await slideBox();
   const at = ([u, v]) => [box.x + box.width * u, box.y + box.height * v];
+  await page.getByRole("radio", { name: /^Region/ }).click();
   await page.mouse.move(...at(a));
   await page.mouse.down();
   await page.mouse.move(...at(b), { steps: 6 });
@@ -100,7 +101,7 @@ async function regionAt(a, b) {
   await settle();
   return rect;
 }
-await page.getByRole("radio", { name: /Comment/ }).click();
+await page.getByRole("radio", { name: /^Region/ }).click();
 const atFit = await regionAt([0.42, 0.42], [0.58, 0.58]);
 await page.mouse.move(...centre);
 await page.mouse.wheel(0, -900);
@@ -144,7 +145,7 @@ await page.mouse.down({ button: "right" });
 await page.mouse.up({ button: "right" });
 check("a plain right-click without movement leaves the context menu alone", (await menuPlain) === false, "");
 
-await page.getByRole("radio", { name: /Edit/ }).click();
+await page.getByRole("radio", { name: /^Edit text/ }).click();
 const note = page.locator('main [data-slot="note"] .folio-text');
 await note.click();
 await page.keyboard.down("Shift");

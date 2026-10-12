@@ -10,7 +10,8 @@ import { at } from "../boot";
 import { useDeck, type DeckStore } from "../editor/deckState";
 import { subscribe } from "../stream/client";
 
-export type Tool = "region" | "pen" | "rect" | "arrow";
+/** The sketch toolbar's tools: `cursor` edits text, the others draw a comment. */
+export type Tool = "cursor" | "region" | "pen" | "rect" | "arrow";
 
 export interface Upload {
   id: string;
@@ -60,18 +61,20 @@ export function useComments(store: DeckStore): CommentsModel {
   const token = useDeck(store).token;
   const [comments, setComments] = useCommentList(token);
   const [focus, setFocus] = useFocus();
-  const [tool, setTool] = useState<Tool>("region");
+  const [tool, setTool] = useState<Tool>("cursor");
   const { draft, setDraft, editDraft } = useDraft(store, token);
   return useMemo(() => {
     const discardDraft = async () => {
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
       setDraft(null);
+      setTool("cursor");
     };
     const send = async ({ select = true }: { select?: boolean } = {}) => {
       if (!draft || (!draft.text.trim() && !draft.uploads.length)) return;
       const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide: draft.slide, region: draft.region, marks: draft.marks, text: draft.text, draft: draft.id, uploads: draft.uploads.map((u) => u.id) } });
       setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
       setDraft(null);
+      setTool("cursor");
       if (select) setFocus(made.id);
       store.notify("Comment sent; agents see it in folio status and folio comments");
     };
@@ -180,7 +183,7 @@ function useDraftRestore(token: string, setDraft: (d: DraftState) => void, store
       const d = r.drafts.find((x) => x.id === id);
       if (!d) return;
       setDraft({ ...d, uploads: d.uploadsMeta ?? [] });
-      store.set((s) => ({ ...s, current: d.slide, mode: "comment" }));
+      store.set((s) => ({ ...s, current: d.slide, mode: "edit" }));
     });
   }, [token, setDraft, store]);
 }

@@ -17,6 +17,8 @@
 - "from now on for simple task u ask sonnet to do" *(user, 2026-10-12)*
 - "try avoid use the same subagent over and over again as this serves as context
   refresh for cost saving as well" *(user, 2026-10-12)*
+- "when suabgents do the same thing or very closely related, yes pls use the same
+  subagent" *(user, 2026-10-12)*
 - "update the collabroation method we are having the default method and save
   in spec now" *(user, 2026-10-12)*
 
@@ -52,8 +54,10 @@ user says otherwise.
 - A request that arrives while agents are running gets a **new** agent of its
   own, even when it touches the same files as a running one. The brief names
   the sibling so the diff stays small, and overlaps are resolved at merge.
-  Agents are not reused: a fresh agent starts from a fresh context, which
-  is also cheaper than an agent that has accumulated a long one.
+  A request that is the same work or very closely related to what a
+  running or just-finished agent did (a follow-up fix to its own change) goes
+  back to that agent with SendMessage. Anything else gets a fresh agent: a
+  fresh context is cheaper than a long accumulated one.
 - Each agent's brief says:
   - the user's words, quoted;
   - what each mark means;

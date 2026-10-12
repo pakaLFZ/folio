@@ -1,9 +1,12 @@
 /**
- * The comment layer over the slide, in canvas units, drawn only in Comment
- * mode. A drag sets the region (a click takes the slot under the pointer) and
- * the pen, rectangle and arrow tools draw marks. Of the existing comments only
- * the selected one shows, its region and marks drawn on the live slide; with
- * none selected nothing of them is drawn. No pins.
+ * The comment layer over the slide, in canvas units, drawn only in Edit.
+ * Which tool is chosen decides what a press on the slide does: with the Cursor
+ * tool the layer takes no pointer at all, so text slots get every press; with
+ * Region a drag sets the region (a click takes the slot under the pointer),
+ * and Pen, Rectangle and Arrow draw marks. Of the existing comments only
+ * the selected one shows, with its region and marks, or one of its earlier
+ * screenshots when a "then" step is chosen; with none selected nothing of
+ * them is drawn. No pins.
  */
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { Box, Layout, Mark, Pack } from "@folio/core";
@@ -38,18 +41,19 @@ function spanBox(a: [number, number], b: [number, number]): Box {
 export function Sketch({ model, state, pack }: { model: CommentsModel; state: DeckState; pack: Pack }) {
   const svg = useRef<SVGSVGElement>(null);
   const slide = state.current;
-  const active = state.mode === "comment";
+  const active = state.mode === "edit";
+  const sketching = active && model.tool !== "cursor";
   const focused = model.comments.find((c) => c.id === model.focus && c.slide === slide);
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
   const layout = record?.spec ? pack.layouts[record.spec.elements[record.spec.root]?.type ?? ""] : undefined;
-  const { live, setLive, down, move, up } = usePointerSketch(svg, model, active, layout);
+  const { live, setLive, down, move, up } = usePointerSketch(svg, model, sketching, layout);
   if (!active) return null;
   return (
-    <div style={{ position: "absolute", inset: 0, cursor: model.tool === "region" ? "crosshair" : "cell" }}>
+    <div style={{ position: "absolute", inset: 0, pointerEvents: sketching ? undefined : "none", cursor: model.tool === "region" ? "crosshair" : "cell" }}>
       {focused ? <MarksLayer canvas={pack.canvas} region={focused.region} marks={focused.marks} /> : null}
       {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} marks={draft.marks} /> : null}
-      <svg ref={svg} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
+      <svg ref={svg} data-sketch-input={sketching || undefined} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
         {live && live.tool === "region" && live.points.length > 1 ? <rect {...rectOf(spanBox(live.points[0]!, live.points[live.points.length - 1]!))} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeDasharray="5 4" strokeWidth={1.25} vectorEffect="non-scaling-stroke" /> : null}
         {live && live.tool !== "region" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
       </svg>

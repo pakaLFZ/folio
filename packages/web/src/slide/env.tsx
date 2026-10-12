@@ -6,7 +6,7 @@
 import { createContext, useContext } from "react";
 import type { MeasuredSlot, Pack } from "@folio/core";
 
-export type SlideMode = "view" | "edit" | "comment" | "print" | "thumb";
+export type SlideMode = "view" | "edit" | "print" | "thumb";
 
 export interface FigureState {
   url: string | null;

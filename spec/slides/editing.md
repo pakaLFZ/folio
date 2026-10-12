@@ -78,16 +78,17 @@
   drawn by the stylesheet from an attribute, never typed into the slot, so it
   is never saved into the slide JSON, never measured for overflow and never
   sent to the server.
-- An empty figure slot in Edit and Comment mode is a faint dashed frame in
+- An empty figure slot in Edit is a faint dashed frame in
   the slide's ink with its placeholder centred in the pack's caption face,
   and under it the slot name and box size in small mono ("fig:a 290.9 x 239
   pt"); the size line is dropped in a slot under 40 pt tall. Pressing it
   selects the slot, which opens the Figure section of the Slide tab.
-- **Where placeholders show**: Edit mode and the rail thumbnails. A thumbnail
+- **Where placeholders show**: Edit mode (with any tool; *superseded
+  2026-10-12: not in Comment mode's text slots, as Comment mode merged into
+  Edit*) and the rail thumbnails. A thumbnail
   shows them faintly (text and figure prompt, no size line), because a fresh
   slide is otherwise a blank white card and the rail is where the user tells
-  slides apart. They never show in View mode, in Comment mode's text slots,
-  on the print page (PDF) or in comment screenshots, so the slide looks like
+  slides apart. They never show in View mode, on the print page (PDF) or in comment screenshots, so the slide looks like
   its output.
 - The Slide tab lists no slots and prints no slide id, layout or revision. An
   overflowing slot reaches the user through its red outline on the slide, the

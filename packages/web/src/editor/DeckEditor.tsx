@@ -9,7 +9,7 @@ import { subscribe, onStatus } from "../stream/client";
 import { installPackFonts } from "../slide/fonts";
 import { Notice } from "../ui/notice";
 import { ModePill, PanelToggle, RailToggles, useRailOpen } from "./chrome";
-import { DeckStore, useDeck, type EditorMode } from "./deckState";
+import { DeckStore, modeFromUrl, useDeck } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
 import { PANE_INSET, WIDE_MIN, usePaneWidths } from "./paneWidths";
 import { Rail } from "./Rail";
@@ -31,7 +31,7 @@ function initialStore(): DeckStore {
   const slides = Object.fromEntries((boot.slides ?? []).map((s) => [s.id, s]));
   const wanted = params.get("slide");
   const current = wanted && deck.slides.some((s) => s.id === wanted) ? wanted : (deck.slides[0]?.id ?? null);
-  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: (params.get("mode") as EditorMode) ?? "edit", selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null });
+  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: modeFromUrl(params.get("mode")), selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null });
 }
 
 /** Follow the window width, in px. */

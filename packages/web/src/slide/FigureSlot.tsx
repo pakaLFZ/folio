@@ -21,7 +21,7 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
   const env = useSlideEnv();
   const [x, y, w, h] = slot.box;
   const figure = env.figure(name, value);
-  const chrome = env.mode === "edit" || env.mode === "comment";
+  const chrome = env.mode === "edit";
   const selected = env.selectedSlot === name;
   const danger = figure.state === "failed" || figure.state === "paused" || figure.state === "stale" || figure.state === "missing";
   return (
