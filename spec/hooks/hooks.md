@@ -109,9 +109,14 @@
   and `folio_hook` impose no style.
 - `nus-icl` ships the text hook `chem-subscripts`: it writes the digits of a
   chemical formula as subscripts (`CO2` becomes `CO_{2}`, `H2O` becomes
-  `H_{2}O`) and leaves numbers that are not in a formula alone. *Status: it
-  is in `templates/nus-icl/hooks/` only; naming it from a layout of
-  `pack.json` waits for the pack's v2 (the user wires it after merging).*
+  `H_{2}O`) and leaves numbers that are not in a formula alone. Every text
+  slot of every nus-icl v2 layout where chemistry can appear names it
+  (2026-10-13): title, subtitle, body (`body`, `body:a`..`c`), note, label
+  (`label:a`..`d`), caption, `source` and `table-label:a`/`b`; 87 slots in
+  all. The slots that hold no chemistry do not: `set-id`, `author`,
+  `contact`, and the wordmark, which is a decoration. A formula is
+  recognised by its capitals, so it is written as `CO2` even in an
+  upper-case role; `co2` stays as written.
 
 ## Never
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  applyAcks, applySlidePatch, buildCatalog, deckToken, diffWarnings, loadPack, makeSlideSpec, makeWarning,
+  applyAcks, loadHookDef, applySlidePatch, buildCatalog, deckToken, diffWarnings, loadPack, makeSlideSpec, makeWarning,
   nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slideContentWarnings, summarize, textSlots,
 } from "../src/index.js";
 
@@ -150,7 +150,9 @@ describe("slides", () => {
 
 describe("catalog.prompt()", () => {
   it("matches the golden prompt", async () => {
-    const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", output: "figure" as const, inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] } };
+    const chem = loadHookDef(JSON.parse(readFileSync(new URL("../../../templates/nus-icl/hooks/chem-subscripts/hook.json", import.meta.url), "utf8")));
+    if (!chem.ok) throw new Error(chem.problems.join("; "));
+    const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", output: "figure" as const, inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] }, "chem-subscripts": chem.hook };
     await expect(buildCatalog(pack, hooks).prompt()).toMatchFileSnapshot("./golden/prompt-nus-icl.txt");
   });
   it("prints each layout's usage note and background between its description and its slots", () => {
