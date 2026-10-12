@@ -1,9 +1,10 @@
 // Browser check for zooming the slide (spec/chrome/zoom.md): the wheel zooms about the pointer in small,
 // fixed steps with no acceleration, the chip shows whenever the zoom is not fit (including below 100%),
 // slot outlines scale with the slide, measurement does not change, Shift is a grab hand and Shift-drag
-// pans (not inside a text slot), a right-button drag pans the same way and suppresses the context menu
-// only when it moved, 0 and the chip return to fit, zooming out keeps going below fit and centres the
-// small slide, a region drawn at 2x is stored in the same pt as at fit, and the next slide opens at fit.
+// pans (not inside a text slot), a right-button drag pans the same way and the scene never opens the
+// browser's own context menu, plain right-click or dragged, 0 and the chip return to fit, zooming out
+// keeps going below fit and centres the small slide, a region drawn at 2x is stored in the same pt as
+// at fit, and the next slide opens at fit.
 // Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
 import { serve } from "./lib/server.mjs";
@@ -144,12 +145,12 @@ await settle();
 const rightDragged = await scroll();
 check("right-drag pans like Shift-drag, grabbing while dragging", rightMoving === "grabbing" && Math.abs(rightDragged[0] - rightPanned[0] - 60) <= 2 && Math.abs(rightDragged[1] - rightPanned[1] - 30) <= 2, `${rightPanned} -> ${rightDragged}`);
 check("right-drag draws no region and leaves no hand after release", (await page.locator("main svg rect[stroke-dasharray]").count()) === 0 && (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
-check("a right-drag that moved suppresses the context menu", await menuAfterDrag, "");
+check("a right-drag over the scene opens no native context menu", await menuAfterDrag, "");
 
 const menuPlain = page.evaluate(() => new Promise((resolve) => addEventListener("contextmenu", (e) => resolve(e.defaultPrevented), { once: true })));
 await page.mouse.down({ button: "right" });
 await page.mouse.up({ button: "right" });
-check("a plain right-click without movement leaves the context menu alone", (await menuPlain) === false, "");
+check("a plain right-click over the scene also opens no native context menu", await menuPlain, "");
 
 await page.getByRole("radio", { name: /^Edit text/ }).click();
 const note = page.locator('main [data-slot="note"] .folio-text');

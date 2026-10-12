@@ -19,6 +19,11 @@
   zoom go below fit.
 - "right click drag is drag page" *(user, 2026-10-12)*. Read as: a right-button
   drag pans the slide, the same as Shift-drag, without needing Shift held.
+- "should right-click on the slide stop opening the browser's own menu, so
+  right-drag panning works?" / "yes pls" *(user, 2026-10-13)*. Read as: the
+  scene always suppresses the browser's own context menu, on a plain
+  right-click as well as a right-drag — see the superseded lines below, and
+  **Never**, for why "only when the press moved" could not work.
 - Screenshot at 134%: the slide is wider than the scene and cut off at the
   right, but fits vertically. "e.g. in this case right click I can only move
   it left and right. no I want freedom to move any direction I want."
@@ -80,12 +85,15 @@
   - a right-button drag pans the slide the same way, with no Shift needed: the
     cursor is `grabbing` while it moves, the same clamping applies, and it
     works starting over a text slot too, without moving the caret or the
-    selection. It does nothing below fit, matching Shift. If the right-button
-    press moved more than about 4 px before release, the following browser
-    context menu is suppressed for that press (`preventDefault` on the
-    `contextmenu` event); a plain right-click with no movement opens the menu
-    as before. This applies only to a press inside the scene/slide area — the
-    rail's own right-click menu, outside the scene, is unaffected;
+    selection. It does nothing below fit, matching Shift. The scene always
+    calls `preventDefault` on `contextmenu` for a press inside it, so the
+    browser's own menu never opens there, on a plain right-click or a
+    right-drag alike (*superseded 2026-10-13: "If the right-button press
+    moved more than about 4 px before release, the following browser context
+    menu is suppressed for that press; a plain right-click with no movement
+    opens the menu as before" — see **Never**). This applies only to a press
+    inside the scene/slide area — the rail's own right-click menu, outside
+    the scene, is unaffected;
   - extras, not the documented way: a middle-button drag pans, and wheel
     motion with Shift or sideways (`deltaX`) pans.
   - **the pan moves freely in both x and y, on whichever axis the drag or
@@ -160,6 +168,13 @@
 - Pan locked to the axis that overflows: a drag or wheel pan moves the slide
   on both x and y together, never only the axis the current zoom happens to
   push past the scene's own edge on.
+- Suppressing the context menu only when the right-button press moved more
+  than 4 px, and letting a plain right-click open it (the original rule,
+  *superseded 2026-10-13*): Chromium on Linux and macOS fires `contextmenu`
+  on the right-button press itself, before any movement is known, so a
+  press-then-check never gets the chance to tell a click from a drag — the
+  native menu already opened and blocked the pan. The scene now suppresses
+  `contextmenu` unconditionally.
 
 ## Where it lives
 
@@ -189,9 +204,9 @@ fit; a region dragged with the Region tool at 2x stores the same pt box as at
 fit; holding Shift while zoomed shows `grab`, and a Shift left-drag pans by
 the drag and draws no region; with the caret in a text slot Shift shows no
 hand and a Shift-click does not pan; a right-drag pans the same way with
-`grabbing` while it moves and draws no region, and suppresses the following
-context menu, while a plain right-click with no movement leaves the context
-menu alone; a right-drag still moves the slide vertically after zooming to a
+`grabbing` while it moves, draws no region and moves the slide in both x and
+y, and neither it nor a plain, unmoved right-click ever opens the browser's
+own context menu; a right-drag still moves the slide vertically after zooming to a
 level that overflows the scene's width but still fits its height (the one the
 user's screenshot showed stuck); zoom resets on the next slide.
 `e2e/chrome-toggles.mjs` also checks the chip's new position: hidden (opacity
