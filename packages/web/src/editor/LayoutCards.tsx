@@ -57,7 +57,7 @@ function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: stri
       disabled={busy}
       onClick={onInsert}
       aria-label={`Insert ${layout} slide`}
-      className="group grid min-w-0 gap-1.5 rounded-md p-1.5 text-left transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40"
+      className="group grid min-w-0 gap-1.5 rounded-card p-1.5 text-left transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40"
     >
       <span ref={ref} className="relative block w-full overflow-hidden bg-white outline outline-1 outline-line transition-[outline-color] duration-[120ms] group-hover:outline-line-strong" style={{ aspectRatio: `${pack.canvas.w} / ${pack.canvas.h}` }}>
         {width > 0 ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}

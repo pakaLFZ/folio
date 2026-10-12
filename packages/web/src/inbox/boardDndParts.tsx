@@ -72,7 +72,7 @@ export function DragLift({ id, reduced, children }: { id: string; reduced: boole
     node.current?.animate([{ transform: "none", boxShadow: "none" }, { transform: lifted, boxShadow: "var(--glass-lift)" }], { duration: 120, easing: EASE });
   }, [reduced]);
   const style: CSSProperties = { transform: reduced ? undefined : lifted, transformOrigin: origin, boxShadow: "var(--glass-lift)", cursor: "grabbing" };
-  return <ul ref={node} data-drag-overlay={id} className="h-full rounded-md" style={style}>{children}</ul>;
+  return <ul ref={node} data-drag-overlay={id} className="h-full rounded-card" style={style}>{children}</ul>;
 }
 
 /**
@@ -112,7 +112,7 @@ export function DragCard({ row, sourceOnly, children }: { row: InboxRow; sourceO
   useReturn(row.id, node);
   const style: CSSProperties = { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition, WebkitTouchCallout: "none", touchAction: "manipulation" };
   const height = sortable.active?.rect.current.initial?.height;
-  if (sortable.isDragging) return <li ref={setRef} style={{ ...style, height }} data-placeholder={row.id} aria-hidden className="rounded-md bg-ink/[.05] outline outline-1 -outline-offset-1 outline-dashed outline-line-strong" />;
+  if (sortable.isDragging) return <li ref={setRef} style={{ ...style, height }} data-placeholder={row.id} aria-hidden className="rounded-card bg-ink/[.05] outline outline-1 -outline-offset-1 outline-dashed outline-line-strong" />;
   const liProps = { ref: setRef, style, ...(sortable.listeners as HTMLAttributes<HTMLLIElement>) };
   const linkProps = { ref: sortable.setActivatorNodeRef, "aria-roledescription": "draggable card", "aria-describedby": sortable.attributes["aria-describedby"] };
   return (

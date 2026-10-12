@@ -63,9 +63,9 @@ export function Panel({ state, totals, tabs, tab, onTab, unread, open, wide }: {
           </div>
         </div>
         <Tip label="Comment inbox, every deck">
-          <a href={at("inbox")} className="relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-full hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
+          <a href={at("inbox")} className="relative flex size-[var(--corner-btn)] shrink-0 items-center justify-center rounded-control hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread`}>
             <Inbox />
-            {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread}</span> : null}
+            {unread ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread}</span> : null}
           </a>
         </Tip>
         <ThemeSwitch />

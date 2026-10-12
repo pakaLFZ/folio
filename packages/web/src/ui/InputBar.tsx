@@ -89,11 +89,11 @@ function FileChips({ files, url, onRemove }: { files: Upload[]; url: (u: Upload)
   return (
     <ul className="flex flex-wrap gap-1 px-1">
       {files.map((f) => (
-        <li key={f.id} className="flex h-6 max-w-48 items-center gap-1 rounded-full border border-line bg-raised pl-1.5 pr-0.5 text-[11px]">
-          {isImageAttachment(f) ? <img src={url(f)} alt="" className="size-4 shrink-0 rounded-sm object-cover" /> : <FileText className="size-3.5 shrink-0" />}
+        <li key={f.id} className="flex h-6 max-w-48 items-center gap-1 rounded-chip border border-line bg-raised pl-1.5 pr-0.5 text-[11px]">
+          {isImageAttachment(f) ? <img src={url(f)} alt="" className="size-4 shrink-0 rounded-chip object-cover" /> : <FileText className="size-3.5 shrink-0" />}
           <span className="truncate" title={f.name}>{f.name}</span>
           <span className="num shrink-0 text-[10px] text-ink-faint">{fileSize(f.bytes)}</span>
-          <button aria-label={`Remove ${f.name}`} onClick={() => onRemove(f.id)} className="flex size-5 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-whisper hover:text-ink [&_svg]:size-3">
+          <button aria-label={`Remove ${f.name}`} onClick={() => onRemove(f.id)} className="flex size-5 shrink-0 items-center justify-center rounded-chip text-ink-faint hover:bg-whisper hover:text-ink [&_svg]:size-3">
             <X />
           </button>
         </li>
@@ -162,7 +162,7 @@ export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, di
       {files.length ? <FileChips files={files} url={uploadUrl} onRemove={(id) => setFiles(files.filter((f) => f.id !== id))} /> : null}
       {busy ? <p className="num px-2 text-[11px] text-ink-faint">Uploading {busy}</p> : null}
       {error ? <p className="px-2 text-[12px] text-danger">{error}</p> : null}
-      <div className={cn("flex items-end gap-1 rounded-[18px] border border-line bg-raised p-[3px] focus-within:border-ink", over && "border-line-strong bg-whisper")}>
+      <div className={cn("flex items-end gap-1 rounded-control border border-line bg-raised p-[3px] focus-within:border-ink", over && "border-line-strong bg-whisper")}>
         <input ref={picker} type="file" multiple hidden onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ""))} />
         <Button size="iconSm" aria-label="Attach files" title="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>
         <Field field={field} text={text} onText={setText} onEnter={() => void send()} onPaste={onPaste} placeholder={placeholder} autoFocus={autoFocus} disabled={disabled} />

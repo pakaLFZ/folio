@@ -15,7 +15,7 @@ export function Tip({ label, children, side = "bottom" }: { label: ReactNode; ch
     <T.Root delayDuration={350}>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
-        <T.Content side={side} sideOffset={6} className="z-[30] max-w-72 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] leading-snug text-ink shadow-[var(--glass-lift)]">
+        <T.Content side={side} sideOffset={6} className="z-[30] max-w-72 rounded-card border border-line bg-surface px-2.5 py-1.5 text-[12px] leading-snug text-ink shadow-[var(--glass-lift)]">
           {label}
         </T.Content>
       </T.Portal>

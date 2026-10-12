@@ -21,7 +21,7 @@ function Row({ w, store, model }: { w: FolioWarning; store: DeckStore; model: Wa
   const [until, setUntil] = useState("");
   const muted = !!w.ack;
   return (
-    <li className={cn("rounded-md px-2 py-1.5 hover:bg-whisper", muted && "opacity-60")}>
+    <li className={cn("rounded-card px-2 py-1.5 hover:bg-whisper", muted && "opacity-60")}>
       <button className="flex w-full items-start gap-2 text-left" onClick={() => store.set((s) => ({ ...s, current: w.location.slide, selectedSlot: w.location.slot ?? null }))}>
         <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", muted ? "bg-ink-faint" : DOT[w.severity])} aria-label={w.severity} />
         <span className="min-w-0 flex-1">
@@ -38,9 +38,9 @@ function Row({ w, store, model }: { w: FolioWarning; store: DeckStore; model: Wa
       {!w.ack && w.source !== "comment" ? (
         acking ? (
           <form className="mt-1.5 space-y-1.5 pl-3.5" onSubmit={(e) => (e.preventDefault(), void model.acknowledge(w, reason, until || null).then(() => setAcking(false)))}>
-            <input autoFocus required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this is fine" className="h-7 w-full rounded-full border border-line bg-raised px-3 text-[12px]" />
+            <input autoFocus required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this is fine" className="h-7 w-full rounded-control border border-line bg-raised px-3 text-[12px]" />
             <div className="flex items-center gap-1.5">
-              <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} aria-label="Until" className="num h-7 min-w-0 flex-1 rounded-full border border-line bg-raised px-3 text-[11px]" />
+              <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} aria-label="Until" className="num h-7 min-w-0 flex-1 rounded-control border border-line bg-raised px-3 text-[11px]" />
               <Button size="sm" variant="outline" type="submit" disabled={!reason.trim()}>Acknowledge</Button>
               <Button size="sm" type="button" onClick={() => setAcking(false)}>Cancel</Button>
             </div>

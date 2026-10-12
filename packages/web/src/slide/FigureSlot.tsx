@@ -40,7 +40,7 @@ export function FigureSlot({ name, slot, value }: { name: string; slot: Slot; va
         <span
           title={figure.message}
           className="num"
-          style={{ position: "absolute", right: 4, top: 4, font: `500 ${11 / (env.scale ?? 1)}px var(--font-mono)`, padding: `${1 / (env.scale ?? 1)}px ${6 / (env.scale ?? 1)}px`, borderRadius: 9999, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
+          style={{ position: "absolute", right: 4, top: 4, font: `500 ${11 / (env.scale ?? 1)}px var(--font-mono)`, padding: `${1 / (env.scale ?? 1)}px ${6 / (env.scale ?? 1)}px`, borderRadius: `calc(var(--radius-chip) / ${env.scale ?? 1})`, background: danger ? "var(--color-danger)" : "rgb(255 255 255 / 0.85)", color: danger ? "#fff" : "#000", border: danger ? "none" : "1px solid rgb(0 0 0 / 0.12)" }}
         >
           {LABEL[figure.state] ?? figure.state}
         </span>

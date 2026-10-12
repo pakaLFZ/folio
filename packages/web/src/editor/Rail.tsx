@@ -51,13 +51,13 @@ function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store:
       onDragLeave={() => setOver(false)}
       onDrop={(e) => (setOver(false), onDrop(e.dataTransfer.getData("text/folio-slide"), index))}
       onClick={() => store.set((s) => ({ ...s, current: id, selectedSlot: null }))}
-      className={cn("group block shrink-0 rounded-md p-[var(--thumb-pad)] text-left transition-colors duration-[120ms]", current ? "bg-ash" : "hover:bg-whisper", over && "outline outline-1 outline-line-strong")}
+      className={cn("group block shrink-0 rounded-card p-[var(--thumb-pad)] text-left transition-colors duration-[120ms]", current ? "bg-ash" : "hover:bg-whisper", over && "outline outline-1 outline-line-strong")}
       aria-current={current ? "page" : undefined}
       aria-label={`Slide ${index + 1}, ${id}`}
     >
       <span data-thumb className="relative block outline outline-1 outline-line" style={{ width: THUMB_W, height: (THUMB_W * pack.canvas.h) / pack.canvas.w }}>
         {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span className="block size-full bg-paper" />}
-        <span className="num absolute bottom-1 left-1 rounded-xs bg-surface/90 px-1 text-[10px] leading-[14px] text-ink-muted">{index + 1}</span>
+        <span className="num absolute bottom-1 left-1 rounded-chip bg-surface/90 px-1 text-[10px] leading-[14px] text-ink-muted">{index + 1}</span>
         {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="has warnings" /> : null}
       </span>
     </button>

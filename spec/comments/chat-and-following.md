@@ -16,7 +16,7 @@
 
 - **One input bar** (`ui/InputBar.tsx`, `data-testid="input-bar"`) is where
   every message is typed: the new comment, a thread's reply in the Comments
-  tab, and the board's chat panel. It is a single pill row: a paperclip icon
+  tab, and the board's chat panel. It is a single row with 6 px corners (`--radius-control`): a paperclip icon
   button (aria-label "Attach files") on the left, the text field, and Send on
   the right, the one filled button, disabled while the bar is empty. The field
   is one line tall when empty, grows a line at a time as the text wraps or
