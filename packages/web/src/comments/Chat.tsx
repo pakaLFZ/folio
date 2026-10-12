@@ -53,17 +53,21 @@ export function bubbleClass(mine: boolean): string {
  *
  * @param props.index - its place in the thread; the first one's screenshot is "region when written".
  * @param props.bubble - drawn instead of the plain text bubble (the Comments tab makes it a button).
+ * @param props.openOnClick - false keeps its image attachments from opening in a new tab.
  */
-export function MessageItem({ comment, message: m, index, bubble }: { comment: FolioComment; message: Message; index: number; bubble?: ReactNode }) {
+export function MessageItem({ comment, message: m, index, bubble, openOnClick = true }: { comment: FolioComment; message: Message; index: number; bubble?: ReactNode; openOnClick?: boolean }) {
   const mine = m.author === USER;
   const file = (name: string) => at(`${comment.deck}/comments/${comment.id}/${name}`);
   return (
     <li title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex min-w-0 max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
       {bubble ?? (m.text ? <p className={bubbleClass(mine)}>{m.text}</p> : null)}
-      <AttachmentList items={[
-        ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: file(a.file) })),
-        ...(m.shots ? [{ key: m.shots.region, name: index === 0 ? "region when written" : "region at this message", type: "image/png", bytes: 0, url: file(m.shots.region) }] : []),
-      ]} />
+      <AttachmentList
+        openOnClick={openOnClick}
+        items={[
+          ...(m.attachments ?? []).map((a) => ({ ...a, key: a.file, url: file(a.file) })),
+          ...(m.shots ? [{ key: m.shots.region, name: index === 0 ? "region when written" : "region at this message", type: "image/png", bytes: 0, url: file(m.shots.region) }] : []),
+        ]}
+      />
     </li>
   );
 }
@@ -75,8 +79,9 @@ export function MessageItem({ comment, message: m, index, bubble }: { comment: F
  * @param props.compact - no scroll box of its own, for the editor panel.
  * @param props.from - the first message drawn; the Comments tab draws the first one itself.
  * @param props.reply - false leaves out the input bar (the read-only list in View mode).
+ * @param props.openOnClick - false keeps image attachments from opening in a new tab (the Comments tab).
  */
-export function Chat({ comment, compact = false, from = 0, reply = true }: { comment: FolioComment; compact?: boolean; from?: number; reply?: boolean }) {
+export function Chat({ comment, compact = false, from = 0, reply = true, openOnClick = true }: { comment: FolioComment; compact?: boolean; from?: number; reply?: boolean; openOnClick?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     void end.current?.scrollIntoView({ block: "nearest" });
@@ -88,7 +93,7 @@ export function Chat({ comment, compact = false, from = 0, reply = true }: { com
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-2">
       <ol className={cn("flex flex-col gap-2", compact ? "" : "min-h-0 flex-1 overflow-y-auto px-1")} aria-live="polite">
-        {comment.thread.slice(from).map((m, i) => <MessageItem key={from + i} comment={comment} message={m} index={from + i} />)}
+        {comment.thread.slice(from).map((m, i) => <MessageItem key={from + i} comment={comment} message={m} index={from + i} openOnClick={openOnClick} />)}
         <div ref={end} />
       </ol>
       {!reply ? null : comment.status !== "resolved" ? (

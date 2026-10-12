@@ -21,6 +21,9 @@
   hover on that card and add better card border?" *(user, 2026-10-12)*
 - A blue box around the "No comments on this slide." line: "add a input bar
   directly on top for new comment" *(user, 2026-10-12)*
+- "right now I have to click the black text bubble to deselect it. make the
+  interaction on the whole card. and click image dont trigger open image."
+  *(user, 2026-10-12)*
 
 ## Behaviour
 
@@ -48,6 +51,22 @@
   adds the faint `--color-whisper` fill. The region screenshot keeps its own
   hairline and shrinks to stay inside the card's padding, never touching its
   edge. *(user, 2026-10-12)*
+- **The whole card toggles the issue's selection**, not just the bubble:
+  clicking the bubble, the region screenshot, or any empty space on the card
+  selects an unselected card and deselects a selected one, the same toggle
+  `model.setFocus` already did for the bubble. The card (and the bubble) stays
+  keyboard-focusable; Enter or Space toggles it the same way. Two things on
+  the card do their own job instead of toggling: the reply input bar (its
+  text field, its buttons, its attachment chips) and the hover Resolve icon,
+  both of which stop the click from reaching the card. *(user, 2026-10-12)*
+- **Image thumbnails in a Comments tab card never open.** The region
+  screenshot and any image attachment inside an issue card only toggle the
+  card, like any other click on it; they do not open in a new tab. A
+  non-image attachment (a PDF, a CSV, ...) keeps its normal open/download
+  link. The board's chat panel (`ChatPanel.tsx`), which shares the same
+  `Chat`/`MessageItem`/`AttachmentList` components, keeps opening images on
+  click: the shared `AttachmentList` takes an `openOnClick` prop, default
+  `true`, and only the Comments tab passes `false`. *(user, 2026-10-12)*
 - **Resolve is an icon** (the Check icon, aria-label and tooltip "Resolve")
   at the card's top-left corner, shown only while the pointer is over that
   card or the card holds keyboard focus, on every card, selected or not. The
@@ -108,6 +127,9 @@
 - "No comments on this slide." once the tab has a new-comment input bar; a
   copy of `InputBar` for the new-comment bar instead of reusing the shared
   component. *(user, 2026-10-12)*
+- A Comments tab card whose only way to deselect is the bubble; a click on
+  the region screenshot or an image attachment that opens it instead of
+  toggling the card. *(user, 2026-10-12)*
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -134,4 +156,6 @@ and unfollows. `e2e/comments.mjs`: a Comments tab issue has no bell or status
 text; the tab's top input bar sends a whole-slide comment (no region) that
 appears in the list at once, lines up with the issue cards' left and right
 edges, and is absent in View mode; with no comments the tab shows only the
-input bar, no "No comments on this slide." text.
+input bar, no "No comments on this slide." text; clicking empty card space
+toggles the issue's region exactly like the bubble does; clicking the region
+screenshot opens no popup and only toggles the card.

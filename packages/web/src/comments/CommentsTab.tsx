@@ -3,15 +3,20 @@
  * order agents will work them (`executionOrder`: the board's Queue top first,
  * then In progress, Review and Held). Resolved issues live on the board's Done
  * column and in `folio comment search`. Every issue shows its first message as
- * a chat bubble inside a hairline card; pressing it selects the issue, which
- * adds the rest of the thread and the input bar. Resolve is an icon at the
- * card's top-left, shown while the pointer or keyboard focus is in the card.
- * A region comment's draft is written in the bubble on the canvas; at the top
- * of the tab, above the list, an input bar makes a whole-slide comment (no
- * region) straight from the list, the same create path as the bubble. In
- * View mode the list is read-only: no input bar, no Resolve.
+ * a chat bubble inside a hairline card; pressing anywhere on the card toggles
+ * the issue's selection (the bubble, the region screenshot, or empty card
+ * space), which adds the rest of the thread and the input bar. Image
+ * thumbnails in the card never open on click, only toggle, like the rest of
+ * the card. Resolve is an icon at the card's top-left, shown while the
+ * pointer or keyboard focus is in the card, and the reply input bar does its
+ * own job without toggling the card. A region comment's draft is written in
+ * the bubble on the canvas; at the top of the tab, above the list, an input
+ * bar makes a whole-slide comment (no region) straight from the list, the
+ * same create path as the bubble. In View mode the list is read-only: no
+ * input bar, no Resolve.
  */
 import { Check } from "lucide-react";
+import type { KeyboardEvent } from "react";
 import { executionOrder, type Pack } from "@folio/core";
 import type { DeckState, DeckStore } from "../editor/deckState";
 import { Button } from "../ui/button";
@@ -40,14 +45,19 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
       {first.text}
     </button>
   ) : undefined;
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    onSelect();
+  };
   return (
-    <li data-comment={c.id} aria-current={selected || undefined} onClick={selected ? undefined : onSelect} className={cn("group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-card border p-2.5 transition-colors duration-[120ms]", selected ? "cursor-auto border-line-strong bg-whisper" : "border-line hover:border-line-strong")}>
+    <li data-comment={c.id} aria-current={selected || undefined} tabIndex={0} onClick={onSelect} onKeyDown={onKeyDown} className={cn("group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-card border p-2.5 transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink", selected ? "border-line-strong bg-whisper" : "border-line hover:border-line-strong")}>
       {readOnly ? null : <ResolveButton c={c} model={model} />}
-      <ol className={cn("flex min-w-0 flex-col", readOnly ? "" : "pl-8")}>{first ? <MessageItem comment={c} message={first} index={0} bubble={bubble} /> : null}</ol>
+      <ol className={cn("flex min-w-0 flex-col", readOnly ? "" : "pl-8")}>{first ? <MessageItem comment={c} message={first} index={0} bubble={bubble} openOnClick={false} /> : null}</ol>
       {selected ? (
         <>
           {c.orphaned ? <p className="text-[12px] text-danger">{c.orphaned}</p> : null}
-          <Chat comment={c} compact from={1} reply={!readOnly} />
+          <Chat comment={c} compact from={1} reply={!readOnly} openOnClick={false} />
         </>
       ) : null}
     </li>
