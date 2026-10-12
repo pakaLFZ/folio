@@ -14,7 +14,7 @@ export interface InboxData {
   unread: number;
 }
 
-export const FILTER_KEYS = ["view", "deck", "role", "author", "search", "newerThanDays"] as const;
+export const FILTER_KEYS = ["view", "deck", "role", "author", "search", "newerThanDays", "done"] as const;
 
 /**
  * The inbox filter in a URL's query.

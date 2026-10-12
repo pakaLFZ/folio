@@ -12,6 +12,7 @@ import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { BoardCard, type Move } from "./BoardCard";
+import { BoardSettings, HiddenDoneMatches, storeDoneShown, storedDoneShown } from "./BoardSettings";
 import { ChatPanel } from "./ChatPanel";
 import { useFollowNotifications } from "./notify";
 import { ago, filterFromUrl, rowLink, useInbox } from "./inboxData";
@@ -103,7 +104,7 @@ function Drafts({ rows, filter }: { rows: InboxRow[]; filter: URLSearchParams })
 }
 
 /** The header: title, unread count, filters, Following and Drafts. */
-function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; showDrafts: boolean; onDrafts: () => void }) {
+function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts, settings }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; showDrafts: boolean; onDrafts: () => void; settings: React.ReactNode }) {
   const decks = [...new Map((data?.rows ?? []).map((r) => [r.deck, r.deckTitle])).entries()];
   const field = "h-8 rounded-full border border-line bg-raised px-3 text-[12px]";
   return (
@@ -124,6 +125,7 @@ function BoardHeader({ data, filter, update, chatOpen, showDrafts, onDrafts }: {
       <input value={filter.get("author") ?? ""} onChange={(e) => update("author", e.target.value)} placeholder="Author" aria-label="Author" className={cn(field, "w-24")} />
       <Button size="sm" variant={filter.get("following") ? "solid" : "outline"} onClick={() => update("following", filter.get("following") ? "" : "1")} aria-pressed={!!filter.get("following")}>Following</Button>
       <Button size="sm" variant={showDrafts ? "solid" : "outline"} onClick={onDrafts}>Drafts <span className="num text-[11px] opacity-70">{data?.counts.drafts ?? ""}</span></Button>
+      {settings}
     </header>
   );
 }
@@ -161,6 +163,7 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
   const [filter, setFilter] = useState(() => {
     const f = filterFromUrl();
     if (f.get("view") !== "drafts") f.set("view", "board");
+    if (!f.has("done") && !storedDoneShown()) f.set("done", "hidden");
     return f;
   });
   const update = (k: string, v: string) => {
@@ -179,6 +182,7 @@ export function InboxPage() {
   const query = useMemo(() => {
     const q = new URLSearchParams(filter);
     q.set("view", "all");
+    q.delete("done");
     return q.toString();
   }, [filter]);
   const data = useInbox(query);
@@ -192,12 +196,15 @@ export function InboxPage() {
     return out;
   }, [data]);
   const { onDrop, onMove } = boardMoves(byView);
+  const doneShown = filter.get("done") !== "hidden";
+  const setDoneShown = (shown: boolean) => (storeDoneShown(shown), update("done", shown ? "" : "hidden"));
   return (
     <div className="flex h-full flex-col" onDragEnd={() => setDragged(null)}>
-      <BoardHeader data={data} filter={filter} update={update} chatOpen={!!chat} showDrafts={showDrafts} onDrafts={() => setShowDrafts(!showDrafts)} />
+      <BoardHeader data={data} filter={filter} update={update} chatOpen={!!chat} showDrafts={showDrafts} onDrafts={() => setShowDrafts(!showDrafts)} settings={<BoardSettings doneShown={doneShown} onDoneShown={setDoneShown} />} />
       {showDrafts ? <div className="px-3 sm:px-4"><Drafts rows={byView.drafts ?? []} filter={filter} /></div> : null}
+      {!doneShown && filter.get("search") ? <HiddenDoneMatches count={byView.done?.length ?? 0} onShow={() => setDoneShown(true)} /> : null}
       <main className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 sm:snap-none sm:px-4">
-        {COLUMNS.map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={(c, i) => (setDragged(null), dragged && onDrop(dragged, c, i))} onMove={onMove} onOpen={setChat} />)}
+        {COLUMNS.filter((col) => doneShown || col.view !== "done").map((col) => <Column key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} dragged={dragged} setDragged={setDragged} onDrop={(c, i) => (setDragged(null), dragged && onDrop(dragged, c, i))} onMove={onMove} onOpen={setChat} />)}
         {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
       {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} filter={filter} onClose={() => setChat(null)} /> : null}
