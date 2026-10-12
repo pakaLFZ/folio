@@ -1,11 +1,13 @@
-// Export button checks (spec/slides/pdf.md) against decks/example-b on the server at FOLIO_BASE (default port 4390):
+// Export button checks (spec/slides/pdf.md) against its own copy of decks/example-b:
 // the button sits left of the inbox, a click shows "Exporting PDF…" and then "Saved <name>.pdf", the file lands beside
-// the deck folder, a second click writes <name>-1.pdf and leaves the first untouched. Removes only the files it wrote.
+// the deck folder, a second click writes <name>-1.pdf and leaves the first untouched.
 import { chromium } from "playwright";
-import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-const base = process.env.FOLIO_BASE ?? "http://localhost:4390";
-const deck = (await (await fetch(`${base}/api/decks`)).json()).decks.find((d) => d.dir.endsWith("/decks/example-b"));
+import { serve } from "./lib/server.mjs";
+const server = await serve({ decks: ["example-b"] });
+const { base } = server;
+const deck = { dir: server.deckDir("example-b"), token: server.token("example-b") };
 const folder = dirname(deck.dir);
 const stem = basename(deck.dir);
 const before = new Set(readdirSync(folder));
@@ -22,11 +24,17 @@ const [b, i] = [await button.boundingBox(), await inbox.boundingBox()];
 check("the export button stands just left of the inbox, the same size", b.x + b.width <= i.x && i.x - (b.x + b.width) < 8 && Math.abs(b.y - i.y) < 1 && Math.abs(b.width - i.width) < 1, `gap ${(i.x - b.x - b.width).toFixed(1)} px`);
 
 const status = page.locator('[role="status"]');
+const recordStatuses = () => page.evaluate(() => {
+  window.statusesSeen = [];
+  const note = () => window.statusesSeen.push(document.querySelector('[role="status"]')?.textContent ?? "");
+  new MutationObserver(note).observe(document.body, { subtree: true, childList: true, characterData: true });
+});
 const exportOnce = async () => {
+  await recordStatuses();
   await button.click();
-  const busy = await status.textContent();
   const disabled = await button.isDisabled();
   await page.waitForFunction(() => /Saved|failed/.test(document.querySelector('[role="status"]')?.textContent ?? ""), null, { timeout: 180_000 });
+  const busy = (await page.evaluate(() => window.statusesSeen)).find((t) => t.includes("Exporting PDF")) ?? "";
   return { busy, disabled, done: await status.textContent() };
 };
 
@@ -45,7 +53,6 @@ const secondFile = second.done.match(/Saved (\S+\.pdf)/)?.[1];
 check("a second export takes the next free number", !!secondFile && secondFile !== written && /-\d+\.pdf$/.test(secondFile) && existsSync(join(folder, secondFile)), `"${second.done}"`);
 check("the first file is untouched", !!written && statSync(join(folder, written)).size === firstSize, written ?? "none");
 await browser.close();
-
-for (const f of [written, secondFile]) if (f && !before.has(f)) rmSync(join(folder, f), { force: true });
+await server.stop();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);
