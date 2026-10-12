@@ -29,6 +29,8 @@
 - On the Comments tab, the hint line "Draw a region on the slide to comment",
   the divider under it, the section label "This slide" and the "Show
   resolved" toggle struck out in red: "remove them" *(user, 2026-10-12)*.
+- Of the sketch toolbar, circled: "center to deck display area pls and get rid
+  of the excess background" *(user, 2026-10-12)*.
 
 ## Behaviour
 
@@ -37,6 +39,17 @@
   of the scene offers Region, Pen, Rectangle and Arrow, Undo and Clear. Marks
   are vectors in pt on the pack canvas, drawn in ink over the slide; they never
   change the slide. Without a region, the region is the sketch's bounding box.
+- **The sketch toolbar** is centred on the deck display area, not on the
+  window: on the scene between the rail and the panel, using the same insets
+  the scene fits the slide to (rail open or closed, panel open or closed, at
+  whatever width either pane has). The editor publishes them once, as
+  `--scene-left`, `--scene-right` and `--scene-bottom` on the floating chrome,
+  so opening, closing or resizing a pane recentres it. Below 900 px the insets
+  are zero across, so it is centred on the screen, and it stands above the
+  bottom sheet. It is one button group with no shell around it: the group
+  itself carries the glass material and `--radius-control`, a sunken well like
+  the mode switch; the four drawing tools, a hairline divider, then Undo and
+  Clear, all at the segments' height. *(user, 2026-10-12)*
 - **The bubble.** Releasing a region (or finishing a mark) in comment mode
   opens the new-comment composer in a small glass card on the canvas, next to
   the selection, with a pointer toward it; its text field takes focus at once.
@@ -147,6 +160,8 @@
 - The selection border in a screenshot: the dashed region rectangle, its
   outline or its tint in `shot-region.png` or `shot-slide.png`.
   *(user, 2026-10-12)*
+- A glass shell around the sketch toolbar; the toolbar centred on the window
+  instead of the deck display area. *(user, 2026-10-12)*
 
 ## Where it lives
 
@@ -171,5 +186,9 @@ is its first bubble with no bell or status and its Send inside the card; no
 pin is drawn; the selected issue's region shows and clearing the selection
 removes it; Edit and View draw no region, and View draws no slot outline and
 lists the issue without an input bar or Resolve; Resolve archives it.
+`e2e/comment-toolbar.mjs`: at 1440x900 with the rail and panel each open and
+shut, the toolbar's centre is the centre between the rail and the panel, and
+no painted or bordered element wraps the button group; at 390x844 it is
+centred on the screen and above the sheet.
 `packages/core/test/pure.test.ts`: execution order (queue by rank, then
 In progress, Review, Held, Done).
