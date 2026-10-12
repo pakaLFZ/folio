@@ -62,8 +62,25 @@ const decorationSchema = z.object({
   backgrounds: z.array(z.string()).nullable().default(null),
 });
 
+const USAGE_SHAPE = '{"when": "...", "how": "..."}';
+
+/**
+ * A usage note: when to choose a layout (or the whole pack) and how to fill it.
+ * Plain sentences, no markup: the editor shows them on the layout cards and
+ * `folio prompt` prints them beside the slots.
+ */
+export const usageSchema = z.strictObject(
+  {
+    when: z.string({ error: `must be a string, one plain sentence saying when to choose this; write ${USAGE_SHAPE}` }).trim().min(1, { error: "is empty; say in one plain sentence when to choose this" }),
+    how: z.string({ error: 'must be a string, plain sentences saying which slot holds what; or leave "how" out' }).trim().min(1, { error: 'is empty; say which slot holds what, or leave "how" out' }).nullable().default(null),
+  },
+  { error: (issue) => (issue.code === "unrecognized_keys" ? `unknown key ${issue.keys.map((k) => `"${k}"`).join(", ")}; a usage note holds only "when" and "how"` : `must be an object ${USAGE_SHAPE}`) },
+).describe('Usage note: "when" is one plain sentence on when to choose this (shown under the layout card); "how" says which slot holds what (shown in the card tooltip and in folio prompt). No markup.');
+export type Usage = z.infer<typeof usageSchema>;
+
 const layoutSchema = z.object({
   description: z.string(),
+  usage: usageSchema.nullable().default(null),
   slots: z.record(z.string(), slotSchema),
   decorations: z.array(decorationSchema).default([]),
   aliases: z.record(z.string(), z.string()).default({}),
@@ -80,6 +97,7 @@ export const packSchema = z.object({
   name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   version: z.number().int().positive(),
   description: z.string().default(""),
+  usage: usageSchema.nullable().default(null),
   canvas: z.object({ w: z.number().positive(), h: z.number().positive(), unit: z.literal("pt") }),
   fontFallback: z.string().default("sans-serif"),
   fonts: z.array(fontSchema).default([]),

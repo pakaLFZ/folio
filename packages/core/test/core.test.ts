@@ -19,6 +19,32 @@ describe("pack", () => {
     const r = loadPack(bad);
     expect(r.ok).toBe(false);
   });
+  it("keeps a pack with no usage note valid", () => {
+    const old = structuredClone(packJson);
+    delete old.usage;
+    for (const layout of Object.values(old.layouts) as { usage?: unknown }[]) delete layout.usage;
+    const r = loadPack(old);
+    expect(r.ok && r.pack.usage).toBe(null);
+    expect(r.ok && r.pack.layouts.title!.usage).toBe(null);
+  });
+  it("loads each layout's usage note", () => {
+    expect(pack.layouts.title!.usage!.when).toMatch(/^The opening slide of a talk/);
+    expect(Object.values(pack.layouts).every((l) => l.usage?.when && l.usage.how)).toBe(true);
+  });
+  it("refuses a usage note of the wrong shape, naming the field and the fix", () => {
+    const problems = (usage: unknown) => {
+      const bad = structuredClone(packJson);
+      bad.layouts.title.usage = usage;
+      const r = loadPack(bad);
+      return r.ok ? [] : r.problems;
+    };
+    expect(problems("use it first")).toEqual(['layouts.title.usage: must be an object {"when": "...", "how": "..."}']);
+    expect(problems({ how: "x" })[0]).toMatch(/^layouts\.title\.usage\.when: must be a string, one plain sentence saying when/);
+    expect(problems({ when: 3 })[0]).toMatch(/^layouts\.title\.usage\.when: must be a string/);
+    expect(problems({ when: "  " })[0]).toBe("layouts.title.usage.when: is empty; say in one plain sentence when to choose this");
+    expect(problems({ when: "x", how: ["a"] })[0]).toMatch(/^layouts\.title\.usage\.how: must be a string/);
+    expect(problems({ when: "x", note: "y" })[0]).toBe('layouts.title.usage: unknown key "note"; a usage note holds only "when" and "how"');
+  });
   it("derives a line limit from the box height", () => {
     const note = textSlots(pack, pack.layouts["note-figure"]!).find((t) => t.name === "note")!;
     expect(note.lineLimit).toBe(Math.floor(400.5 / (14 * 1.26)));
@@ -94,5 +120,13 @@ describe("catalog.prompt()", () => {
   it("matches the golden prompt", async () => {
     const hooks = { "line-plot": { name: "line-plot", version: 1, description: "", inputs: { type: "object" }, command: ["draw.py"], runtime: "python", outputs: "png" as const, timeout: 60, dpi: 200, mode: "spawn" as const, entry: null, requires: [] } };
     await expect(buildCatalog(pack, hooks).prompt()).toMatchFileSnapshot("./golden/prompt-nus-icl.txt");
+  });
+  it("prints each layout's usage note between its description and its slots", () => {
+    const prompt = buildCatalog(pack).prompt();
+    const section = prompt.slice(prompt.indexOf("### note-figure"), prompt.indexOf("### three-figures")).split("\n");
+    expect(section[2]).toBe(`When: ${pack.layouts["note-figure"]!.usage!.when}`);
+    expect(section[3]).toBe(`How: ${pack.layouts["note-figure"]!.usage!.how}`);
+    expect(section[4]).toMatch(/^- `title`/);
+    expect(prompt.split("\n")[1]).toBe(`When: ${pack.usage!.when}`);
   });
 });

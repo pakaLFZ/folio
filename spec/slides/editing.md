@@ -58,7 +58,11 @@
   preview of the layout, drawn by the renderer the rail uses at the pack's
   aspect ratio, with each text slot filled by its slot name and each figure
   slot drawn as a dashed box carrying its name; under it, the layout name in
-  small mono type. A card is a button named "Insert <layout> slide";
+  small mono type. When the layout has a usage note (`packs.md`), its "when"
+  sentence sits under the name in 11 px faint sans, at most three lines, and
+  the whole note ("When ...", "How ...") is the card's tooltip, opening to the
+  left of the panel on hover or keyboard focus. A layout without a note shows
+  the name alone. A card is a button named "Insert <layout> slide";
   pressing it (pointer or keyboard) inserts a new slide of that layout right
   after the current slide and selects it.
 - The Slide tab lists no slots and prints no slide id, layout or revision. An
@@ -97,6 +101,7 @@
 
 `e2e/editing.mjs` (bold and subscript saved as markup; conflict card; Keep
 mine; another slot's change kept without a card), `e2e/slide-actions.mjs`
-(duplicate, archive, no background picker in the panel; a layout card inserts one slide of its
+(duplicate, archive, no background picker in the panel; a layout card shows its
+"when" sentence and its whole usage note as a tooltip; a layout card inserts one slide of its
 layout at the current position + 1 and selects it; the Slide tab holds no
 slot rows and no id or revision text).

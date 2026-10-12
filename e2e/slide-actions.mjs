@@ -1,5 +1,5 @@
 // Browser check for slide actions in the panel: duplicate, archive (moved, not deleted),
-// a layout card inserting a slide of its layout right after the current one and selecting it; the Slide tab
+// a layout card showing its usage note (when sentence under the name, whole note as tooltip) and inserting a slide of its layout right after the current one and selecting it; the Slide tab
 // lists no slot rows and prints no slide id, layout or revision.
 // Needs a server on port 4390 serving decks/example-b.
 import { chromium } from "playwright";
@@ -44,6 +44,15 @@ const before = orderOf();
 const current = await selected();
 const layout = "three-figures";
 check("cards replace the select", (await page.getByRole("combobox").count()) === 0 && (await page.getByRole("button", { name: "New", exact: true }).count()) === 0, "no layout select, no New button");
+const usage = JSON.parse(readFileSync(`${root}templates/nus-icl/pack.json`, "utf8")).layouts[layout].usage;
+const card = page.getByRole("button", { name: `Insert ${layout} slide` });
+check("card shows its when sentence under the name", (await card.innerText()).includes(usage.when), `card text ${JSON.stringify(await card.innerText())}`);
+await card.hover();
+const tip = page.getByRole("tooltip");
+await tip.waitFor({ timeout: 3000 }).catch(() => {});
+const tipText = (await tip.count()) ? await tip.first().innerText() : "";
+check("card tooltip holds the whole note", tipText.includes(usage.when) && tipText.includes(usage.how), `tooltip ${JSON.stringify(tipText.slice(0, 80))}`);
+await page.mouse.move(0, 0);
 await page.getByRole("button", { name: `Insert ${layout} slide` }).click();
 await page.waitForFunction((n) => document.querySelectorAll("nav button[draggable]").length === n, before.length + 1, { timeout: 5000 }).catch(() => {});
 await page.waitForTimeout(300);

@@ -5,7 +5,7 @@ import {
   revisionSteps, rolloutStep, validateHookInputs, viewOf, withFollower, type FolioComment, type Job, type StreamMessage,
 } from "../src/index.js";
 
-const layout = { description: "", decorations: [], aliases: {}, slots: {
+const layout = { description: "", usage: null, decorations: [], aliases: {}, slots: {
   note: { role: "note" as const, box: [25, 110, 440, 400] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null },
   "fig:a": { role: "figure" as const, box: [495, 133, 440, 360] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null },
 } };
