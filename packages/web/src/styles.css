@@ -246,6 +246,57 @@
     left: calc(var(--panel-inset) + var(--rail-w) + var(--gutter));
   }
 
+  /*
+   * A pane's grip: an 8 px band straddling its inner edge, clear of the
+   * rounded corners. At rest it draws nothing; under the pointer or held it
+   * draws the edge as a 2 px line of strong ink, and focused, of ink.
+   */
+  .pane-resizer {
+    --grip: 8px;
+    position: fixed;
+    top: calc(var(--panel-inset) + var(--radius-pane));
+    bottom: calc(var(--panel-inset) + var(--radius-pane));
+    width: var(--grip);
+    z-index: calc(var(--z-panel) + 1);
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+
+  .pane-resizer[data-side="rail"] {
+    left: calc(var(--panel-inset) + var(--rail-w) - var(--grip) / 2);
+  }
+
+  .pane-resizer[data-side="panel"] {
+    right: calc(var(--panel-inset) + var(--panel-w) - var(--grip) / 2);
+  }
+
+  .pane-resizer::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--grip) / 2 - 1px);
+    width: 2px;
+    background: transparent;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+
+  .pane-resizer:hover::before,
+  .pane-resizer[data-dragging]::before {
+    background: var(--color-line-strong);
+  }
+
+  .pane-resizer:focus-visible::before {
+    background: var(--color-ink);
+  }
+
+  :root[data-resizing],
+  :root[data-resizing] * {
+    cursor: col-resize !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   .rail-list {
     display: flex;
     flex-direction: column;

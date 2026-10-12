@@ -13,8 +13,6 @@ import { paneStyle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { slideEnv, type FigureResolver } from "./slideEnv";
 
-const THUMB_W = 150;
-
 /**
  * Whether an element has entered the viewport once.
  *
@@ -33,14 +31,14 @@ function useSeen<T extends HTMLElement>() {
 }
 
 /** One thumbnail. */
-function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; index: number; warn: boolean; onDrop: (dragged: string, index: number) => void }) {
+function Thumb({ store, state, pack, figure, id, index, warn, width, onDrop }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; index: number; warn: boolean; width: number; onDrop: (dragged: string, index: number) => void }) {
   const { ref, seen } = useSeen<HTMLButtonElement>();
   const record = state.slides[id];
   const [over, setOver] = useState(false);
   useEffect(() => {
     if (seen) void store.ensure(id);
   }, [seen, id, store, state.manifest]);
-  const scale = THUMB_W / (pack.canvas.w * PX_PER_PT);
+  const scale = width / (pack.canvas.w * PX_PER_PT);
   const current = state.current === id;
   return (
     <button
@@ -55,7 +53,7 @@ function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store:
       aria-current={current ? "page" : undefined}
       aria-label={`Slide ${index + 1}, ${id}`}
     >
-      <span data-thumb className="relative block outline outline-1 outline-line" style={{ width: THUMB_W, height: (THUMB_W * pack.canvas.h) / pack.canvas.w }}>
+      <span data-thumb className="relative block outline outline-1 outline-line" style={{ width, height: (width * pack.canvas.h) / pack.canvas.w }}>
         {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span className="block size-full bg-paper" />}
         <span className="num absolute bottom-1 left-1 rounded-chip bg-surface/90 px-1 text-[10px] leading-[14px] text-ink-muted">{index + 1}</span>
         {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="has warnings" /> : null}
@@ -69,8 +67,9 @@ function Thumb({ store, state, pack, figure, id, index, warn, onDrop }: { store:
  *
  * @param props.warned - slide ids that carry an active warning.
  * @param props.open - whether the rail is open; a shut rail stays mounted off-screen.
+ * @param props.thumbWidth - each thumbnail's width, which follows the rail's.
  */
-export function Rail({ store, state, pack, figure, warned, open }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; warned: Set<string>; open: boolean }) {
+export function Rail({ store, state, pack, figure, warned, open, thumbWidth }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; warned: Set<string>; open: boolean; thumbWidth: number }) {
   const onDrop = (dragged: string, index: number) => {
     if (dragged) void api.reorder(state.token, dragged, index);
   };
@@ -79,7 +78,7 @@ export function Rail({ store, state, pack, figure, warned, open }: { store: Deck
       <div className="pane-header" aria-hidden />
       <div className="rail-list flex-1">
         {state.manifest.map((entry, i) => (
-          <Thumb key={entry.id} store={store} state={state} pack={pack} figure={figure} id={entry.id} index={i} warn={warned.has(entry.id)} onDrop={onDrop} />
+          <Thumb key={entry.id} store={store} state={state} pack={pack} figure={figure} id={entry.id} index={i} warn={warned.has(entry.id)} width={thumbWidth} onDrop={onDrop} />
         ))}
       </div>
     </nav>
