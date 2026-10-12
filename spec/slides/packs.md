@@ -25,6 +25,8 @@
   section headers and the "3 layouts" line struck in red, the "In use" tag
   circled in blue: "delete red labelled part, and change in use to a check
   mark"; then "and get rid of the divider". *(user, 2026-10-13)*
+- Both sections collapsed, the two headers circled: "consider reduce a bit
+  margin?" *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -127,7 +129,13 @@
   quarter down when open) and the title, nothing else. The
   whole row is one button with `aria-expanded`. Both sections are open by
   default; the two sections are separated by spacing alone, with no rule
-  between them or under a header. This browser remembers each one's state (`localStorage`
+  between them or under a header. Spacing is compact: header rows are 28 px
+  with 4 px between sections, so two collapsed headers sit 32 px apart; an
+  open section's content starts 6 px under its header and leaves 8 px before
+  the next header (12 px with the gap). That spacing lives inside the folding
+  body, so a collapsed section leaves nothing but its header row. The first
+  header's top stays one `--panel-header-pad` below the panel's header row,
+  level with the rail's first thumbnail. This browser remembers each one's state (`localStorage`
   `folio.templateManager`, read and written inside try/catch, so a blocked
   storage just means both open).
 - Collapsing and opening animate the height over 150 ms with the chrome's
@@ -159,6 +167,8 @@
 - A count at the right of a section header, an "N layouts" line under a
   pack's name, an "In use" text tag, and a divider line between the
   sections or under a header (all removed 2026-10-13 at the user's request).
+- Section padding outside the folding body: collapsed headers then sat 44 px
+  apart and read as loose (2026-10-13).
 - A template manager that hides the layout cards behind a dialog or a second
   click: the deck's own layouts stay one press from a new slide.
 
