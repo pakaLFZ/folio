@@ -1,9 +1,9 @@
 /**
  * The Slide tab: what the current slide holds and what may be changed on it -
  * text slots with their line counters, the background variant, the figure in a
- * slot, and duplicate, archive and new.
+ * slot, duplicate and archive, and a slide of any layout inserted after it.
  */
-import { Copy, FilePlus2, Archive } from "lucide-react";
+import { Copy, Archive } from "lucide-react";
 import { useEffect, useState } from "react";
 import { setSlotOp, textSlots, type Pack } from "@folio/core";
 import { api, call } from "../api";
@@ -11,6 +11,7 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Segmented } from "../ui/segmented";
 import type { DeckState, DeckStore } from "./deckState";
+import { LayoutCards } from "./LayoutCards";
 
 /** A titled block separated from the next by air. */
 export function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
@@ -98,22 +99,21 @@ function SlotList({ store, state, pack, id }: { store: DeckStore; state: DeckSta
   );
 }
 
-/** Duplicate, archive, and a new slide of any layout after this one. */
+/** Duplicate and archive the current slide, and insert a slide of any layout after it. */
 function DeckActions({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
-  const [newLayout, setNewLayout] = useState(Object.keys(pack.layouts)[0] ?? "");
+  const position = state.manifest.findIndex((e) => e.id === id) + 1;
   return (
-    <Section title="Deck">
-      <div className="flex flex-wrap gap-1.5">
-        <Button variant="outline" size="sm" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
-        <Button variant="danger" size="sm" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive />Archive</Button>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <select value={newLayout} onChange={(e) => setNewLayout(e.target.value)} className="num h-7 min-w-0 flex-1 rounded-full border border-line bg-raised px-2.5 text-[12px]" aria-label="Layout of the new slide">
-          {Object.keys(pack.layouts).map((l) => <option key={l}>{l}</option>)}
-        </select>
-        <Button variant="outline" size="sm" onClick={() => void api.newSlide(state.token, newLayout, id).then((r) => store.set((s) => ({ ...s, current: r.id })))}><FilePlus2 />New</Button>
-      </div>
-    </Section>
+    <>
+      <Section title="This slide">
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button variant="outline" size="sm" className="text-[12px] [&_svg]:size-3.5" onClick={() => void api.duplicate(state.token, id).then((r) => store.notify(`Duplicated as ${r.id}`))}><Copy />Duplicate</Button>
+          <Button variant="outline" size="sm" className="text-[12px] text-ink-muted hover:border-danger/40 hover:bg-danger/[0.06] hover:text-danger active:bg-danger/10 [&_svg]:size-3.5" onClick={() => void api.archive(state.token, id).then(() => store.notify(`Slide ${id} moved to the archive`))}><Archive />Archive</Button>
+        </div>
+      </Section>
+      <Section title="Insert" aside={position > 0 ? <span className="num text-[11px] text-ink-faint">after {position}</span> : null}>
+        <LayoutCards store={store} state={state} pack={pack} id={id} />
+      </Section>
+    </>
   );
 }
 

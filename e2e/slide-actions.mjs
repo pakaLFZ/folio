@@ -1,24 +1,49 @@
-// Browser check for slide actions in the panel: duplicate, switch background, archive (moved, not deleted).
+// Browser check for slide actions in the panel: duplicate, switch background, archive (moved, not deleted),
+// and a layout card inserting a slide of its layout right after the current one and selecting it.
 // Needs a server on port 4390 serving decks/example-b.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
 const deck = `${root}decks/example-b`;
+const orderOf = () => JSON.parse(readFileSync(`${deck}/deck.json`, "utf8")).order;
+const layoutOf = (id) => JSON.parse(readFileSync(`${deck}/slides/${id}.json`, "utf8")).elements.s.type;
+const results = [];
+const check = (name, ok, detail) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}`));
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto("http://localhost:4390/7d2e0f16/?slide=s001", { waitUntil: "load" });
 await page.getByRole("button", { name: "Duplicate" }).click();
 await page.waitForTimeout(600);
-const order = JSON.parse(readFileSync(`${deck}/deck.json`, "utf8")).order;
+const order = orderOf();
 const copy = order[1];
-console.log("order after duplicate:", order.join(","), "| rail thumbnails:", await page.locator("nav button[draggable]").count());
+check("duplicate", order.length === 3 && layoutOf(copy) === layoutOf("s001"), `order ${order.join(",")}, rail thumbnails ${await page.locator("nav button[draggable]").count()}`);
 await page.locator("nav button[draggable]").nth(1).click();
 await page.getByRole("radio", { name: "black" }).click();
 await page.waitForTimeout(500);
-console.log("background of copy:", JSON.parse(readFileSync(`${deck}/slides/${copy}.json`, "utf8")).elements.s.props.background);
+const background = JSON.parse(readFileSync(`${deck}/slides/${copy}.json`, "utf8")).elements.s.props.background;
+check("background", background === "black", `background of copy ${background}`);
 await page.getByRole("button", { name: "Archive" }).click();
 await page.waitForTimeout(600);
 const day = new Date().toISOString().slice(0, 10);
-console.log("archived file exists:", existsSync(`${deck}/slides/.archive/${day}/${copy}.json`), "| live slides:", readdirSync(`${deck}/slides`).filter((f) => f.endsWith(".json")).join(","));
+const archived = existsSync(`${deck}/slides/.archive/${day}/${copy}.json`);
+check("archive", archived && !orderOf().includes(copy), `archived file exists ${archived}, live slides ${readdirSync(`${deck}/slides`).filter((f) => f.endsWith(".json")).join(",")}`);
+
+const selected = async () => (await page.locator('nav button[aria-current="page"]').getAttribute("aria-label"))?.split(", ")[1];
+await page.locator("nav button[draggable]").first().click();
+await page.waitForTimeout(300);
+const before = orderOf();
+const current = await selected();
+const layout = "three-figures";
+check("cards replace the select", (await page.getByRole("combobox").count()) === 0 && (await page.getByRole("button", { name: "New", exact: true }).count()) === 0, "no layout select, no New button");
+await page.getByRole("button", { name: `Insert ${layout} slide` }).click();
+await page.waitForFunction((n) => document.querySelectorAll("nav button[draggable]").length === n, before.length + 1, { timeout: 5000 }).catch(() => {});
+await page.waitForTimeout(300);
+const after = orderOf();
+const inserted = after.find((s) => !before.includes(s));
+check("card raises the slide count by 1", after.length === before.length + 1, `${before.length} -> ${after.length}`);
+check("new slide has the card's layout", !!inserted && layoutOf(inserted) === layout, `${inserted} is ${inserted && layoutOf(inserted)}`);
+check("new slide sits at current + 1", !!inserted && after.indexOf(inserted) === before.indexOf(current) + 1, `${current} at ${before.indexOf(current)}, ${inserted} at ${after.indexOf(inserted)}`);
+check("new slide is selected", !!inserted && (await selected()) === inserted, `selected ${await selected()}`);
 await browser.close();
+process.exit(results.every(Boolean) ? 0 : 1);
