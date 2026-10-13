@@ -7,12 +7,25 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { Router } from "../src/httpkit.js";
-import { exportDeckPdf, pdfRoutes, pdfTarget, writeFreshPdf, type PrintedDeck } from "../src/pdf.js";
+import { exportDeckPdf, notReady, pdfRoutes, pdfTarget, writeFreshPdf, type PrintedDeck } from "../src/pdf.js";
 import type { DeckStore } from "../src/deckstore.js";
 import type { FolioApp } from "../src/app.js";
 
 const bytes = (text: string) => Buffer.from(text);
 const fresh = () => mkdtempSync(join(tmpdir(), "folio-pdf-"));
+
+describe("notReady", () => {
+  it("names what the print page still waited for, eight at most", () => {
+    const pending = Array.from({ length: 10 }, (_, i) => `s0${i}/fig:a image fig/${i}.png`);
+    expect(notReady(60_000, pending.slice(0, 1))).toBe("the print page was not ready after 60 s; still waiting for s00/fig:a image fig/0.png");
+    expect(notReady(60_000, pending)).toMatch(/s07\/fig:a image fig\/7\.png; and 2 more$/);
+  });
+
+  it("says when the page never started or had nothing left to load", () => {
+    expect(notReady(5_000, null)).toMatch(/after 5 s: the page never started drawing \(run pnpm build:web/);
+    expect(notReady(5_000, [])).toMatch(/nothing is still loading/);
+  });
+});
 
 describe("writeFreshPdf", () => {
   it("writes <stem>.pdf when it is free", () => {

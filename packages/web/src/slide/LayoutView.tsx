@@ -7,7 +7,7 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, requestedBackground, resolveAliases, slideLayout, textSlots, type Box, type Pack, type ResolvedLayout, type ResolvedTextSlot } from "@folio/core";
 import { at } from "../boot";
-import { useSlideEnv } from "./env";
+import { imageLoading, useSlideEnv } from "./env";
 import { DraftMark, draftShown } from "./DraftMark";
 import { BlockSlot } from "./BlockSlot";
 import { FigureSlot } from "./FigureSlot";
@@ -43,8 +43,8 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
   const drafts = draftShown(env);
   return (
     <div data-folio-layout="" data-layout-scope={scope} style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
-      {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
-      <Decorations pack={pack} layout={layout} background={bg.name} ink={bg.ink} />
+      {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" loading={imageLoading(env.mode)} decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
+      <Decorations pack={pack} layout={layout} background={bg.name} ink={bg.ink} loading={imageLoading(env.mode)} />
       {Object.entries(layout.slots).map(([name, slot]) => {
         if (slot.draft && !drafts) return null;
         const drawn = slotView(name, slot, props[name], boxes[name]!, texts.get(name), bg.ink, followed.has(name) ? (pt: number) => onReach(name, pt) : undefined);
@@ -64,13 +64,13 @@ function slotView(name: string, slot: ResolvedLayout["slots"][string], value: un
 }
 
 /** The layout's decorations shown on this background variant. */
-function Decorations({ pack, layout, background, ink }: { pack: Pack; layout: ResolvedLayout; background: string; ink: string }) {
+function Decorations({ pack, layout, background, ink, loading }: { pack: Pack; layout: ResolvedLayout; background: string; ink: string; loading: "eager" | "lazy" }) {
   return layout.decorations
     .filter((d) => !d.backgrounds || d.backgrounds.includes(background))
     .map((d, i) => {
       const [x, y, w, h] = d.box;
       const box = { position: "absolute" as const, left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt` };
-      if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" loading="lazy" decoding="async" style={{ ...box, objectFit: "contain" }} />;
+      if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" loading={loading} decoding="async" style={{ ...box, objectFit: "contain" }} />;
       const style = d.style ? pack.roles[d.style] : undefined;
       return style ? (
         <div key={i} style={{ ...box, fontFamily: fontFamilyOf(pack, style), fontSize: `${style.size}pt`, fontWeight: style.weight, lineHeight: `${linePitch(style)}pt`, color: style.color ?? ink, whiteSpace: "pre" }}>

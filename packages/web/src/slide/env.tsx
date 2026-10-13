@@ -62,3 +62,12 @@ export function useSlideEnv(): SlideEnv {
   if (!env) throw new Error("slide component rendered outside SlideView");
   return env;
 }
+
+/**
+ * How a slide's pictures load. The print page lays every slide out in one tall
+ * column that headless Chromium never scrolls, so a lazy picture far down it
+ * would never start loading and the page would never be ready.
+ */
+export function imageLoading(mode: SlideMode): "eager" | "lazy" {
+  return mode === "print" ? "eager" : "lazy";
+}
