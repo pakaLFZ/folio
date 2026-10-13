@@ -14,9 +14,11 @@
  * bar makes a whole-slide comment (no region) straight from the list, the
  * same create path as the bubble. Selecting an issue draws it on the slide in
  * Edit. In View the list is read-only: no
- * input bar, no Resolve.
+ * input bar, no Resolve. A closed card with an unread reply shows a bell at
+ * the same top-left corner; selecting the card clears it. A comment that was
+ * just sent opens closed, like any other card.
  */
-import { Check } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { executionOrder, type Pack } from "@folio/core";
 import type { DeckState, DeckStore } from "../editor/deckState";
@@ -38,9 +40,22 @@ function ResolveButton({ c, model }: { c: CommentView; model: CommentsModel }) {
   );
 }
 
+/** The closed card's unread bell, top-left, gone once the card is opened. */
+function UnreadBell() {
+  return (
+    <Tip label="New reply" side="right">
+      <span aria-label="New reply" className="absolute left-1.5 top-1.5 text-ink opacity-100 transition-opacity duration-[120ms] group-hover:opacity-0 group-focus-within:opacity-0 [&_svg]:size-3.5">
+        <Bell fill="currentColor" />
+      </span>
+    </Tip>
+  );
+}
+
 /** One issue: its first message, and the whole thread once selected. */
 function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; model: CommentsModel; selected: boolean; readOnly: boolean; onSelect: () => void }) {
   const first = c.thread[0];
+  const unread = !selected && !!c.unread;
+  const corner = !readOnly || unread;
   const bubble = first?.text ? (
     <button type="button" aria-expanded={selected} onClick={(e) => (e.stopPropagation(), onSelect())} className={cn(bubbleClass(first.author === USER), "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink")}>
       {first.text}
@@ -54,7 +69,8 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
   return (
     <li data-comment={c.id} aria-current={selected || undefined} tabIndex={0} onClick={onSelect} onKeyDown={onKeyDown} className={cn("group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-card border p-2.5 transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink", selected ? "border-line-strong bg-whisper" : "border-line hover:border-line-strong")}>
       {readOnly ? null : <ResolveButton c={c} model={model} />}
-      <ol className={cn("flex min-w-0 flex-col", readOnly ? "" : "pl-8")}>{first ? <MessageItem comment={c} message={first} index={0} bubble={bubble} openOnClick={false} /> : null}</ol>
+      {unread ? <UnreadBell /> : null}
+      <ol className={cn("flex min-w-0 flex-col", corner ? "pl-8" : "")}>{first ? <MessageItem comment={c} message={first} index={0} bubble={bubble} openOnClick={false} /> : null}</ol>
       {selected ? (
         <>
           {c.orphaned ? <p className="text-[12px] text-danger">{c.orphaned}</p> : null}

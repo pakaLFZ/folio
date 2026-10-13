@@ -110,14 +110,18 @@
   the window's size. The pen, rectangle and arrow keep drawing while it is
   open, and their marks join this comment. Below 900 px it docks to the foot
   of the window, 12 px in from the edges.
-- **Leaving the bar.** Enter or Send sends the comment, closes the bar and
-  selects the new issue; Esc discards the draft. A press anywhere else (a
-  primary-button pointerdown outside the bar) leaves it *(user, 2026-10-12)*:
+- **Leaving the bar.** Enter or Send sends the comment and closes the bar;
+  Esc discards the draft. A press anywhere else (a primary-button pointerdown
+  outside the bar) leaves it *(user, 2026-10-12)*:
   - with an empty field (or only spaces) and no attachments, the draft is
     discarded: the selection and the sketch go and the bar closes, as Esc;
-  - with text or attachments, the comment is sent, as Send. It selects the
-    new issue, unless the press was on another issue in the Comments tab,
-    which that issue's own click then selects.
+  - with text or attachments, the comment is sent, as Send.
+  ~~It selects the new issue, unless the press was on another issue in the
+  Comments tab, which that issue's own click then selects.~~ *Superseded
+  (user, 2026-10-13: "default comment sent, make it the 'closed' state or the
+  sttae with no msg bar showing"): a sent comment opens closed, in the
+  Comments tab and on the slide, exactly like any other unselected issue. The
+  user opens it the same way as every other card, by clicking it.*
   These presses do not leave it: on the slide while a comment tool is
   chosen (drawing a new region, which moves the bar, or a mark); on the
   sketch toolbar (switching tools included); the paperclip's file picker;

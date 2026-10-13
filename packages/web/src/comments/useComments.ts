@@ -31,7 +31,7 @@ export interface DraftState {
   uploads: Upload[];
 }
 
-export type CommentView = FolioComment & { orphaned?: string | null };
+export type CommentView = FolioComment & { orphaned?: string | null; unread?: number };
 
 export interface CommentsModel {
   comments: CommentView[];
@@ -42,7 +42,7 @@ export interface CommentsModel {
   draft: DraftState | null;
   editDraft: (update: (d: DraftState) => DraftState) => void;
   discardDraft: () => Promise<void>;
-  send: (opts?: { select?: boolean }) => Promise<void>;
+  send: () => Promise<void>;
   sendSlide: (slide: string, text: string, uploads: Upload[]) => Promise<void>;
   reply: (cid: string, text: string, uploads: Upload[]) => Promise<void>;
   setStatus: (cid: string, status: "open" | "resolved") => Promise<void>;
@@ -60,22 +60,29 @@ export interface CommentsModel {
 export function useComments(store: DeckStore): CommentsModel {
   const token = useDeck(store).token;
   const [comments, setComments] = useCommentList(token);
-  const [focus, setFocus] = useFocus();
+  const [focus, setFocusState] = useFocus();
   const [tool, setTool] = useState<Tool>("cursor");
   const { draft, setDraft, editDraft } = useDraft(store, token);
+  const [unread, clearUnread] = useUnread(token);
+  const setFocus = useCallback(
+    (cid: string | null) => {
+      if (cid) clearUnread(cid);
+      setFocusState(cid);
+    },
+    [clearUnread, setFocusState],
+  );
   return useMemo(() => {
     const discardDraft = async () => {
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
       setDraft(null);
       setTool("cursor");
     };
-    const send = async ({ select = true }: { select?: boolean } = {}) => {
+    const send = async () => {
       if (!draft || (!draft.text.trim() && !draft.uploads.length)) return;
       const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide: draft.slide, region: draft.region, marks: draft.marks, text: draft.text, draft: draft.id, uploads: draft.uploads.map((u) => u.id) } });
       setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
       setDraft(null);
       setTool("cursor");
-      if (select) setFocus(made.id);
       store.notify("Comment sent; agents see it in folio status and folio comments");
     };
     const sendSlide = async (slide: string, text: string, uploads: Upload[]) => {
@@ -92,8 +99,31 @@ export function useComments(store: DeckStore): CommentsModel {
     const upload = (file: File) => uploadFile(token, file);
     const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
     const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
-    return { comments, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl };
-  }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store]);
+    const views = comments.map((c) => (unread[c.id] ? { ...c, unread: unread[c.id] } : c));
+    return { comments: views, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl };
+  }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store, unread]);
+}
+
+/**
+ * Unread reply counts per comment, for the deck's token, kept live and
+ * cleared optimistically the moment a comment is selected (the real read
+ * state is recorded when its `Chat` mounts and posts `api/inbox/read`).
+ *
+ * @returns the counts, and a function that zeroes one locally.
+ */
+function useUnread(token: string): [Record<string, number>, (cid: string) => void] {
+  const [unread, setUnread] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const load = () =>
+      void call<{ rows: { id: string; unread: number }[] }>(`api/inbox?scope=${encodeURIComponent(token)}`).then(
+        (r) => setUnread(Object.fromEntries(r.rows.map((x) => [x.id, x.unread]).filter(([, n]) => n > 0))),
+        () => {},
+      );
+    load();
+    return subscribe([token], (m) => (m.type === "comment" || m.type === "resync" ? load() : undefined));
+  }, [token]);
+  const clear = useCallback((cid: string) => setUnread((u) => (u[cid] ? { ...u, [cid]: 0 } : u)), []);
+  return [unread, clear];
 }
 
 /**

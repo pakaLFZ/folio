@@ -25,6 +25,10 @@
   interaction on the whole card. and click image dont trigger open image."
 - "also shift + enter = next line, enter = send (for the send button"
   *(user, 2026-10-12)*
+- On a screenshot of a closed card showing "dont use fog. no fog pls" with an
+  unread reply from the agent (the top-right inbox icon badged 1), a blue
+  circle at the card's top-left corner: "add a bell icon here (in the closed
+  state) to show that there is a new response" *(user, 2026-10-13)*.
 
 ## Behaviour
 
@@ -89,7 +93,21 @@
   screenshots behave the same; the new comment appears in the list at once,
   in execution order. With no comments the tab shows just the input bar: the
   "No comments on this slide." line is gone. In View mode the bar is not
-  shown, same as the rest of the tab's write affordances.
+  shown, same as the rest of the tab's write affordances. A comment just sent
+  this way, or from the on-slide bubble, opens closed like every other card
+  (see `region-comments.md`'s "Leaving the bar"); the user opens it by
+  clicking it, as today.
+- **A closed card with an unread reply shows a bell** (lucide `Bell`, filled,
+  in `--color-ink` like the inbox badge's fill) at the card's top-left corner
+  — the same corner Resolve uses, so hovering the card swaps the bell for
+  Resolve — with the tooltip "New reply" *(user, 2026-10-13)*. It reads the
+  same unread count the inbox uses (`api/inbox?scope=<token>`, built on
+  `inboxIndex`'s `ReadState`), so it is never shown when the newest message is
+  the user's own: `unread` counts only messages from someone else. Selecting
+  the card clears it at once (`CommentsModel.setFocus` zeroes it locally) and
+  the real read mark is written the moment the opened card's `Chat` mounts, as
+  it already was. This bell is a notification, not the thread's follow
+  toggle; the Comments tab still carries no follow bell (see **Never** below).
 
 - Clicking a card on the board opens the comment as a chat panel beside the
   board (over it on a phone): bubbles in order, the user's on the right in ink,
@@ -134,6 +152,10 @@
 - A Comments tab card whose only way to deselect is the bubble; a click on
   the region screenshot or an image attachment that opens it instead of
   toggling the card. *(user, 2026-10-12)*
+- A sent comment opening selected/expanded instead of closed, on the slide
+  side or the slide tab. *(user, 2026-10-13)*
+- An unread bell shown when the newest message is the user's own, or one that
+  survives the card being opened. *(user, 2026-10-13)*
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -142,10 +164,12 @@
 ## Where it lives
 
 `packages/web/src/ui/InputBar.tsx`, `packages/web/src/comments/Chat.tsx`,
-`Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the issue list), `packages/web/src/inbox/ChatPanel.tsx`,
+`Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the issue list,
+the unread bell), `useComments.ts` (`send`, `useUnread`), `packages/web/src/inbox/ChatPanel.tsx`,
 `notify.ts`, `packages/server/src/comments/service.ts` (`follow`),
-`packages/cli/src/watchcmd.ts`, `packages/core/src/comments.ts`
-(`withFollower`), `inbox.ts` (`following`).
+`packages/server/src/comments/routes.ts` (`GET /api/inbox`, `POST
+/api/inbox/read`), `packages/cli/src/watchcmd.ts`, `packages/core/src/comments.ts`
+(`withFollower`), `inbox.ts` (`following`, `inboxIndex`'s `unread`).
 
 ## Checks
 
@@ -162,4 +186,7 @@ appears in the list at once, lines up with the issue cards' left and right
 edges, and is absent in View mode; with no comments the tab shows only the
 input bar, no "No comments on this slide." text; clicking empty card space
 toggles the issue's region exactly like the bubble does; clicking the region
-screenshot opens no popup and only toggles the card.
+screenshot opens no popup and only toggles the card; sending a comment from
+the top bar leaves it closed (no "Message the agent" bar) rather than
+selecting it; a reply posted with `folio comment reply` shows the unread bell
+on the closed card, and opening the card removes it.
