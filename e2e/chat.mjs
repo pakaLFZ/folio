@@ -1,5 +1,7 @@
-// Comment chat and following (PLAN 4f) on its own copy of decks/example: an agent follows and watches, the user
-// writes in the board's chat panel, the watch prints it and exits, the agent's reply appears live, unfollowing stops unread.
+// Comment chat, following and resolving (PLAN 4f) on its own copy of decks/example: an agent follows and watches, the
+// user writes in the board's chat panel, the watch prints it and exits, the agent's reply appears live, the input bar
+// stays pinned to the panel's bottom with a short and a long thread, unfollowing stops unread, Resolve moves the card
+// to Done.
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
@@ -26,6 +28,12 @@ await page.goto(`${base}/inbox`, { waitUntil: "load" });
 await page.locator(`li[data-card="${c.id}"] a`).click();
 const panel = page.locator('aside[aria-label="Comment chat"]');
 await panel.waitFor();
+const pinnedToBottom = async () => {
+  const bar = panel.locator('[data-testid="input-bar"]');
+  const [p, b] = await Promise.all([panel.boundingBox(), bar.boundingBox()]);
+  return Math.abs(p.y + p.height - (b.y + b.height)) <= 16;
+};
+check("the input bar sits at the panel's bottom with a short thread", await pinnedToBottom(), `panel/bar gap ${JSON.stringify(await panel.boundingBox())} / ${JSON.stringify(await panel.locator('[data-testid="input-bar"]').boundingBox())}`);
 const bar = panel.locator('[data-testid="input-bar"]');
 const field = bar.locator("textarea");
 const lines = () => field.evaluate((el) => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight) }));
@@ -51,7 +59,10 @@ const live = await panel.getByText("Done: the note now says 0.74 eV.").waitFor({
 const leftSide = live ? await panel.locator("li", { hasText: "Done: the note now says" }).last().evaluate((el) => getComputedStyle(el).alignSelf) : "";
 check("the agent's reply appears live, on the agent's side", live && leftSide === "flex-start", `shown ${live}, align ${leftSide}`);
 await page.screenshot({ path: join(root, "chat-panel.png") });
-await panel.getByRole("button", { name: "Unfollow" }).click();
+for (let i = 0; i < 20; i++) cli(["comment", "reply", c.id, `Filler line ${i} to make the thread scroll.`, "--worker", "w3"]);
+await panel.getByText("Filler line 19 to make the thread scroll.").waitFor({ timeout: 5000 });
+check("the input bar sits at the panel's bottom with a long, scrolling thread", await pinnedToBottom(), `panel/bar gap ${JSON.stringify(await panel.boundingBox())} / ${JSON.stringify(await bar.boundingBox())}`);
+cli(["comment", "unfollow", c.id, "--worker", "user"]);
 await until(async () => !(await get(`${a}/comments/${c.id}`)).followers?.includes("user"));
 await panel.getByRole("button", { name: "Close" }).click();
 const before = (await (await fetch(`${base}/api/inbox?view=all`)).json()).unread;
@@ -61,7 +72,15 @@ const after = await (await fetch(`${base}/api/inbox?view=all`)).json();
 const row = after.rows.find((r) => r.id === c.id);
 const dot = await page.locator(`li[data-card="${c.id}"] [aria-label$="unread"]`).count();
 check("unfollowing stops the comment counting as unread", row.following === false && row.unread > 0 && after.unread === before && dot === 0, `following ${row.following}, its unread ${row.unread}, workspace unread ${before} -> ${after.unread}, dot ${dot}`);
-await post(`${a}/comments/${c.id}/status`, { status: "resolved" });
+await page.locator(`li[data-card="${c.id}"] a`).click();
+await panel.waitFor();
+const resolveBtn = panel.getByRole("button", { name: "Resolve" });
+await resolveBtn.waitFor({ timeout: 5000 });
+check("the panel's header carries a Resolve button, not a follow bell", (await resolveBtn.count()) === 1 && (await panel.getByRole("button", { name: /^(Follow|Unfollow)$/ }).count()) === 0, `resolve buttons ${await resolveBtn.count()}, follow buttons ${await panel.getByRole("button", { name: /^(Follow|Unfollow)$/ }).count()}`);
+await resolveBtn.click();
+await until(async () => (await get(`${a}/comments/${c.id}`)).status === "resolved");
+const inDone = await page.locator(`section[aria-label="Done"] li[data-card="${c.id}"]`).waitFor({ timeout: 5000 }).then(() => true, () => false);
+check("Resolve moves the card to Done", (await get(`${a}/comments/${c.id}`)).status === "resolved" && inDone, `status ${(await get(`${a}/comments/${c.id}`)).status}, seen in Done column ${inDone}`);
 await browser.close();
 watch.kill();
 await server.stop();

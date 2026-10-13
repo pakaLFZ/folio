@@ -19,18 +19,7 @@ import { ChatPanel } from "./ChatPanel";
 import { QuestionPanel } from "../questions/QuestionPanel";
 import { originParams, ReturnButton } from "./ReturnButton";
 import { useFollowNotifications } from "./notify";
-import { deckScope, filterFromUrl, singleDeckMode, useInbox } from "./inboxData";
-
-/**
- * Send a move to the server.
- *
- * @param row - the card.
- * @param column - its new column.
- * @param rank - its new queue rank, if it changes.
- */
-function moveCard(row: InboxRow, column: "queue" | "held" | "done", rank?: number): Promise<unknown> {
-  return call("api/inbox/move", { method: "POST", json: { deck: row.deck, id: row.id, column, ...(rank !== undefined ? { rank } : {}) } });
-}
+import { deckScope, filterFromUrl, moveCard, singleDeckMode, useInbox } from "./inboxData";
 
 /** The header: the way back to the deck, title, unread count, search, the deck filter and the settings. */
 function BoardHeader({ data, filter, update, chatOpen, settings }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; settings: React.ReactNode }) {

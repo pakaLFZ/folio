@@ -8,6 +8,19 @@ import { call } from "../api";
 import { at, boot } from "../boot";
 import { subscribe } from "../stream/client";
 
+/**
+ * Send a move to the server: to Done this resolves the comment, the same
+ * action the Comments tab's hover Resolve icon and dragging a card to Done
+ * perform (`CommentService.move`).
+ *
+ * @param row - the card.
+ * @param column - its new column.
+ * @param rank - its new queue rank, if it changes.
+ */
+export function moveCard(row: InboxRow, column: "queue" | "held" | "done", rank?: number): Promise<unknown> {
+  return call("api/inbox/move", { method: "POST", json: { deck: row.deck, id: row.id, column, ...(rank !== undefined ? { rank } : {}) } });
+}
+
 export interface InboxData {
   rows: InboxRow[];
   counts: Record<InboxView, number>;

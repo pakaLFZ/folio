@@ -1,17 +1,17 @@
 /**
  * The chat panel beside the board: the comment chosen on the board as a live
- * tiny chat, with its follow bell, where it sits, and the way to its slide.
+ * tiny chat, with a Resolve button, where it sits, and the way to its slide.
  * On a phone it covers the board.
  */
-import { ExternalLink, X } from "lucide-react";
+import { Check, ExternalLink, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FolioComment, InboxRow } from "@folio/core";
 import { call } from "../api";
-import { Chat, FollowBell } from "../comments/Chat";
+import { Chat } from "../comments/Chat";
 import { subscribe } from "../stream/client";
 import { Button } from "../ui/button";
 import { Tip } from "../ui/tooltip";
-import { rowLink } from "./inboxData";
+import { moveCard, rowLink } from "./inboxData";
 
 /**
  * Keep one comment current.
@@ -46,7 +46,13 @@ export function ChatPanel({ row, onClose }: { row: InboxRow; onClose: () => void
           <p className="truncate text-[13px] font-medium">{row.deckTitle} <span className="num text-[11px] font-normal text-ink-faint">{row.slide}</span></p>
           <p className="num truncate text-[11px] text-ink-faint">{row.slots.join(", ") || "whole slide"} / followed by {(comment?.followers ?? row.followers).join(", ")}</p>
         </div>
-        {comment ? <FollowBell comment={comment} /> : null}
+        {comment && comment.status !== "resolved" ? (
+          <Tip label="Resolve">
+            <Button size="iconSm" aria-label="Resolve" onClick={() => void moveCard(row, "done")}>
+              <Check />
+            </Button>
+          </Tip>
+        ) : null}
         <Tip label="Open on its slide"><Button asChild size="iconSm" aria-label="Open on its slide"><a href={rowLink(row)}><ExternalLink /></a></Button></Tip>
         <Button size="iconSm" aria-label="Close" onClick={onClose}><X /></Button>
       </header>
