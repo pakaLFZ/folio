@@ -4,7 +4,8 @@
  */
 import { watch, type FSWatcher } from "chokidar";
 import { summarize } from "@folio/core";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
 import type { DeckStore } from "./deckstore.js";
 import { WORKSPACE_CHANNEL, watchDeckFolders } from "./deckwatch.js";

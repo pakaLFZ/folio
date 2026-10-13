@@ -5,7 +5,8 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
+import { relative } from "../posixpath.js";
 import { dataCandidates, type Job, type TraceRecord } from "@folio/core";
 import { atomicWrite, formatJson, readJson } from "../fsutil.js";
 import { hooksDir, type HookCache } from "./state.js";

@@ -6,7 +6,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "./posixpath.js";
 import { isToken, parseCursor } from "@folio/core";
 import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
 import type { FolioApp } from "./app.js";

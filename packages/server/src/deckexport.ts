@@ -8,7 +8,8 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
+import { relative } from "./posixpath.js";
 import { zipSync } from "fflate";
 import {
   DECK_EXPORT_FORMAT, deckFileKept, EXPORT_FOLIO_TOML, EXPORT_SUFFIX, exportReadme, hookKeysOf, manifestWarnings, MANIFEST_FILE, packFileKept, pathCandidates, README_FILE,

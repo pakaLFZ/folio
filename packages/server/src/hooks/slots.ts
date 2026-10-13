@@ -3,7 +3,8 @@
  * the pack's hooks. Also the warnings a hooked slot carries, from its stored state.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "../posixpath.js";
 import {
   hashParts, hookWarnings, readTableFile, tableDataSchema, makeWarning, resolveAliases, slideLayout, slideRoot, slotHookKey, slotKind, stampOf, validateHookInputs,
   type FolioWarning, type HookKind, type HookSlot, type SlideSpec, type Slot,

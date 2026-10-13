@@ -8,7 +8,8 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "@folio/server";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { findWorkspace } from "@folio/server";

@@ -14,6 +14,7 @@ import { hookedSlots } from "../src/hooks/slots.js";
 import { readTrace } from "../src/hooks/trace.js";
 import { slotTrace } from "../src/hooks/slottrace.js";
 import { loadPackDir, Workspace } from "../src/workspace.js";
+import { fileURLToPath } from "node:url";
 
 const python = [process.env.FOLIO_PYTHON, "/home/li.fuzhi/venv312-gpu/bin/python3", "/usr/bin/python3"].find((p) => p && existsSync(p));
 
@@ -191,7 +192,7 @@ describe.skipIf(!python)("the nus-icl line-plot at many sizes", () => {
     }
   })();
   it.skipIf(!matplotlib)("keeps exact pixels, text at least 7 pt, labels inside and apart", () => {
-    const script = new URL("../../../python/tests/test_line_plot_sizes.py", import.meta.url).pathname;
+    const script = fileURLToPath(new URL("../../../python/tests/test_line_plot_sizes.py", import.meta.url));
     const out = execFileSync(python!, [script], { encoding: "utf8", env: { ...process.env, MPLBACKEND: "Agg" } });
     expect(out.split("\n").filter((l) => l.startsWith("FAIL"))).toEqual([]);
   }, 60_000);

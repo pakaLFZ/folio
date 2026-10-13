@@ -2,7 +2,7 @@
  * Printing a run of warnings in the formats `check`, `status` and `pdf` share,
  * and the exit policy: 0 by default, 1 only when the caller asked for it.
  */
-import { relative } from "node:path";
+import { relative } from "@folio/server";
 import { formatGithub, formatHuman, isActive, summarize, toJsonReport, toSarif, type FolioWarning } from "@folio/core";
 import type { DeckStore } from "@folio/server";
 

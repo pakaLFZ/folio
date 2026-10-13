@@ -4,7 +4,8 @@
  * Isolation, caps, fairness, the circuit breaker and the canary rollout follow
  * section 4e of the plan; the pure decisions live in @folio/core.
  */
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
+import { relative } from "../posixpath.js";
 import { watch, type FSWatcher } from "chokidar";
 import { canonicalJson, isTransient, nextJobs, type FolioWarning, type Job, type RunRecord, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "../app.js";

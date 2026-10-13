@@ -6,8 +6,9 @@ import { DeckStore } from "../src/deckstore.js";
 import { layoutAdd, layoutRemove, layoutRename, setValue } from "../src/layoutedits.js";
 import { planMerge } from "../src/packmerge.js";
 import { applyPackChange, editJsonText, openPack, packDirOf, writePack } from "../src/packedit.js";
+import { fileURLToPath } from "node:url";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 
 /** A workspace with a copy of nus-icl, a small pack "other" and one deck on nus-icl@2 using note-figure. */
 async function workspace() {

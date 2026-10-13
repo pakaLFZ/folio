@@ -7,8 +7,9 @@ import { describe, expect, it } from "vitest";
 import { makeSlideSpec } from "@folio/core";
 import { deckExportRoutes, FolioApp, loadConfig, Router } from "@folio/server";
 import { importDeckCommand } from "../src/deckimport.js";
+import { fileURLToPath } from "node:url";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 const scratch = (name: string) => mkdtempSync(join(tmpdir(), `folio-${name}-`));
 
 function workspace(): string {

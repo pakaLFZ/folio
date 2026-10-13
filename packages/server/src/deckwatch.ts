@@ -7,7 +7,8 @@
  */
 import { watch, type FSWatcher } from "chokidar";
 import { existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "./posixpath.js";
 import { DeckStore } from "./deckstore.js";
 import type { Hub } from "./hub.js";
 import type { Workspace } from "./workspace.js";

@@ -13,6 +13,7 @@ import { overrideRoutes } from "./routes-overrides.js";
 import { recordTableDrawn } from "./hooks/tablefiles.js";
 import { recordUserEdits } from "./vocab.js";
 import { vocabRoutes } from "./routes-vocab.js";
+import { toPosix } from "./posixpath.js";
 
 /**
  * Who is writing, from the request.
@@ -209,7 +210,7 @@ export function listFigures(dir: string): string[] {
   const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
   return entries
     .filter((e) => e.isFile() && /\.(png|jpe?g|svg|gif|webp)$/i.test(e.name))
-    .map((e) => `${e.parentPath.slice(dir.length + 1)}${e.parentPath.length > dir.length ? "/" : ""}${e.name}`)
+    .map((e) => `${toPosix(e.parentPath.slice(dir.length + 1))}${e.parentPath.length > dir.length ? "/" : ""}${e.name}`)
     .filter((p) => !/(^|\/)(\.folio|\.archive|slides|comments)(\/|$)/.test(p))
     .sort();
 }

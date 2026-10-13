@@ -6,7 +6,8 @@
  * folder. The pack keeps its version: a layout added or changed in place
  * removes nothing a slide names, so every `name@version` pin stays valid.
  */
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
+import { relative } from "./posixpath.js";
 import { applyPromoteEdits, promotedSlidePatch, promoteOverrides, slideRoot, type PromoteTarget } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
 import { writePack, type PackChange } from "./packedit.js";

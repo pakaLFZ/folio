@@ -8,6 +8,7 @@ import { buildCatalog, hookSlotProblems, loadHookDef, loadPack, parsePackRef, ty
 import type { WorkspaceConfig } from "./config.js";
 import { DeckStore } from "./deckstore.js";
 import { readJson } from "./fsutil.js";
+import { toPosix } from "./posixpath.js";
 
 export interface LoadedPack {
   pack: Pack;
@@ -124,7 +125,8 @@ export class Workspace {
   findDeck(key: string): DeckStore | undefined {
     if (this.decks.has(key)) return this.decks.get(key);
     for (const store of this.decks.values()) {
-      if (store.dir === key || store.dir.endsWith(`/${key.replace(/\/+$/, "")}`)) return store;
+      const dir = toPosix(store.dir);
+      if (dir === key || dir.endsWith(`/${key.replace(/\/+$/, "")}`)) return store;
     }
     return undefined;
   }
