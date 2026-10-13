@@ -36,6 +36,7 @@ async function retire(app: FolioApp, services: Services, server: Server, pending
   server.closeIdleConnections();
   await services.close();
   await app.close();
+  server.closeIdleConnections();
   await Promise.race([drained, new Promise((resolve) => setTimeout(resolve, DRAIN_MS))]);
   server.closeAllConnections();
   process.exit(0);
