@@ -11,6 +11,11 @@
 - After the design was discussed: "block is fine. code default is python but
   can you make it adjustable for popular languages? implement with agent"
   *(user, 2026-10-13)*
+- On a 21-line VASP INCAR that an agent had split over two code blocks side
+  by side to get two columns: "when I say 2 column I mean they share the
+  same gray backgrould" *(user, 2026-10-13)*. So `columns` applies to code
+  too: one box, one fill, border and padding, the lines split over the
+  columns in order.
 - Standing: text never shrinks (`overflow.md`); "It must be easy to learn
   and use for agents" and "Slide template can allow overwrite thus freeform
   as long as typescript accept it" *(user, 2026-10-13)*.
@@ -36,7 +41,7 @@
   | `border` | null | `{"color": C, "width": pt, "dash": "solid"\|"dash"\|"dot", "side": "all"\|"left"\|"top"\|"right"\|"bottom"}`; defaults `ink`, 1 pt, solid, all. `side: "left"` draws a callout bar. |
   | `radius` | 0 | Corner radius, pt. |
   | `padding` | 12 | Space between the border and the text on every side, pt. |
-  | `columns` | 1 | 1 to 4. Text flows from one column into the next, as in a newspaper. A code style keeps 1. |
+  | `columns` | 1 | 1 to 4. Text flows from one column into the next, as in a newspaper; code lines are split over the columns in order. |
   | `columnGap` | 18 | Space between columns, pt. |
   | `grow` | true | true: the box's height follows the content and the slot's box height is the maximum. false: the box is the slot's box. |
   | `text` | `{}` | Role style fields (`font`, `size`, `weight`, `italic`, `lineHeight`, `align`, `color`, ...) laid over the pack's `body` role. |
@@ -61,8 +66,7 @@
   - a colour that is not a hex, `ink` or a pack colour
     (`blocks.card.border.color: "navy" is not a colour: ...`);
   - `columns` outside 1 to 4;
-  - a `code` style with more than one column, or without a `text.font` the
-    pack ships in `fonts` (`blocks.code.text.font: a code style names a
+  - a `code` style without a `text.font` the pack ships in `fonts` (`blocks.code.text.font: a code style names a
     monospace font the pack ships in "fonts" (fonts: Liberation Sans,
     Liberation Mono)`);
   - a `language` not in the list below;
@@ -124,6 +128,16 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
   take the style's `syntax` colours; everything else the text colour.
   `lineNumbers` adds a gutter of right-aligned numbers in the comment
   colour.
+- **Code columns.** A code block with `columns` above 1 is still one box:
+  one fill, border, radius and padding round all its columns, `columnGap`
+  between them. Its lines go into the columns in order: with `grow`,
+  ceil(lines / columns) to a column (21 lines in 2 columns: 11 and 10);
+  without `grow`, each column takes the lines the box's height holds before
+  the next one starts, and the last column takes whatever is left, running
+  past the box (FOLIO-OVF-006). With `lineNumbers` each column has its own
+  gutter, the numbers continuing from the column before. The width a line
+  is measured against is its own column's. The editor's text area edits the
+  whole code at once.
 - **Code never wraps.** A line wider than the box runs past its right edge
   and is `FOLIO-OVF-007`, naming the lines. Wrapping code would change what
   the code says to a reader (an indented continuation is not a new line),
@@ -165,7 +179,8 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
 - A text block is typed into in place, as a text slot: click into it, type,
   leave to save.
 - A code block is edited as plain text: a click opens a monospace text area
-  over the block with the raw code (Tab inserts two spaces); leaving it
+  over the block, at least as tall as the code so no line sits out of sight
+  below a fixed box, with the raw code (Tab inserts two spaces); leaving it
   saves, Escape reverts. The language stays as it was.
 - Inserting a block from the editor: the Text box tool's popover (pinned
   above the tool, `editing.md`) opens with a **Style** picker: "Text box"
@@ -194,6 +209,14 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
 ## Status
 
 - `folio pack export --pptx` and `pack merge` do not carry block styles yet.
+- A report (2026-10-13) of a code block losing its last line: the deck's
+  write log shows `folio block add` storing all 22 lines and, 79 s later, a
+  save from the editor's code text area storing 21. No folio code removes a
+  line (the CLI strips only the file's final newline; the text area saves
+  its value as it is; code takes no hook), so it was an edit in the text
+  area. That text area was then clipped to its fixed 204 pt box with 356 pt
+  of code in it, so the last lines were out of sight while editing; it now
+  grows to the code's height.
 - Drafts: a block drawn in the editor will be a draft (`overrides.slots.<name>.draft`)
   once the editor's draft flag lands; `folio block add` stays final.
 

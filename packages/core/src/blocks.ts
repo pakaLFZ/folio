@@ -134,7 +134,7 @@ export function resolveBlock(pack: Pick<Pack, "blocks" | "roles" | "colors">, sl
     border: style.border ? { ...style.border, color: paint(style.border.color) } : null,
     radius: style.radius,
     padding: style.padding,
-    columns: style.kind === "code" ? 1 : style.columns,
+    columns: style.columns,
     columnGap: style.columnGap,
     grow: style.grow,
     textStyle: blockTextStyle(pack, style, slot, fill, ink),
@@ -161,4 +161,22 @@ export function borderWidth(block: Pick<ResolvedBlock, "border">, side: "left" |
  */
 export function codeValue(code: string, language: CodeLanguage | undefined, styleLanguage: CodeLanguage): string | { code: string; language: CodeLanguage } {
   return !language || language === styleLanguage ? code : { code, language };
+}
+
+/**
+ * How many code lines each column of a code block holds, in order.
+ *
+ * @param lines - the code's line count.
+ * @param columns - the block's columns.
+ * @param rowsFit - the lines one column holds in a block that does not grow,
+ *   or null for a growing block.
+ * @returns one count per column. A growing block balances them, ceil(lines /
+ *   columns) to a column; a fixed one fills each column to `rowsFit` before
+ *   the next, and its last column takes whatever is left (and overflows).
+ */
+export function codeColumnSizes(lines: number, columns: number, rowsFit: number | null): number[] {
+  const per = rowsFit === null ? Math.ceil(lines / columns) : Math.max(1, rowsFit);
+  const sizes = Array.from({ length: columns }, (_, i) => Math.max(0, Math.min(per, lines - i * per)));
+  if (rowsFit !== null) sizes[columns - 1]! += Math.max(0, lines - per * columns);
+  return sizes;
 }
