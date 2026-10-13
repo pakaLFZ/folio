@@ -21,7 +21,9 @@ const first = await make("First in the queue.", 25);
 const second = await make("Second in the queue.", 340);
 const third = await make("Third in the queue.", 655);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// Wide enough that seven 280 px-floor columns (plus gaps and padding) fit without the new
+// horizontal scroll, so the drag checks below see every column without scrolling to reach it.
+const page = await browser.newPage({ viewport: { width: 2200, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto(`${base}/inbox`, { waitUntil: "load" });
 const card = (id) => page.locator(`ul:not([data-drag-overlay]) > li[data-card="${id}"]`);
@@ -370,6 +372,33 @@ const draftsRoot = join(server.deckDir("example"), ".folio/drafts");
 const draftArchived = existsSync(draftsRoot) && readdirSync(draftsRoot).some((user) => existsSync(join(draftsRoot, user, ".archive", day, `${draftId}.json`)));
 check("Discard drafts moves every draft to the drafts archive", draftsLeft === 0 && draftArchived, `drafts left ${draftsLeft}, archived ${draftArchived}`);
 
+const layout = await make("For layout checks.", 875);
+await card(layout.id).waitFor();
+await page.setViewportSize({ width: 1024, height: 900 });
+const widths = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+const scrollInfo = await page.locator("main").evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+check("each column keeps a 280 px floor and the board scrolls past it instead of squeezing", widths.every((w) => w >= 279) && scrollInfo.scrollWidth > scrollInfo.clientWidth, `widths ${widths.map((w) => Math.round(w)).join(",")}; scrollWidth ${scrollInfo.scrollWidth} > clientWidth ${scrollInfo.clientWidth}`);
+
+const widthsBefore = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+await card(layout.id).locator("a").click();
+const panel = page.locator('aside[aria-label="Comment chat"]');
+await panel.waitFor();
+const position = await panel.evaluate((el) => getComputedStyle(el).position);
+const widthsAfter = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+check("opening a comment floats the panel over the board without changing a column's width", position === "fixed" && JSON.stringify(widthsBefore) === JSON.stringify(widthsAfter), `position ${position}; widths before ${widthsBefore.map(Math.round)} after ${widthsAfter.map(Math.round)}`);
+
+await page.keyboard.press("Escape");
+const closedByEscape = await panel.waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
+check("Escape closes the floating panel", closedByEscape, `detached ${closedByEscape}`);
+
+await card(layout.id).locator("a").click();
+await panel.waitFor();
+const mainBox = await page.locator("main").boundingBox();
+await page.mouse.click(mainBox.x + 2, mainBox.y + 2);
+const closedByOutsideClick = await panel.waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);
+check("clicking the board's empty space closes the floating panel", closedByOutsideClick, `detached ${closedByOutsideClick}`);
+
+await page.setViewportSize({ width: 2200, height: 900 });
 await browser.close();
 await server.stop();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);

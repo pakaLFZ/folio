@@ -5,10 +5,9 @@
  * columns; a draft opens on its slide. Board settings hide any column but the
  * last one shown.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { rankBetween, type InboxRow } from "@folio/core";
 import { call } from "../api";
-import { cn } from "../ui/cn";
 import { Select } from "../ui/select";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { BoardCard, type Move } from "./BoardCard";
@@ -22,7 +21,7 @@ import { useFollowNotifications } from "./notify";
 import { deckScope, filterFromUrl, moveCard, singleDeckMode, useInbox } from "./inboxData";
 
 /** The header: the way back to the deck, title, unread count, search, the deck filter and the settings. */
-function BoardHeader({ data, filter, update, chatOpen, settings }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; chatOpen: boolean; settings: React.ReactNode }) {
+function BoardHeader({ data, filter, update, settings }: { data: ReturnType<typeof useInbox>; filter: URLSearchParams; update: (k: string, v: string) => void; settings: React.ReactNode }) {
   const cards = (data?.rows ?? []).filter((r) => r.view !== "drafts");
   const decks = new Map<string, { value: string; label: string; count: number }>();
   for (const r of cards) {
@@ -30,7 +29,7 @@ function BoardHeader({ data, filter, update, chatOpen, settings }: { data: Retur
     decks.set(r.deck, { ...d, count: d.count + 1 });
   }
   return (
-    <header className={cn("flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4", chatOpen && "sm:pr-[400px]")}>
+    <header className="flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4">
       <ReturnButton />
       <h1 className="text-[13px] font-medium">Inbox</h1>
       <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : singleDeckMode ? "reading the deck" : "reading every deck"}</span>
@@ -116,6 +115,12 @@ export function InboxPage() {
   const rows = useMemo(() => (data?.rows ?? []).filter((r) => !deck || r.deck === deck || r.deckTitle === deck), [data, deck]);
   const [chat, setChat] = useState<InboxRow | null>(null);
   useFollowNotifications();
+  useEffect(() => {
+    if (!chat) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setChat(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chat]);
   const byView = useMemo(() => {
     const out: Record<string, InboxRow[]> = {};
     for (const r of rows) (out[r.view] ??= []).push(r);
@@ -131,12 +136,11 @@ export function InboxPage() {
   };
   return (
     <div className="flex h-full flex-col">
-      <BoardHeader data={data} filter={filter} update={update} chatOpen={!!chat} settings={<BoardSettings columns={COLUMNS} hidden={hidden} onShown={setShown} />} />
+      <BoardHeader data={data} filter={filter} update={update} settings={<BoardSettings columns={COLUMNS} hidden={hidden} onShown={setShown} />} />
       {filter.get("search") ? <HiddenMatches columns={COLUMNS.filter((c) => hidden.includes(c.view)).map((c) => ({ ...c, count: byView[c.view]?.length ?? 0 }))} onShow={(view) => setShown(view, true)} /> : null}
       <BoardDnd byView={byView} columns={shown} onDrop={(row, target, index) => onDrop(row, COLUMNS.find((c) => c.drop === target)!, index)} renderLifted={(r) => <BoardCard row={r} filter={filter} deckShown={!scope} onMove={() => {}} onOpen={() => {}} />}>
-      <main className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 has-[[data-placeholder]]:snap-none sm:snap-none sm:px-4">
+      <main onClick={() => setChat(null)} className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 has-[[data-placeholder]]:snap-none sm:snap-none sm:px-4">
         {shown.map((col) => <BoardColumnView key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} deckShown={!scope} onMove={onMove} onOpen={setChat} />)}
-        {chat ? <div className="hidden w-[380px] shrink-0 sm:block" aria-hidden /> : null}
       </main>
       </BoardDnd>
       {chat?.view === "questions" ? <QuestionPanel row={chat} onClose={() => setChat(null)} /> : chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}
