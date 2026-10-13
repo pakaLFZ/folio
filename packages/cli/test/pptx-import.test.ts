@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import { loadPackDir } from "@folio/server";
 import { importPptx } from "../src/pptx/importpptx.js";
 import { writePptx } from "../src/pptx/write.js";
+import { fileURLToPath } from "node:url";
 
-const fixture = new URL("./fixtures/fixture.pptx", import.meta.url).pathname;
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const fixture = fileURLToPath(new URL("./fixtures/fixture.pptx", import.meta.url));
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 const templates = () => mkdtempSync(join(tmpdir(), "folio-import-"));
 const packOf = (dir: string) => JSON.parse(readFileSync(join(dir, "pack.json"), "utf8"));
 
@@ -87,5 +88,5 @@ describe("folio pack export --pptx", () => {
     expect(after.backgrounds).toEqual(before.backgrounds);
     expect(after.tables.default).toMatchObject({ headerFill: "#000000", headerInk: "#FFFFFF", size: 14, rule: before.tables.default.rule });
     expect(after.layouts.title.decorations).toHaveLength(before.layouts.title.decorations.length);
-  });
+  }, 30_000); // zips and unzips the pack's fonts: about 2 s alone, past the 5 s default under a full parallel run
 });

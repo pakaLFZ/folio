@@ -7,11 +7,12 @@
  * last good one.
  */
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { execa } from "execa";
 import { checkHookOutput, expectedPixels, parseHookStdout, pngSize, type HookDef, type Job, type RunRecord } from "@folio/core";
-import { atomicWrite, formatJson } from "../fsutil.js";
+import { atomicWrite, formatJson, renameRetrying } from "../fsutil.js";
+import { killTree } from "./killtree.js";
 import { hookEnv } from "./runtime.js";
 import { figurePath, hooksDir, OUTPUT_EXT, type HookCache } from "./state.js";
 import { writeTrace, type TraceContext } from "./trace.js";
@@ -106,7 +107,7 @@ export function acceptOutput(store: HookCache, job: Job, hook: LoadedHook, out: 
   const problem = verifyOutput(out, job, hook, trace.format);
   if (problem) return { status: problem.size ? "size" : "error", ...(problem.size ? { size: problem.size } : { detail: problem.reason }) };
   const file = figurePath(store, job.key, trace.format);
-  renameSync(out, file);
+  renameRetrying(out, file);
   writeTrace(store, job, hook, trace, file);
   return null;
 }
@@ -128,11 +129,7 @@ export async function runSpawn(o: RunOptions): Promise<RunRecord> {
   let ended: "timeout" | "cancelled" | null = null;
   const killGroup = (why: "timeout" | "cancelled") => {
     ended ??= why;
-    try {
-      process.kill(-child.pid!, "SIGKILL");
-    } catch {
-      /* already gone */
-    }
+    killTree(child.pid);
   };
   const timer = setTimeout(() => killGroup("timeout"), o.hook.timeout * 1000);
   o.signal.addEventListener("abort", () => killGroup("cancelled"), { once: true });

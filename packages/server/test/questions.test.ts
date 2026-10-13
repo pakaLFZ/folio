@@ -9,8 +9,9 @@ import { listComments, readComment } from "../src/comments/store.js";
 import { loadConfig } from "../src/config.js";
 import type { DeckStore } from "../src/deckstore.js";
 import { listQuestions, QuestionError, QuestionService } from "../src/questions/service.js";
+import { fileURLToPath } from "node:url";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 const opened: FolioApp[] = [];
 
 /** Services over a temporary workspace with one two-slide deck, recording the events emitted. */

@@ -7,6 +7,10 @@ import { cpSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { bin, serve, sleep, until, workspace } from "./lib/server.mjs";
 
+// Time a new watch is given to start before anything happens: start-up, not delivery. A watch reports what happens
+// once it has read the workspace, and tsx's cold start of the CLI takes several seconds on Windows. The delivery
+// bounds of the checks are unchanged.
+const STARTUP_MS = 6000;
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
 
@@ -40,7 +44,7 @@ const post = (path, body, worker) => fetch(`${base}/${path}`, { method: "POST", 
 try {
   const all = watch(root, ["--json", "--deck", "decks/example"]);
   const once = watch(root, ["--once"]);
-  await sleep(2500);
+  await sleep(STARTUP_MS);
   const quiet = all.lines.length === 0 && once.lines.length === 0;
 
   const sent = Date.now();
@@ -69,7 +73,7 @@ try {
   check("an agent's questionnaire prints nothing; the user's answers print one line", beforeAnswer === 2 && answered?.kind === "answers" && answered.id === q.id && /f=B/.test(answered.text), third);
 
   const viewer = watch(root, ["--json", "--for", "viewing"]);
-  await sleep(1500);
+  await sleep(STARTUP_MS);
   const report = (slide, slot = null) => fetch(`${base}/api/viewing`, { method: "POST", body: JSON.stringify({ tab: "t1", token, slide, slot, mode: "edit", visible: true, focused: true }) });
   await report("s001");
   const moved = await until(() => viewer.lines[0], 3000, 20);
@@ -91,7 +95,7 @@ try {
 
   const bare = workspace({ decks: ["example"] });
   const offline = watch(bare, ["--json"]);
-  await sleep(1500);
+  await sleep(STARTUP_MS);
   const commentsDir = join(server.deckDir("example"), "comments");
   const file = readdirSync(commentsDir).find((f) => f === `${c.id}.json`);
   mkdirSync(join(bare, "decks/example/comments"), { recursive: true });

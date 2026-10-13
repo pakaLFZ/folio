@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { execa, type ResultPromise } from "execa";
 import type { Job, RunRecord } from "@folio/core";
+import { killTree } from "./killtree.js";
 import { hookEnv } from "./runtime.js";
 import { hooksDir } from "./state.js";
 import { acceptOutput, hookRequest, type RunOptions } from "./runner.js";
@@ -64,11 +65,7 @@ class WarmWorker {
   /** Kill the worker's whole process group. */
   kill(): void {
     this.alive = false;
-    try {
-      process.kill(-this.proc.pid!, "SIGKILL");
-    } catch {
-      /* gone */
-    }
+    killTree(this.proc.pid);
   }
 }
 

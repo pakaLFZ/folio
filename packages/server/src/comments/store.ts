@@ -5,11 +5,11 @@
  * Unsent drafts live in `.folio/drafts/<user>/`, where workers never look.
  */
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { newCommentId, type FolioComment, type Mark } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
-import { atomicWrite, dayOf, formatJson, readJson } from "../fsutil.js";
+import { atomicWrite, dayOf, formatJson, readJson, renameRetrying } from "../fsutil.js";
 
 export interface Draft {
   id: string;
@@ -91,8 +91,8 @@ export function archiveComment(store: DeckStore, cid: string): string {
   if (already) return already;
   const dayDir = join(commentsDir(store), ".archive", dayOf());
   mkdirSync(dayDir, { recursive: true });
-  renameSync(from, join(dayDir, `${cid}.json`));
-  if (existsSync(join(commentsDir(store), cid))) renameSync(join(commentsDir(store), cid), join(dayDir, cid));
+  renameRetrying(from, join(dayDir, `${cid}.json`));
+  if (existsSync(join(commentsDir(store), cid))) renameRetrying(join(commentsDir(store), cid), join(dayDir, cid));
   return join(dayDir, `${cid}.json`);
 }
 
@@ -104,8 +104,8 @@ export function archiveComment(store: DeckStore, cid: string): string {
 export function unarchiveComment(store: DeckStore, cid: string): boolean {
   const p = commentPath(store, cid);
   if (!p || dirname(p) === commentsDir(store)) return false;
-  renameSync(p, join(commentsDir(store), `${cid}.json`));
-  if (existsSync(join(dirname(p), cid))) renameSync(join(dirname(p), cid), join(commentsDir(store), cid));
+  renameRetrying(p, join(commentsDir(store), `${cid}.json`));
+  if (existsSync(join(dirname(p), cid))) renameRetrying(join(dirname(p), cid), join(commentsDir(store), cid));
   return true;
 }
 
@@ -142,7 +142,7 @@ export function retireDraft(store: DeckStore, user: string, id: string): boolean
   if (!existsSync(from)) return false;
   const to = join(draftsDir(store, user), ".archive", dayOf());
   mkdirSync(to, { recursive: true });
-  renameSync(from, join(to, `${id}.json`));
+  renameRetrying(from, join(to, `${id}.json`));
   return true;
 }
 

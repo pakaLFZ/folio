@@ -3,8 +3,9 @@
  * stops when the deck has been unwatched for a while; edits from any writer
  * (CLI, editor, a text editor) become `slide` events with a small patch.
  */
-import { watch, type FSWatcher } from "chokidar";
-import { basename, dirname } from "node:path";
+import { watchTree, type TreeWatcher } from "./treewatch.js";
+import { posix } from "node:path";
+import { toPosix } from "./posixpath.js";
 
 export const IDLE_STOP_MS = 60_000;
 
@@ -20,29 +21,32 @@ export interface DeckWatchHandlers {
  * @param dir - the deck folder.
  * @param handlers - called with a slide id for `slides/<id>.json`, for
  *   `deck.json`, and with the path for anything else (comments, figures).
+ *   Paths are matched in their forward-slash form, so the routing is the same
+ *   on every OS; `otherChanged` gets the path as the watcher gave it.
  * @returns the watcher; close it to stop.
  */
-export function watchDeck(dir: string, handlers: DeckWatchHandlers): FSWatcher {
-  const watcher = watch(dir, {
+export function watchDeck(dir: string, handlers: DeckWatchHandlers): TreeWatcher {
+  const watcher = watchTree(dir, {
     ignoreInitial: true,
     depth: 3,
-    ignored: (path) => /\/\.(folio|shots)(\/|$)|\.tmp$|\/node_modules\//.test(path) || /\/slides\/\.archive\//.test(path),
-    awaitWriteFinish: false,
+    ignored: (native) => /\/\.(folio|shots)(\/|$)|\.tmp$|\/node_modules\/|\/slides\/\.archive\//.test(toPosix(native)),
   });
-  const route = (path: string) => {
-    if (basename(path) === "deck.json" && dirname(path) === dir) handlers.deckChanged();
-    else if (dirname(path).endsWith("/slides") && path.endsWith(".json")) handlers.slideChanged(basename(path, ".json"));
-    else handlers.otherChanged(path);
+  const root = toPosix(dir);
+  const route = (native: string) => {
+    const path = toPosix(native);
+    if (path === `${root}/deck.json`) handlers.deckChanged();
+    else if (posix.dirname(path).endsWith("/slides") && path.endsWith(".json")) handlers.slideChanged(posix.basename(path, ".json"));
+    else handlers.otherChanged(native);
   };
   watcher.on("add", route).on("change", route).on("unlink", route);
   return watcher;
 }
 
 export class LazyWatchers {
-  private readonly active = new Map<string, FSWatcher>();
+  private readonly active = new Map<string, TreeWatcher>();
   private readonly stopTimers = new Map<string, NodeJS.Timeout>();
 
-  constructor(private readonly start: (token: string) => FSWatcher | null) {}
+  constructor(private readonly start: (token: string) => TreeWatcher | null) {}
 
   /**
    * Follow a deck's interest: start its watcher, or schedule its stop.

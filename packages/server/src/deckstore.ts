@@ -166,7 +166,7 @@ export class DeckStore {
   /** Ids taken by live and archived slides, which a new slide must not reuse. */
   private usedIds(): string[] {
     const archived = existsSync(join(this.slidesDir, ".archive")) ? readdirSync(join(this.slidesDir, ".archive"), { recursive: true }).map(String) : [];
-    return [...this.slideIds(), ...archived.map((p) => p.split("/").pop()!.replace(/\.json$/, ""))];
+    return [...this.slideIds(), ...archived.map((p) => p.split(/[\\/]/).pop()!.replace(/\.json$/, ""))];
   }
 
   /**

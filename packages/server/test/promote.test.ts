@@ -7,8 +7,9 @@ import { loadConfig } from "../src/config.js";
 import { setJsonMember } from "../src/packedit.js";
 import { promoteSlide } from "../src/promote.js";
 import { Workspace } from "../src/workspace.js";
+import { fileURLToPath } from "node:url";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 const OVERRIDES = { background: "black", slots: { note: { box: [25.7, 160, 439.6, 300], text: { size: 20 } } } };
 
 /** A workspace with nus-icl and one deck of three note-figure slides; s001 carries overrides. */

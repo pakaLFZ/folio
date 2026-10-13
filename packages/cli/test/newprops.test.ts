@@ -2,12 +2,13 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { makeSlideSpec } from "@folio/core";
 import { newCommand } from "../src/deckcmds.js";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
-const bin = new URL("../bin/folio.mjs", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
+const bin = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
 
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-newprops-"));
@@ -61,7 +62,7 @@ describe("folio new --props", () => {
     const run = spawnSync(process.execPath, [bin, "new", "decks/talk", "--template", "title", "--props", "-"], { cwd: root, input: JSON.stringify({ title: "Part two", author: "A. B." }), encoding: "utf8" });
     expect(run.status, run.stderr).toBe(0);
     expect(props(root, "s003")).toEqual({ title: "Part two", author: "A. B." });
-  });
+  }, 30_000); // spawns the CLI: tsx's cold start alone can pass the 5 s default under a parallel run
 
   it("refuses what folio patch refuses, and bad props or an unknown --after, writing nothing and taking no id", async () => {
     const root = workspace();

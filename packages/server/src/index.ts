@@ -1,5 +1,6 @@
 export * from "./config.js";
 export * from "./fsutil.js";
+export * from "./posixpath.js";
 export * from "./deckstore.js";
 export * from "./workspace.js";
 export * from "./hub.js";

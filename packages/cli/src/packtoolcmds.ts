@@ -5,7 +5,8 @@
  * keeps the version rule.
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { zipSync } from "fflate";
 import {

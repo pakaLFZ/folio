@@ -5,7 +5,8 @@
  * server sees the change through its file watcher.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { createDeck, DEFAULT_PACK, DeckStore, findWorkspace, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
 import { makeSlideSpec, type PatchOp } from "@folio/core";

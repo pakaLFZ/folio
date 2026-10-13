@@ -4,8 +4,9 @@
  * Isolation, caps, fairness, the circuit breaker and the canary rollout follow
  * section 4e of the plan; the pure decisions live in @folio/core.
  */
-import { dirname, join, relative } from "node:path";
-import { watch, type FSWatcher } from "chokidar";
+import { dirname, join } from "node:path";
+import { relative, toPosix } from "../posixpath.js";
+import { watchTree, type TreeWatcher } from "../treewatch.js";
 import { canonicalJson, isTransient, nextJobs, type FolioWarning, type Job, type RunRecord, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
@@ -46,7 +47,7 @@ export class HookService {
   readonly ledger: Ledger;
   readonly presence: Presence;
   private readonly warm = new WarmPool();
-  private slideWatcher: FSWatcher | null = null;
+  private slideWatcher: TreeWatcher | null = null;
 
   /**
    * @param app - the server state.
@@ -64,13 +65,14 @@ export class HookService {
    * even when nobody is looking.
    */
   start(): void {
-    this.slideWatcher = watch(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(p) });
-    this.slideWatcher.on("all", (_event, path) => {
+    this.slideWatcher = watchTree(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(toPosix(p)) });
+    this.slideWatcher.on("all", (_event, native) => {
+      const path = toPosix(native);
       const m = /\/([^/]+)\/slides\/([^/.][^/]*)\.json$/.exec(path);
-      const store = m ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(dirname(path))) : undefined;
+      const store = m ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(dirname(native))) : undefined;
       if (store && m) this.app.slideTouched(store, m[2]!);
-      const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? [...this.app.workspace.decks.values()].find((d) => path.startsWith(`${d.dir}/`)) : undefined;
-      if (deck && path.endsWith(".table.json")) this.app.emit(deck.token, "file", { path: relative(deck.dir, path) });
+      const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? [...this.app.workspace.decks.values()].find((d) => path.startsWith(`${toPosix(d.dir)}/`)) : undefined;
+      if (deck && path.endsWith(".table.json")) this.app.emit(deck.token, "file", { path: relative(deck.dir, native) });
       if (deck) this.deckChanged(deck);
     });
     this.app.listen((token, type, data) => {

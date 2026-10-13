@@ -5,7 +5,8 @@
  * installed package ships no sources, and the check is skipped.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { relative } from "./posixpath.js";
 import { fileURLToPath } from "node:url";
 
 const PACKAGES = join(dirname(fileURLToPath(import.meta.url)), "../..");

@@ -44,7 +44,7 @@ describe("writeFreshPdf", () => {
 
   it("gives concurrent writers distinct files", async () => {
     const dir = fresh();
-    const module = new URL("../src/pdf.ts", import.meta.url).pathname;
+    const module = new URL("../src/pdf.ts", import.meta.url).href;
     const script = (i: number) => `import(${JSON.stringify(module)}).then((m) => m.writeFreshPdf(${JSON.stringify(dir)}, "deck", Buffer.from("writer ${i}")))`;
     const run = promisify(execFile);
     await Promise.all(Array.from({ length: 6 }, (_, i) => run(process.execPath, ["--import", "tsx", "-e", script(i)])));

@@ -10,7 +10,8 @@
  * otherwise.
  */
 import { writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { summarize, type FolioSeverity, type FolioWarning } from "@folio/core";
 import { openPrintPage, reprintIfRedrawn, type DeckStore, type Measured } from "@folio/server";

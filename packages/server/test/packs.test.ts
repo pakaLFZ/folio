@@ -8,8 +8,9 @@ import type { FolioApp } from "../src/app.js";
 import { Router } from "../src/httpkit.js";
 import { packRoutes } from "../src/routes-packs.js";
 import { loadPackDir, type LoadedPack } from "../src/workspace.js";
+import { fileURLToPath } from "node:url";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 
 /** Two packs: nus-icl and a renamed copy of it with one layout. */
 function twoPacks(): LoadedPack[] {
