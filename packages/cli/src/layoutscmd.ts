@@ -4,6 +4,7 @@
  */
 import { parseArgs } from "node:util";
 import { layoutSheet, type LayoutRow, type LayoutSheet, type SlotRow } from "@folio/core";
+import { toPosix } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 
 const USAGE = "usage: folio layouts <deck> [--json] [LAYOUT ...]";
@@ -49,7 +50,7 @@ export async function layoutsCommand(args: string[]): Promise<number> {
   const pack = workspace.packOf(store);
   if (!pack) throw new Error(`pack ${store.deck.template} is not installed; folio pack import <dir> installs it, folio pack check <dir> names its problems`);
   const result = layoutSheet(pack.pack, positionals.slice(1));
-  if (!result.ok) throw new Error(`${result.reason}; folio layouts ${positionals[0]} lists them all`);
+  if (!result.ok) throw new Error(`${result.reason}; folio layouts ${toPosix(positionals[0]!)} lists them all`);
   process.stdout.write(values.json ? `${JSON.stringify(result.sheet)}\n` : sheetText(result.sheet));
   return 0;
 }

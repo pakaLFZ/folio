@@ -2,12 +2,13 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { makeSlideSpec } from "@folio/core";
 import { newCommand } from "../src/deckcmds.js";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
-const bin = new URL("../bin/folio.mjs", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
+const bin = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
 
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-newprops-"));
