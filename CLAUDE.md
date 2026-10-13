@@ -13,6 +13,13 @@
 - pnpm only; TypeScript; Python only for hooks and `python/`. Core
   (`packages/core`) takes values and returns values: no paths, files, DOM, CLI
   or printing. Files stay under 500 lines (split at 400), functions under 40.
+- folio runs on Linux, Windows and macOS alike (user 2026-10-13). A file path
+  comes from `fileURLToPath`, never `new URL(...).pathname`; a path that is
+  stored, compared or printed is written with `/` (`relative` and `toPosix`
+  from `packages/server/src/posixpath.ts`), never split on a literal `/` while
+  it is still OS-native; `.gitattributes` keeps every file's bytes as
+  committed. Why: on Windows the first two gave `C:\C:\...` and `decks\talk`,
+  and git's CRLF conversion broke byte-exact tests; 33 of 465 tests failed.
 - Load the impeccable skill before UI work; the chrome follows
   `theme/cavitas/`, slide content follows its pack.
 - `nus-icl` v2 was read by hand from `reference/pptx/01_co2-movement.pptx`
