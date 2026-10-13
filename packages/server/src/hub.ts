@@ -14,10 +14,18 @@ export const RING = 512;
 interface Subscriber {
   res: ServerResponse;
   decks: Set<string> | "all";
+  /** Decks an "all" stream has open in a tab: their file watchers run as for a deck subscriber. */
+  watch: Set<string>;
   cursor: Record<string, number>;
   pending: StreamMessage[];
   scheduled: boolean;
 }
+
+/** The decks a stream keeps watched: its own decks, or the open ones of an "all" stream. */
+const interests = (sub: Subscriber): Set<string> => (sub.decks === "all" ? sub.watch : sub.decks);
+
+/** Whether a stream keeps a deck's file watcher running. */
+const interested = (sub: Subscriber, token: string): boolean => interests(sub).has(token);
 
 export class Hub {
   private readonly seq = new Map<string, number>();
@@ -67,12 +75,14 @@ export class Hub {
    * @param decks - tokens to receive, or "all" for the inbox.
    * @param last - the parsed `Last-Event-ID`: epoch and per-deck numbers. A
    *   cursor from an earlier server run gets a resync for each of its decks.
+   * @param watch - for an "all" stream, the decks open in its tabs, whose
+   *   file watchers it starts as a deck subscriber would.
    * @returns a function that detaches it.
    */
-  subscribe(res: ServerResponse, decks: string[] | "all", last: { epoch: string; seqs: Record<string, number> }): () => void {
+  subscribe(res: ServerResponse, decks: string[] | "all", last: { epoch: string; seqs: Record<string, number> }, watch: string[] = []): () => void {
     const lastSeen = last.epoch === this.epoch ? last.seqs : {};
     const stale = last.epoch && last.epoch !== this.epoch ? Object.keys(last.seqs) : [];
-    const sub: Subscriber = { res, decks: decks === "all" ? "all" : new Set(decks), cursor: {}, pending: [], scheduled: false };
+    const sub: Subscriber = { res, decks: decks === "all" ? "all" : new Set(decks), watch: new Set(decks === "all" ? watch : []), cursor: {}, pending: [], scheduled: false };
     this.subscribers.add(sub);
     const tokens = decks === "all" ? [...this.seq.keys()] : decks;
     for (const token of tokens) {
@@ -81,6 +91,7 @@ export class Hub {
       else if (stale.includes(token)) this.enqueue(sub, { deck: token, seq: sub.cursor[token]!, type: "resync", kind: "event", data: null });
       if (decks !== "all" && this.interestCount(token) === 1) this.onInterest(token, true);
     }
+    for (const token of sub.watch) if (this.interestCount(token) === 1) this.onInterest(token, true);
     res.write(`retry: 2000\nid: ${encodeCursor(sub.cursor, this.epoch)}\nevent: hello\ndata: ${JSON.stringify({ cursor: sub.cursor })}\n\n`);
     return () => this.unsubscribe(sub);
   }
@@ -100,7 +111,7 @@ export class Hub {
   /** Number of subscribers that watch a deck. */
   interestCount(token: string): number {
     let n = 0;
-    for (const sub of this.subscribers) if (sub.decks !== "all" && sub.decks.has(token)) n += 1;
+    for (const sub of this.subscribers) if (interested(sub, token)) n += 1;
     return n;
   }
 
@@ -123,13 +134,13 @@ export class Hub {
   /** Tokens watched by at least one browser. */
   watchedDecks(): Set<string> {
     const out = new Set<string>();
-    for (const sub of this.subscribers) if (sub.decks !== "all") for (const t of sub.decks) out.add(t);
+    for (const sub of this.subscribers) for (const t of interests(sub)) out.add(t);
     return out;
   }
 
   private unsubscribe(sub: Subscriber): void {
     this.subscribers.delete(sub);
-    if (sub.decks !== "all") for (const token of sub.decks) if (this.interestCount(token) === 0) this.onInterest(token, false);
+    for (const token of interests(sub)) if (this.interestCount(token) === 0) this.onInterest(token, false);
     this.onDetach();
   }
 

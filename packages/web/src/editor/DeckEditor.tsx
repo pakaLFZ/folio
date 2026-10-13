@@ -107,7 +107,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   }, [ext.focusTab]);
   if (!pack) return <p className="p-6 text-danger">The pack {boot.deck?.template} is not installed in this workspace.</p>;
   if (!fontsReady) return null;
-  const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value));
+  const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value, state.files));
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
   const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (

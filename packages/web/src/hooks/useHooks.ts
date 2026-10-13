@@ -31,11 +31,12 @@ const PHASE: Record<SlotView["phase"], FigureState["state"]> = { ok: "ok", waiti
  *
  * @param token - the deck token.
  * @param states - slot views by slide.
+ * @param files - content versions of the deck files changed while open.
  * @returns a resolver for static paths and hook calls alike.
  */
-export function hookResolver(token: string, states: HookStates): FigureResolver {
+export function hookResolver(token: string, states: HookStates, files?: Record<string, string>): FigureResolver {
   return (slide, slot, value) => {
-    if (!value || typeof value !== "object") return staticFigure(token, value);
+    if (!value || typeof value !== "object") return staticFigure(token, value, files);
     const s = states[slide]?.[slot];
     if (!s) return { url: null, state: "drawing" };
     const url = s.goodKey && (s.ext === "png" || s.ext === "svg") ? at(`${token}/hookfig/${s.goodKey}.${s.ext}`) : null;
@@ -79,5 +80,5 @@ export function useHooks(store: DeckStore): FigureResolver {
     const timer = setInterval(report, 20_000);
     return () => clearInterval(timer);
   }, [state.token, state.current]);
-  return useMemo(() => hookResolver(state.token, states ?? {}), [state.token, states]);
+  return useMemo(() => hookResolver(state.token, states ?? {}, state.files), [state.token, states, state.files]);
 }

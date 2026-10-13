@@ -81,11 +81,12 @@ function inboxBoot(app: FolioApp): Record<string, unknown> {
  * Attach a Server-Sent Events stream.
  *
  * @param decks - deck tokens, or "all" for the inbox.
+ * @param watch - for "all", the decks open in the browser's tabs.
  */
-function stream(app: FolioApp, req: IncomingMessage, res: ServerResponse, decks: string[] | "all", url: URL): void {
+function stream(app: FolioApp, req: IncomingMessage, res: ServerResponse, decks: string[] | "all", url: URL, watch: string[] = []): void {
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", connection: "keep-alive", "x-accel-buffering": "no" });
   res.flushHeaders();
-  const detach = app.hub.subscribe(res, decks, parseCursor((req.headers["last-event-id"] as string | undefined) ?? url.searchParams.get("cursor")));
+  const detach = app.hub.subscribe(res, decks, parseCursor((req.headers["last-event-id"] as string | undefined) ?? url.searchParams.get("cursor")), watch);
   req.on("close", detach);
 }
 
@@ -139,7 +140,7 @@ function streamRoutes(router: Router, app: FolioApp): void {
     const decks = url.searchParams.get("decks") ?? "";
     stream(app, req, res, decks === "*" ? "all" : decks.split(",").filter((d) => isToken(d) || d === WORKSPACE_CHANNEL), url);
   });
-  router.on("GET", "/inbox/events", (req, res, _p, url) => stream(app, req, res, "all", url));
+  router.on("GET", "/inbox/events", (req, res, _p, url) => stream(app, req, res, "all", url, (url.searchParams.get("watch") ?? "").split(",").filter(isToken)));
   router.on("GET", "/:deck/events", (req, res, p, url) => stream(app, req, res, [p.deck!], url));
 }
 

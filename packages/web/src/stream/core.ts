@@ -49,14 +49,15 @@ export class StreamCore {
   }
 
   private connect(): void {
-    const decks = this.counts.has("*") ? ["*"] : [...this.counts.keys()].sort();
+    const open = [...this.counts.keys()].filter((d) => d !== "*").sort();
+    const decks = this.counts.has("*") ? ["*", ...open] : open;
     const key = decks.join(",");
     if (key === this.key && this.source) return;
     this.key = key;
     this.source?.close();
     this.source = null;
     if (!decks.length) return;
-    const path = decks[0] === "*" ? "inbox/events" : `events?decks=${key}`;
+    const path = decks[0] !== "*" ? `events?decks=${key}` : open.length ? `inbox/events?watch=${open.join(",")}` : "inbox/events";
     const sep = path.includes("?") ? "&" : "?";
     const source = new EventSource(`${this.root}${path}${this.cursor ? `${sep}cursor=${encodeURIComponent(this.cursor)}` : ""}`);
     source.onopen = () => this.sink({ type: "status", connected: true });

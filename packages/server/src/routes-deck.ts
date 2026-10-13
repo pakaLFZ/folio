@@ -3,6 +3,7 @@
  * (atomic, revision-checked, logged) and is published at once.
  */
 import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { makeSlideSpec, packJsonSchema, slideRoot, slideSpecSchema, slideWriteRefusal, type MeasuredSlot, type PatchOp, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "./app.js";
@@ -10,6 +11,7 @@ import type { DeckStore } from "./deckstore.js";
 import type { LoadedPack } from "./workspace.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
 import { overrideRoutes } from "./routes-overrides.js";
+import { fileVersion } from "./settle.js";
 import { recordTableDrawn } from "./hooks/tablefiles.js";
 import { recordUserEdits } from "./vocab.js";
 import { vocabRoutes } from "./routes-vocab.js";
@@ -126,7 +128,8 @@ function fileRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/:deck/files/*rest", (req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
-    if (!sendFile(res, store.dir, p.rest!, url.searchParams.has("v"))) return sendProblem(res, 404, "No such file", p.rest!);
+    const version = url.searchParams.get("v");
+    if (!sendFile(res, store.dir, p.rest!, version !== null && fileVersion(join(store.dir, p.rest!)) === version)) return sendProblem(res, 404, "No such file", p.rest!);
     if (p.rest!.endsWith(".table.json")) recordTableDrawn(store, p.rest!);
   });
   router.on("GET", "/packs/:pack/*rest", (_req, res, p) => {

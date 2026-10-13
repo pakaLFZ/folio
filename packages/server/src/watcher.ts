@@ -5,36 +5,44 @@
  */
 import { watch, type FSWatcher } from "chokidar";
 import { basename, dirname } from "node:path";
+import { settler, slashed } from "./settle.js";
 
 export const IDLE_STOP_MS = 60_000;
 
 export interface DeckWatchHandlers {
   slideChanged: (id: string) => void;
   deckChanged: () => void;
-  otherChanged: (path: string) => void;
+  /** Any other file, by its path with forward slashes; `version` is its content version, null when it is gone. */
+  otherChanged: (path: string, version: string | null) => void;
 }
+
+/** Folders and files a deck watcher never reports: folio's own state, shots, temporary files, archives. */
+export const ignoredInDeck = (path: string): boolean => /\/\.(folio|shots)(\/|$)|\.tmp$|\/node_modules\/|\/slides\/\.archive(\/|$)/.test(slashed(path));
 
 /**
  * Watch one deck folder.
  *
  * @param dir - the deck folder.
  * @param handlers - called with a slide id for `slides/<id>.json`, for
- *   `deck.json`, and with the path for anything else (comments, figures).
+ *   `deck.json`, and with the path for anything else (comments, figures),
+ *   each once its file is settled (`settle.ts`).
  * @returns the watcher; close it to stop.
  */
 export function watchDeck(dir: string, handlers: DeckWatchHandlers): FSWatcher {
   const watcher = watch(dir, {
     ignoreInitial: true,
     depth: 3,
-    ignored: (path) => /\/\.(folio|shots)(\/|$)|\.tmp$|\/node_modules\//.test(path) || /\/slides\/\.archive\//.test(path),
+    ignored: ignoredInDeck,
     awaitWriteFinish: false,
   });
-  const route = (path: string) => {
-    if (basename(path) === "deck.json" && dirname(path) === dir) handlers.deckChanged();
-    else if (dirname(path).endsWith("/slides") && path.endsWith(".json")) handlers.slideChanged(basename(path, ".json"));
-    else handlers.otherChanged(path);
-  };
-  watcher.on("add", route).on("change", route).on("unlink", route);
+  const root = slashed(dir);
+  const touch = settler(({ path, version }) => {
+    if (watcher.closed) return;
+    if (path === `${root}/deck.json`) handlers.deckChanged();
+    else if (dirname(path) === `${root}/slides` && path.endsWith(".json")) handlers.slideChanged(basename(path, ".json"));
+    else handlers.otherChanged(path, version);
+  });
+  watcher.on("add", touch).on("change", touch).on("unlink", touch);
   return watcher;
 }
 

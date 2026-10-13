@@ -12,8 +12,12 @@ import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
 import { ViewingRegistry } from "./viewing.js";
+import { settler, slashed } from "./settle.js";
 import { LazyWatchers, watchDeck } from "./watcher.js";
 import { Workspace } from "./workspace.js";
+
+/** Quiet time after a pack file's last event before packs are reloaded: one reload for an editor's burst of writes. */
+const PACK_SETTLE_MS = 150;
 
 export type Listener = (token: string, type: string, data: unknown) => void;
 
@@ -147,9 +151,10 @@ export class FolioApp {
     return watchDeck(store.dir, {
       slideChanged: (id) => this.slideTouched(store, id),
       deckChanged: () => this.deckTouched(store),
-      otherChanged: (path) => {
-        if (relative(store.dir, path) === "vocabulary.md") this.vocabularyTouched(store);
-        this.emit(token, "file", { path: relative(store.dir, path) });
+      otherChanged: (path, version) => {
+        const rel = slashed(relative(store.dir, path));
+        if (rel === "vocabulary.md") this.vocabularyTouched(store);
+        this.emit(token, "file", { path: rel, v: version });
       },
     });
   }
@@ -162,18 +167,19 @@ export class FolioApp {
     this.packWatcher = watch(this.config.templatesDir, { ignoreInitial: true, depth: 4, ignored: (p) => /__pycache__|\.tmp$/.test(p) });
     let timer: NodeJS.Timeout | null = null;
     const changed = new Set<string>();
-    this.packWatcher.on("all", (_event, path) => {
-      changed.add(relative(this.config.templatesDir, path).split("/")[0] ?? "");
+    const touch = settler(({ path }) => {
+      changed.add(slashed(relative(this.config.templatesDir, path)).split("/")[0] ?? "");
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         this.workspace.reloadPacks();
         for (const store of this.workspace.decks.values()) {
           const pack = this.workspace.packOf(store);
-          if (pack && changed.has(relative(this.config.templatesDir, pack.dir))) this.emit(store.token, "pack", { pack: pack.pack.name, version: pack.pack.version });
+          if (pack && changed.has(slashed(relative(this.config.templatesDir, pack.dir)))) this.emit(store.token, "pack", { pack: pack.pack.name, version: pack.pack.version });
         }
         changed.clear();
-      }, 150);
+      }, PACK_SETTLE_MS);
     });
+    this.packWatcher.on("all", (event, path) => event.endsWith("Dir") || touch(path));
   }
 
   /**

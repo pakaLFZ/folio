@@ -4,7 +4,7 @@
  * Isolation, caps, fairness, the circuit breaker and the canary rollout follow
  * section 4e of the plan; the pure decisions live in @folio/core.
  */
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { watch, type FSWatcher } from "chokidar";
 import { canonicalJson, isTransient, nextJobs, type FolioWarning, type Job, type RunRecord, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "../app.js";
@@ -14,6 +14,7 @@ import { runSpawn, type LoadedHook } from "./runner.js";
 import { resolveRuntime, unmetRequirement } from "./runtime.js";
 import { flowedHeights, hookedSlots, hookSlotWarnings } from "./slots.js";
 import { readJson } from "../fsutil.js";
+import { settler, slashed } from "../settle.js";
 import { hooksDir, logHook, readSlideState, slotView, writeSlotState, type SlotPhase, type SlotState } from "./state.js";
 import { WarmPool } from "./warm.js";
 import { adoptCached, workspaceCache } from "./direct.js";
@@ -64,15 +65,9 @@ export class HookService {
    * even when nobody is looking.
    */
   start(): void {
-    this.slideWatcher = watch(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(p) });
-    this.slideWatcher.on("all", (_event, path) => {
-      const m = /\/([^/]+)\/slides\/([^/.][^/]*)\.json$/.exec(path);
-      const store = m ? [...this.app.workspace.decks.values()].find((d) => d.dir === dirname(dirname(path))) : undefined;
-      if (store && m) this.app.slideTouched(store, m[2]!);
-      const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? [...this.app.workspace.decks.values()].find((d) => path.startsWith(`${d.dir}/`)) : undefined;
-      if (deck && path.endsWith(".table.json")) this.app.emit(deck.token, "file", { path: relative(deck.dir, path) });
-      if (deck) this.deckChanged(deck);
-    });
+    this.slideWatcher = watch(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(slashed(p)) });
+    const touch = settler(({ path }) => this.fileSettled(path));
+    this.slideWatcher.on("all", (event, path) => event.endsWith("Dir") || touch(path));
     this.app.listen((token, type, data) => {
       const store = this.app.workspace.decks.get(token);
       if (!store) return;
@@ -83,6 +78,16 @@ export class HookService {
       else if (type === "measured") this.reconcile(store, (data as { slide: string }).slide);
     });
     for (const store of this.app.workspace.decks.values()) for (const id of store.slideIds()) this.reconcile(store, id);
+  }
+
+  /** A slide, `deck.json` or `.table.json` file of some deck settled (path with forward slashes): draw and reconcile. */
+  private fileSettled(path: string): void {
+    const decks = [...this.app.workspace.decks.values()];
+    const m = /\/([^/]+)\/slides\/([^/.][^/]*)\.json$/.exec(path);
+    const store = m ? decks.find((d) => slashed(d.dir) === dirname(dirname(path))) : undefined;
+    if (store && m) this.app.slideTouched(store, m[2]!);
+    const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? decks.find((d) => path.startsWith(`${slashed(d.dir)}/`)) : undefined;
+    if (deck) this.deckChanged(deck);
   }
 
   /** A deck's `deck.json` (its pack pin) or a `.table.json` file changed: reload the deck and reconcile every slide. */

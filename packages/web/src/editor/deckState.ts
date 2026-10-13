@@ -58,8 +58,8 @@ export interface DeckState {
   blockNext?: BlockNext | null;
   /** The slide in view as a box being dragged or nudged would leave it, drawn until the write lands (boxPreview.ts). */
   preview?: { id: string; spec: SlideSpec } | null;
-  /** How often each `.table.json` file changed while open, so a table reads it again. */
-  files?: Record<string, number>;
+  /** The content version of each deck file that changed while open, so a figure or a table reads it again. */
+  files?: Record<string, string>;
 }
 
 type Updater = (s: DeckState) => DeckState;
@@ -137,7 +137,13 @@ export class DeckStore {
     if (message.type === "resync" || message.type === "pack") void this.resync();
     else if (message.type === "order") this.applyOrder(data.order as string[], data.title as string);
     else if (message.type === "slide") this.applySlide(data as never);
-    else if (message.type === "file" && String(data.path).endsWith(".table.json")) this.set((s) => ({ ...s, files: { ...s.files, [String(data.path)]: (s.files?.[String(data.path)] ?? 0) + 1 } }));
+    else if (message.type === "file") this.applyFile(String(data.path), typeof data.v === "string" ? data.v : null);
+  }
+
+  /** A deck file changed: it takes its new content version; a gone one takes a version no cached copy has. */
+  private applyFile(path: string, version: string | null): void {
+    if (path.startsWith("comments/") || this.state.files?.[path] === version) return;
+    this.set((s) => ({ ...s, files: { ...s.files, [path]: version ?? `gone-${Date.now().toString(36)}` } }));
   }
 
   private applyOrder(order: string[], title: string): void {

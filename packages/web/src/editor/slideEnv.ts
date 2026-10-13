@@ -16,14 +16,20 @@ export type FigureResolver = (slideId: string, slot: string, value: unknown) => 
  * @param value - the slot value.
  * @returns the figure state for a path, or `none` for an empty slot.
  */
-export function staticFigure(token: string, value: unknown): FigureState {
-  if (typeof value === "string" && value) return { url: deckFileUrl(token, value), state: "ok" };
+export function staticFigure(token: string, value: unknown, files?: Record<string, string>): FigureState {
+  if (typeof value === "string" && value) return { url: deckFileUrl(token, value, files), state: "ok" };
   return { url: null, state: "none" };
 }
 
-/** The URL of a deck-relative file, served by the deck's `files` route. */
-export function deckFileUrl(token: string, path: string): string {
-  return at(`${token}/files/${path.split("/").map(encodeURIComponent).join("/")}`);
+/**
+ * The URL of a deck-relative file, served by the deck's `files` route.
+ *
+ * @param files - content versions of the files changed since the page loaded;
+ *   a changed file's URL carries its version, so no cached copy answers for it.
+ */
+export function deckFileUrl(token: string, path: string, files?: Record<string, string>): string {
+  const version = files?.[path.replace(/^\.\//, "")];
+  return at(`${token}/files/${path.split("/").map(encodeURIComponent).join("/")}${version ? `?v=${encodeURIComponent(version)}` : ""}`);
 }
 
 /**
@@ -59,7 +65,7 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     limits: limitsOf(pack, layout, root?.props),
     selectedSlot: mode === "edit" ? state.selectedSlot : null,
     figure: (slot, value) => figure(id, slot, value),
-    fileUrl: (path) => `${deckFileUrl(state.token, path)}${state.files?.[path] ? `?v=${state.files[path]}` : ""}`,
+    fileUrl: (path) => deckFileUrl(state.token, path, state.files),
     onSlotMeasured: mode === "thumb" ? undefined : (m) => store.measured(id, m),
     onRenderError: (message) => record && store.renderFailed(id, record.rev, message),
     onCommit: (slot, value) => void store.commit(id, slot, value === "" ? null : value),

@@ -10,6 +10,7 @@ import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { DeckStore } from "./deckstore.js";
 import type { Hub } from "./hub.js";
+import { slashed } from "./settle.js";
 import type { Workspace } from "./workspace.js";
 
 export const WORKSPACE_CHANNEL = "workspace";
@@ -49,9 +50,9 @@ function rowFile(rel: string): string | null {
 export function watchDeckFolders(workspace: Workspace, hub: Hub): FSWatcher {
   const decksDir = workspace.config.decksDir;
   const timers = new Map<string, NodeJS.Timeout>();
-  const watcher = watch(decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /(^|\/)\.|\.tmp$/.test(relative(decksDir, p)) });
+  const watcher = watch(decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /(^|\/)\.|\.tmp$/.test(slashed(relative(decksDir, p))) });
   watcher.on("all", (_event, path) => {
-    const folder = rowFile(relative(decksDir, path));
+    const folder = rowFile(slashed(relative(decksDir, path)));
     if (!folder) return;
     clearTimeout(timers.get(folder));
     timers.set(folder, setTimeout(() => (timers.delete(folder), rescanDeck(workspace, hub, join(decksDir, folder))), SETTLE_MS).unref());
