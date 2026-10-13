@@ -3,7 +3,10 @@
  * region it is about, with no card, head line, close button or pointer. It
  * follows the slide as the window and panels change; below 900 px it docks to
  * the foot of the window. Esc discards the draft. A press anywhere else
- * leaves it: an empty draft is discarded, one with text or files is sent.
+ * leaves it: an empty draft is discarded, one with text or files is sent. It
+ * passes `floating` so the bar itself takes the `--glass-lift` shadow and
+ * reads as lifted above the slide; the Comments tab and thread reply bars
+ * stay flat.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { marksBounds, type Box, type Pack } from "@folio/core";
@@ -18,7 +21,7 @@ const DOCK_BELOW_PX = 900;
 const EDGE = 12;
 const TOP_ROW = 60;
 const STAYS_WITH_DRAFT = '[data-sketch-input], [data-chrome="sketch-toolbar"], [data-chrome="zoom"], [data-pan-hand]';
-const ON_THE_SLIDE = "[&_div:has(>textarea)]:shadow-[var(--glass-lift)] [&_p]:w-fit [&_p]:rounded-chip [&_p]:border [&_p]:border-line [&_p]:bg-raised [&_p]:py-0.5";
+const ON_THE_SLIDE = "[&_p]:w-fit [&_p]:rounded-chip [&_p]:border [&_p]:border-line [&_p]:bg-raised [&_p]:py-0.5";
 
 /** The anchor box on screen, from the slide's drawn rectangle. */
 function onScreen(anchor: Box, canvas: Pack["canvas"]): Rect | null {
@@ -152,6 +155,7 @@ function Bubble({ model, draft, anchor, canvas }: { model: CommentsModel; draft:
         onSend={() => void model.send()}
         sendLabel="Send"
         placeholder="What should change here?"
+        floating
       />
     </section>
   );
