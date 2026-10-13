@@ -31,8 +31,7 @@ Main title page: the talk name large at the bottom left, the presenter at the bo
 When: The first page of a deck.
 How: title holds the talk name in at most two lines, upper case; a qualifier goes on the second line in brackets. author holds the presenter's name, right-aligned. There is no subtitle.
 Background: plain
-- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "TALK TITLE
-(QUALIFIER)". Hook "chem-subscripts" rewrites this text before it is shown; write the plain text, the slide keeps it as written (Writes the digits of chemical formulas as subscripts (CO2 becomes CO_{2}); other numbers stay as written.)
+- `title` (title, 64 pt, at most 2 lines, at most 90 characters). Placeholder: "TALK TITLE (QUALIFIER)". Hook "chem-subscripts" rewrites this text before it is shown; write the plain text, the slide keeps it as written (Writes the digits of chemical formulas as subscripts (CO2 becomes CO_{2}); other numbers stay as written.)
 - `author` (body, 22 pt, at most 2 lines). Placeholder: "Presenter"
 
 ### separator

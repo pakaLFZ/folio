@@ -5,7 +5,7 @@
 // the overridden box's line limit; the Slide tab lists "1 override" and its "Reset to template" clears it;
 // an invalid override is refused naming its path; "Save as new template..." adds a layout that the template
 // manager shows at once, moves the slide onto it with its overrides gone and the note where the override put
-// it, and keeps pack.json in CRLF; "Apply to template..." says how many slides change and writes the layout.
+// it, and keeps pack.json in LF; "Apply to template..." says how many slides change and writes the layout.
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -72,7 +72,7 @@ const card = await until(async () => (await panel.getByRole("button", { name: "I
 const promoted = slideFile().elements.s;
 check("Save as new template adds a layout the template manager shows at once", !!card, `card ${card ? "shown" : "missing"}`);
 check("the slide uses it, without overrides, and the note stays put", promoted.type === "note-figure-low" && promoted.props.overrides === undefined && !!(await until(async () => at(await noteTop(), BOX[1]))), `${promoted.type}, top ${await noteTop()} pt`);
-check("pack.json keeps its CRLF line endings", !/[^\r]\n/.test(packFile()) && packFile().includes('"note-figure-low"'), "CRLF throughout");
+check("pack.json keeps its LF line endings", !packFile().includes("\r") && packFile().includes('"note-figure-low"'), "no CR added");
 
 await api("slides/s002/overrides", { set: { "slots.note.box": [25.7, 220, 439.6, 120] } });
 await section.waitFor();

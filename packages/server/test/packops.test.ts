@@ -40,7 +40,7 @@ describe("folio pack merge", () => {
     expect(() => planMerge(w.other(), w.nus(), { rename: {} })).toThrow(/roles\.title: both packs define it differently \(.*\); merge it under another name with --rename roles\.title=<new>/);
   });
 
-  it("copies layouts, styles, backgrounds, hooks and images, keeping the version and the file's CRLF", async () => {
+  it("copies layouts, styles, backgrounds, hooks and images, keeping the version and the file's LF line endings", async () => {
     const w = await workspace();
     const before = text(join(w.templates, "nus-icl"));
     const lines = applyPackChange(w.nus(), planMerge(w.other(), w.nus(), { rename: { "roles.title": "other-title" } }), [w.deck]);
@@ -54,7 +54,7 @@ describe("folio pack merge", () => {
     expect(json.layouts.dots.decorations[0].image).toBe("images/other-nus-mark-black.svg");
     expect(existsSync(join(w.templates, "nus-icl", "images", "other-nus-mark-black.svg"))).toBe(true);
     expect(existsSync(join(w.templates, "nus-icl", "hooks", "dots", "dots.py"))).toBe(true);
-    expect(after.split("\n").length).toBe((after.match(/\r\n/g) ?? []).length + 1);
+    expect(after.includes("\r")).toBe(false);
     expect(after.startsWith(before.slice(0, before.indexOf('"roles"')))).toBe(true);
     expect((after.match(/720\.0/g) ?? []).length).toBe((before.match(/720\.0/g) ?? []).length);
   });

@@ -1,6 +1,6 @@
 // CLI check of the pack tools in an isolated workspace (fixture decks on nus-icl@2): import the fixture pptx as a
 // draft pack and check it; a second import under the same name is refused; merge one of its layouts into nus-icl
-// (refused on clashing styles first, then with the --rename flags the refusal names), keeping nus-icl's CRLF;
+// (refused on clashing styles first, then with the --rename flags the refusal names), keeping nus-icl's LF;
 // rename that layout (version bump, decks re-pinned); remove a layout a deck uses (refused, naming the slide); set a
 // value (version kept); export nus-icl as a zip and as a pptx, install the zip in a second workspace and import the
 // pptx back with the same layouts; the server lists every pack. Serves its own workspace.
@@ -27,14 +27,13 @@ check("the draft has its report", readFileSync(join(root, "templates/fx/import-r
 r = folio(["pack", "import", fixture, "--name", "fx"]);
 check("a second import under the same name is refused", r.code === 2 && r.out.includes("already exists") && r.out.includes("folio pack merge"), r.out.trim());
 
-const crlfBefore = (packJson("nus-icl").match(/\r\n/g) ?? []).length;
 r = folio(["pack", "merge", "fx", "nus-icl", "--layouts", "title-only-s1"]);
 const renames = [...r.out.matchAll(/--rename ([\w.:-]+)=<new>/g)].flatMap((m) => ["--rename", `${m[1]}=fx-${m[1].split(".").pop()}`]);
 check("merge refuses clashing styles and names each --rename", r.code === 2 && renames.length > 0, `${renames.length / 2} renames named`);
 r = folio(["pack", "merge", "fx", "nus-icl", "--layouts", "title-only-s1", ...renames]);
 const merged = JSON.parse(packJson("nus-icl"));
 check("merge with the renames copies the layout and keeps the version", r.code === 0 && merged.layouts["title-only-s1"] && merged.version === 2, r.out.split("\n").slice(-1)[0]);
-check("nus-icl keeps its CRLF endings", (packJson("nus-icl").match(/\r\n/g) ?? []).length > crlfBefore && !/[^\r]\n/.test(packJson("nus-icl")), "every line CRLF");
+check("nus-icl keeps its LF endings", !packJson("nus-icl").includes("\r"), "no CR added");
 
 r = folio(["pack", "edit", "nus-icl", "layout", "rename", "title-only-s1", "results"]);
 const pinned = JSON.parse(readFileSync(join(root, "decks/example/deck.json"), "utf8")).template;

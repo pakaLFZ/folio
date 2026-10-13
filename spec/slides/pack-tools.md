@@ -223,7 +223,7 @@ pointing to `folio pack guide`.
     command names each deck it re-pinned. A deck pinned to another version is
     left alone and named.
 - **The file keeps its shape.** Edits are made in place in the text of
-  `pack.json`: its line endings (CRLF in `nus-icl` v2), its indent and every
+  `pack.json`: its line endings (LF in `nus-icl` v2 since 2026-10-13; CRLF kept where a pack uses it), its indent and every
   byte outside the changed members stay as they were.
 - Every write prints one line per change and the version it leaves.
 

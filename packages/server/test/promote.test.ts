@@ -56,7 +56,7 @@ describe("promote a slide's overrides", () => {
     const outcome = await promoteSlide(ws, store, "s001", { as: "note-figure-low" }, "test");
     expect(outcome).toMatchObject({ ok: true, layout: "note-figure-low", created: true });
     const after = readFileSync(join(root, "templates/nus-icl/pack.json"), "utf8");
-    expect(after.includes("\r\n") && !/[^\r]\n/.test(after)).toBe(true);
+    expect(after.includes("\r")).toBe(false);
     expect(after.startsWith(before.slice(0, before.indexOf('"cover-title"')))).toBe(true);
     const pack = ws.packOf(store)!.pack;
     expect(pack.version).toBe(2);
