@@ -9,6 +9,7 @@
  * When everything is laid out it sets `window.__FOLIO_READY__ = true` and
  * `window.__FOLIO_MEASURE__ = {slideId: {rev, slots: MeasuredSlot[], renderError?}}`;
  * `renderError` says why a slide threw or drew no layout (FOLIO-RND-001).
+ * Until then `window.__FOLIO_PENDING__()` names what it is still waiting for.
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { FolioComment, MeasuredSlot, Pack, SlideMeasurement } from "@folio/core";
@@ -19,6 +20,7 @@ import type { SlideEnv } from "../slide/env";
 import { installPackFonts } from "../slide/fonts";
 import { SlideView } from "../slide/SlideView";
 import { deckFileUrl, limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
+import { pendingItems } from "./pending";
 
 declare global {
   interface Window {
@@ -110,6 +112,7 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
   const failed = useRef<Record<string, string>>({});
   const fonts = usePrintReady(pack, slides, figure, comment, measured, failed);
+  useEffect(() => void (window.__FOLIO_PENDING__ = () => pendingItems({ "the slide files": !!slides, "the pack fonts": fonts, "the hook states": !!figure, "the comment": comment !== undefined })), [slides, fonts, figure, comment]);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
   if (!slides || !fonts || !figure || comment === undefined) return null;
   return (

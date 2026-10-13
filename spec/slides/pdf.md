@@ -70,6 +70,30 @@
   build is named the same way. `FOLIO_WEB_DIST` points the server at another
   build (the checks use it to serve a copy).
 
+### A whole deck prints in seconds, and a stuck print says what it waits for
+
+- `folio shot decks/canterbury-collaboration-3 --sheet` and `folio check` of
+  that deck (12 slides, about 20 pictures) both failed with a bare
+  "page.waitForFunction: Timeout 60000ms exceeded", while one slide shot in
+  about a second *(found 2026-10-13)*. The print page stacks every slide in
+  one column (12 slides is about 8,600 px), and its pictures were
+  `loading="lazy"`: headless Chromium never scrolls, so the 12 pictures more
+  than about 3,700 px down never started loading, and the page waited on them
+  forever. Measured on a copy of the deck: before, timeout at 60 s; after,
+  `shot --sheet` 2.3 s, `check` 1.8 s, `pdf` 2.8 s, `pptx` 5.4 s.
+- On the print page (`mode: "print"`) every picture (figure slots, the
+  layout's background and its decoration images) loads eagerly; the editor,
+  View and thumbnails keep lazy loading (`imageLoading` in
+  `packages/web/src/slide/env.tsx`).
+- Until it is ready the print page publishes `window.__FOLIO_PENDING__()`:
+  its own loads not yet in (the slide files, the pack fonts, the hook states,
+  the comment), then every picture not loaded and every table still reading
+  its file, each as `<slide>/<slot>`. When the ready wait times out,
+  `openPrintPage` (the one wait `shot`, `check`, `pdf`, `pptx` and the export
+  routes share) fails with "the print page was not ready after 60 s; still
+  waiting for s006/fig:a image <url>; ..." (eight items, then "and N more"),
+  or says the page never started drawing and names `pnpm build:web`.
+
 ### Export button
 
 - The newer PowerPoint export demand makes Download open a two-choice popover, PDF and PowerPoint (.pptx), with tooltip "Download". Choosing PDF still uses this section's PDF route and downloads through the browser. See `pptx-export.md`. *(user, 2026-10-13)* A third choice, Folio deck (.folio.zip), was added the same day (`pptx-export.md`, `deck-export.md`).
@@ -109,6 +133,8 @@
 - A slide that failed to render reported as clean, or printed as a white page.
   *(user, 2026-10-13)*
 - A stale web build served without a word.
+- A lazy picture on the print page, or a print wait that times out without
+  naming the slide, slot and file it was still waiting for.
 - A second renderer for print (react-pdf, a template engine): line breaks would
   differ from the live view.
 - The export button writing `decks/<name>.pdf` (or a numbered copy) into the
@@ -140,6 +166,12 @@ and a red error box in the picture; an old build prints the `pnpm build:web`
 line and a fresh one does not. `packages/core/test/rendercheck.test.ts`,
 `packages/server/test/webbuild.test.ts`, the RND case in
 `packages/server/test/checks.test.ts`.
+`e2e/print-tall.mjs`: twelve figure slides added to a copy of
+`decks/example`; `shot --sheet`, `check` and `pdf` of the whole deck finish
+in under 30 s, every picture has loaded when the page is ready, and a picture
+whose request never answers makes the print page fail naming `t07/fig:a` and
+its file (without the fix all three time out at 60 s). The `notReady`
+messages in `packages/server/test/pdf.test.ts`.
 `e2e/export-pdf.mjs`: the button, the toast text and its place (below the
 top row, centred between the panes), a Playwright download event with a
 `.pdf` filename and valid PDF bytes, and that no file lands in the

@@ -34,11 +34,29 @@ export async function openPrintPage(browser: Browser, base: string, token: strin
   const page = await browser.newPage(pageOptions);
   const query = `${slides?.length ? `&slides=${slides.join(",")}` : ""}${drafts ? "&drafts=1" : ""}`;
   await page.goto(`${base}/${token}/?print=1${query}`, { waitUntil: "load" });
-  await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs });
+  await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs }).catch(async (error: Error) => {
+    if (!/Timeout/.test(error.message)) throw error;
+    const pending = await page.evaluate(() => window.__FOLIO_PENDING__?.() ?? null).catch(() => null);
+    await page.close();
+    throw new Error(notReady(timeoutMs, pending));
+  });
   const error = await page.evaluate(() => window.__FOLIO_ERROR__);
   if (error) throw new Error(`print page failed: ${error}`);
   const measured = await page.evaluate(() => window.__FOLIO_MEASURE__ ?? {});
   return { page, measured };
+}
+
+/**
+ * Why the print page was given up on, naming what it still waited for.
+ *
+ * @param pending - the page's own list, or null when the page never started.
+ */
+export function notReady(timeoutMs: number, pending: string[] | null): string {
+  const after = `the print page was not ready after ${Math.round(timeoutMs / 1000)} s`;
+  if (!pending) return `${after}: the page never started drawing (run pnpm build:web if the web app is stale)`;
+  if (!pending.length) return `${after}: nothing is still loading, but the page never finished laying out`;
+  const shown = pending.slice(0, 8).join("; ");
+  return `${after}; still waiting for ${shown}${pending.length > 8 ? `; and ${pending.length - 8} more` : ""}`;
 }
 
 export interface PrintedDeck {
@@ -204,5 +222,6 @@ declare global {
     __FOLIO_READY__?: boolean;
     __FOLIO_ERROR__?: string;
     __FOLIO_MEASURE__?: Record<string, SlideMeasurement>;
+    __FOLIO_PENDING__?: () => string[];
   }
 }
