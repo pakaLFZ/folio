@@ -42,10 +42,11 @@ export function useSize<T extends HTMLElement>() {
  * @param props.insetLeft - room taken by the rail, in px.
  * @param props.insetRight - room taken by the panel, in px.
  * @param props.overlay - drawn over the slide in canvas coordinates.
+ * @param props.cursor - the chosen tool's pointer, for the column's slides.
  * @param props.onZoom - the zoom's current value and reset, lifted to the top
  *   row's zoom chip (chrome.tsx) since it floats outside the scene.
  */
-export function Scene({ store, state, pack, figure, insetLeft, insetRight, insetBottom, overlay, onZoom }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; insetLeft: number; insetRight: number; insetBottom: number; overlay?: ReactNode; onZoom?: (zoom: Zoom) => void }) {
+export function Scene({ store, state, pack, figure, insetLeft, insetRight, insetBottom, overlay, cursor, onZoom }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; insetLeft: number; insetRight: number; insetBottom: number; overlay?: ReactNode; cursor?: string; onZoom?: (zoom: Zoom) => void }) {
   const { ref, size } = useSize<HTMLElement>();
   const sheet = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -79,7 +80,7 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
     <main ref={ref} className="fixed inset-0 z-[0] flex overflow-hidden" style={room} data-pan-x={pan.x} data-pan-y={pan.y} onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))} onDoubleClick={(e) => e.target === e.currentTarget && reset()}>
       {columnMode ? (
         state.manifest.length ? (
-          <ColumnScene store={store} state={state} pack={pack} figure={figure} scale={fit * zoom} containerRef={column} />
+          <ColumnScene store={store} state={state} pack={pack} figure={figure} scale={fit * zoom} cursor={cursor} containerRef={column} />
         ) : (
           <p className="m-auto text-ink-faint">This deck has no slides yet. Agents add them with folio new.</p>
         )

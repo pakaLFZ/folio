@@ -169,6 +169,12 @@
     middle) hands `current` to a neighbour. A re-render never scrolls the
     column; it moves only when `current` changes to a slide other than the
     one in the middle;
+  - "for some reason the cursor canot go to the select tool when zoom <
+    100%" / "the native pointer, meaning not the tool" *(user, 2026-10-13)*.
+    Read as: over the column's slides the pointer is the chosen tool's own,
+    as over the single slide (an arrow with Select, the comment tools' own
+    pointers, a crosshair with Shape or Text), never the browser's hand. The
+    tools still act only at 100% or above;
   - column slides render read-only, in the rail's own "thumb" mode: no text
     editing, no region/shape tools, no comment pins, and never a source of
     overflow-warning measurement (that still comes from the single-slide view

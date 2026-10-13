@@ -253,6 +253,18 @@ for (const id of [railIds[6], railIds[0], railIds.at(-1), railIds[6]]) {
   check(`a rail click in the column goes to ${id} and stays there`, urlSlide() === id && inView, `slide ${urlSlide()}, ${id} at y ${box?.y.toFixed(0)}-${(box?.y + box?.height).toFixed(0)} in ${scene.y.toFixed(0)}-${(scene.y + scene.height).toFixed(0)}`);
 }
 
+// The column's slides show the chosen tool's own pointer, never the browser's hand ("the native pointer,
+// meaning not the tool", user, 2026-10-13): an arrow with Select, the pen with Pen.
+const cursorOnSlide = () => page.evaluate(() => {
+  const r = document.querySelector("main [data-column-slide][data-current]").getBoundingClientRect();
+  return getComputedStyle(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)).cursor;
+});
+const selectCursor = await cursorOnSlide();
+await page.keyboard.press("p");
+const penCursor = await cursorOnSlide();
+await page.keyboard.press("v");
+check("a column slide shows the arrow with Select and the pen with Pen, never the hand", ["auto", "default"].includes(selectCursor) && penCursor.startsWith("url("), `${selectCursor} / ${penCursor.slice(0, 60)}`);
+
 // A wheel scroll in the column is never pulled back to centre a slide ("when I scroll in this mode,
 // the main page jump", user, 2026-10-13): each step leaves the column where the wheel put it.
 const columnTop = () => page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);

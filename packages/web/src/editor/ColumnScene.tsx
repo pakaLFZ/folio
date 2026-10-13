@@ -28,11 +28,11 @@ export function columnPitch(pack: Pack, scale: number): number {
 }
 
 /** One slide, drawn with its real content; the window around it decides whether it is mounted at all (a placeholder stands in otherwise). */
-function Slot({ store, state, pack, figure, id, width, height }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; width: number; height: number }) {
+function Slot({ store, state, pack, figure, id, width, height, cursor }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; width: number; height: number; cursor?: string }) {
   const record = state.slides[id];
   useEffect(() => void store.ensure(id), [id, store]);
   return (
-    <div data-column-slide={id} data-current={state.current === id || undefined} className="mx-auto flex-none cursor-pointer bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line" style={{ width, height, marginBottom: GAP }} onClick={() => store.set((s) => ({ ...s, current: id }))}>
+    <div data-column-slide={id} data-current={state.current === id || undefined} className="mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line" style={{ width, height, marginBottom: GAP, cursor: cursor ?? "default" }} onClick={() => store.set((s) => ({ ...s, current: id }))}>
       {record ? <SlideView spec={record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : null}
     </div>
   );
@@ -92,7 +92,7 @@ function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: strin
  * @param containerRef - exposed so Scene.tsx can read `scrollTop` from it
  *   when picking the slide under the pointer on a ctrl+wheel step.
  */
-export function ColumnScene({ store, state, pack, figure, scale, containerRef }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; containerRef: RefObject<HTMLDivElement | null> }) {
+export function ColumnScene({ store, state, pack, figure, scale, cursor, containerRef }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; cursor?: string; containerRef: RefObject<HTMLDivElement | null> }) {
   const width = pack.canvas.w * PX_PER_PT * scale;
   const height = pack.canvas.h * PX_PER_PT * scale;
   const pitch = columnPitch(pack, scale);
@@ -105,7 +105,7 @@ export function ColumnScene({ store, state, pack, figure, scale, containerRef }:
         i < range.first || i > range.last ? (
           <div key={id} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
         ) : (
-          <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} width={width} height={height} />
+          <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} width={width} height={height} cursor={cursor} />
         ),
       )}
     </div>

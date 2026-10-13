@@ -71,6 +71,8 @@ export interface EditorExtensions {
   asked?: Set<string>;
   /** Floating chrome drawn over the scene (the comment toolbar). */
   chrome?: ReactNode;
+  /** The pointer of the chosen tool, shown over the slides of the column below 100% zoom. */
+  cursor?: string;
   /** A tab to switch to, as `tab` or `tab:reason`; a new value switches the panel. */
   focusTab?: string | null;
 }
@@ -110,7 +112,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
-      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} onZoom={onZoom} />
+      <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} cursor={ext.cursor} onZoom={onZoom} />
       <ElementMenu store={store} state={state} pack={pack} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} asked={ext.asked} open={railOpen} thumbWidth={sizing.thumb} />
       <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />

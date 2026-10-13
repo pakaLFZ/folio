@@ -19,7 +19,7 @@ import { CommentBubble } from "./comments/CommentBubble";
 import { CommentToolbar } from "./comments/CommentToolbar";
 import { dropShapeTool, selectedItem, ShapeToolButton } from "./editor/ShapeTools";
 import { TextToolButton } from "./editor/TextTools";
-import { Sketch } from "./comments/Sketch";
+import { Sketch, toolCursor } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
 import { subscribe } from "./stream/client";
 import { useQuestionList } from "./questions/useQuestions";
@@ -57,6 +57,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
+    cursor: state.mode !== "edit" ? undefined : state.shapeTool || state.textTool ? "crosshair" : toolCursor(comments.tool),
     focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
     warned: warnings.warned,
     tabs: [

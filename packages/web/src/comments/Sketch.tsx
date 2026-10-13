@@ -18,7 +18,12 @@ import selectCursor from "./select-cursor.svg?url";
 import penCursor from "./pen-cursor.svg?url";
 import rectCursor from "./rect-cursor.svg?url";
 import arrowCursor from "./arrow-cursor.svg?url";
-import type { CommentsModel } from "./useComments";
+
+/** The pointer each comment tool shows over a slide; the Cursor tool keeps the browser's own. */
+export function toolCursor(tool: Tool): string {
+  return { cursor: "auto", region: `url("${selectCursor}") 8 8, crosshair`, pen: `url("${penCursor}") 7 25, crosshair`, rect: `url("${rectCursor}") 6 6, crosshair`, arrow: `url("${arrowCursor}") 7 25, crosshair`, eraser: `url("${eraserCursor}") 6 25, auto` }[tool];
+}
+import type { Tool, CommentsModel } from "./useComments";
 
 /**
  * Convert a pointer position to canvas units.
@@ -55,7 +60,7 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const root = record?.spec ? record.spec.elements[record.spec.root] : undefined;
   const layout = root ? slideLayout(pack, root.type, root.props) : undefined;
   const { live, setLive, down, move, up } = usePointerSketch(svg, model, sketching, layout, !!draft);
-  const cursor = { cursor: "auto", region: `url("${selectCursor}") 8 8, crosshair`, pen: `url("${penCursor}") 7 25, crosshair`, rect: `url("${rectCursor}") 6 6, crosshair`, arrow: `url("${arrowCursor}") 7 25, crosshair`, eraser: `url("${eraserCursor}") 6 25, auto` }[model.tool];
+  const cursor = toolCursor(model.tool);
   if (!active) return null;
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: sketching ? undefined : "none", cursor }}>
