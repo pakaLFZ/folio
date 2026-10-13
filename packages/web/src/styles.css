@@ -463,6 +463,13 @@
     overflow: visible;
   }
 
+  /* Belt for SlideView's drag guard (useNoNativeDrag): disarms the first
+     paint, before its effect has run. */
+  .folio-slide img,
+  .folio-slide a {
+    -webkit-user-drag: none;
+  }
+
   .folio-text {
     outline: none;
     hyphens: manual;
