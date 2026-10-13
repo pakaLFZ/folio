@@ -73,7 +73,7 @@ export function useInbox(filter: string): InboxData | null {
     const load = () => void call<InboxData>(`api/inbox?${filter}`).then(setData, () => {});
     const soon = () => (clearTimeout(pending), (pending = setTimeout(load, 60)));
     load();
-    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" || m.type.startsWith("question.") ? soon() : undefined));
+    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" ? soon() : undefined));
     const timer = setInterval(load, 30_000);
     return () => (off(), clearInterval(timer), clearTimeout(pending));
   }, [filter]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAnswers, checkQuestionnaire, initialAnswers, questionRow, withAnswers, type Questionnaire } from "../src/index.js";
+import { checkAnswers, checkQuestionnaire, commentTurn, initialAnswers, questionMessageText, withAnswers, type CommentMessage, type Questionnaire } from "../src/index.js";
 
 const good = {
   title: "Which framing?",
@@ -46,6 +46,10 @@ describe("checkQuestionnaire", () => {
     expect(p).toContain('region: points at a slide; give "slide": "<slide id>" with it');
     expect(p).toContain('questions[0].options: only a single or multi question takes options; remove it or change "kind"');
   });
+  it("takes a comment id and refuses a blank one", () => {
+    expect(checkQuestionnaire({ ...good, comment: "c1" }).ok).toBe(true);
+    expect(problemsOf({ ...good, comment: "" })).toEqual(["comment: must be a non-empty string, or left out"]);
+  });
 });
 
 describe("checkAnswers", () => {
@@ -60,7 +64,7 @@ describe("checkAnswers", () => {
 });
 
 describe("answer flow", () => {
-  const q: Questionnaire = { ...(good as unknown as Questionnaire), id: "q1", deck: "d", asker: "w1", status: "open", answers: null, history: [], createdAt: "2026-10-13T00:00:00Z", updatedAt: "2026-10-13T00:00:00Z" };
+  const q: Questionnaire = { ...(good as unknown as Questionnaire), id: "q1", deck: "d", comment: "c1", asker: "w1", status: "open", answers: null, history: [], createdAt: "2026-10-13T00:00:00Z", updatedAt: "2026-10-13T00:00:00Z" };
   it("starts from the defaults, then from the last answers", () => {
     expect(initialAnswers(q)).toEqual({ keep: ["a"] });
     const once = withAnswers(q, { framing: "Numbers", notes: "x" }, "user", "2026-10-13T01:00:00Z");
@@ -71,8 +75,11 @@ describe("answer flow", () => {
     const twice = withAnswers(once, { framing: "Mechanism", notes: "y" }, "user", "t2");
     expect([once.status, once.answers!.round, twice.answers!.round, twice.history.length, twice.history[0]!.values.framing]).toEqual(["answered", 1, 2, 1, "Numbers"]);
   });
-  it("is a Questions card on the board", () => {
-    const row = questionRow(q, "Example");
-    expect([row.view, row.lastMessage, row.lastAuthor, row.questionCount, row.slide]).toEqual(["questions", "Which framing?", "w1", 4, "s002"]);
+  it("is a thread message whose answer hands the turn back to the agent", () => {
+    const asked: CommentMessage = { author: "w1", at: "t1", text: questionMessageText({ title: "T", intro: "I" }), question: { id: "q1", status: "open" } };
+    const thread: CommentMessage[] = [{ author: "user", at: "t0", text: "which colour?" }, asked];
+    expect([asked.text, commentTurn(thread)]).toEqual(["T\n\nI", "user"]);
+    expect(commentTurn([thread[0]!, { ...asked, question: { id: "q1", status: "answered" } }])).toBe("agent");
+    expect(commentTurn([thread[0]!, { ...asked, question: { id: "q1", status: "withdrawn" } }])).toBe("user");
   });
 });

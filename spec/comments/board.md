@@ -72,13 +72,11 @@
   - `folio inbox`, `folio comment next` and agents are unaffected: they see
     every deck unless they filter.
 
-- `/inbox` shows the agents' open questionnaires, the user's drafts and
-  every comment of every deck as cards in seven columns, left to right
-  ~~(six columns, Drafts first)~~ *superseded 2026-10-13 by the Questions
-  column, `questions.md`*:
-  - **Questions**: open questionnaires agents ask the user, newest first;
-    they neither drag nor take a drop and have no Clear all (see
-    `questions.md`).
+- `/inbox` shows the user's drafts and every comment of every deck as cards
+  in six columns, left to right. ~~Seven columns, a **Questions** column
+  first~~ *(superseded 2026-10-13: "the question component lives within the
+  tiny conversation within the comment conversation list"; a questionnaire
+  is a message in its comment's chat, `questions.md`)*:
   - **Drafts**: the user's unsent comments (`.folio/drafts/`), newest saved
     first. Agents never see them; they are not tasks yet.
   - **Queue**: open, the agent's turn, unclaimed; in priority order, top first.
@@ -223,13 +221,13 @@
   the top bar opens a small glass popover, operable by keyboard and closed by
   Esc or a click outside. It holds a list of rows, each a label and a control;
   a later setting is one more row. It holds one switch per column, in board
-  order: "Show Questions column" *(added 2026-10-13)*, "Show Drafts column", "Show Queue column", "Show In progress
+  order: ~~"Show Questions column"~~ *(added and removed 2026-10-13 with the
+  column)*, "Show Drafts column", "Show Queue column", "Show In progress
   column", "Show Review column", "Show Held column", "Show Done column", all
   on by default. (Supersedes the single "Show Done column" row.)
 - A hidden column leaves the layout and the remaining columns share the
   width; counts, drags between the shown columns and the card buttons work as
-  before. At least one column stays shown, Questions counted like any
-  other: the switch of the last shown
+  before. At least one column stays shown: the switch of the last shown
   column is disabled.
 - Drag and drop ignores hidden columns: they are neither sources nor targets.
 - Hidden cards still exist and still match a search: while a search is
@@ -300,7 +298,7 @@
 - A column squeezed thinner than 280 px to fit seven columns in a narrow
   window (fixed 2026-10-13: a column's floor is 280 px, the board scrolls
   horizontally past it instead).
-- A `ChatPanel`/`QuestionPanel` that reserves board width or header padding
+- A `ChatPanel` that reserves board width or header padding
   for itself (a spacer column, `sm:pr-[400px]` on the header): it is a fixed
   overlay, so it never changes a column's width or the header's layout
   (fixed 2026-10-13; see `chat-and-following.md`).
@@ -326,11 +324,11 @@ top card and it moves to In progress; a held card raises no note and agents
 skip it; dragging back releases it; dragging to Done archives it; no card
 renders its comment's slot list; the settings button opens its popover
 with one switch per column; turning "Show Done column" off removes Done
-while the other six stay (~~five~~, superseded 2026-10-13 by Questions) and the URL says `hide=done`, the choice survives
+while the other five stay and the URL says `hide=done`, the choice survives
 a reload, and turning it on brings Done back with its count; hiding all but
-Queue (Questions included) disables Queue's switch; an old `folio.board.showDone = "0"` key
-alone still hides Done; Questions then Drafts come first (~~Drafts first~~,
-superseded 2026-10-13) and Drafts is not draggable;
+Queue disables Queue's switch; an old `folio.board.showDone = "0"` key
+alone still hides Done; Drafts comes first and is not draggable, and there
+is no Questions column or "Show Questions column" switch;
 Space, ArrowRight, Space moves a card one column; a refused move returns with
 a note; a plain click still opens the card; no Author input, Following
 toggle, slot filter or native `<select>` on the bar; picking a deck from the

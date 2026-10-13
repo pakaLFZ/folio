@@ -30,6 +30,14 @@ export interface CommentMessage {
   slideRev?: string;
   shots?: Shots;
   attachments?: Attachment[];
+  /** The questionnaire this message asks, with its status mirrored from `questions/<id>.json`. */
+  question?: QuestionRef;
+}
+
+/** A questionnaire as a thread message carries it. */
+export interface QuestionRef {
+  id: string;
+  status: "open" | "answered" | "withdrawn";
 }
 
 export interface ComponentSnapshot {
@@ -96,11 +104,12 @@ export function intersectingSlots(region: Box, layout: Layout): string[] {
  *
  * @param thread - the messages, oldest first.
  * @param user - the name the user writes under.
- * @returns `agent` when the user wrote last, `user` when a worker did.
+ * @returns `agent` when the user wrote last or answered the questionnaire a
+ *   worker asked last, `user` when a worker did otherwise.
  */
 export function commentTurn(thread: CommentMessage[], user = "user"): "agent" | "user" {
   const last = thread[thread.length - 1];
-  return !last || last.author === user ? "agent" : "user";
+  return !last || last.author === user || last.question?.status === "answered" ? "agent" : "user";
 }
 
 /**

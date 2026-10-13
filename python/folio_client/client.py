@@ -230,12 +230,15 @@ class Deck:
         r = _call(f"{self.base}/api/inbox/claim", "POST", {}, {"x-folio-worker": self.worker})
         return r["comment"]
 
-    def ask(self, questionnaire: dict[str, Any]) -> dict[str, Any]:
-        """Ask the user a questionnaire as this worker; returns the stored record (its ``id`` included).
+    def ask(self, questionnaire: dict[str, Any], comment: str | None = None) -> dict[str, Any]:
+        """Ask the user a questionnaire as this worker, as a message in comment ``comment``'s chat;
+        without ``comment`` a new comment conversation is started. Returns the stored record
+        (its ``id`` and ``comment`` included).
 
         Raises FolioError (422) whose ``problem["problems"]`` names each refused field and its fix.
         """
-        return _call(self.url("questions"), "POST", questionnaire, {"x-folio-worker": self.worker})
+        body = {**questionnaire, "comment": comment} if comment else questionnaire
+        return _call(self.url("questions"), "POST", body, {"x-folio-worker": self.worker})
 
     def questions(self) -> list[dict[str, Any]]:
         """Every questionnaire of the deck, any status, oldest first."""

@@ -33,12 +33,13 @@ export function attachServices(app: FolioApp, run: boolean): Services {
   if (existing) return existing;
   const hooks = new HookService(app, app.config.memoryMb);
   const comments = new CommentService(app);
-  const questions = new QuestionService(app);
+  const questions = new QuestionService(app, comments);
   let base = `http://127.0.0.1:${app.config.port}`;
   const shots = run ? new PlaywrightShots(() => base) : null;
   const pdfBrowser = run ? new PdfBrowser() : null;
   comments.shots = shots;
   if (run) hooks.start();
+  if (run) questions.adoptAll();
   app.deckSummary = (store) => {
     const warnings = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent" && !w.ack);
     const count = (s: string) => warnings.filter((w) => w.severity === s).length;

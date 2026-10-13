@@ -16,7 +16,8 @@
  * Edit. In View the list is read-only: no
  * input bar, no Resolve. A closed card with an unread reply shows a bell at
  * the same top-left corner; selecting the card clears it. A comment that was
- * just sent opens closed, like any other card.
+ * just sent opens closed, like any other card. When the first message asks a
+ * questionnaire, opening the card adds its form under the bubble.
  */
 import { Bell, Check } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -26,6 +27,7 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { InputBar } from "../ui/InputBar";
 import { Tip } from "../ui/tooltip";
+import { QuestionMessage } from "../questions/QuestionMessage";
 import { bubbleClass, Chat, MessageItem, USER } from "./Chat";
 import type { CommentsModel, CommentView, Upload } from "./useComments";
 
@@ -74,6 +76,7 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
       {selected ? (
         <>
           {c.orphaned ? <p className="text-[12px] text-danger">{c.orphaned}</p> : null}
+          {first?.question ? <QuestionMessage deck={c.deck} question={first.question} title={false} /> : null}
           <Chat comment={c} compact from={1} reply={!readOnly} openOnClick={false} />
         </>
       ) : null}

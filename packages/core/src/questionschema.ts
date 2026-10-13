@@ -5,7 +5,7 @@
  */
 import type { Question, QuestionnaireInput } from "./questions.js";
 
-const TOP_KEYS = ["title", "intro", "slide", "region", "asker", "questions"];
+const TOP_KEYS = ["title", "intro", "slide", "region", "asker", "comment", "questions"];
 const QUESTION_KEYS = ["id", "prompt", "kind", "options", "other", "min", "max", "placeholder", "required", "default"];
 const KINDS = ["single", "multi", "text", "long"];
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -22,7 +22,7 @@ function unknownKeys(obj: Record<string, unknown>, allowed: string[], at: string
 function topProblems(input: Record<string, unknown>): string[] {
   const out = unknownKeys(input, TOP_KEYS, "");
   if (!isText(input.title)) out.push('title: required; give "title": "what you are asking, in a few words"');
-  for (const k of ["intro", "slide", "asker"]) if (input[k] !== undefined && !isText(input[k])) out.push(`${k}: must be a non-empty string, or left out`);
+  for (const k of ["intro", "slide", "asker", "comment"]) if (input[k] !== undefined && !isText(input[k])) out.push(`${k}: must be a non-empty string, or left out`);
   const region = input.region;
   if (region !== undefined) {
     if (!Array.isArray(region) || region.length !== 4 || !region.every((n) => typeof n === "number" && Number.isFinite(n))) out.push("region: must be [x, y, w, h] in pt on the slide's canvas");

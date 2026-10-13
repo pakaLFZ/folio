@@ -14,17 +14,17 @@ import { readDraft, submitAnswers, writeDraft } from "./useQuestions";
 
 type Values = Record<string, AnswerValue | undefined>;
 
-/** The title, who asked, where, and the intro. */
-function FormHead({ q }: { q: Questionnaire }) {
+/** The title, who asked, where, and the intro; `title` false leaves out what a bubble above already shows. */
+function FormHead({ q, title = true }: { q: Questionnaire; title?: boolean }) {
   return (
     <header className="flex flex-col gap-1">
-      <h2 className="text-[13px] font-medium leading-snug text-ink">{q.title}</h2>
+      {title ? <h2 className="text-[13px] font-medium leading-snug text-ink">{q.title}</h2> : null}
       <p className="flex flex-wrap gap-x-2 text-[11px] text-ink-faint">
         <span className="num">{q.asker}</span>
         {q.slide ? <span className="num">{q.slide}</span> : null}
         <span className="num">{ago(q.createdAt)}</span>
       </p>
-      {q.intro ? <p className="whitespace-pre-line text-[12px] leading-relaxed text-ink-muted">{q.intro}</p> : null}
+      {title && q.intro ? <p className="whitespace-pre-line text-[12px] leading-relaxed text-ink-muted">{q.intro}</p> : null}
     </header>
   );
 }
@@ -86,14 +86,15 @@ function missingNote(refused: { prompt: string; problem: string }[]): string {
  *
  * @param props.token - the deck.
  * @param props.q - the questionnaire, kept live by the caller.
+ * @param props.title - false leaves out the title and intro, shown by the bubble above it.
  */
-export function QuestionForm({ token, q }: { token: string; q: Questionnaire }) {
+export function QuestionForm({ token, q, title = true }: { token: string; q: Questionnaire; title?: boolean }) {
   const [editing, setEditing] = useState(q.status === "open");
   const { values, touched, change, reset } = useAnswerDraft(token, q);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (q.status === "withdrawn") return <section aria-label={q.title} className="flex flex-col gap-4"><FormHead q={q} /><ReadBack q={q} /></section>;
-  if (!editing && q.answers) return <section aria-label={q.title} className="flex flex-col gap-4"><FormHead q={q} /><ReadBack q={q} onEdit={() => (reset(), setEditing(true))} /></section>;
+  if (q.status === "withdrawn") return <section aria-label={q.title} className="flex flex-col gap-4"><FormHead q={q} title={title} /><ReadBack q={q} /></section>;
+  if (!editing && q.answers) return <section aria-label={q.title} className="flex flex-col gap-4"><FormHead q={q} title={title} /><ReadBack q={q} onEdit={() => (reset(), setEditing(true))} /></section>;
   const toSend = answersToSend(q.questions, values as Record<string, AnswerValue>);
   const refused = checkAnswers(q.questions, toSend);
   const problemOf = (id: string) => {
@@ -114,8 +115,8 @@ export function QuestionForm({ token, q }: { token: string; q: Questionnaire }) 
     }
   };
   return (
-    <form aria-label={q.title} className="flex flex-col gap-5" onSubmit={(e) => (e.preventDefault(), refused.length || busy ? undefined : void submit())}>
-      <FormHead q={q} />
+    <form aria-label={q.title} className="flex flex-col gap-4" onSubmit={(e) => (e.preventDefault(), refused.length || busy ? undefined : void submit())}>
+      <FormHead q={q} title={title} />
       {q.questions.map((x) => <QuestionField key={x.id} q={x} value={values[x.id]} onChange={(v) => change(x.id, v)} problem={problemOf(x.id)} />)}
       <footer className="flex flex-col gap-2 border-t border-line-soft pt-3">
         {refused.length ? <p data-missing className="text-[11px] leading-snug text-ink-muted">{missingNote(refused)}</p> : null}

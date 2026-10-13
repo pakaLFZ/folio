@@ -3,7 +3,7 @@
  * float over its header, one row with the panel toggle, same top and height
  * as every other corner control; tabs at the foot.
  */
-import { Inbox, Layers, MessageCircleQuestionMark, MessageSquare, ListOrdered } from "lucide-react";
+import { Inbox, Layers, MessageSquare, ListOrdered } from "lucide-react";
 import type { ReactNode } from "react";
 import { at } from "../boot";
 import { cn } from "../ui/cn";
@@ -22,7 +22,7 @@ export interface PanelTab {
   body: ReactNode;
 }
 
-export const TAB_ICONS = { slide: <Layers />, comments: <MessageSquare />, queue: <ListOrdered />, questions: <MessageCircleQuestionMark /> };
+export const TAB_ICONS = { slide: <Layers />, comments: <MessageSquare />, queue: <ListOrdered /> };
 
 /**
  * The inbox address, naming the deck and slide it was opened from so the

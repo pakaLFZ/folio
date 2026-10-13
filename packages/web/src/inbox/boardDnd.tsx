@@ -4,7 +4,7 @@
  * under it opens one where it will land. Mouse, touch and keyboard drive the
  * same moves; the server call follows the drop, and a refused move animates
  * the card back with a note saying why. Only the task columns take part:
- * the Drafts and Questions columns, and any column the board hides, are neither a source nor
+ * the Drafts column, and any column the board hides, are neither a source nor
  * a target.
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -24,7 +24,7 @@ type Settled = { id: string; to: string; items: Items };
 export type Returning = { id: string; rect: DOMRect };
 
 const COLUMN = "col:";
-const NOT_TASKS = ["drafts", "questions"];
+const NOT_TASKS = ["drafts"];
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 export const DURATION = 180;
 

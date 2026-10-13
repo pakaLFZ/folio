@@ -1,5 +1,5 @@
 /**
- * The board's columns: the agents' Questions, Drafts, then the task columns Queue, In progress,
+ * The board's columns: Drafts, then the task columns Queue, In progress,
  * Review, Held and Done. Task cards drag between the task columns; drafts are
  * not tasks yet, so the Drafts column neither gives nor takes a card.
  */
@@ -11,12 +11,10 @@ import { BoardCard, type Move } from "./BoardCard";
 import { useDropColumn, type BoardColumn } from "./boardDnd";
 import { ColumnCards, DragCard } from "./boardDndParts";
 import { ClearColumn } from "./ClearColumn";
-import { QuestionCard } from "../questions/QuestionCard";
 
 export type Column = BoardColumn & { view: InboxView };
 
 export const COLUMNS: Column[] = [
-  { view: "questions", title: "Questions", drop: null },
   { view: "drafts", title: "Drafts", drop: null },
   { view: "queue", title: "Queue", drop: "queue" },
   { view: "progress", title: "In progress", drop: null },
@@ -25,7 +23,7 @@ export const COLUMNS: Column[] = [
   { view: "done", title: "Done", drop: "done" },
 ];
 const DONE_SHOWN = 30;
-const EMPTY: Partial<Record<InboxView, string>> = { questions: "No agent is asking.", drafts: "No drafts", queue: "No task waits for an agent.", review: "Nothing needs you." };
+const EMPTY: Partial<Record<InboxView, string>> = { drafts: "No drafts", queue: "No task waits for an agent.", review: "Nothing needs you." };
 
 type CardProps = { filter: URLSearchParams; deckShown: boolean; onMove: (row: InboxRow, m: Move) => void; onOpen: (row: InboxRow) => void };
 
@@ -35,7 +33,7 @@ function ColumnShell({ col, rows, listRef, drop, children }: { col: Column; rows
     <section aria-label={col.title} className="flex w-[280px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-[280px] sm:flex-1">
       <header className="flex items-center px-[var(--panel-pad)] pb-0.5 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
-        {rows.length && col.view !== "questions" ? <ClearColumn view={col.view} title={col.title} rows={rows} /> : null}
+        {rows.length ? <ClearColumn view={col.view} title={col.title} rows={rows} /> : null}
       </header>
       <ul
         ref={listRef}
@@ -81,19 +79,7 @@ function TaskColumn({ col, rows, filter, deckShown, onMove, onOpen }: { col: Col
   );
 }
 
-/** The agents' open questionnaires, newest first: cards that open the form beside the board. */
-function QuestionsColumn({ col, rows, deckShown, onOpen }: { col: Column; rows: InboxRow[] } & CardProps) {
-  const newest = [...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return (
-    <ColumnShell col={col} rows={rows}>
-      {newest.map((r) => <QuestionCard key={r.id} row={r} deckShown={deckShown} onOpen={() => onOpen(r)} />)}
-      {newest.length ? null : emptyLine(EMPTY.questions!)}
-    </ColumnShell>
-  );
-}
-
-/** One column of the board: questions, drafts or tasks. */
+/** One column of the board: drafts or tasks. */
 export function BoardColumnView(props: { col: Column; rows: InboxRow[] } & CardProps) {
-  if (props.col.view === "questions") return <QuestionsColumn {...props} />;
   return props.col.view === "drafts" ? <DraftsColumn {...props} /> : <TaskColumn {...props} />;
 }
