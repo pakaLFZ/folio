@@ -10,7 +10,7 @@ and pass `--props p.json` instead of `--props -` and the heredoc.
      [runtimes]
      python = "C:/Users/me/miniconda3/python.exe"
    Hooks run with it (any Python 3; matplotlib for figure hooks). Unset, text
-   shows as written and shot and check report FOLIO-HOOK-006 on each slot.
+   shows as written and folio shot reports FOLIO-HOOK-006 on each slot.
 
 2. folio init-deck decks/talk --template nus-icl@2 --title "My talk"
    Makes the deck on a pack found in the workspace's templates/ folder.
@@ -30,7 +30,7 @@ and pass `--props p.json` instead of `--props -` and the heredoc.
 
 6. mkdir decks/talk/fig; cp ~/results/energy.png decks/talk/fig/
    A figure is a path relative to the deck: copy outside pictures into fig/.
-   An absolute path reads as missing (FOLIO-FIG-001).
+   A path outside the deck is reported as FOLIO-FIG-005.
 
 7. folio new decks/talk --template note-figure --worker me --props - <<'EOF'
    {"title": "CO2 binds at one site", "subtitle": "Most CO2 sits at site A",

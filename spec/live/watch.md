@@ -103,8 +103,8 @@
 - `folio quickstart` prints a short (under 80 lines), runnable walk-through
   from nothing to a pptx, each step one command and one line of why, in this
   order: set the Python runtime in `folio.local.toml` (any Python 3,
-  matplotlib for figure hooks; unset, text shows as written and `shot` and
-  `check` report FOLIO-HOOK-006); `folio init-deck decks/<deck> --template
+  matplotlib for figure hooks; unset, text shows as written and `shot`
+  reports FOLIO-HOOK-006); `folio init-deck decks/<deck> --template
   PACK@V --title T`; arm `folio watch --deck decks/<deck> --for
   comments,answers` with one worker name for every write; `folio layouts
   <deck>`; a title slide with `folio new ... --props -` and a heredoc; a
