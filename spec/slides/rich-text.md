@@ -23,7 +23,7 @@
 
 ## Status
 
-- Implemented in the string parser, slide rendering, editor toolbar, chemistry hook and editable PowerPoint runs. The browser check is written but cannot run in this sandbox.
+- Implemented in the string parser, slide rendering, editor toolbar, chemistry hook and editable PowerPoint runs. `e2e/rich-text.mjs` runs and passes (30/30): the toolbar unmounted on focusing its own Colour/Font/Size controls because its selection-tracking listener required the document selection to still be inside the slot even while focus was in the toolbar, which is never true for a plain `<input>`/`<select>`; fixed in `packages/web/src/slide/RichTextToolbar.tsx` to keep the toolbar up whenever focus is in it. Two test-only fixes: the mouse-drag-selection check started its drag inside the text already selected by the previous Shift+arrow check, so the browser performed a native drag-and-drop of the selected text instead of a fresh selection (added an explicit collapse first); and `reload`'s restored-formatting check used a non-retrying `locator.count()` right after navigation (switched to polling), and the View control is a `role="radio"` in a `Segmented`, not a `role="button"`.
 
 ## Where it lives
 

@@ -71,6 +71,7 @@ try {
   });
   await page.keyboard.press('Shift+ArrowRight');
   check('Shift+arrow selection opens toolbar immediately', (await selectedText()).length === 1 && await toolbar.isVisible());
+  await slot.evaluate((el) => { getSelection().collapseToStart(); document.dispatchEvent(new Event('selectionchange')); });
   const drag = await slot.evaluate((el) => {
     const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
     const one = document.createRange();
@@ -138,8 +139,9 @@ try {
   check('toolbar follows changed selection and shows its current size', Number(await sizeField.inputValue()) === 25 && (await selectedText()) === 'second');
   await page.keyboard.press('Control+[');
   await page.reload({ waitUntil: 'load' });
-  check('reload restores inline size and colour', await slot.locator('[data-run-size="24"][data-run-color="magenta"]').count() === 1);
-  await page.getByRole('button', { name: 'View', exact: true }).click();
+  const styledRun = slot.locator('[data-run-size="24"][data-run-color="magenta"]');
+  check('reload restores inline size and colour', (await until(async () => (await styledRun.count()) === 1)) === true);
+  await page.getByRole('radio', { name: 'View', exact: true }).click();
   check('View renders the same styled word', await slot.locator('[data-run-size="24"]').count() === 1);
   const print = await browser.newPage();
   await print.goto(base + '/?print=1&slides=s001', { waitUntil: 'load' });

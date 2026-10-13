@@ -56,7 +56,7 @@ export function RichTextToolbar({ root, pack, size, color, font, onChange, onDon
   const [place, setPlace] = useState<Place | null>(null);
   useEffect(() => {
     const update = () => {
-      if (document.activeElement?.closest('[data-rich-text-toolbar]') && root.current && selectedOffsets(root.current)) return;
+      if (document.activeElement?.closest('[data-rich-text-toolbar]')) return;
       setPlace(root.current ? placeOf(root.current, size, color, font) : null);
     };
     document.addEventListener('selectionchange', update);
