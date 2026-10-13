@@ -160,7 +160,10 @@
   this slide" bar, selecting an issue (which draws it on the slide), Resolve
   on hover, and the reply bar. Resolved issues are reached on the
   board's Done column and by `folio comment search`. With no open issue the
-  tab says "No comments on this slide."
+  tab shows only the input bar (see `chat-and-following.md`). The list stays
+  on this slide, and the tab's badge counts the whole deck's unresolved
+  comments *(user, 2026-10-14: "only show this slide, and the badge icon show
+  total notification")*.
 - **Every issue shows its first message** as a chat bubble, in the chat's
   bubble style (the user's in ink on the right), with its files and the
   region's screenshot as thumbnails. Pressing the bubble (or anywhere on the
