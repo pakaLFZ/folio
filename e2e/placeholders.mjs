@@ -19,7 +19,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
 const writes = [];
-page.on("request", (r) => r.method() !== "GET" && writes.push(r.response()));
+page.on("request", (r) => r.method() !== "GET" && writes.push(r.response().catch(() => null)));
 await page.goto(`${editor}?slide=s001`, { waitUntil: "load" });
 await page.getByRole("button", { name: "Insert three-figures slide" }).waitFor();
 const railToggle = page.getByRole("button", { name: "Toggle slides" });
