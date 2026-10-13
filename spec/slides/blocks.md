@@ -192,6 +192,12 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
   style and selects it, the caret in it for text. Reading, stated for the
   work: one tool draws every kind of text box, so the Text box tool gained a
   picker rather than a second Block tool beside it.
+- Typing straight after the release is never lost (2026-10-13, a full-suite
+  run lost the first letter under load): the new block or text box exists
+  only once its write returns, so from the release until its caret is in it
+  the page holds every key typed (ahead of the tool keys, so a typed "t" or
+  "o" picks no tool) and types them into the box when it takes focus. The
+  same holds for the Text box tool's plain text boxes.
 - A selected block (pressed on its edge, as a text box) moves and resizes
   by its frame and handles, Delete removes it, and the popover is headed
   "Block a" with its Style and Language; each change is one write. Moving a
@@ -242,4 +248,6 @@ lines); `e2e/blocks.mjs` (a two-column card grows as text is added and the
 `folio shot`; an unknown language is refused; OVF-006 past the maximum
 height and OVF-007 for a too-long code line); `e2e/block-editor.mjs` (the
 Text box tool's Style picker draws a card and a rust code block, typing and
-the code text area save, the block's popover restyles it, Delete removes it).
+the code text area save, the block's popover restyles it, Delete removes it;
+with the CPU slowed 6x, a block and a text box keep every letter typed
+straight after the release).

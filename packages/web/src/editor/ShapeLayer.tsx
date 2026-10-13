@@ -22,6 +22,7 @@ import { writeShape } from "./shapeWrites";
 import { SNAP_PX, snapTargets } from "./snap";
 import { insertTextOps, nextTextBoxName } from "./textBoxModel";
 import { insertBlockOps, nextBlockName } from "./blockModel";
+import { holdTyping, type HeldTyping } from "./typeAhead";
 
 /** A pointer position in canvas pt. */
 function toCanvas(svg: SVGSVGElement, e: { clientX: number; clientY: number }): Pt {
@@ -31,9 +32,13 @@ function toCanvas(svg: SVGSVGElement, e: { clientX: number; clientY: number }): 
   return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
 }
 
-/** Put the caret in a slot of the slide in view, once it is drawn. */
-function caretInto(name: string): void {
-  requestAnimationFrame(() => (document.querySelector(`main [data-slot="${CSS.escape(name)}"] .folio-text`) as HTMLElement | null)?.focus());
+/** Put the caret in a slot of the slide in view once it is drawn, typing into it what was held meanwhile. */
+function caretInto(name: string, held: HeldTyping, frames = 60): void {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`main [data-slot="${CSS.escape(name)}"] .folio-text`) as HTMLElement | null;
+    if (el || frames <= 0) held.release(el);
+    else caretInto(name, held, frames - 1);
+  });
 }
 
 /** Write a new shape or text box from a draw drag, select it, and drop the tool. */
@@ -44,15 +49,17 @@ function finishDraw(store: DeckStore, pack: Pack, id: string, drag: Extract<Drag
   const block = drag.tool === "text" ? store.get().blockNext : null;
   if (block) {
     const name = nextBlockName(spec, pack);
+    const held = holdTyping();
     const draft = !store.get().nextFinal;
-    void writeShape(store, id, name, (now) => insertBlockOps(now, pack, made.box, block, draft)).then(() => caretInto(name));
+    void writeShape(store, id, name, (now) => insertBlockOps(now, pack, made.box, block, draft)).then(() => caretInto(name, held));
     return store.set((s) => ({ ...s, textTool: false, selectedSlot: name }));
   }
   if (drag.tool === "text") {
     const name = nextTextBoxName(spec);
+    const held = holdTyping();
     const look = store.get().textNext ?? {};
     const draft = !store.get().nextFinal;
-    void writeShape(store, id, name, (now) => insertTextOps(now, pack, name, made.box, look, draft)).then(() => caretInto(name));
+    void writeShape(store, id, name, (now) => insertTextOps(now, pack, name, made.box, look, draft)).then(() => caretInto(name, held));
     return store.set((s) => ({ ...s, textTool: false, selectedSlot: name }));
   }
   const name = nextShapeName(propsOf(spec));
