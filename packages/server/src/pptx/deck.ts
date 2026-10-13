@@ -64,13 +64,19 @@ function tableShape(c: Context, name: string, value: unknown, box: Box, slot: Pa
   c.shapes.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${c.next++}" name="${esc(name)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>${xfrm(box).replace("a:xfrm", "p:xfrm").replace("/a:xfrm", "/p:xfrm")}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="${style.header ? 1 : 0}" bandRow="${style.bandFill ? 1 : 0}"/><a:tblGrid>${widths}</a:tblGrid>${body}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`);
   return true;
 }
-function imageBytes(c: Context, name: string, bytes: Uint8Array, extension: string, box: Box): void {
+function imageBytes(c: Context, name: string, bytes: Uint8Array, extension: string, box: Box, description?: string): void {
   const target = `deck-${c.slide}-${c.next}${extension}`;
   c.files[`ppt/media/${target}`] = bytes;
   const rid = `rId${c.rels.length + 2}`;
   c.rels.push({ id: rid, type: "image", target: `../media/${target}` });
-  c.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${c.next++}" name="${esc(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);
+  c.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${c.next++}" name="${esc(name)}"${description === undefined ? "" : ` descr="${pictureDescription(description)}"`}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);
 }
+
+/** Preserve code whitespace in an XML attribute as well as escaping markup. */
+export const pictureDescription = (plainText: string): string => esc(plainText).replace(/\r/g, "&#13;").replace(/\n/g, "&#10;").replace(/\t/g, "&#9;");
+
+/** Every BlockSlot uses browser rendering, regardless of its text or code style. */
+export const isBlockPictureSlot = (slot: { role: string }): boolean => slot.role === "block";
 function imageShape(c: Context, name: string, file: string, box: Box): boolean {
   const extension = extname(file).toLowerCase();
   if (![".png", ".jpg", ".jpeg", ".gif"].includes(extension) || file.startsWith("/") || file.split(/[\\/]/).includes("..")) return false;
@@ -111,17 +117,18 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
     const baseIndex = Object.keys(baseSlots).indexOf(name);
     const titleBefore = Object.entries(baseSlots).slice(0, baseIndex).some(([, s]) => s.role === "title");
     const ph = baseIndex < 0 ? undefined : slot.role === "title" && !titleBefore ? "title" : String(baseIndex + 10);
-    if (t && typeof value === "string") textShape(c, name, rendered?.text ?? value, box, t.style, bg.ink, slot.fill, slot.border, slot.padding ?? 0, ph);
+    if (isBlockPictureSlot(slot)) {
+      if (!rendered?.png) throw new Error(`${slide.id}/${name} has no rendered block picture`);
+      const block = resolveBlock(c.pack, slot, value, bg.ink);
+      imageBytes(c, name, rendered.png, ".png", box, block.kind === "code" ? block.content ?? "" : rendered.text ?? block.content ?? "");
+      c.approximations.push({ slide: slide.id, slot: name, reason: "rendered block" });
+    }
+    else if (t && typeof value === "string") textShape(c, name, rendered?.text ?? value, box, t.style, bg.ink, slot.fill, slot.border, slot.padding ?? 0, ph);
     else if (slot.role === "table" && tableShape(c, name, value, box, slot, bg.ink, rendered?.table)) continue;
     else if (slot.role === "shape" && shapeShape(c, name, value, { ...slot, box }, bg.ink)) continue;
     else if (slot.role === "figure" && rendered?.png) { imageBytes(c, name, rendered.png, ".png", box); if (typeof value !== "string" || value.toLowerCase().endsWith(".svg")) c.approximations.push({ slide: slide.id, slot: name, reason: "rendered figure" }); }
     else if (slot.role === "figure" && typeof value === "string" && imageShape(c, name, value, box)) continue;
-    else if (slot.role === "block") {
-      const block = resolveBlock(c.pack, slot, value, bg.ink);
-      if (block.content) textShape(c, name, rendered?.text ?? block.content, box, block.textStyle, bg.ink, block.fill === "none" ? null : block.fill, block.border, block.padding);
-      else if (rendered?.png) { imageBytes(c, name, rendered.png, ".png", box); c.approximations.push({ slide: slide.id, slot: name, reason: "rendered block" }); }
-      else throw new Error(`${slide.id}/${name} could not be rendered as a PowerPoint block or picture`);
-    } else if (rendered?.png) { imageBytes(c, name, rendered.png, ".png", box); c.approximations.push({ slide: slide.id, slot: name, reason: "rendered picture" }); }
+    else if (rendered?.png) { imageBytes(c, name, rendered.png, ".png", box); c.approximations.push({ slide: slide.id, slot: name, reason: "rendered picture" }); }
     else throw new Error(`${slide.id}/${name} could not be rendered as a PowerPoint object or picture`);
   }
   const tree = `<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${c.shapes.join("")}</p:spTree>`;

@@ -3,12 +3,14 @@
 ## Demand
 
 - "implement a pptx export mode, so that download default show a popover asking pdf or pptx" *(user, 2026-10-13)*.
+- "ask codex so that special block export as image in ppt" *(user, 2026-10-13)*.
 
 ## Behaviour
 
 - The editor's Download control opens a two-choice popover: PDF and PowerPoint (.pptx). Choosing either starts a browser download; Escape and clicking away close it.
 - `folio pptx <deck> [--out FILE] [--slides ids]` writes a PowerPoint deck in slide order and reports approximations.
-- The export contains the pack's master, layouts, backgrounds and decorations, plus one slide for each selected deck slide. Supported text, pictures, tables and shapes remain editable objects. Text retains its declared font size; it never shrinks to fit.
+- The export contains the pack's master, layouts, backgrounds and decorations, plus one slide for each selected deck slide. Plain text slots, pictures, tables and shapes remain editable objects. Text retains its declared font size; it never shrinks to fit.
+- Every block slot, including code and text styles, is captured from the print page at its rendered box as a high-resolution picture. Its plain content is in the picture's PowerPoint description (alt text). Blocks are counted and named among the picture approximations.
 - The server sends PPTX bytes as an attachment from `POST /<deck>/export-pptx`, without creating a deck file.
 - Any object represented by a rendered picture instead of a native object is named in the export report.
 
@@ -17,11 +19,13 @@
 - A Download choice that writes to the workspace's `decks/` folder.
 - A slide or slot silently omitted because its native PowerPoint representation is unavailable.
 - PowerPoint text autofit or reducing a declared font size to avoid overflow.
+- Blocks as native text boxes.
 
 ## Status
 
 - Implemented and browser-checked (`e2e/pptx-export.mjs`). The editor and CLI use the same writer. A hooked text slot (title, note, caption) is read back through `innerHTML()` and converted to markup in Node (`htmlToMarkup`, unit-tested), never through a Playwright `evaluate` callback with an inner named helper: tsx transpiles with `keepNames`, and a callback's serialized source then calls an `__name` helper that does not exist in the page. The Download menu's `DropdownMenu.Root` needs `modal={false}`, as `RailMenu` already uses, or Radix's modal focus guard blocks pointer events on the rest of the page and the next click (e.g. clicking away to close the menu) hangs. LibreOffice and python-pptx are not installed here, so conversion was checked by hand: unzipped, `[Content_Types].xml`, `presentation.xml`'s slide list, every slide's rels and referenced media checked to resolve, and the exported runs read back to confirm `CO_{2}`-style markup became real subscript runs, not flattened text.
 - Slide-specific decoration overrides are not yet baked into a separate PowerPoint layout. A layout's pack decorations are retained.
+- Block-picture export has unit and XML checks; its browser e2e check is written but was not run in this sandbox.
 
 ## Where it lives
 

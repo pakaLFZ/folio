@@ -214,6 +214,7 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
 
 ## Status
 
+- `folio pptx` captures every block as a 3× print-page picture at its rendered box, with the block's plain content in PowerPoint alt text; the export reports it as a rendered block.
 - `folio pack export --pptx` and `pack merge` do not carry block styles yet.
 - A report (2026-10-13) of a code block losing its last line: the deck's
   write log shows `folio block add` storing all 22 lines and, 79 s later, a

@@ -83,9 +83,12 @@ async function tableData(target: Locator, value: unknown): Promise<RenderedSlot[
   return columns.length ? { columns, rows: data.rows } : undefined;
 }
 
-/** Fill in text, table or figure content for one rendered slot, in place. */
+/** Fill in content that needs browser rendering for one slot, in place. */
 async function fillSlot(slot: RenderedSlot, target: Locator, spec: SlotProps, value: unknown, key: string): Promise<void> {
-  if (spec.hook && typeof value === "string" && spec.role !== "figure" && spec.role !== "table") {
+  if (spec.role === "block") {
+    slot.png = await target.screenshot({ animations: "disabled", scale: "device" });
+    if (await target.locator(".folio-text").count()) slot.text = await target.locator(".folio-text").first().textContent() ?? "";
+  } else if (spec.hook && typeof value === "string" && spec.role !== "figure" && spec.role !== "table") {
     slot.text = await hookText(target);
   } else if (spec.role === "table") {
     slot.table = await tableData(target, value);
@@ -130,7 +133,7 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
     if (!record?.spec) throw new Error(`slide ${id} cannot be read: ${record?.error ?? "missing"}`);
     return { id, spec: record.spec };
   });
-  const { page } = await openPrintPage(await browser.get(), base, store.token, selected);
+  const { page } = await openPrintPage(await browser.get(), base, store.token, selected, 60_000, { deviceScaleFactor: 3 });
   try {
     const rendered = await renderedSlots(page, loaded.pack, slides);
     const result = writeDeckPptx(loaded.pack, loaded.dir, store.dir, slides, rendered);

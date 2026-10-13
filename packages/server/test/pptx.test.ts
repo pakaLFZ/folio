@@ -4,7 +4,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { makeSlideSpec } from "@folio/core";
 import { loadPackDir } from "../src/workspace.js";
 import { emu } from "../src/pptx/parts.js";
-import { textRuns, writeDeckPptx } from "../src/pptx/deck.js";
+import { isBlockPictureSlot, pictureDescription, textRuns, writeDeckPptx } from "../src/pptx/deck.js";
 import { htmlToMarkup } from "../src/pptx.js";
 
 const root = join(import.meta.dirname, "../../..");
@@ -54,6 +54,23 @@ describe("deck PowerPoint writer", () => {
     expect(Object.keys(files).some((p) => p.startsWith("ppt/media/deck-s002-"))).toBe(true);
     expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).toContain("/image");
     expect(result.approximations).toEqual([{ slide: "s002", slot: figure, reason: "rendered figure" }]);
+  });
+  it("selects code and text blocks for pictures while keeping ordinary slots native", () => {
+    expect(["block", "title", "body", "table", "shape", "figure"].filter((role) => isBlockPictureSlot({ role }))).toEqual(["block"]);
+  });
+  it("escapes picture descriptions without losing code line breaks or indentation", () => {
+    expect(pictureDescription('a & <b> "x"\n\treturn 1')).toBe('a &amp; &lt;b&gt; &quot;x&quot;&#10;&#9;return 1');
+  });
+  it.each(["code", "card"])("writes a %s block only as a described picture", (style) => {
+    const content = 'print("A&B < C")\n  return 1';
+    const slide = makeSlideSpec("blank", { overrides: { slots: { "block:a": { role: "block", box: [60, 100, 400, 200], style } } }, "block:a": style === "code" ? { code: content, language: "python" } : content });
+    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=", "base64"));
+    const result = writeDeckPptx(pack, packDir, root, [{ id: "s003", spec: slide }], { "s003/block:a": { png, text: content, box: [60, 100, 400, 80] } });
+    const part = xml(unzipSync(result.bytes), "ppt/slides/slide1.xml");
+    expect(part).toContain(`<p:pic><p:nvPicPr><p:cNvPr id="2" name="block:a" descr="${pictureDescription(content)}"/>`);
+    expect(part).toContain(`<a:ext cx="${emu(400)}" cy="${emu(80)}"/>`);
+    expect(part).not.toMatch(/<p:sp>[^]*?name="block:a"/);
+    expect(result.approximations).toEqual([{ slide: "s003", slot: "block:a", reason: "rendered block" }]);
   });
 });
 

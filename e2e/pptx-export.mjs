@@ -1,13 +1,17 @@
 // The Download menu serves one PowerPoint slide per deck slide without workspace writes.
 import { chromium } from "playwright";
 import { createRequire } from "node:module";
-import { readFileSync, readdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { serve } from "./lib/server.mjs";
 
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
 const { unzipSync, strFromU8 } = requireServer("fflate");
 const server = await serve({ decks: ["example-b"] });
+const code = 'def greet(name):\n    return "A&B < C"\n\ndef finish():\n    return 42';
+const codeFile = join(server.root, "pptx-block-fixture.py");
+writeFileSync(codeFile, code);
+server.cli(["block", "add", "decks/example-b/s001", "--style", "code", "--box", "80,320,760,180", "--code-file", codeFile, "--columns", "2"]);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const folder = dirname(server.deckDir("example-b"));
@@ -35,6 +39,27 @@ try {
   check("PowerPoint attachment has the deck name", download.suggestedFilename() === "example-b.pptx", download.suggestedFilename());
   check("one slide part per deck slide", slideFiles.length === manifest.slides.length, `${slideFiles.length} / ${manifest.slides.length}`);
   check("the package links slides, layouts and content types", !!files["ppt/presentation.xml"] && !!files["ppt/slideMasters/slideMaster1.xml"] && slideFiles.every((p) => !!files[p.replace("slides/", "slides/_rels/") + ".rels"]) && strFromU8(files["[Content_Types].xml"]).includes("presentationml.slide+xml"));
+  const printPage = await browser.newPage();
+  await printPage.goto(`${server.base}/${server.token("example-b")}/?print=1&slides=s001`, { waitUntil: "load" });
+  await printPage.waitForFunction(() => window.__FOLIO_READY__ === true);
+  const box = await printPage.locator('section[data-slide="s001"] [data-slot="block:a"]').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const slide = el.closest(".folio-slide").getBoundingClientRect();
+    return [r.left - slide.left, r.top - slide.top, r.width, r.height].map((n) => Math.round(n * 0.75 * 12700));
+  });
+  await printPage.close();
+  const slide = strFromU8(files["ppt/slides/slide1.xml"]);
+  const picture = slide.match(/<p:pic><p:nvPicPr><p:cNvPr[^>]*name="block:a"[^>]*\/>[\s\S]*?<\/p:pic>/)?.[0] ?? "";
+  const encodedCode = code.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;").replaceAll("\n", "&#10;");
+  const blockTextShape = [...slide.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].some(([shape]) => /<p:cNvPr[^>]*name="block:a"/.test(shape));
+  check("two-column code block is a picture with searchable code alt text", picture.includes(`descr="${encodedCode}"`) && !blockTextShape);
+  check("block picture uses the rendered print-page box", picture.includes(`<a:off x="${box[0]}" y="${box[1]}"/>`) && picture.includes(`<a:ext cx="${box[2]}" cy="${box[3]}"/>`), box.join(","));
+  const embed = picture.match(/<a:blip r:embed="([^"]+)"/)?.[1];
+  const slideRels = strFromU8(files["ppt/slides/_rels/slide1.xml.rels"]);
+  const mediaName = [...slideRels.matchAll(/<Relationship\b[^>]*\/>/g)].map(([xml]) => ({ id: xml.match(/\bId="([^"]+)"/)?.[1], target: xml.match(/\bTarget="([^"]+)"/)?.[1] })).find((rel) => rel.id === embed)?.target?.replace("../media/", "");
+  const media = mediaName && `ppt/media/${mediaName}`;
+  const pixels = media ? [Buffer.from(files[media]).readUInt32BE(16), Buffer.from(files[media]).readUInt32BE(20)] : [];
+  check("block image is captured at 3x device scale", pixels[0] >= box[2] / 12700 * 4 - 2 && pixels[1] >= box[3] / 12700 * 4 - 2, pixels.join("x"));
   check("nothing was written to the workspace decks folder", JSON.stringify(readdirSync(folder).sort()) === before);
 } finally {
   await browser.close();
