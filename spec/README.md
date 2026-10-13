@@ -39,6 +39,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `pack-tools.md` | Import a pptx as a draft pack, merge, scripted edits, export as a zip or a pptx, the version rule, `folio pack guide` |
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
 | | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
+| | `pptx-export.md` | Editable PowerPoint deck export and the Download format menu |
 | | `shots.md` | `folio shot`: one PNG per slide by id, range, page, change or warning; paginated contact sheets; a slot-box overlay |
 | `live/` | `server-and-addresses.md` | One server per workspace, the port band, `/<deck8>/`, the bootstrap |
 | | `streams.md` | One event stream per browser, resume, events against readings |
