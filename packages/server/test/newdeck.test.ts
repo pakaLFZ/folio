@@ -1,0 +1,77 @@
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { FolioApp } from "../src/app.js";
+import { loadConfig } from "../src/config.js";
+import { Router } from "../src/httpkit.js";
+import { deckSlug, newDeckRoutes } from "../src/newdeck.js";
+
+/** An empty workspace served by the new-deck routes on a free port. */
+async function serveEmpty() {
+  const root = mkdtempSync(join(tmpdir(), "folio-newdeck-"));
+  writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
+  const app = new FolioApp(loadConfig(root));
+  const router = new Router();
+  newDeckRoutes(router, app);
+  const server = createServer((req, res) => void router.handle(req, res, new URL(req.url!, "http://x"), new URL(req.url!, "http://x").pathname));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const post = (body: unknown) => fetch(`${base}/api/decks`, { method: "POST", body: JSON.stringify(body) });
+  return { root, app, base, post, close: async () => (server.close(), await app.close()) };
+}
+
+describe("new deck routes", () => {
+  it("names the folder after the title", () => {
+    expect(deckSlug("  CO2 in ALF: Results! ")).toBe("co2-in-alf-results");
+    expect(deckSlug("***")).toBe("");
+  });
+
+  it("offers the built-in plain pack, makes a deck under decks/<slug>, installs the pack and mounts it at once", async () => {
+    const s = await serveEmpty();
+    try {
+      const offered = await (await fetch(`${s.base}/api/deck-templates`)).json();
+      expect(offered).toEqual({ templates: ["plain@1"], default: "plain@1" });
+      const res = await s.post({ title: "Group meeting" });
+      const made = await res.json();
+      expect(res.status).toBe(201);
+      expect(made).toMatchObject({ dir: "decks/group-meeting", title: "Group meeting", template: "plain@1" });
+      expect(JSON.parse(readFileSync(join(s.root, "decks/group-meeting/deck.json"), "utf8"))).toMatchObject({ title: "Group meeting", template: "plain@1", order: [] });
+      expect(existsSync(join(s.root, "templates/plain/pack.json"))).toBe(true);
+      const store = s.app.workspace.decks.get(made.token);
+      expect(store && s.app.workspace.packOf(store)?.pack.name).toBe("plain");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("refuses a title whose folder exists, naming it, and leaves that deck alone", async () => {
+    const s = await serveEmpty();
+    try {
+      const first = await (await s.post({ title: "Talk" })).json();
+      const again = await s.post({ title: "talk!" });
+      const problem = await again.json();
+      expect(again.status).toBe(409);
+      expect(problem.detail).toMatch(/decks\/talk already exists/);
+      expect(JSON.parse(readFileSync(join(s.root, "decks/talk/deck.json"), "utf8")).title).toBe("Talk");
+      expect([...s.app.workspace.decks.keys()]).toEqual([first.token]);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("refuses an empty title and a pack that is neither installed nor built in", async () => {
+    const s = await serveEmpty();
+    try {
+      expect((await s.post({ title: "  " })).status).toBe(400);
+      const res = await s.post({ title: "Odd", template: "missing@1" });
+      expect(res.status).toBe(422);
+      expect((await res.json()).detail).toMatch(/pack missing@1 is not installed.*built in: plain/);
+      expect(existsSync(join(s.root, "decks/odd"))).toBe(false);
+    } finally {
+      await s.close();
+    }
+  });
+});

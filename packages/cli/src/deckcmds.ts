@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { DEFAULT_PACK, DeckStore, findWorkspace, installBuiltinPack, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
+import { createDeck, DEFAULT_PACK, DeckStore, findWorkspace, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
 import { makeSlideSpec, type PatchOp } from "@folio/core";
 import { skillHint } from "./skillcmd.js";
 import { vocabularyPrompt } from "./vocabcmds.js";
@@ -50,10 +50,9 @@ export async function initDeckCommand(args: string[]): Promise<number> {
   const dir = resolve(positionals[0]);
   const template = values.template ?? DEFAULT_PACK;
   const config = loadConfig(workspaceOfNewDeck(dir));
-  const installed = installBuiltinPack(config.templatesDir, template);
+  const { store, installed } = createDeck(config, dir, values.title ?? positionals[0], template);
   if (!values.template) process.stdout.write(`no --template given: using the built-in pack ${DEFAULT_PACK}${installed ? ` (installed into ${relative(process.cwd(), installed) || "."})` : ""}\n`);
   else if (installed) process.stdout.write(`installed the built-in pack ${template} into ${relative(process.cwd(), installed)}\n`);
-  const store = DeckStore.create(dir, values.title ?? positionals[0], template);
   process.stdout.write(`created ${store.dir}, served at /${store.token}/\nlayouts and how to fill them: folio prompt ${positionals[0]}\n`);
   const hint = skillHint(config.root);
   if (hint) process.stdout.write(`${hint}\n`);

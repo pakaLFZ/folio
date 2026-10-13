@@ -61,5 +61,6 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `questions.md` | Questionnaires an agent asks the user: single, multi, text and long answers; `folio ask` and `folio answers` |
 | `warnings/` | `warning-model.md` | One record per warning, codes, baseline, acknowledgement, output formats |
 | `chrome/` | `style.md` | The editor chrome in the cavitas material; contrast; the slide is the scene |
+| | `landing.md` | The page at `/`: the deck list, the inbox link and the New deck button |
 | | `zoom.md` | Wheel and pinch zoom about the pointer, pan, back to fit; overlays follow, measurement does not |
 | `process/` | `collaboration.md` | The default way of working: marked-up screenshots, one agent per task in parallel, merge, live server, one full test run |
