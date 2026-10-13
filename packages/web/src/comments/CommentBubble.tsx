@@ -128,11 +128,11 @@ function Bubble({ model, draft, anchor, canvas }: { model: CommentsModel; draft:
   useLayoutEffect(() => ref.current?.querySelector<HTMLElement>("textarea, input:not([type=file])")?.focus({ preventScroll: true }), [focusKey]);
   const leaving = useRef(false);
   useEscape(() => void model.discardDraft());
-  useClickAway(ref, (target) => {
+  useClickAway(ref, () => {
     if (leaving.current) return;
     leaving.current = true;
     const kept = !!draft.text.trim() || draft.uploads.length > 0;
-    void (kept ? model.send({ select: !target.closest("[data-comment]") }) : model.discardDraft()).finally(() => (leaving.current = false));
+    void (kept ? model.send() : model.discardDraft()).finally(() => (leaving.current = false));
   });
   return (
     <section
