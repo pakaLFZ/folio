@@ -1,10 +1,10 @@
 // Tables are traced, against a fresh copy of e2e/workspace on a free port. The probe pack's "notes" layout has
 // table:a whose layout names table-probe (upper-cases cells); the copy adds an unhooked table:b. Checks: a hooked
-// table's `folio trace` prints its record and a regenerate line whose output matches by sha256; selecting it shows
-// "Made by table-probe v1"; table:b read from a .table.json written by folio_hook.write_table shows the file, its
-// source script and a matching hash in `folio trace` and in the Slide tab; rewriting the file redraws the table
-// live; an inline table of numbers is the note FOLIO-TAB-002 in `folio check` and "untraced: inline table" in
-// `folio trace`, and one of words is not; the PDF's /FolioTrace lists both table slots. Usage: node e2e/table-trace.mjs
+// table's `folio trace` prints its record and a regenerate line whose output matches by sha256; table:b read from a
+// .table.json written by folio_hook.write_table draws the file live, and `folio trace` reports its hash and source
+// script; rewriting the file redraws the table live; an inline table of numbers is the note FOLIO-TAB-002 in
+// `folio check` and "untraced: inline table" in `folio trace`, and one of words is not; the PDF's /FolioTrace
+// lists both table slots. Usage: node e2e/table-trace.mjs
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -49,9 +49,6 @@ try {
   const regen = cli(line.split(" ").slice(1).map((w) => w.replace(/^'|'$/g, "")), elsewhere);
   const out = readFileSync(join(elsewhere, `${hooked.trace.key}.json`));
   check("the regenerate line makes the same rows, same sha256", /matches the trace/.test(regen) && sha(out) === hooked.trace.output.sha256 && JSON.parse(out).rows[0][0] === "CO2", regen.trim().split("\n").pop());
-  await page.locator('main [data-slot="table:a"]').dispatchEvent("click");
-  const madeBy = await page.locator('aside[aria-label="Deck panel"] [data-made-by]').textContent({ timeout: 10000 }).catch(() => null);
-  check("selecting the table shows what made it", madeBy === "Made by table-probe v1", String(madeBy));
 
   writeTable([["SC to SC", "0.674 eV"]]);
   await setSlot("table:b", { src: "b.table.json" });
@@ -61,9 +58,6 @@ try {
   check("a table file is drawn and traced with its hash and source", firstDrawn && fileTrace?.state === "file" && fileTrace.file.source?.script.endsWith("make_barriers.py") && fileTrace.file.sha256 === sha(readFileSync(join(deckDir, "b.table.json"))), JSON.stringify(fileTrace?.file));
   const cliFile = cli(["trace", `${deckDir}/s001`, "table:b"]);
   check("folio trace reports the file, its hash and its source", /^file: b\.table\.json$/m.test(cliFile) && /the file drawn/.test(cliFile) && /^source: .*make_barriers\.py/m.test(cliFile), cliFile.split("\n").slice(0, 3).join(" | "));
-  await page.locator('main [data-slot="table:b"]').click();
-  const source = await page.locator('aside[aria-label="Deck panel"] [data-trace-source]').textContent({ timeout: 5000 }).catch(() => null);
-  check("the Slide tab names the file's source script", source?.includes("make_barriers.py"), String(source));
 
   writeTable([["SC to LC", "0.737 eV"]]);
   const live = await until(async () => JSON.stringify(await cells()) === JSON.stringify(["SC to LC", "0.737 eV"]), 10000);

@@ -69,11 +69,6 @@
   `folio trace` prints `untraced: fig:a shows plots/a.png, a plain image no
   hook made`, and `folio check` lists it as the note `FOLIO-FIG-002` (a note,
   never a warning; the user decides later whether it becomes one).
-- In the editor, selecting a figure slot shows in the Slide tab's Figure
-  section a quiet line "Made by line-plot v1" (faint ink, 12 px), an
-  "Inputs" disclosure with the inputs as JSON, box, dpi and time, and a copy
-  button that copies the regenerate command. An untraced picture shows
-  "Untraced: a plain image" in the same quiet style.
 - `GET /<deck>/trace/<slide>/<slot>` gives `{state, phase, trace, command}`,
   `state` being `traced`, `untraced` or `none`.
 - An exported PDF (`folio pdf` and the editor's export) carries one info
@@ -88,8 +83,7 @@
 - **A table made by a table hook** is traced as a figure is: the record
   beside its cached output (`kind: "table"`, the rows it received as
   `inputs`, the box), `folio trace <deck>/<slide> table:b` with a regenerate
-  line, "Made by <hook> vN" in the Slide tab's **Table** section when a table
-  slot is selected, and an entry in `/FolioTrace`. The record's
+  line, and an entry in `/FolioTrace`. The record's
   `output.sha256` is of the output as `folio hook run` writes it
   (`{"columns", "rows"}`, two-space JSON), so the regenerated file compares.
 - **A table read from `{"src": "<subject>.table.json"}`**:
@@ -102,16 +96,15 @@
     [{"path", "sha256"}], "at"?}`, written by the script that made it. folio
     checks its shape (`script` non-empty, each `sha256` 64 lowercase hex, no
     other keys; a bad block is `FOLIO-TAB-001` naming `source.<path>`),
-    prints it in `folio trace` and the Slide tab ("Written by <script>"),
-    and never guesses one ("No source recorded in the file");
+    prints it in `folio trace` ("Written by <script>"), and never guesses
+    one ("No source recorded in the file");
   - changing the file redraws the slide live, and a hooked file table runs
     its hook again, without any edit of the slide.
   - Python: `folio_hook.write_table(path, columns, rows, script=__file__,
     inputs=[...], command=None)` writes the file atomically with its source
     block (each input's sha256, the command line, the time).
 - **A table typed into the slide** (inline rows, no table hook) is
-  `untraced: inline table` in `folio trace` and the Slide tab. If any body
-  cell is numeric, `folio check` gives the note `FOLIO-TAB-002` ("holds
+  `untraced: inline table` in `folio trace`. If any body cell is numeric, `folio check` gives the note `FOLIO-TAB-002` ("holds
   numbers typed into the slide ...; use a table hook or a .table.json file
   with a source block"), never a warning; a table of words gets nothing.
 - **Numeric cell**, precisely: after `**` is removed and `_{x}` / `^{x}`
@@ -163,9 +156,8 @@ A one-off figure (a diagram, a chart no hook draws) is traced the way a
   file**: no `FOLIO-FIG-002`; `folio trace` prints the file, its sha256 and
   whether it is still the one `save_traced` wrote, the box it was drawn at
   and the slot's box now, the script, command and inputs with their hashes,
-  and `regenerate: cd <cwd> && <command>`; the Slide tab says "From
-  <file>" and "Written by <script>" as for a table file; `/FolioTrace`
-  carries `{file, sha256}`.
+  and `regenerate: cd <cwd> && <command>` ("From <file>", "Written by
+  <script>", as for a table file); `/FolioTrace` carries `{file, sha256}`.
 - `folio check`:
   - `FOLIO-FIG-002` (note) for an image with no trace file; its message
     names the fix: draw it with a hook (`folio hook list`) or save it with
@@ -275,6 +267,13 @@ A one-off figure (a diagram, a chart no hook draws) is traced the way a
   shared).
 - A guessed source block: folio records what the file says made it, or
   says nothing was recorded.
+- A trace shown in the Slide tab. It used to: selecting a figure or table
+  slot opened a Figure or Table section with "Made by <hook> vN", "Untraced:
+  a plain image", "From <file>" and "Written by <script>". Removed
+  2026-10-13: "I feel like u love to add more componentto this slide tab.
+  dont add stuff without my explicit permission and remove the red boxed
+  thig" *(user, 2026-10-13)*. Provenance is read with `folio trace` and the
+  `/trace` route, never shown in the editor.
 
 ## Status
 
@@ -301,8 +300,8 @@ figures: the trace file, box now, `FOLIO-FIG-003/004`), `slotbox.ts` and
 (`save_traced`, `slot_size`), `hooks/routes.ts` (`/trace`),
 `routes-deck.ts` (files route records a drawn table), `pdf.ts`, `packages/cli/src/hookcmds.ts`
 (`hook list|show|run`, `trace`), `python/folio_hook/call.py`, `tables.py`,
-`packages/web/src/editor/FigureTrace.tsx`, `slide/FigureSlot.tsx`,
-`templates/nus-icl/hooks/line-plot/style.py`.
+`slide/FigureSlot.tsx`, `templates/nus-icl/hooks/line-plot/style.py`
+(the archived Slide tab display is `.archive/web-figure-trace-20261013/editor/FigureTrace.tsx`).
 
 ## Checks
 
@@ -313,9 +312,9 @@ source, refusals by path, numeric and non-numeric cells),
 `packages/server/test/tabletrace.test.ts` (a table hook's record and its
 regenerated rows by sha256; a file's drawn hash, source and change; the
 note on numbers only; a file edit rerunning the hook),
-`e2e/table-trace.mjs` (trace and regenerate a hooked table, "Made by", a
-`write_table` file traced with its source, a live redraw on a file edit,
-both tables in `/FolioTrace`, `FOLIO-TAB-002` on numbers only),
+`e2e/table-trace.mjs` (trace and regenerate a hooked table, a `write_table`
+file traced with its source, a live redraw on a file edit, both tables in
+`/FolioTrace`, `FOLIO-TAB-002` on numbers only),
 `packages/server/test/provenance.test.ts` (the record's contents; a fresh
 run from a trace gives the same sha256; `hook run` and a deck slot share one
 key and one cache; an override box, a layout change and a flowed height give
@@ -326,4 +325,4 @@ sizes), `packages/core/test/figuretrace.test.ts`, `packages/server/test/figuretr
 changed image), `python/tests/test_save_traced.py`, `e2e/plot-trace.mjs` (`folio box`,
 `save_traced` from a script run by `folio py` and its trace, the redraw
 line run in a plain shell, and an override box redraws at the new pixel size;
-`folio trace`; the regenerate command matches; the "Made by" line).
+`folio trace`; the regenerate command matches).
