@@ -40,6 +40,10 @@
   "followed by …" part sharing that line) struck through in red: "remove red
   lablled part" *(user, 2026-10-13)*. The title line (deck, slide, the
   Resolve/open/Close buttons) stays.
+- A screenshot of the floating panel sitting ~16 px from the window's top
+  (past the "Inbox / Search" header), with a red box drawn from the board
+  columns' top edge downward: "make the floating panel's top align the top
+  of other columns" *(user, 2026-10-13)*.
 
 ## Behaviour
 
@@ -125,16 +129,23 @@
   toggle; the Comments tab still carries no follow bell (see **Never** below).
 
 - Clicking a card on the board opens the comment as a chat panel **floating
-  over the board's right side** (the whole board on a phone): a fixed-position
-  `aside`, its own glass surface and shadow, its own height (`top-3` to
-  `bottom-3`, `w-[380px]`); the board underneath keeps its full width and
-  columns, and stays scrollable (nothing reserves space for the panel: no
-  spacer column, no header padding). Closed by its own X, by Escape, or by
-  clicking anywhere on the board that is not a card (a column's empty area,
-  the gap between columns, a column header) — any of those three while a
-  comment is open. *(user, 2026-10-13, superseding "beside the board": the
-  panel used to push a `w-[380px]` gap into the board's `<main>` and the
-  header to `sm:pr-[400px]`; both are gone.)* Inside: bubbles in order, the
+  over the board's right side** (the whole board on a phone): its own glass
+  surface and shadow, `w-[380px]`, absolutely positioned (`position: fixed`
+  on a phone) within a `relative` wrapper around the board's `<main>`, so its
+  **top edge lines up with the board columns' own top edge** (`sm:top-0` in
+  that wrapper, not a fixed offset from the window) and its bottom sits
+  `--panel-pad`-ish above the columns' bottom the same way `bottom-3` already
+  did; the "Inbox" header row (title, unread count, search, filters,
+  settings, theme) stays above the panel, uncovered. The board underneath
+  keeps its full width and columns, and stays scrollable (nothing reserves
+  space for the panel: no spacer column, no header padding). Closed by its
+  own X, by Escape, or by clicking anywhere on the board that is not a card
+  (a column's empty area, the gap between columns, a column header) — any of
+  those three while a comment is open. *(user, 2026-10-13, superseding
+  "beside the board": the panel used to push a `w-[380px]` gap into the
+  board's `<main>` and the header to `sm:pr-[400px]`, both gone, and then sat
+  `sm:top-3` from the window — above the header, not the columns — fixed
+  2026-10-13 to `sm:top-0` of the board wrapper instead.)* Inside: bubbles in order, the
   user's on the right in ink, agents' on the left in white with a hairline,
   each with author and time; files and screenshots inline; a composer at the
   foot with attach, paste and drop. New messages appear live and the panel
@@ -215,6 +226,10 @@
   (added 2026-10-13).
 - A second header line in the floating panel naming the comment's slots or
   "followed by …" (removed 2026-10-13; the header is the title line alone).
+- A floating panel anchored to the window's top (`sm:top-3` of the viewport),
+  which sat above the "Inbox" header instead of level with the columns
+  (fixed 2026-10-13: it is positioned within the board's own wrapper, top
+  flush with the columns' top).
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a

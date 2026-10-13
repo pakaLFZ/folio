@@ -359,5 +359,7 @@ draft to the archive, bulk resolve.
 columns shown): every column's width is at least 280 px and the board's
 `scrollWidth` exceeds its `clientWidth` (it scrolls rather than squeezing);
 opening a comment overlays the right side of the board (the `ChatPanel`
-`aside` is `position: fixed`) and no column's width changes from before it
-opened.
+`aside` is `position: fixed` on a phone, `position: absolute` at the board's
+own width) and no column's width changes from before it opened; the panel's
+top edge sits within 1 px of the first shown column's own top edge (not the
+window's), so the "Inbox" header row stays visible above it.
