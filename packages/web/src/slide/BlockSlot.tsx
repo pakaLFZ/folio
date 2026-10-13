@@ -6,7 +6,7 @@
  * layout and reported, never shrunk or wrapped to fit. Text is typed into in
  * place, as in a text slot; code is edited as plain text (`CodeBlock`).
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { borderWidth, fontFamilyOf, hookedTextOf, linePitch, placeholderOf, resolveBlock, type Box, type RefinedSlot, type ResolvedBlock } from "@folio/core";
 import { CodeBlock, measureCode } from "./CodeBlock";
 import { useSlideEnv } from "./env";
@@ -111,8 +111,20 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
     <>
       <div ref={contentRef} className="folio-text" data-placeholder={sample} style={css} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false}
         onFocus={() => (contentRef.current && shown !== raw && (contentRef.current.innerHTML = markupToHtml(raw)), setEditing(true), env.onEditing?.(name), env.onSelectSlot?.(name))}
-        onBlur={commit} onKeyDown={(e) => e.key === "Escape" && (contentRef.current && (contentRef.current.innerHTML = markupToHtml(raw)), contentRef.current?.blur())} />
+        onBlur={commit} onKeyDown={(e) => blockTextKey(e, raw)} />
       {hooked && env.mode === "edit" ? <HookBadge figure={hooked} /> : null}
     </>
   );
+}
+
+/** Keys in a text block: Escape reverts and leaves, Ctrl+S leaves (saving). */
+function blockTextKey(e: KeyboardEvent<HTMLDivElement>, raw: string): void {
+  const el = e.currentTarget;
+  if (e.key === "Escape") {
+    el.innerHTML = markupToHtml(raw);
+    el.blur();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    el.blur();
+  }
 }

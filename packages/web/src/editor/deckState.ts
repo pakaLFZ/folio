@@ -9,6 +9,8 @@ import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
 import type { ShapeContent } from "./shapeModel";
+import type { BlockNext } from "./blockModel";
+import type { TextLook } from "./textBoxModel";
 import type { NoticeMessage, NoticeTone } from "../ui/notice";
 
 export type EditorMode = "edit" | "view";
@@ -46,6 +48,12 @@ export interface DeckState {
   shapeTool?: boolean;
   /** The kind and options the next shape is drawn with. */
   shapeNext?: ShapeContent;
+  /** Whether the Text tool is on; a drag on the slide then draws a text box with `textNext`. */
+  textTool?: boolean;
+  /** The look the next text box is drawn with. */
+  textNext?: TextLook;
+  /** The block style the Text tool draws with instead of a plain text box; absent or null for a text box. */
+  blockNext?: BlockNext | null;
   /** How often each `.table.json` file changed while open, so a table reads it again. */
   files?: Record<string, number>;
 }

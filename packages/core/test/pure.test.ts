@@ -6,8 +6,8 @@ import {
 } from "../src/index.js";
 
 const layout = { description: "", background: "plain", usage: null, decorations: [], aliases: {}, slots: {
-  note: { role: "note" as const, box: [25, 110, 440, 400] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null, placeholder: null, tableStyle: null, below: null },
-  "fig:a": { role: "figure" as const, box: [495, 133, 440, 360] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null, placeholder: null, tableStyle: null, below: null },
+  note: { role: "note" as const, box: [25, 110, 440, 400] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null, placeholder: null, tableStyle: null, below: null, fill: null, border: null, padding: 0 },
+  "fig:a": { role: "figure" as const, box: [495, 133, 440, 360] as [number, number, number, number], lines: null, enforce: false, hook: null, style: null, description: null, placeholder: null, tableStyle: null, below: null, fill: null, border: null, padding: 0 },
 } };
 const comment = (over: Partial<FolioComment> = {}): FolioComment => ({
   id: "c1", deck: "d", slide: "s1", slideRev: "r1", region: [0, 0, 10, 10], marks: [], components: [], shots: null,

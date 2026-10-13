@@ -23,7 +23,9 @@ export const PX_PER_PT = 4 / 3;
 export function measureText(slot: string, text: HTMLElement, box: HTMLElement, pitchPt: number, withLines = false): MeasuredSlot {
   const heightPt = text.offsetHeight / PX_PER_PT;
   const lines = text.textContent ? Math.max(1, Math.round(heightPt / pitchPt)) : 0;
-  const overPx = text.scrollWidth - box.clientWidth;
+  const padded = box.style.padding ? getComputedStyle(box) : null;
+  const inner = box.clientWidth - (padded ? parseFloat(padded.paddingLeft) + parseFloat(padded.paddingRight) : 0);
+  const overPx = text.scrollWidth - inner;
   return { slot, lines, overPt: Math.max(0, overPx / PX_PER_PT), ...(withLines && lines > 1 ? { lineTexts: renderedLines(text, pitchPt * PX_PER_PT) } : {}) };
 }
 

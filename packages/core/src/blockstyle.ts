@@ -5,7 +5,8 @@
  * its own "components" by adding a named style, and nothing it declares runs.
  */
 import { z } from "zod";
-import { colorProblem, INK, isPackColor } from "./colors.js";
+import { borderSchema } from "./boxstyle.js";
+import { colorProblem, isPackColor } from "./colors.js";
 import { deepMerge } from "./merge.js";
 import type { Pack, Slot } from "./pack.js";
 import { textStyleFieldsSchema } from "./textstyle.js";
@@ -20,10 +21,8 @@ export type SyntaxToken = (typeof SYNTAX_TOKENS)[number];
 
 export const BLOCK_KINDS = ["text", "code"] as const;
 export const BORDER_SIDES = ["all", "left", "top", "right", "bottom"] as const;
-const DASHES = ["solid", "dash", "dot"] as const;
 
 const BLOCK_STYLE_EXAMPLE = '{"kind": "text", "fill": "#ffffff", "border": {"color": "#cccccc", "width": 0.75}, "padding": 12, "columns": 2, "grow": true}';
-const BORDER_EXAMPLE = '{"color": "ink", "width": 1, "dash": "solid", "side": "all"}';
 
 const unknownKey = (example: string, what: string) => (issue: { code?: string; keys?: string[]; input?: unknown }) =>
   issue.code === "unrecognized_keys" ? `unknown key ${(issue.keys ?? []).map((k) => `"${k}"`).join(", ")}; ${what} is ${example}` : `must be an object; ${what} is ${example}`;
@@ -31,15 +30,10 @@ const unknownKey = (example: string, what: string) => (issue: { code?: string; k
 /** A language name, refused with the list. */
 export const codeLanguageSchema = z.enum(CODE_LANGUAGES, { error: (issue) => `${issue.input === undefined ? "is missing" : `"${String(issue.input)}" is not a code language`}; languages: ${CODE_LANGUAGES.join(", ")}` });
 
-const blockBorderSchema = z.strictObject(
-  {
-    color: z.string().default(INK).describe('A hex, "ink" or a name from the pack\'s colors.'),
-    width: z.number().min(0).default(1).describe("pt"),
-    dash: z.enum(DASHES).default("solid"),
-    side: z.enum(BORDER_SIDES).default("all").describe('"left" draws a bar down the left edge only, as on a callout.'),
-  },
-  { error: unknownKey(BORDER_EXAMPLE, "a border") },
-);
+/** The text slot's border (`boxstyle.ts`), plus the side it is drawn on. */
+const blockBorderSchema = borderSchema.extend({
+  side: z.enum(BORDER_SIDES).default("all").describe('"left" draws a bar down the left edge only, as on a callout.'),
+});
 
 const syntaxSchema = z
   .strictObject(Object.fromEntries(SYNTAX_TOKENS.map((t) => [t, z.string().optional()])) as Record<SyntaxToken, z.ZodOptional<z.ZodString>>, { error: unknownKey('{"keyword": "#0033b3", "string": "#067d17", "comment": "#8c8c8c"}', `syntax holds ${SYNTAX_TOKENS.join(", ")}; an example`) })

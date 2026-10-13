@@ -9,7 +9,7 @@ import { basename, dirname, join } from "node:path";
 import { addPdfInfo, folioTraceValue, isActive, type FolioWarning, type SlideMeasurement } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
-import { sendJson, sendProblem, type Router } from "./httpkit.js";
+import { sendProblem, type Router } from "./httpkit.js";
 import { deckOr404 } from "./routes-deck.js";
 import { pageTraces } from "./hooks/slottrace.js";
 import { deckHookState } from "./hooks/state.js";
@@ -117,15 +117,17 @@ export function writeFreshPdf(dir: string, stem: string, bytes: Uint8Array): str
 
 export interface PdfExport {
   file: string;
-  path: string;
+  bytes: Buffer;
   slides: number;
   warnings: number;
   stale: string[];
 }
 
 /**
- * Export a deck the way `folio pdf` does without `--out`: wait for its
- * figures, print it, write it beside the deck folder under a free name.
+ * Export a deck the way the editor's button does: wait for its figures,
+ * print it, and hand back the bytes for the browser to download. Nothing is
+ * written into the workspace; `folio pdf` writes its own file directly with
+ * `pdfTarget` and `writeFreshPdf`.
  *
  * @param waitForFigures - resolves with the slots still drawing when the wait ended.
  * @param print - prints the deck (`printDeck` with a browser and address bound).
@@ -136,13 +138,14 @@ export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: st
   const stale = await waitForFigures(store.token);
   const first = await print(store);
   const printed = remeasure ? await reprintIfRedrawn(store, first, remeasure, () => print(store)) : first;
-  const { dir, stem } = pdfTarget(store.dir);
-  const path = writeFreshPdf(dir, stem, printed.pdf);
-  return { file: basename(path), path, slides: Object.keys(printed.measured).length, warnings: printed.warnings.filter(isActive).length, stale };
+  const { stem } = pdfTarget(store.dir);
+  return { file: `${stem}.pdf`, bytes: printed.pdf, slides: Object.keys(printed.measured).length, warnings: printed.warnings.filter(isActive).length, stale };
 }
 
 /**
- * The editor's export button: `POST /<deck>/export-pdf`.
+ * The editor's export button: `POST /<deck>/export-pdf`. Streams the PDF
+ * bytes back as an attachment (never written to the workspace), with the
+ * filename, warning count and stale figures in headers the button reads.
  *
  * @param exportPdf - `exportDeckPdf` bound to this server's queue and printer.
  */
@@ -151,7 +154,17 @@ export function pdfRoutes(router: Router, app: FolioApp, exportPdf: (store: Deck
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
     try {
-      sendJson(res, 200, await exportPdf(store));
+      const { file, bytes, slides, warnings, stale } = await exportPdf(store);
+      res.writeHead(200, {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="${file.replace(/"/g, "")}"`,
+        "cache-control": "no-store",
+        "x-folio-file": file,
+        "x-folio-slides": String(slides),
+        "x-folio-warnings": String(warnings),
+        "x-folio-stale": stale.join(","),
+      });
+      res.end(bytes);
     } catch (error) {
       sendProblem(res, 500, "PDF export failed", (error as Error).message.split("\n")[0]!);
     }

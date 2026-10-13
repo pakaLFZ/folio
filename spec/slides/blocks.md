@@ -44,10 +44,10 @@
   | `lineNumbers` | false | Code: numbers in a gutter left of the code. |
   | `syntax` | readable on the fill | Code: `{"keyword", "string", "comment", "number", "function", "type", "meta"}` colours. |
 
-- The names `border` (`color`, `width`, `dash`) and `fill` are the text
-  slot frame's own (`overrides.md`, "A text slot's frame"); `side` is added
-  for blocks. A frame's `pad` reaches *outside* a text slot's box, a block's
-  `padding` sits *inside* its box, so the two keep different names.
+- `fill`, `border` (`color`, `width`, `dash`) and `padding` are the text
+  slot's own box style fields (`overrides.md`, "A text slot's box style",
+  core `boxstyle.ts`): one vocabulary for every box. Blocks add `side` to the
+  border.
 - The text colour, when neither the style nor the slide names one: on a
   block with a fill, near-black (`#111111`) or white, whichever reads on the
   fill; on a block without a fill, the background's ink.
@@ -167,12 +167,20 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
 - A code block is edited as plain text: a click opens a monospace text area
   over the block with the raw code (Tab inserts two spaces); leaving it
   saves, Escape reverts. The language stays as it was.
-- Inserting a block from the editor: the Block tool in the bottom tool row,
-  next to the Shape tool, with its popover pinned above it like the Shape
-  tool's. The popover picks the style from the pack's block styles (and the
-  language, for a code style). A drag on the slide draws the box; release
-  writes the added `block:<x>` slot and selects it.
-
+- Inserting a block from the editor: the Text box tool's popover (pinned
+  above the tool, `editing.md`) opens with a **Style** picker: "Text box"
+  (the plain text box, with its font, colour and box options) or one of the
+  pack's block styles (a code style marked "(code)"). With a block style
+  picked the popover is headed "Next block", its text box options give way
+  to a **Language** picker for a code style ("python (style)" keeps the
+  style's), and a drag on the slide draws the next `block:<x>` slot in that
+  style and selects it, the caret in it for text. Reading, stated for the
+  work: one tool draws every kind of text box, so the Text box tool gained a
+  picker rather than a second Block tool beside it.
+- A selected block (pressed on its edge, as a text box) moves and resizes
+  by its frame and handles, Delete removes it, and the popover is headed
+  "Block a" with its Style and Language; each change is one write. Moving a
+  code block to a text style keeps its code as its text.
 ## Never
 
 - User-written rendering code (a component in JavaScript, a template
@@ -186,8 +194,8 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
 ## Status
 
 - `folio pack export --pptx` and `pack merge` do not carry block styles yet.
-- The editor's Text box tool (sibling work, `editing.md`) writes a text slot
-  with a frame; it does not yet offer block styles.
+- Drafts: a block drawn in the editor will be a draft (`overrides.slots.<name>.draft`)
+  once the editor's draft flag lands; `folio block add` stays final.
 
 ## Where it lives
 
@@ -196,7 +204,8 @@ resolved block, syntax defaults), `blockedit.ts` (the add and remove
 patches), `pack.ts` (`blocks`, refusals), `overrides.ts` (`block`
 refinement), `overflow.ts` (OVF-006, OVF-007), `catalog.ts` (prompt);
 `packages/web/src/slide/BlockSlot.tsx`, `CodeBlock.tsx`, `highlight.ts`,
-`LayoutView.tsx`; `packages/web/src/editor/BlockTool.tsx`;
+`LayoutView.tsx`; `packages/web/src/editor/blockModel.ts`,
+`BlockOptions.tsx`, `TextTools.tsx`, `ShapeLayer.tsx`;
 `packages/cli/src/blockcmd.ts`; `packages/server/packs/plain/pack.json`,
 `templates/nus-icl/pack.json` and their `fonts/`.
 
@@ -208,4 +217,6 @@ defaults by fill, grow and overflow warnings, add and remove patches, prompt
 lines); `e2e/blocks.mjs` (a two-column card grows as text is added and the
 `below` slot moves; python and rust code blocks show highlight colours in
 `folio shot`; an unknown language is refused; OVF-006 past the maximum
-height and OVF-007 for a too-long code line).
+height and OVF-007 for a too-long code line); `e2e/block-editor.mjs` (the
+Text box tool's Style picker draws a card and a rust code block, typing and
+the code text area save, the block's popover restyles it, Delete removes it).
