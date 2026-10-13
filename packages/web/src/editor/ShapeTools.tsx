@@ -17,6 +17,7 @@ import type { DeckState, DeckStore } from "./deckState";
 import { ShapeOptions } from "./ShapeOptions";
 import { contentOps, deleteOps, moved, placeOps, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
+import { textBoxesOf } from "./textBoxModel";
 
 const NUDGES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const FIRST_SHAPE: ShapeContent = { kind: "rect" };
@@ -29,7 +30,7 @@ function typingIn(target: EventTarget | null): boolean {
 
 /** Whether Escape pressed here closes the popover: on its buttons, not in its fields or an open menu. */
 function escapesPopover(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && !!target.closest("[data-shape-options]") && !/INPUT|TEXTAREA|SELECT/.test(target.tagName) && !target.closest('[role="menu"]');
+  return target instanceof HTMLElement && !!target.closest("[data-tool-options]") && !/INPUT|TEXTAREA|SELECT/.test(target.tagName) && !target.closest('[role="menu"]');
 }
 
 /** The shape selected on the current slide, if any. */
@@ -38,32 +39,48 @@ export function selectedShape(s: DeckState): Shape | undefined {
   return spec && s.selectedSlot ? shapesOf(propsOf(spec)).find((x) => x.name === s.selectedSlot) : undefined;
 }
 
-/** Turn the Shape tool on with a kind (or the last one), leaving any shape selection. */
+/** The shapes and text boxes of a slide's props: what the shape layer selects, moves and removes. */
+export function itemsOf(props: Record<string, unknown>): Shape[] {
+  return [...shapesOf(props), ...textBoxesOf(props)];
+}
+
+/** The shape or text box selected on the current slide, if any. */
+export function selectedItem(s: DeckState): Shape | undefined {
+  const spec = s.current ? s.slides[s.current]?.spec : null;
+  return spec && s.selectedSlot ? itemsOf(propsOf(spec)).find((x) => x.name === s.selectedSlot) : undefined;
+}
+
+/** Turn the Shape tool on with a kind (or the last one), leaving any shape or text box selection. */
 export function chooseShape(store: DeckStore, kind?: ShapeKind): void {
   store.set((s) => {
     const next = s.shapeNext ?? FIRST_SHAPE;
-    return { ...s, shapeTool: true, shapeNext: kind ? { ...next, kind } : next, selectedSlot: selectedShape(s) ? null : s.selectedSlot };
+    return { ...s, shapeTool: true, textTool: false, shapeNext: kind ? { ...next, kind } : next, selectedSlot: selectedItem(s) ? null : s.selectedSlot };
   });
 }
 
-/** Drop the Shape tool. */
-export function dropShapeTool(store: DeckStore): void {
-  store.set((s) => (s.shapeTool ? { ...s, shapeTool: false } : s));
+/** Turn the Text tool on, leaving any shape or text box selection. */
+export function chooseText(store: DeckStore): void {
+  store.set((s) => ({ ...s, textTool: true, shapeTool: false, selectedSlot: selectedItem(s) ? null : s.selectedSlot }));
 }
 
-/** The kind a key asks for: a kind, null for V, undefined when the key is not a tool key. */
-function kindOf(e: KeyboardEvent): ShapeKind | null | undefined {
+/** Drop the Shape and Text tools. */
+export function dropShapeTool(store: DeckStore): void {
+  store.set((s) => (s.shapeTool || s.textTool ? { ...s, shapeTool: false, textTool: false } : s));
+}
+
+/** The tool a key asks for: a shape kind, `text`, null for V, undefined when the key is not a tool key. */
+function kindOf(e: KeyboardEvent): ShapeKind | "text" | null | undefined {
   if (e.ctrlKey || e.metaKey || e.altKey) return undefined;
   const key = e.key.toLowerCase();
   if (key === "l") return e.shiftKey ? "arrow" : "line";
   if (e.shiftKey) return undefined;
-  return ({ s: "rect", o: "ellipse", v: null } as Record<string, ShapeKind | null>)[key];
+  return ({ s: "rect", o: "ellipse", t: "text", v: null } as Record<string, ShapeKind | "text" | null>)[key];
 }
 
-/** Act on the selected shape: delete or nudge. Returns whether the key was taken. */
+/** Act on the selected shape or text box: delete or nudge. Returns whether the key was taken. */
 function actOnShape(store: DeckStore, e: KeyboardEvent): boolean {
   const s = store.get();
-  const shape = selectedShape(s);
+  const shape = selectedItem(s);
   if (!shape || !s.current || e.ctrlKey || e.metaKey || e.altKey) return false;
   const [id, name] = [s.current, shape.name];
   if (e.key === "Delete" || e.key === "Backspace") {
@@ -75,7 +92,7 @@ function actOnShape(store: DeckStore, e: KeyboardEvent): boolean {
   if (!step) return false;
   const by = e.shiftKey ? 10 : 1;
   void writeShape(store, id, name, (now) => {
-    const current = shapesOf(propsOf(now)).find((x) => x.name === name);
+    const current = itemsOf(propsOf(now)).find((x) => x.name === name);
     return current ? placeOps(now, moved(current, step[0] * by, step[1] * by)) : [];
   });
   return true;
@@ -87,14 +104,15 @@ function onShapeKey(store: DeckStore, e: KeyboardEvent): boolean {
   if (s.mode !== "edit" || e.defaultPrevented) return false;
   if (typingIn(e.target) && !(e.key === "Escape" && escapesPopover(e.target))) return false;
   if (e.key === "Escape") {
-    if (!selectedShape(s) && !s.shapeTool) return false;
+    if (!selectedItem(s) && !s.shapeTool && !s.textTool) return false;
     if (escapesPopover(e.target)) (e.target as HTMLElement).blur();
-    if (selectedShape(s)) return store.set((x) => ({ ...x, selectedSlot: null })), true;
+    if (selectedItem(s)) return store.set((x) => ({ ...x, selectedSlot: null })), true;
     return dropShapeTool(store), true;
   }
   const kind = kindOf(e);
   if (kind === null) dropShapeTool(store);
-  if (kind) chooseShape(store, kind);
+  if (kind === "text") chooseText(store);
+  else if (kind) chooseShape(store, kind);
   return kind ? true : kind === null ? false : actOnShape(store, e);
 }
 
@@ -133,8 +151,18 @@ function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckStat
 
 /** The popover's frame: a title over the controls. */
 function Body({ title, name, children }: { title: string; name?: string; children: React.ReactNode }) {
+  return <ToolPopover label="Shape options" kind="shape" title={title} name={name}>{children}</ToolPopover>;
+}
+
+/**
+ * A tool's options popover, pinned one gutter above its button.
+ *
+ * @param props.kind - `shape` or `text`, as `data-shape-options` / `data-text-options` name it.
+ * @param props.name - the selected item it edits, or none for the next one.
+ */
+export function ToolPopover({ label, kind, title, name, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; children: React.ReactNode }) {
   return (
-    <div role="dialog" aria-label="Shape options" data-shape-options={name ?? "next"} className="glass bg-surface absolute bottom-[calc(100%+var(--gutter))] left-1/2 w-[19.5rem] max-w-[calc(100vw-32px)] -translate-x-1/2 space-y-2 rounded-menu p-2.5 text-left">
+    <div role="dialog" aria-label={label} data-tool-options="" {...{ [`data-${kind}-options`]: name ?? "next" }} className="glass bg-surface absolute bottom-[calc(100%+var(--gutter))] left-1/2 w-[19.5rem] max-w-[calc(100vw-32px)] -translate-x-1/2 space-y-2 rounded-menu p-2.5 text-left">
       <h3 className="section-title">{title}</h3>
       {children}
     </div>

@@ -56,6 +56,9 @@
   2026-10-13)*. Reading: a Text box tool beside the Shape tool draws an added
   text slot; its popover, pinned like the Shape tool's, sets font size,
   font ("type"), text colour, and the box's background and border.
+- "ask textbox drawing auto have align help" *(user, 2026-10-13)*. Reading:
+  snapping with guides while drawing, moving and resizing text boxes and
+  shapes alike.
 
 ## Behaviour
 
@@ -324,6 +327,26 @@
 - A text box is never moved, resized or removed while its caret is in it by
   a key: only by its edge, its handles or the keys after Escape.
 
+### Alignment help
+
+- While a shape or text box is drawn, moved or resized, or an arrow's or
+  line's end is dragged, its edges and centre snap to the targets on the
+  slide: every other slot's left, centre and right (and top, middle,
+  bottom), template slots and added ones alike, and the slide's edges and
+  centre lines. The pack declares no page margins, so the template's own
+  slot edges stand for them.
+- A drawn box snaps its two corners; a moved box whichever of its edges or
+  centre comes nearest, per axis; a resize handle along its own axes only (a
+  side handle along one); an end point both ways. Shift's square and 45
+  degrees win over snapping for an arrow or line end.
+- An edge snaps within 4 screen px, so the pull is the same at every zoom.
+- What it snapped to shows as thin guide lines across the slide in one
+  accent colour (`#0a84ff`, apart from the slide's own colours and from the
+  red of warnings), only while the drag lasts.
+- Holding Alt during the drag turns snapping off (Ctrl/Cmd are taken by the
+  rail's selection and zoom, Shift by squares and 45 degrees).
+- No equal-gap hints for now.
+
 ## Never
 
 - ~~Moving or resizing a box, or changing a font or size, on one slide.~~
@@ -374,6 +397,7 @@
   and arrow icons, and options far from the tool.
 - A shape options popover that opens on hover or closes when a shape is
   drawn.
+- Snapping that cannot be turned off, or guides that stay after the drag.
 - A text box that changes its font size to fit: like every slot, the size
   is the one set, and overflow is reported, not hidden.
 - A Text tool whose box takes a press inside the text for moving: the
@@ -391,6 +415,8 @@
 `RailDrop.tsx`, `railGap.ts` (the slots during a drag), `.rail-thumb` in
 `styles.css`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
 `ShapeTools.tsx` (the tool, popover and keys), `ShapeOptions.tsx`, `ShapeColors.tsx`, `ShapeLayer.tsx`,
+`shapeMarks.tsx`, `shapeDrag.ts`, `snap.ts` (alignment help), `TextTools.tsx`, `TextOptions.tsx`,
+`textBoxModel.ts`, `packages/core/src/textedit.ts`, `boxstyle.ts`, `packages/web/src/slide/BoxBackdrop.tsx`,
 `packages/web/src/comments/CommentToolbar.tsx` (carries the tool), `shapeModel.ts`,
 `shapeWrites.ts`, `packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
 `insertSlides`), `packages/server/src/deckstore.ts` (`moveSlides`,
@@ -416,7 +442,14 @@ every thumbnail back in its own slot; in a nine-slide deck, thumbnails more
 than 3 slots from the gap empty during a drag and drawn again after it; the menu's rows and
 keys; Ctrl+X, Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
 `packages/web/test/railSelection.test.ts`, `packages/web/test/railGap.test.ts`,
-`packages/web/test/shapeModel.test.ts` (drawn boxes with and without
+`packages/web/test/snap.test.ts` (targets, point, move and handle
+snapping, Alt), `packages/web/test/textBoxModel.test.ts` (insert, look
+writes, padding with a frame, fonts), `packages/core/test/textbox.test.ts`
+(box style accepted and refused by path, line limit from the padded box,
+`folio text add`), `e2e/textbox.mjs` (a text box drawn with the Text tool
+snaps to another slot's left edge, takes typing, its popover sets size,
+font, colour, background and border into the slide file; Delete after
+Escape removes it), `packages/web/test/shapeModel.test.ts` (drawn boxes with and without
 Shift, next free name, one-write insert and delete ops, move, resize and end
 drags), `e2e/shape-editor.mjs` (a rectangle, a Shift circle and an arrow
 drawn; one moved; one deleted; the slide file holds exactly what was drawn).
