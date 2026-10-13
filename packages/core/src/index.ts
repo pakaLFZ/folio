@@ -44,3 +44,4 @@ export * from "./questionschema.js";
 export * from "./packchange.js";
 export * from "./viewing.js";
 export * from "./watchevents.js";
+export * from "./deckexport.js";

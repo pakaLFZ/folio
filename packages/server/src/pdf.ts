@@ -98,14 +98,15 @@ export function pdfTarget(deckDir: string): { dir: string; stem: string } {
 }
 
 /**
- * Write bytes to `<stem>.pdf`, or the first free `<stem>-<n>.pdf`, never
+ * Write bytes to `<stem><ext>`, or the first free `<stem>-<n><ext>`, never
  * replacing a file: each name is claimed by an exclusive create.
  *
+ * @param ext - the extension with its dot, e.g. `.pdf` or `.folio.zip`.
  * @returns the path written.
  */
-export function writeFreshPdf(dir: string, stem: string, bytes: Uint8Array): string {
+export function writeFreshFile(dir: string, stem: string, bytes: Uint8Array, ext: string): string {
   for (let n = 0; ; n += 1) {
-    const path = join(dir, `${n ? `${stem}-${n}` : stem}.pdf`);
+    const path = join(dir, `${n ? `${stem}-${n}` : stem}${ext}`);
     try {
       writeFileSync(path, bytes, { flag: "wx" });
       return path;
@@ -113,6 +114,11 @@ export function writeFreshPdf(dir: string, stem: string, bytes: Uint8Array): str
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
     }
   }
+}
+
+/** Write a PDF as `<stem>.pdf` or the first free `<stem>-<n>.pdf`. */
+export function writeFreshPdf(dir: string, stem: string, bytes: Uint8Array): string {
+  return writeFreshFile(dir, stem, bytes, ".pdf");
 }
 
 export interface PdfExport {

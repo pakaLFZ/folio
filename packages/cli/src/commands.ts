@@ -4,6 +4,7 @@
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { answersCommand, askCommand } from "./askcmds.js";
 import { checkCommand } from "./check.js";
+import { deckCommand } from "./deckexport.js";
 import { overrideCommand, slideCommand } from "./overridecmd.js";
 import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
@@ -40,6 +41,7 @@ export const COMMANDS: Record<string, Command> = {
   check: checkCommand,
   pdf: pdfCommand,
   pptx: pptxCommand,
+  deck: deckCommand,
   shot: shotCommand,
   pack: packCommand,
   ack: ackCommand,
@@ -95,6 +97,10 @@ export function usage(): string {
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
     "  pptx <deck> [--out F] [--slides ids]          write editable PowerPoint slides; report picture approximations",
+    "  deck export <deck> [--out F | --dir D] [--with-comments] [--without-cache] [--pdf]",
+    "                                                 one <deck>.folio.zip: the deck, its pack, the hook cache (figures show without",
+    "                                                 Python), manifest.json (every page's layout, title, slots; warnings; sha256 per file)",
+    "  deck import <file.folio.zip> [--into WS] [--name N] [--pack-as P]  verify every sha256, then install the deck and its pack",
     "  shot <deck> [--slides s001,s010-s020] [--pages 1-10,42] [--changed] [--warned [--notes]] [--out DIR] [--width PX]",
     "       [--sheet] [--per-sheet N] [--marks] [--drafts] [--wait S] [--json]",
     "                                                 one PNG per slide in <deck>/.shots/ (960 px); --changed only slides changed since",
