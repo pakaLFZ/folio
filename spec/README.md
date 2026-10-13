@@ -40,6 +40,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
 | | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
 | | `shots.md` | `folio shot`: one PNG per slide by id, range, page, change or warning; paginated contact sheets; a slot-box overlay |
+| | `deck-export.md` | `folio deck export`: one zip with the deck, its pack, its hook cache and a manifest of every page; `folio deck import` with sha256 checks |
 | `live/` | `server-and-addresses.md` | One server per workspace, the port band, `/<deck8>/`, the bootstrap |
 | | `streams.md` | One event stream per browser, resume, events against readings |
 | | `workers.md` | Agents writing slides in parallel through the CLI and the HTTP API |
