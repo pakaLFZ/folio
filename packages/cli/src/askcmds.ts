@@ -1,6 +1,7 @@
 /**
- * `folio ask` and `folio answers`: an agent asks the user with a questionnaire
- * and reads the answers. Both go through the running server when there is
+ * `folio ask` and `folio answers`: an agent asks the user with a questionnaire,
+ * a message in a comment conversation (`--comment`, else a new one), and
+ * reads the answers. Both go through the running server when there is
  * one, so the editor shows the questionnaire at once; without a server the
  * file is written here. `--wait` follows the server's event stream, or polls
  * the file once a second when no server runs.
@@ -52,12 +53,12 @@ async function refusing(run: () => Promise<number>): Promise<number> {
   }
 }
 
-/** `folio ask <deck> [--file F] [--worker W] [--json]` and `folio ask --withdraw <id>` */
+/** `folio ask <deck> [--comment C] [--file F] [--worker W] [--json]` and `folio ask --withdraw <id>` */
 export async function askCommand(args: string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { file: { type: "string" }, worker: { type: "string" }, withdraw: { type: "string" }, json: { type: "boolean" } } });
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { file: { type: "string" }, comment: { type: "string" }, worker: { type: "string" }, withdraw: { type: "string" }, json: { type: "boolean" } } });
   const worker = values.worker ?? "agent";
   if (values.withdraw) return refusing(() => withdraw(values.withdraw!, worker));
-  if (!positionals[0]) throw new Error("usage: folio ask <deck> [--file q.json] [--worker NAME] [--json]   (the questionnaire on stdin without --file) | folio ask --withdraw <id>");
+  if (!positionals[0]) throw new Error("usage: folio ask <deck> [--comment <cid>] [--file q.json] [--worker NAME] [--json]   (the questionnaire on stdin without --file; without --comment it starts a new comment conversation) | folio ask --withdraw <id>");
   const text = readFileSync(!values.file || values.file === "-" ? 0 : values.file, "utf8");
   let input: unknown;
   try {
@@ -65,6 +66,7 @@ export async function askCommand(args: string[]): Promise<number> {
   } catch (error) {
     throw new Error(`the questionnaire is not JSON: ${(error as Error).message}`);
   }
+  if (values.comment && typeof input === "object" && input !== null && !Array.isArray(input)) input = { ...input, comment: values.comment };
   const { app, store } = appOf(positionals[0]);
   return refusing(async () => {
     try {
@@ -94,7 +96,7 @@ async function withdraw(id: string, worker: string): Promise<number> {
 
 /** What `folio answers` prints: one JSON line. */
 function printAnswers(q: Questionnaire): void {
-  process.stdout.write(`${JSON.stringify({ id: q.id, status: q.status, title: q.title, answers: q.answers, questions: q.questions })}\n`);
+  process.stdout.write(`${JSON.stringify({ id: q.id, status: q.status, title: q.title, comment: q.comment, answers: q.answers, questions: q.questions })}\n`);
 }
 
 /** `folio answers [<deck>] <id> [--wait] [--timeout S]` */

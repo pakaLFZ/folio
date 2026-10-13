@@ -20,8 +20,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const RESOLVE: ConfirmTip = (n, title) => `Resolve ${plural(n, "card")} from ${title}`;
 
-/** The columns that can be cleared: every one but Questions, which are the agents' to withdraw. */
-export type ClearableView = Exclude<InboxView, "questions">;
+/** The columns that can be cleared. */
+export type ClearableView = InboxView;
 
 const WORDING: Record<ClearableView, ConfirmTip> = {
   drafts: (n) => `Discard ${plural(n, "draft")}`,

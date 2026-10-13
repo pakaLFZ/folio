@@ -1,9 +1,9 @@
 /**
  * Questionnaires an agent asks the user, pure part: the record, the answers,
  * and which answers are still missing or refused. One questionnaire is one
- * file, `questions/<id>.json`; the user answers it in the editor.
+ * file, `questions/<id>.json`, and a message in the comment conversation it
+ * belongs to; the user answers it in that comment's chat.
  */
-import type { InboxRow } from "./inbox.js";
 import type { Box } from "./pack.js";
 
 export type QuestionKind = "single" | "multi" | "text" | "long";
@@ -45,12 +45,16 @@ export interface QuestionnaireInput {
   slide?: string;
   region?: Box;
   asker?: string;
+  /** The comment to ask in; left out, a new conversation is started. */
+  comment?: string;
   questions: Question[];
 }
 
 export interface Questionnaire extends QuestionnaireInput {
   id: string;
   deck: string;
+  /** The comment conversation it belongs to. */
+  comment: string;
   asker: string;
   status: QuestionnaireStatus;
   answers: QuestionAnswers | null;
@@ -153,15 +157,11 @@ export function withAnswers(q: Questionnaire, values: Record<string, AnswerValue
 }
 
 /**
- * An open questionnaire as a card on the inbox board's Questions column.
+ * The text of the thread message that carries a questionnaire, for readers
+ * that do not draw the form (`folio comment show`, search, notifications).
  *
- * @returns the row; its last message is the title, its author the asker.
+ * @returns the title, and the intro after a blank line.
  */
-export function questionRow(q: Questionnaire, deckTitle: string): InboxRow {
-  const text = [q.title, q.intro ?? "", ...q.questions.map((x) => x.prompt)].join("\n");
-  return {
-    id: q.id, deck: q.deck, deckTitle, slide: q.slide ?? "", slots: [], roles: [], status: "question", view: "questions", turn: "user",
-    lastMessage: q.title, lastAuthor: q.asker, authors: [q.asker], assignee: null, rank: 0, updatedAt: q.updatedAt, createdAt: q.createdAt,
-    unread: 0, following: true, followers: [], orphaned: null, text: text.toLowerCase(), questionCount: q.questions.length,
-  };
+export function questionMessageText(q: Pick<QuestionnaireInput, "title" | "intro">): string {
+  return q.intro ? `${q.title}\n\n${q.intro}` : q.title;
 }

@@ -1,6 +1,7 @@
 /**
- * Questionnaires in the browser: a deck's list kept live from the stream, the
- * user's draft answers kept per browser while they type, and the submission.
+ * Questionnaires in the browser: a deck's list and one questionnaire kept live
+ * from the stream, the user's draft answers kept per browser while they type,
+ * and the submission.
  */
 import { useEffect, useState } from "react";
 import type { AnswerValue, Questionnaire } from "@folio/core";
@@ -73,10 +74,4 @@ export function writeDraft(token: string, id: string, values: Record<string, Ans
   } catch {
     return;
   }
-}
-
-/** Open first, then answered, then withdrawn; newest first within each. */
-export function listOrder(list: Questionnaire[]): Questionnaire[] {
-  const rank = { open: 0, answered: 1, withdrawn: 2 } as const;
-  return [...list].sort((a, b) => rank[a.status] - rank[b.status] || b.createdAt.localeCompare(a.createdAt));
 }

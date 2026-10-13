@@ -6,7 +6,6 @@ import { filterInbox, inboxCounts, inboxIndex, type Box, type InboxQuery, type I
 import type { FolioApp } from "../app.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpkit.js";
 import type { DeckStore } from "../deckstore.js";
-import { questionRows } from "../questions/routes.js";
 import { deckOr404, workerOf } from "../routes-deck.js";
 import { stagedPath, stageUpload } from "./attachments.js";
 import { searchQueryOf, searchWorkspace } from "./search.js";
@@ -14,9 +13,9 @@ import type { CommentService } from "./service.js";
 import { listComments, listDrafts, markRead, readComment, readState, retireDraft, saveDraft, shotsDir, type Draft } from "./store.js";
 
 /**
- * The inbox rows of the whole workspace, drafts and open questionnaires included.
+ * The inbox rows of the whole workspace, drafts included.
  *
- * @returns rows for every open questionnaire, every draft of the user and every comment.
+ * @returns rows for every draft of the user and every comment.
  */
 export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
   const all = [...app.workspace.decks.values()].flatMap((store) => listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) })));
@@ -25,7 +24,7 @@ export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
     id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
     lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, rank: 0, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, following: true, followers: [comments.user], orphaned: null, text: d.text.toLowerCase(),
   })));
-  return [...questionRows(app), ...drafts, ...rows];
+  return [...drafts, ...rows];
 }
 
 /**

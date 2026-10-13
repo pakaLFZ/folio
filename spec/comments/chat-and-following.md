@@ -187,6 +187,11 @@
   `--until-reply` exits after the first message from someone else, so an agent
   can ask the user and wait; `--timeout S` ends the wait (exit 4). It follows
   the server's stream, or polls the files when no server runs.
+- A message that carries a questionnaire (`question: {id, status}`, posted
+  with `folio ask`) is drawn in the chat as its form, in its place in time
+  order on the agent's side, and counts as unread like any agent reply
+  *(user, 2026-10-13: "its part of the comment converastion")*; see
+  `questions.md`.
 
 ## Never
 
@@ -243,7 +248,7 @@ the unread bell), `useComments.ts` (`send`, `useUnread`),
 `packages/web/src/inbox/ChatPanel.tsx` (the Resolve button, the floating
 overlay), `packages/web/src/inbox/InboxPage.tsx` (the Escape listener and the
 board's click-outside-closes handler), `packages/web/src/inbox/BoardCard.tsx`
-and `packages/web/src/questions/QuestionCard.tsx` (`stopPropagation` on a
+(`stopPropagation` on a
 card's own click, so opening one does not also close it), `inboxData.ts`
 (`moveCard`, shared with the board's drag and card-level Resolve), `notify.ts`,
 `packages/server/src/comments/service.ts` (`follow`, `move`),

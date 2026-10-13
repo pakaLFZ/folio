@@ -6,7 +6,7 @@
  */
 import {
   clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideLayout, slideRoot, textSlots,
-  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark,
+  type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark, type QuestionRef,
 } from "@folio/core";
 import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
@@ -64,11 +64,12 @@ export class CommentService {
    * Create a comment.
    *
    * @param input - slide, region (or null to use the sketch's bounds), marks,
-   *   text, and staged upload ids to attach.
+   *   text, staged upload ids to attach, and the questionnaire its first
+   *   message asks (the asker then holds it and the user follows it).
    * @param author - `user` or a worker name.
    * @returns the comment; its screenshots arrive in a later `comment` event.
    */
-  create(store: DeckStore, input: { slide: string; region: Box | null; marks: Mark[]; text: string; uploads?: string[] }, author: string): FolioComment {
+  create(store: DeckStore, input: { slide: string; region: Box | null; marks: Mark[]; text: string; uploads?: string[]; question?: QuestionRef }, author: string): FolioComment {
     const record = store.readSlide(input.slide);
     if (!record) throw new Error(`slide ${input.slide} does not exist`);
     const canvas = this.app.workspace.packOf(store)?.pack.canvas ?? { w: 960, h: 540 };
@@ -79,7 +80,8 @@ export class CommentService {
     const comment: FolioComment = {
       id, deck: store.token, slide: input.slide, slideRev: record.rev, region, marks: input.marks,
       components: this.snapshot(store, input.slide, region), shots: null,
-      thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}) }], status: "open", assignee: null, followers: [author], createdAt: now, updatedAt: now,
+      thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}), ...(input.question ? { question: input.question } : {}) }],
+      status: "open", assignee: input.question ? author : null, followers: input.question ? withFollower([author], this.user) : [author], createdAt: now, updatedAt: now,
     };
     writeComment(store, comment);
     this.changed(store, comment);
@@ -132,16 +134,18 @@ export class CommentService {
    *
    * @param answered - a worker says the work is done: status becomes `answered`.
    * @param uploads - staged upload ids to attach to the message.
+   * @param question - the questionnaire the message asks; the user then follows the thread.
    * @returns the updated comment.
    */
-  reply(store: DeckStore, cid: string, author: string, text: string, answered = false, uploads: string[] = []): FolioComment {
+  reply(store: DeckStore, cid: string, author: string, text: string, answered = false, uploads: string[] = [], question?: QuestionRef): FolioComment {
     const comment = readComment(store, cid);
     if (!comment) throw new Error(`no comment ${cid}`);
     const rev = store.readSlide(comment.slide)?.rev ?? "";
     const lastRev = [...comment.thread].reverse().find((m) => m.slideRev)?.slideRev ?? comment.slideRev;
     const attachments = claimUploads(store, cid, uploads);
-    comment.thread.push({ author, at: new Date().toISOString(), text, slideRev: rev, ...(attachments.length ? { attachments } : {}) });
+    comment.thread.push({ author, at: new Date().toISOString(), text, slideRev: rev, ...(attachments.length ? { attachments } : {}), ...(question ? { question } : {}) });
     comment.followers = withFollower(comment.followers ?? [comment.thread[0]!.author], author);
+    if (question) comment.followers = withFollower(comment.followers, this.user);
     if (author !== this.user) comment.status = answered ? "answered" : comment.status === "resolved" || comment.status === "held" ? comment.status : "open";
     else if (comment.status === "answered") comment.status = "open";
     comment.updatedAt = new Date().toISOString();
@@ -167,6 +171,23 @@ export class CommentService {
     comment.updatedAt = new Date().toISOString();
     writeComment(store, comment);
     if (status === "resolved") archiveComment(store, cid);
+    this.changed(store, comment);
+    return comment;
+  }
+
+  /**
+   * Mirror a questionnaire's status onto the thread message that asks it; no
+   * message is added, so answering hands the turn back without a reply.
+   *
+   * @returns the updated comment, or null when no message of it asks that questionnaire.
+   */
+  markQuestion(store: DeckStore, cid: string, question: QuestionRef): FolioComment | null {
+    const comment = readComment(store, cid);
+    const message = comment?.thread.find((m) => m.question?.id === question.id);
+    if (!comment || !message) return null;
+    message.question = question;
+    comment.updatedAt = new Date().toISOString();
+    writeComment(store, comment);
     this.changed(store, comment);
     return comment;
   }

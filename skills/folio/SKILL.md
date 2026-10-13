@@ -76,9 +76,12 @@ parked that comment: stop working on it. Never answer a held comment.
   after an edit). Check every page you touched.
 - `folio check decks/<deck>`: warnings (overflow, missing figures, open
   comments). Text never shrinks to fit; shorten it instead.
-- Blocked on a decision only the user can make? Ask with a questionnaire
-  (`folio ask decks/<deck> --file q.json --worker <name>`, see `folio prompt`);
-  the watch prints the answers when they come. Never ask what you can find out.
+- Blocked on a decision only the user can make? Ask with a questionnaire,
+  inside a comment conversation: when a user's comment needs a decision,
+  reply to it with one (`folio ask decks/<deck> --comment <cid> --file q.json
+  --worker <name>`, see `folio prompt`); without `--comment` it starts a new
+  conversation. The user answers it in that comment's chat, and the watch
+  prints the answers when they come. Never ask what you can find out.
 
 ## 4. Rules
 

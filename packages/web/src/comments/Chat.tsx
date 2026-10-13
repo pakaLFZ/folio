@@ -1,7 +1,8 @@
 /**
  * A comment as a tiny chat: bubbles in order, the user's on the right and the
  * agents' on the left, files and screenshots inline, the input bar at the foot.
- * Who wrote a message and when is the bubble's tooltip.
+ * Who wrote a message and when is the bubble's tooltip. A message that asks a
+ * questionnaire is drawn as its form, the width of the thread.
  * The bell follows the thread: its new messages count as unread and can raise
  * a browser notification.
  */
@@ -9,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { FolioComment } from "@folio/core";
 import { call } from "../api";
 import { at } from "../boot";
+import { QuestionMessage } from "../questions/QuestionMessage";
 import { cn } from "../ui/cn";
 import { InputBar } from "../ui/InputBar";
 import { AttachmentList } from "./Composer";
@@ -33,6 +35,7 @@ export function bubbleClass(mine: boolean): string {
 export function MessageItem({ comment, message: m, index, bubble, openOnClick = true }: { comment: FolioComment; message: Message; index: number; bubble?: ReactNode; openOnClick?: boolean }) {
   const mine = m.author === USER;
   const file = (name: string) => at(`${comment.deck}/comments/${comment.id}/${name}`);
+  if (m.question && !bubble) return <li className="flex min-w-0 self-stretch"><QuestionMessage deck={comment.deck} question={m.question} /></li>;
   return (
     <li title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex min-w-0 max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
       {bubble ?? (m.text ? <p className={bubbleClass(mine)}>{m.text}</p> : null)}

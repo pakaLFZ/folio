@@ -21,7 +21,7 @@ const first = await make("First in the queue.", 25);
 const second = await make("Second in the queue.", 340);
 const third = await make("Third in the queue.", 655);
 const browser = await chromium.launch();
-// Wide enough that seven 280 px-floor columns (plus gaps and padding) fit without the new
+// Wide enough that six 280 px-floor columns (plus gaps and padding) fit without the new
 // horizontal scroll, so the drag checks below see every column without scrolling to reach it.
 const page = await browser.newPage({ viewport: { width: 2200, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
@@ -34,7 +34,7 @@ const slotted = (await (await fetch(`${base}/api/inbox`)).json()).rows.filter((r
 const slotLines = await page.locator("li[data-card]").evaluateAll((els, rows) => rows.filter((r) => els.some((el) => el.dataset.card === r.id && [...el.querySelectorAll("*")].some((n) => n.textContent.trim() === r.slots.join(", ")))).map((r) => r.id), slotted);
 check("no board card renders its slot list", slotted.length > 0 && slotLines.length === 0, `${slotted.length} slotted cards, slot line on ${slotLines.length}`);
 
-const columns = ["Questions", "Drafts", "Queue", "In progress", "Review", "Held", "Done"];
+const columns = ["Drafts", "Queue", "In progress", "Review", "Held", "Done"];
 const headers = await page.locator("main > section > header").evaluateAll((els) => els.map((e) => ({ text: e.textContent.trim(), children: e.children.length })));
 const subtitles = ["Waiting for an agent; top first", "Claimed by a worker", "The agent answered; your turn", "Parked; agents leave these", "Resolved and archived"];
 const bodyText = await page.locator("body").innerText();
@@ -245,11 +245,11 @@ await page.screenshot({ path: join(shotDir, "board-after.png") });
 const columnNames = () => page.locator("main > section[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
 const doneCount = () => page.locator('section[aria-label="Done"] h2 .num').textContent();
 const doneBefore = await doneCount();
-const allColumns = ["Questions", "Drafts", "Queue", "In progress", "Review", "Held", "Done"];
+const allColumns = ["Drafts", "Queue", "In progress", "Review", "Held", "Done"];
 const firstLayout = await columnNames();
 const draftHandles = await page.locator('section[aria-label="Drafts"] [aria-roledescription="draggable card"]').count();
 const draftsToggle = await page.getByRole("button", { name: /^Drafts/ }).count();
-check("Questions then Drafts lead the board, Drafts cards are not draggable, and the bar has no Drafts toggle", firstLayout.join(",") === allColumns.join(",") && draftHandles === 0 && draftsToggle === 0, `${firstLayout.join(", ")}; drag handles in Drafts ${draftHandles}; Drafts buttons ${draftsToggle}`);
+check("Drafts leads the board (no Questions column), Drafts cards are not draggable, and the bar has no Drafts toggle", firstLayout.join(",") === allColumns.join(",") && draftHandles === 0 && draftsToggle === 0, `${firstLayout.join(", ")}; drag handles in Drafts ${draftHandles}; Drafts buttons ${draftsToggle}`);
 await page.locator('button[aria-label="Board settings"]').click();
 const toggle = page.getByRole("switch", { name: "Show Done column" });
 await toggle.waitFor();
@@ -262,14 +262,14 @@ await page.locator('section[aria-label="Done"]').waitFor({ state: "detached", ti
 await toggle.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
 const hidden = await columnNames();
 const popoverGone = (await toggle.count()) === 0;
-check("hiding Done leaves the other six columns", hidden.join(",") === "Questions,Drafts,Queue,In progress,Review,Held" && popoverGone && page.url().includes("hide=done"), `${hidden.join(", ")}; popover closed: ${popoverGone}; ${page.url()}`);
+check("hiding Done leaves the other five columns", hidden.join(",") === "Drafts,Queue,In progress,Review,Held" && popoverGone && page.url().includes("hide=done"), `${hidden.join(", ")}; popover closed: ${popoverGone}; ${page.url()}`);
 await page.getByLabel("Search messages and slots").fill("first in the queue");
 const hint = await page.getByRole("status").filter({ hasText: "hidden Done column" }).textContent({ timeout: 3000 }).catch(() => "");
 check("a search still reports matches in the hidden Done column", parseInt(hint) >= 1, hint);
 await page.goto(`${base}/inbox`, { waitUntil: "load" });
 await page.locator('section[aria-label="Queue"]').waitFor();
 const afterReload = await columnNames();
-check("hiding Done persists across a reload", !afterReload.includes("Done") && afterReload.length === 6, afterReload.join(", "));
+check("hiding Done persists across a reload", !afterReload.includes("Done") && afterReload.length === 5, afterReload.join(", "));
 await page.locator('button[aria-label="Board settings"]').click();
 await page.getByRole("switch", { name: "Show Done column" }).click();
 await page.keyboard.press("Escape");
@@ -290,7 +290,7 @@ await page.evaluate(() => (localStorage.removeItem("folio.board.hiddenColumns"),
 await page.goto(`${base}/inbox`, { waitUntil: "load" });
 await page.locator('section[aria-label="Queue"]').waitFor();
 const migrated = await columnNames();
-check("an old Show Done choice still hides Done", migrated.join(",") === "Questions,Drafts,Queue,In progress,Review,Held", migrated.join(", "));
+check("an old Show Done choice still hides Done", migrated.join(",") === "Drafts,Queue,In progress,Review,Held", migrated.join(", "));
 await page.evaluate(() => (localStorage.removeItem("folio.board.hiddenColumns"), localStorage.removeItem("folio.board.showDone")));
 await page.goto(`${base}/${a}/?slide=s002`, { waitUntil: "load" });
 await page.locator('a[aria-label^="Inbox,"]').click();
