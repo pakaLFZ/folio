@@ -28,6 +28,10 @@ await page.goto(`${base}/inbox`, { waitUntil: "load" });
 await page.locator(`li[data-card="${c.id}"] a`).click();
 const panel = page.locator('aside[aria-label="Comment chat"]');
 await panel.waitFor();
+const header = panel.locator("header");
+const headerLines = await header.locator("p").count();
+const headerText = await header.innerText();
+check("the panel's header is one line with no slot list or followers", headerLines === 1 && !/followed by/.test(headerText) && !/label:|fig:/.test(headerText), `header lines ${headerLines}, text ${JSON.stringify(headerText)}`);
 const pinnedToBottom = async () => {
   const bar = panel.locator('[data-testid="input-bar"]');
   const [p, b] = await Promise.all([panel.boundingBox(), bar.boundingBox()]);

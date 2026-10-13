@@ -35,6 +35,11 @@
 - A screenshot of the board with a comment open and the panel's column of
   space reserved beside it: "when one comment is opened, make it floating on
   top of all column thus dont take space" *(user, 2026-10-13)*
+- A screenshot of the floating panel's header, its second line (the mono
+  slot list, "label:a, fig:a, label:b, fig:b, label:c, fig:c…", and the
+  "followed by …" part sharing that line) struck through in red: "remove red
+  lablled part" *(user, 2026-10-13)*. The title line (deck, slide, the
+  Resolve/open/Close buttons) stays.
 
 ## Behaviour
 
@@ -135,10 +140,12 @@
   foot with attach, paste and drop. New messages appear live and the panel
   scrolls to them. A modified click on a card opens its slide instead. The
   editor's Comments tab draws a thread with the same chat.
-- The panel's header names the deck, slide, slots and followers, with a
-  Resolve button (the Check icon, tooltip and aria-label "Resolve"), a link to
-  open the comment on its slide, and Close. *(Supersedes: a follow bell in
-  that spot, replaced 2026-10-13.)* Resolve does exactly what dragging a card
+- **The panel's header is one line**: the deck, slide, a Resolve button (the
+  Check icon, tooltip and aria-label "Resolve"), a link to open the comment on
+  its slide, and Close. *(Supersedes: a follow bell in that spot, replaced
+  2026-10-13; and a second mono line below the title naming the comment's
+  slots and "followed by …", removed 2026-10-13 — neither the slot list nor
+  the follower names show anywhere in the panel now.)* Resolve does exactly what dragging a card
   to Done, the board's card-level Resolve icon and the Comments tab's hover
   Resolve icon all do: it moves the comment to the Done column and sets its
   status to `resolved` (`CommentService.move` to `"done"`, which calls
@@ -206,6 +213,8 @@
 - A panel with no keyboard or click-away way to close: Escape and a click on
   the board outside a card both close it now, alongside its own X
   (added 2026-10-13).
+- A second header line in the floating panel naming the comment's slots or
+  "followed by …" (removed 2026-10-13; the header is the title line alone).
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -245,7 +254,9 @@ against the panel's own bottom edge, and it still does with a long thread
 opening the panel does not change any column's width (it floats); pressing
 Escape and clicking the board outside a card both close it, each reopened
 and reverified before the next; a modified click or clicking a card still
-opens it (closing it first does not swallow the next open).
+opens it (closing it first does not swallow the next open); the panel's
+header holds exactly one line of text (the title) and names neither the
+comment's slots nor its followers anywhere in the header.
 `e2e/comments.mjs`: a Comments tab issue has no bell or status
 text; the tab's top input bar sends a whole-slide comment (no region) that
 appears in the list at once, lines up with the issue cards' left and right
