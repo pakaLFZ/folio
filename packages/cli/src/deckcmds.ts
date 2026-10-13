@@ -9,6 +9,7 @@ import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { DEFAULT_PACK, DeckStore, findWorkspace, installBuiltinPack, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
 import { makeSlideSpec, type PatchOp } from "@folio/core";
+import { skillHint } from "./skillcmd.js";
 
 /**
  * Open the workspace around a deck argument and find the deck.
@@ -53,6 +54,8 @@ export async function initDeckCommand(args: string[]): Promise<number> {
   else if (installed) process.stdout.write(`installed the built-in pack ${template} into ${relative(process.cwd(), installed)}\n`);
   const store = DeckStore.create(dir, values.title ?? positionals[0], template);
   process.stdout.write(`created ${store.dir}, served at /${store.token}/\nlayouts and how to fill them: folio prompt ${positionals[0]}\n`);
+  const hint = skillHint(config.root);
+  if (hint) process.stdout.write(`${hint}\n`);
   return 0;
 }
 

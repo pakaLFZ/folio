@@ -18,10 +18,11 @@ const LONG_POLL_S = 120;
  * @param base - the server address.
  * @param since - a version to wait past, or null to read at once.
  * @param waitS - how long the server holds the reply.
+ * @param signal - aborts the wait.
  */
-async function fetchViewing(base: string, since: number | null, waitS: number): Promise<Viewing> {
+export async function fetchViewing(base: string, since: number | null, waitS: number, signal?: AbortSignal): Promise<Viewing> {
   const query = since === null ? "" : `?since=${since}&wait=${waitS}`;
-  return (await (await fetch(`${base}/api/viewing${query}`)).json()) as Viewing;
+  return (await (await fetch(`${base}/api/viewing${query}`, { signal })).json()) as Viewing;
 }
 
 /**

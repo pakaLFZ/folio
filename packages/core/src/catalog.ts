@@ -129,6 +129,7 @@ export const ASKING_THE_USER = [
   "- `folio answers <deck> <id> --wait` blocks until the user submits and prints the answers as JSON; `folio ask --withdraw <id>` withdraws a question that no longer matters.",
   "",
   "To act on what the user is looking at, run `folio viewing`.",
+  "Keep a watch on the user's comments: `folio watch --deck <deck>` (see the folio skill).",
 ];
 
 /** How agents are told about per-slide overrides. */

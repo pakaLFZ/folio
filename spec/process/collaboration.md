@@ -21,6 +21,9 @@
   subagent" *(user, 2026-10-12)*
 - "update the collabroation method we are having the default method and save
   in spec now" *(user, 2026-10-12)*
+- "u see, in some cases I sent comments and u are not aware of it, consider
+  ask agents to set monitor (ie, make folio have default skill so that agents
+  can follow" *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -72,6 +75,14 @@ user says otherwise.
   the default model.
 - Claude stays the only writer in `/home/li.fuzhi/folio`. Agents never write
   there.
+- **Whoever works on a deck keeps a watch on the user.** Claude, or any agent
+  writing or fixing slides (not folio's own code), follows the folio skill
+  (`skills/folio/SKILL.md`, installed with `folio skill install`): its first
+  step is `folio watch --deck <deck>` under the Monitor tool (or `--once` in
+  the background, re-armed with `--since`), and every line it prints, a
+  comment, a follow-up or submitted answers, is read, assigned, done and
+  replied to before the task goes on, or answered "seen, will do after X"
+  when it is long (`spec/live/watch.md`).
 
 ### How an agent checks its work
 
@@ -135,6 +146,8 @@ user says otherwise.
 - Asking the user what an obvious mark means instead of stating the reading
   and acting on it.
 - Reporting progress of each agent's internals to the user.
+- Working on a deck without a watch on the user's comments, so a comment
+  waits until someone happens to list them (two did, 2026-10-13).
 
 ## Where it lives
 

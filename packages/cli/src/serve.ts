@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { FolioApp, atomicWrite, createFolioServer, findWorkspace, formatJson, listenOnBand, loadConfig } from "@folio/server";
 import { warnIfStale } from "./headless.js";
 import { attachServices } from "./services.js";
+import { skillHint } from "./skillcmd.js";
 
 /**
  * Serve a workspace until interrupted.
@@ -35,6 +36,8 @@ export async function serveCommand(args: string[]): Promise<number> {
   process.stdout.write(`folio serving ${config.root} at http://${shown}:${port}${prefix}/\n`);
   for (const store of app.workspace.decks.values()) process.stdout.write(`  /${store.token}/  ${store.deck.title}  (${store.dir})\n`);
   for (const [name, problems] of app.workspace.packProblems) process.stdout.write(`  pack ${name} not loaded: ${problems.join("; ")}\n`);
+  const hint = skillHint(config.root);
+  if (hint) process.stdout.write(`${hint}\n`);
   const stop = async () => {
     await services.close();
     await app.close();
