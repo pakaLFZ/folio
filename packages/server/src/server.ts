@@ -12,11 +12,13 @@ import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckExportRoutes } from "./deckexport.js";
-import { deckRoutes } from "./routes-deck.js";
+import { deckRoutes, workerOf } from "./routes-deck.js";
 import { newDeckRoutes } from "./newdeck.js";
 import { packRoutes } from "./routes-packs.js";
 import { viewingRoutes } from "./routes-viewing.js";
 import { WEB_DIST } from "./webbuild.js";
+import { recordUndo, stepUndo } from "./undo.js";
+import { finishRecording, newRecording, runRecording } from "./write-recording.js";
 
 export const PORT_BAND = 4;
 const FIRST_SLIDES = 6;
@@ -131,6 +133,20 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   deckRoutes(router, app);
   deckExportRoutes(router, app);
   options.extraRoutes?.(router, app);
+  for (const direction of ["undo", "redo"] as const) router.on("POST", `/:deck/${direction}`, async (_req, res, p) => {
+    const store = app.workspace.decks.get(p.deck!);
+    if (!store) return sendProblem(res, 404, "No such deck", p.deck!);
+    const result = await stepUndo(store, direction);
+    if (!result.ok) return sendProblem(res, 409, "History refused", result.reason);
+    app.deckTouched(store);
+    for (const item of result.entry.files) {
+      const id = /^slides\/([^/]+)\.json$/.exec(item.path)?.[1];
+      if (id) app.slideTouched(store, id);
+      if (item.path.startsWith("comments/")) app.emit(store.token, "file", { path: item.path, v: Date.now() });
+    }
+    app.emit(store.token, "resync", {});
+    sendJson(res, 200, { ops: result.entry.ops, files: result.entry.files.map((item) => item.path) });
+  });
   return router;
 }
 
@@ -174,8 +190,22 @@ export function createFolioServer(app: FolioApp, options: ServeOptions): Server 
     if (options.prefix && !url.pathname.startsWith(options.prefix)) return sendProblem(res, 404, "Not found", "");
     const path = url.pathname.slice(options.prefix.length) || "/";
     if (req.method !== "GET" && req.method !== "HEAD" && !originAllowed(req)) return sendProblem(res, 403, "Origin refused", `Origin ${req.headers.origin} may not write.`);
+    const token = path.split("/")[1];
+    const store = token ? app.workspace.decks.get(token) : undefined;
+    const writable = req.method !== "GET" && req.method !== "HEAD" && workerOf(req) === "user" && !/\/(undo|redo)$/.test(path);
+    const stores = !writable ? [] : store ? [store] : /^\/api\/inbox\/(move|claim|bulk|clear)$/.test(path) ? [...app.workspace.decks.values()] : [];
+    const recording = stores.length ? newRecording(stores.map((deck) => deck.dir)) : null;
+    if (recording) {
+      const end = res.end.bind(res);
+      res.end = ((...args: Parameters<typeof res.end>) => {
+        finishRecording(recording);
+        if (res.statusCode < 400) for (const deck of stores) recordUndo(deck, recording, [`${req.method} ${path}`]);
+        return end(...args);
+      }) as typeof res.end;
+    }
     try {
-      if (!(await router.handle(req, res, url, path))) sendProblem(res, 404, "Not found", path);
+      const handled = await (recording ? runRecording(recording, () => router.handle(req, res, url, path)) : router.handle(req, res, url, path));
+      if (!handled) sendProblem(res, 404, "Not found", path);
     } catch (error) {
       if (!res.headersSent) sendProblem(res, 500, "Server error", (error as Error).message);
       else res.end();

@@ -56,3 +56,5 @@ export function writeShape(store: DeckStore, id: string, name: string, build: (s
   queues.set(store, next);
   return next;
 }
+
+export const writeBox = writeShape;

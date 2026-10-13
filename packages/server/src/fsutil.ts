@@ -4,6 +4,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { touchRenamedPaths, touchWrittenPath } from "./write-recording.js";
 
 /**
  * Write a file so a reader never sees half of it.
@@ -14,6 +15,7 @@ import { basename, dirname, join } from "node:path";
  *   renamed over the destination, which is atomic on one filesystem.
  */
 export function atomicWrite(path: string, content: string | Uint8Array): void {
+  touchWrittenPath(path);
   mkdirSync(dirname(path), { recursive: true });
   const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.${Date.now()}.tmp`);
   writeFileSync(tmp, content);
@@ -34,6 +36,7 @@ const RENAME_WAIT_MS = 2000;
  *   for up to two seconds (graceful-fs does the same). Elsewhere a failure throws at once.
  */
 export function renameRetrying(from: string, to: string): void {
+  touchRenamedPaths(from, to);
   for (let waited = 0; ; waited += 10) {
     try {
       return renameSync(from, to);

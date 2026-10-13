@@ -70,7 +70,6 @@ export class DeckStore {
   private readonly loading = new Map<string, Promise<void>>();
   private readonly editStart = new Map<string, { rev: string; value: unknown }>();
   private readonly commits = new Map<string, Promise<void>>();
-  private readonly slotHistory = new Map<string, { undo: unknown[]; redo: unknown[] }>();
 
   constructor(initial: DeckState) {
     this.state = initial;
@@ -203,7 +202,7 @@ export class DeckStore {
     try { await next; } finally { if (this.commits.get(key) === next) this.commits.delete(key); }
   }
 
-  private async commitNow(id: string, slot: string, value: unknown, recordHistory = true): Promise<void> {
+  private async commitNow(id: string, slot: string, value: unknown): Promise<void> {
     const record = this.state.slides[id];
     if (!record?.spec) return;
     const before = record.spec.elements[record.spec.root]?.props[slot] ?? null;
@@ -211,29 +210,22 @@ export class DeckStore {
     const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null };
     this.editStart.delete(`${id}/${slot}`);
     await this.patch(id, [setSlotOp(record.spec, slot, value)], start.rev, { slot, mine: value ?? "", base: start.value });
-    const saved = this.state.slides[id]?.spec?.elements[this.state.slides[id]!.spec!.root]?.props[slot] ?? null;
-    if (recordHistory && JSON.stringify(saved) === JSON.stringify(value ?? null)) {
-      const history = this.slotHistory.get(`${id}/${slot}`) ?? { undo: [], redo: [] };
-      history.undo.push(before);
-      if (history.undo.length > 50) history.undo.shift();
-      history.redo.length = 0;
-      this.slotHistory.set(`${id}/${slot}`, history);
+  }
+
+  /** Apply the deck's shared server history. */
+  async historyStep(direction: "undo" | "redo"): Promise<void> {
+    try {
+      await api.history(this.state.token, direction);
+      await this.resync();
+    } catch {
+      // An empty or stale entry leaves the editor as it is.
     }
   }
 
-  /** Undo or redo a saved slot edit through the same revision-checked write path. */
+  /** Text gives its uncommitted browser edits precedence, then uses deck history. */
   async historySlot(id: string, slot: string, direction: "undo" | "redo"): Promise<void> {
-    const key = `${id}/${slot}`;
-    await this.commits.get(key);
-    const history = this.slotHistory.get(key);
-    const stack = history?.[direction];
-    if (!stack?.length) return;
-    const current = this.state.slides[id]?.spec?.elements[this.state.slides[id]!.spec!.root]?.props[slot] ?? null;
-    const target = stack.pop();
-    await this.commitNow(id, slot, target, false);
-    const saved = this.state.slides[id]?.spec?.elements[this.state.slides[id]!.spec!.root]?.props[slot] ?? null;
-    if (JSON.stringify(saved) === JSON.stringify(target ?? null)) history![direction === "undo" ? "redo" : "undo"].push(current);
-    else stack.push(target);
+    await this.commits.get(`${id}/${slot}`);
+    await this.historyStep(direction);
   }
 
   /**

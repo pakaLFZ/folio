@@ -17,7 +17,7 @@ import { copySelected, cutSelected, deleteSelected, elementClip, pasteElement, s
 import type { Pt } from "./shapeModel";
 import { KEY_LABELS } from "./slideKeys";
 import { boxOverridden, resetBoxOps } from "./slotBoxes";
-import { writeBox } from "./boxHistory";
+import { writeBox } from "./shapeWrites";
 
 /** How far, in px, a right press may move and still be a click. */
 const CLICK_PX = 4;

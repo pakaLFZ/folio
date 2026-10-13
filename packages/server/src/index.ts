@@ -2,6 +2,7 @@ export * from "./config.js";
 export * from "./fsutil.js";
 export * from "./posixpath.js";
 export * from "./deckstore.js";
+export * from "./undo.js";
 export * from "./workspace.js";
 export * from "./hub.js";
 export * from "./manifest.js";

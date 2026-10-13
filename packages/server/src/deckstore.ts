@@ -242,10 +242,14 @@ export class DeckStore {
    */
   async archiveSlides(ids: string[], worker: string): Promise<string[]> {
     return withLock(join(this.stateDir, "locks", "deck"), () => {
+      this.reloadDeck();
+      const before = this.slideIds();
       const done = ids.filter((id) => {
         const path = join(this.slidesDir, `${id}.json`);
         if (!existsSync(path)) return false;
-        this.log({ worker, slide: id, op: "archive", to: archive(path, join(this.slidesDir, ".archive")) });
+        const moved = archive(path, join(this.slidesDir, ".archive"));
+        atomicWrite(moved.replace(/\.json$/, ".order.json"), formatJson({ previous: before[before.indexOf(id) - 1] ?? null }));
+        this.log({ worker, slide: id, op: "archive", to: moved });
         return true;
       });
       this.reloadDeck();
@@ -263,7 +267,10 @@ export class DeckStore {
     return withLock(join(this.stateDir, "locks", "deck"), () => {
       const path = join(this.slidesDir, `${id}.json`);
       if (!existsSync(path)) return null;
+      this.reloadDeck();
+      const before = this.slideIds();
       const moved = archive(path, join(this.slidesDir, ".archive"));
+      atomicWrite(moved.replace(/\.json$/, ".order.json"), formatJson({ previous: before[before.indexOf(id) - 1] ?? null }));
       this.reloadDeck();
       this.writeOrder(this.slideIds(), worker);
       this.log({ worker, slide: id, op: "archive", to: moved });

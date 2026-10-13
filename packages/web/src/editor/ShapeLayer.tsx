@@ -21,9 +21,8 @@ import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./s
 import { fitted, insertOps, nextShapeName, propsOf, type Pt, type Shape } from "./shapeModel";
 import { editText } from "./ShapeTools";
 import { allItems, boxOps, drawnBox } from "./slotBoxes";
-import { writeBox } from "./boxHistory";
+import { writeBox, writeShape } from "./shapeWrites";
 import { clearPreview, showPreview } from "./boxPreview";
-import { writeShape } from "./shapeWrites";
 import { SNAP_PX, snapTargets } from "./snap";
 import { insertTextOps, nextTextBoxName } from "./textBoxModel";
 import { insertBlockOps, nextBlockName } from "./blockModel";

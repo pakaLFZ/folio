@@ -239,10 +239,9 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   revision-checked writes. A slot the layout places `below` another also gets
   `below: null` in the same write, so it stays where it was put; the slots
   below a moved slot follow it.
-- **Undo.** Ctrl+Z (Cmd+Z) with no caret in a text undoes the last move,
-  resize, nudge or reset of a box on the current slide (slots, text boxes and
-  shapes alike); Ctrl+Y or Ctrl+Shift+Z redoes it. Each is one write. Inside a
-  text Ctrl+Z keeps its text meaning.
+- **Undo.** A box move, resize, nudge or reset is one entry in the server's
+  per-deck user history (`undo.md`). Ctrl+Z and Ctrl+Y act on that history;
+  uncommitted text edits keep the browser's own undo first.
 - **Reset position and size.** The element menu of a layout slot whose box
   is overridden has a row "Reset position and size": one write that removes
   the slot's `box` (and a `below` this editor set) and nothing else, so the
@@ -368,7 +367,7 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 `packages/web/src/editor/ShapeTools.tsx` (the tools, popovers and keys),
 `ShapeOptions.tsx`, `ShapeColors.tsx`, `ShapeLayer.tsx`, `shapeMarks.tsx`,
 `shapeDrag.ts`, `snap.ts` (alignment help), `slotBoxes.ts` (layout slots as
-boxes, reset), `boxHistory.ts` (box undo and redo), `boxPreview.ts` (live preview while dragging), `TextTools.tsx`,
+boxes, reset), `shapeWrites.ts` (box writes), `boxPreview.ts` (live preview while dragging), `TextTools.tsx`,
 `TextOptions.tsx`, `textBoxModel.ts`, `shapeModel.ts`, `shapeWrites.ts`,
 `elementClip.ts`, `elementCommands.ts`, `ElementMenu.tsx` (elements),
 `packages/web/src/comments/CommentToolbar.tsx` (carries the tools),
