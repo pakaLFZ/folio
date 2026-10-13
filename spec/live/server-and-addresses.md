@@ -26,7 +26,10 @@
   across decks; `/<deck8>` without a slash redirects.
 - The page carries a bootstrap with the base address, the manifest, the pack
   and the first slides, so the first paint is already right; every client
-  address is built from the base, never from `location`.
+  address is built from the base, never from `location`. The same bootstrap
+  is served as JSON at `/inbox/boot` and `/<deck8>/boot` for the board and
+  editor moving between each other in place; a deck's carries the slide named
+  by `?slide=` beside the first slides.
 - A deck created while the server runs is mounted at once.
 - Writes from a browser are accepted from a loopback Origin on any port (a
   forward) or the server's own host; a request without an Origin (CLI) is

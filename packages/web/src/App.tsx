@@ -1,10 +1,10 @@
 /**
- * Picks the page from the bootstrap view, and plugs the services into the editor.
+ * Picks the page from the bootstrap view: the landing page, the print page, or
+ * the board and deck editor that move between each other in place.
  */
-import { DeckEditor } from "./editor/DeckEditor";
-import { useEditorExtensions, usePrintFigure } from "./extensions";
-import { InboxPage } from "./inbox/InboxPage";
+import { usePrintFigure } from "./extensions";
 import { Landing } from "./landing/Landing";
+import { PageShell } from "./PageShell";
 import { PrintView } from "./print/PrintView";
 import { TipProvider } from "./ui/tooltip";
 
@@ -21,5 +21,5 @@ function Print() {
 export function App({ view }: { view: "landing" | "deck" | "inbox" }) {
   const print = new URLSearchParams(location.search).has("print");
   if (view === "deck" && print) return <Print />;
-  return <TipProvider>{view === "deck" ? <DeckEditor useExtensions={useEditorExtensions} /> : view === "inbox" ? <InboxPage /> : <Landing />}</TipProvider>;
+  return <TipProvider>{view === "landing" ? <Landing /> : <PageShell first={view} />}</TipProvider>;
 }

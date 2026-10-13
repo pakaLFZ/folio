@@ -27,6 +27,10 @@
   starts from it, so a slide written between the page load and the stream's
   connection (a second or more with the SharedWorker starting) is replayed,
   not lost.
+- A page drawn in place (the board opening a deck, no reload) keeps the tab's
+  stream; the tab keeps its last 512 messages, and the deck replays those
+  after its bootstrap's cursor, or takes a `resync` when they no longer reach
+  back or the stream dropped since *(2026-10-13)*.
 - A deck's browser-facing file watcher starts with its first subscriber and
   stops after a minute without one. Slide files of every deck are also watched
   by the hook service, so a worker's edit is drawn and checked with nobody

@@ -41,6 +41,7 @@ const OPTIONS = {
   sheet: { type: "boolean" },
   "per-sheet": { type: "string" },
   marks: { type: "boolean" },
+  drafts: { type: "boolean" },
   wait: { type: "string" },
 } as const;
 
@@ -70,20 +71,26 @@ function severityCounts(warnings: FolioWarning[]): Counts {
 
 const countsOf = (warnings: FolioWarning[], id: string) => severityCounts(warnings.filter((w) => w.location.slide === id));
 
+/** How a shot looks: slot marks, and the user's drafts (shown with either). */
+interface Look {
+  marks: boolean;
+  drafts: boolean;
+}
+
 /**
  * Lay out some slides on one print page, measure them, and shoot those `keep` accepts.
  *
  * @param ids - the slides to lay out, in deck order.
  * @param keep - whether a slide, by its findings, is shot.
  */
-async function shootPage({ headless, store }: FigureSession, ids: string[], width: number, marks: boolean, keep: (counts: Counts) => boolean, timeoutMs: number): Promise<Shots> {
+async function shootPage({ headless, store }: FigureSession, ids: string[], width: number, look: Look, keep: (counts: Counts) => boolean, timeoutMs: number): Promise<Shots> {
   const { w, h } = headless.app.workspace.packOf(store)!.pack.canvas;
   const viewport = { width: Math.ceil(w * PX_PER_PT), height: Math.ceil(h * PX_PER_PT) };
   const all = ids.length === store.slideIds().length;
-  const { page, measured } = await openPrintPage(headless.browser, headless.base, store.token, all ? undefined : ids, timeoutMs, { viewport, deviceScaleFactor: width / viewport.width });
+  const { page, measured } = await openPrintPage(headless.browser, headless.base, store.token, all ? undefined : ids, timeoutMs, { viewport, deviceScaleFactor: width / viewport.width }, look.marks || look.drafts);
   try {
     const warnings = ids.flatMap((id) => headless.app.warnings.slideWarnings(store, id, measured[id] ?? null));
-    if (marks) await page.evaluate(marksScript(marksOf(warnings)));
+    if (look.marks) await page.evaluate(marksScript(marksOf(warnings)));
     const pngs = new Map<string, Buffer>();
     for (const id of ids.filter((id) => keep(countsOf(warnings, id)))) {
       await page.evaluate((top) => window.scrollTo(0, top), await page.locator(`section.folio-print-page[data-slide="${id}"]`).evaluate((e) => (e as HTMLElement).offsetTop));
@@ -103,11 +110,11 @@ async function shootPage({ headless, store }: FigureSession, ids: string[], widt
  * @param ids - the slides to lay out, in deck order; nothing is opened when empty.
  * @returns the measurements, warnings and pictures of every page, in deck order.
  */
-async function shootSlides(session: FigureSession, ids: string[], width: number, marks: boolean, keep: (counts: Counts) => boolean, timeoutMs: number): Promise<Shots> {
+async function shootSlides(session: FigureSession, ids: string[], width: number, look: Look, keep: (counts: Counts) => boolean, timeoutMs: number): Promise<Shots> {
   const pages = Math.min(PRINT_PAGES, Math.ceil(ids.length / SLIDES_PER_PAGE));
   const size = Math.ceil(ids.length / Math.max(1, pages));
   const runs = Array.from({ length: pages }, (_, i) => ids.slice(i * size, (i + 1) * size)).filter((run) => run.length);
-  const shots = await Promise.all(runs.map((run) => shootPage(session, run, width, marks, keep, timeoutMs)));
+  const shots = await Promise.all(runs.map((run) => shootPage(session, run, width, look, keep, timeoutMs)));
   return {
     measured: Object.assign({}, ...shots.map((s) => s.measured)),
     warnings: shots.flatMap((s) => s.warnings),
@@ -184,7 +191,7 @@ function readFlags(args: string[]) {
 /**
  * Run the command.
  *
- * @param args - `<deck> [--slides IDS] [--pages N-M] [--changed] [--warned [--notes]] [--out DIR] [--width PX] [--sheet] [--per-sheet N] [--marks] [--wait S]` and the report flags.
+ * @param args - `<deck> [--slides IDS] [--pages N-M] [--changed] [--warned [--notes]] [--out DIR] [--width PX] [--sheet] [--per-sheet N] [--marks] [--drafts] [--wait S]` and the report flags; drafts the user drew show only with `--drafts` or `--marks`.
  * @returns the report's exit code.
  */
 export async function shotCommand(args: string[]): Promise<number> {
@@ -195,11 +202,11 @@ export async function shotCommand(args: string[]): Promise<number> {
     const deckIds = store.slideIds();
     const chosen = selectSlides(deckIds, values.slides, values.pages);
     const dir = shotsFolder(store, values.out);
-    const settings = `${width}px ${values.marks ? "marks" : "plain"} ${store.deck.template}`;
+    const settings = `${width}px ${values.marks ? "marks" : "plain"}${values.drafts ? " drafts" : ""} ${store.deck.template}`;
     const manifest = readManifest(dir);
     const ids = values.changed ? changedSlides(dir, manifest, settings, slideKeys(store, chosen)) : chosen;
     const keep = values.warned ? (c: Counts) => c.error + c.warning + (values.notes ? c.note : 0) > 0 : () => true;
-    const shoot = () => shootSlides(session, ids, width, !!values.marks, keep, Math.max(waitMs, 60_000));
+    const shoot = () => shootSlides(session, ids, width, { marks: !!values.marks, drafts: !!values.drafts }, keep, Math.max(waitMs, 60_000));
     const { warnings, pngs } = await reprintIfRedrawn(store, await shoot(), session.remeasure, shoot);
     const tiles: SheetTile[] = [...pngs].map(([id, png]) => ({ slide: id, layout: layoutOf(store, id), counts: countsOf(warnings, id), png }));
     const paths = tiles.map((t) => join(dir, `${t.slide}.png`));

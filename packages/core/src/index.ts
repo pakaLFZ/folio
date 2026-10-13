@@ -13,6 +13,7 @@ export * from "./shapes.js";
 export * from "./shapegeometry.js";
 export * from "./shapeedit.js";
 export * from "./textedit.js";
+export * from "./drafts.js";
 export * from "./flow.js";
 export * from "./schema.js";
 export * from "./hookdef.js";

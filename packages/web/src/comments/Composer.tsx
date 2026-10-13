@@ -60,15 +60,16 @@ export function AttachmentList({ items, onRemove, openOnClick = true }: { items:
  * @param props.onUploads - replaces the upload list.
  * @param props.onSend - sends the message.
  * @param props.extra - shown above the bar.
+ * @param props.floating - true for the `--glass-lift` shadow (the on-slide bubble).
  */
-export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, onSend, placeholder, extra }: {
+export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, onSend, placeholder, extra, floating }: {
   text: string; onText: (t: string) => void; uploads: Upload[]; onUploads: (u: Upload[]) => void; upload: (f: File) => Promise<Upload>;
-  uploadUrl: (u: Upload) => string; onSend: () => void; sendLabel?: string; placeholder: string; extra?: React.ReactNode;
+  uploadUrl: (u: Upload) => string; onSend: () => void; sendLabel?: string; placeholder: string; extra?: React.ReactNode; floating?: boolean;
 }) {
   return (
     <div className="space-y-1.5">
       {extra}
-      <InputBar text={text} onText={onText} files={uploads} onFiles={onUploads} upload={upload} uploadUrl={uploadUrl} onSend={onSend} placeholder={placeholder} />
+      <InputBar text={text} onText={onText} files={uploads} onFiles={onUploads} upload={upload} uploadUrl={uploadUrl} onSend={onSend} placeholder={placeholder} floating={floating} />
     </div>
   );
 }

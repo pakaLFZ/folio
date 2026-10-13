@@ -1,9 +1,10 @@
 /**
- * `folio text add`: a text box on a slide in one revision-checked write, its
- * added `text:<letter>` slot (box, text style, frame) and its words together.
+ * `folio text add|rm`: a text box on a slide in one revision-checked write, its
+ * added `text:<letter>` slot (box, text style, box style) and its words together;
+ * `rm` removes both (drafts the user drew included).
  */
 import { parseArgs } from "node:util";
-import { textAdd, type BoxStyle, type TextBoxRequest, type TextStyle } from "@folio/core";
+import { textAdd, textRemove, type BoxStyle, type TextBoxRequest, type TextStyle } from "@folio/core";
 import { writeShape } from "./shapecmd.js";
 
 const USAGE = "usage: folio text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--bold] [--italic] [--align left|center|right|justify] [--fill C] [--border C] [--border-width PT] [--border-dash solid|dash|dot] [--padding PT] [--rev R] [--worker W] [--json]";
@@ -32,13 +33,22 @@ function textRequest(v: Record<string, string | boolean | undefined>): TextBoxRe
   return { box, text: s.text, style, boxStyle: boxStyleOf(s) };
 }
 
-/** `folio text add ...` */
+const RM_USAGE = "usage: folio text rm <deck>/<id> text:a [--rev R] [--worker W]";
+
+/** `folio text add|rm ...` */
 export async function textCommand(args: string[]): Promise<number> {
   const [sub, ...rest] = args;
-  if (sub !== "add") throw new Error(USAGE);
+  if (sub === "rm") return textRmCommand(rest);
+  if (sub !== "add") throw new Error(`${USAGE}\n${RM_USAGE}`);
   const options = Object.fromEntries(STRINGS.map((k) => [k, { type: "string" as const }]));
   const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { ...options, bold: { type: "boolean" }, italic: { type: "boolean" }, json: { type: "boolean" } } });
   if (positionals.length < 1) throw new Error(USAGE);
   const request = textRequest(values);
   return writeShape(positionals[0]!, values as { rev?: string; worker?: string; json?: boolean }, (spec, pack) => textAdd(spec, pack, request));
+}
+
+async function textRmCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { rev: { type: "string" }, worker: { type: "string" }, json: { type: "boolean" } } });
+  if (positionals.length < 2) throw new Error(RM_USAGE);
+  return writeShape(positionals[0]!, values, (spec, pack) => textRemove(spec, pack, positionals[1]!));
 }

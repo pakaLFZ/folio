@@ -93,3 +93,14 @@ export function Guides({ guides, canvas, unit }: { guides: Guide[]; canvas: { w:
     </g>
   );
 }
+
+/** The frame of a selected element that does not move: a template slot, a figure, a table. */
+export function ElementFrame({ name, box, unit }: { name: string; box: Shape["box"]; unit: number }) {
+  const [x, y, w, h] = box;
+  return (
+    <g data-element-selected={name} pointerEvents="none">
+      <rect x={x} y={y} width={w} height={Math.max(0, h)} fill="none" stroke={HALO} strokeWidth={3 * unit} />
+      <rect x={x} y={y} width={w} height={Math.max(0, h)} fill="none" stroke={FRAME_INK} strokeWidth={unit} />
+    </g>
+  );
+}

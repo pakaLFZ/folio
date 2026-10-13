@@ -104,6 +104,7 @@ async function tablesLoaded(): Promise<void> {
  */
 export function PrintView({ figure }: { figure: FigureResolver | null }) {
   const pack = boot.pack!;
+  const showDrafts = new URLSearchParams(location.search).get("drafts") === "1";
   const slides = useAllSlides();
   const comment = useShotComment();
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
@@ -120,6 +121,7 @@ export function PrintView({ figure }: { figure: FigureResolver | null }) {
           pack,
           slideId: s.id,
           mode: "print",
+          showDrafts,
           overflow: {},
           limits: limitsOf(pack, layout, s.spec?.elements[s.spec.root]?.props),
           selectedSlot: null,

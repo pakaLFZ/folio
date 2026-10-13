@@ -1,4 +1,4 @@
-// Browser check for shapes in the editor (spec/slides/editing.md, "Shapes in the editor"), on its own
+// Browser check for shapes in the editor (spec/slides/drawing.md, "Shapes in the editor"), on its own
 // workspace with one canvas slide on the built-in plain pack: the top row holds only Edit and View; the bottom
 // row's Shape tool opens a popover pinned above it whose options (a blue fill) shape the next drag; its
 // Rectangle kind draws a box by

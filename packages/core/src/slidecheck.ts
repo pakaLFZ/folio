@@ -4,6 +4,7 @@
  */
 import { hookedTextOf } from "./hooks.js";
 import { plainText } from "./markup.js";
+import { draftsOf } from "./drafts.js";
 import { slideLayout } from "./overrides.js";
 import type { Pack } from "./pack.js";
 import { resolveAliases, slideRoot, type SlideSpec } from "./schema.js";
@@ -22,7 +23,8 @@ import { slidePropProblems } from "./writecheck.js";
  * @returns FOLIO-SPEC-002 when the layout is unknown, else one FOLIO-SPEC-001 per
  *   schema problem (`slidePropProblems`: an unknown slot, a wrong type, an
  *   override problem, each saying what is allowed), and
- *   FOLIO-TXT-001 per slot over its role's `maxChars`.
+ *   FOLIO-TXT-001 per slot over its role's `maxChars`, and FOLIO-DRF-001 per
+ *   draft the user drew.
  */
 export function slideContentWarnings(where: { deck: string; slide: string }, spec: SlideSpec, pack: Pack, at: string, hooked: Record<string, { input: unknown; output: unknown } | null> = {}): FolioWarning[] {
   const root = slideRoot(spec);
@@ -39,5 +41,6 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
     const chars = [...plainText(value)].length;
     if (chars > limit) out.push(makeWarning("FOLIO-TXT-001", { ...where, slot: slotName }, { slot: slotName, chars, limit }, { at }));
   }
+  for (const d of draftsOf(pack, spec, `<deck>/${where.slide}`)) out.push(makeWarning("FOLIO-DRF-001", { ...where, slot: d.slot }, { slot: d.slot, what: d.what, add: d.add, rm: d.rm }, { at }));
   return out;
 }

@@ -1,7 +1,7 @@
 /**
  * Shapes as the editor reads and writes them: an added slot `shape:<x>` of
  * role `shape` in the slide's overrides, holding the box, and the slide prop
- * of the same name, holding what is drawn (spec/slides/editing.md, "Shapes in
+ * of the same name, holding what is drawn (spec/slides/drawing.md, "Shapes in
  * the editor"). Every length is pt on the canvas; `from` and `to` are pt from
  * the box's top-left corner.
  */
@@ -184,9 +184,9 @@ export function endDragged(shape: Shape, end: End, p: Pt, snap: boolean): Shape 
   return { ...shape, box: placed.box, content: { ...shape.content, from: placed.from, to: placed.to } };
 }
 
-/** Insert a shape: its slot and its content, in one patch. */
-export function insertOps(spec: SlideSpec, name: string, box: Box, content: ShapeContent): PatchOp[] {
-  const overrides = setOverride(propsOf(spec).overrides, `slots.${name}`, { role: "shape", box });
+/** Insert a shape: its slot (a draft unless `draft` is false) and its content, in one patch. */
+export function insertOps(spec: SlideSpec, name: string, box: Box, content: ShapeContent, draft = true): PatchOp[] {
+  const overrides = setOverride(propsOf(spec).overrides, `slots.${name}`, { role: "shape", box, ...(draft ? { draft: true } : {}) });
   return [...overridesPatch(spec, overrides), setSlotOp(spec, name, fitted(content))];
 }
 

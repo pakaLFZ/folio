@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { commentLink, commentTurn, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
 import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
+import { draftNotes } from "./draftnotes.js";
 import { startHeadless } from "./headless.js";
 import { findServer } from "./queuecmds.js";
 import { reshootCommand } from "./reshootcmd.js";
@@ -30,6 +31,7 @@ function printComments(app: FolioApp, store: DeckStore, list: FolioComment[], js
     components: c.components, last: c.thread[c.thread.length - 1], thread: c.thread, marks: c.marks.length,
     shots: c.shots ? { region: join(shotsDir(store, c.id), c.shots.region), slide: join(shotsDir(store, c.id), c.shots.slide) } : null,
     link: commentLink(`http://localhost:${app.config.port}/`, store.token, c.slide, c.id),
+    drafts: draftNotes(app.workspace, store, c.slide),
   }));
   if (json) return void process.stdout.write(`${JSON.stringify({ deck: store.token, comments: rows })}\n`);
   if (!rows.length) return void process.stdout.write("no open comments\n");
@@ -39,6 +41,7 @@ function printComments(app: FolioApp, store: DeckStore, list: FolioComment[], js
       process.stdout.write(`    ${m.author}: ${m.text.replace(/\n/g, "\n      ")}\n`);
       for (const a of m.attachments ?? []) process.stdout.write(`      attached ${a.name} (${a.type}, ${a.bytes} bytes): ${relative(process.cwd(), join(shotsDir(store, r.id), a.file))}\n`);
     }
+    for (const d of r.drafts) process.stdout.write(`    ${d}\n`);
     process.stdout.write(`    shots: ${r.shots ? `${relative(process.cwd(), r.shots.region)}  ${relative(process.cwd(), r.shots.slide)}` : "pending"}\n    ${r.link}\n`);
   }
 }

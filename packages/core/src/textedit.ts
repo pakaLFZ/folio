@@ -4,7 +4,7 @@
  * slide's props, written together. Validation is the write check's.
  */
 import type { BoxStyle } from "./boxstyle.js";
-import { overridesPatch, setOverride } from "./overridepaths.js";
+import { clearOverride, overridesPatch, setOverride } from "./overridepaths.js";
 import { slideLayout } from "./overrides.js";
 import { isTextRole, TEXT_ROLES, type Box, type Pack, type TextStyle } from "./pack.js";
 import { pointerToken } from "./patch.js";
@@ -63,4 +63,20 @@ export function textAdd(spec: SlideSpec, pack: Pack, req: TextBoxRequest): Shape
 /** Whether a slot of a layout is an added text box the editor may move and remove. */
 export function isTextBox(name: string, role: string): boolean {
   return /^text:[a-z0-9]+$/.test(name) && isTextRole(role as never);
+}
+
+/**
+ * The patch that removes an added text box: its slot and its words.
+ *
+ * @returns the patch, or why there is no such text box.
+ */
+export function textRemove(spec: SlideSpec, pack: Pack, name: string): ShapeEdit {
+  const root = slideRoot(spec);
+  if (!root || !pack.layouts[root.layout]) return { ok: false, reason: "the slide has no layout of its pack" };
+  const added = (root.props.overrides as { slots?: Record<string, { role?: string }> } | undefined)?.slots ?? {};
+  const boxes = Object.entries(added).filter(([n, s]) => isTextBox(n, String(s?.role))).map(([n]) => n);
+  if (!boxes.includes(name)) return { ok: false, reason: `"${name}" is not a text box of this slide (text boxes: ${boxes.join(", ") || "none"})` };
+  const ops = overridesPatch(spec, clearOverride(root.props.overrides, `slots.${name}`));
+  if (name in root.props) ops.push({ op: "remove", path: `/elements/${pointerToken(spec.root)}/props/${pointerToken(name)}` });
+  return { ok: true, name, ops };
 }

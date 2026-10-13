@@ -41,12 +41,17 @@ export function nextBlockName(spec: SlideSpec, pack: Pack): string {
   return nextSlotName("block", [...Object.keys(layout?.slots ?? {}), ...Object.keys(slotsOf(props)), ...Object.keys(props)]);
 }
 
-/** Insert a block of a style: its added slot, and for code in another language an empty code value naming it, in one patch. */
-export function insertBlockOps(spec: SlideSpec, pack: Pack, box: Box, next: BlockNext): PatchOp[] {
+/**
+ * Insert a block of a style: its added slot (a draft unless `draft` is
+ * false, spec/slides/drafts.md), and for code in another language an empty
+ * code value naming it, in one patch.
+ */
+export function insertBlockOps(spec: SlideSpec, pack: Pack, box: Box, next: BlockNext, draft = true): PatchOp[] {
   const { style } = refinedBlockStyle(pack, { style: next.style });
   const otherLanguage = style.kind === "code" && next.language && next.language !== style.language;
   const edit = blockAdd(spec, pack, { style: next.style, box, ...(otherLanguage ? { code: "", language: next.language } : {}) });
-  return edit.ok ? edit.ops : [];
+  if (!edit.ok) return [];
+  return draft ? edit.ops.map((op) => (op.op === "add" && op.path.endsWith("/props/overrides") ? { ...op, value: setOverride(op.value, `slots.${edit.name}.draft`, true) } : op)) : edit.ops;
 }
 
 /**

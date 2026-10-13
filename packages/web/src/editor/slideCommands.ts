@@ -9,6 +9,7 @@ import type { SlideSpec } from "@folio/core";
 import { api } from "../api";
 import { boot } from "../boot";
 import type { DeckStore } from "./deckState";
+import { markCopied } from "./elementCommands";
 import { selectedIds, selectSlides } from "./railSelection";
 
 /** Copied slides and the pack they were made in. */
@@ -40,6 +41,7 @@ async function copyIds(store: DeckStore, ids: string[]): Promise<SlideSpec[]> {
   const specs = await specsOf(store, ids);
   if (!specs.length) return specs;
   clip = { template: template(), specs };
+  markCopied("slides");
   try {
     await navigator.clipboard?.writeText(JSON.stringify({ folio: "slides", template: clip.template, slides: specs }, null, 2));
   } catch {

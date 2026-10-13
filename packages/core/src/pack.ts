@@ -142,6 +142,7 @@ export const slotSchema = z.object(
     tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
     below: belowSchema.nullable().default(null),
     ...boxStyleFields,
+    draft: z.boolean().default(false).describe("Added slots only: the user drew this in the editor as a sketch of intent; it shows in Edit only, and folio check asks an agent to draw the real element (FOLIO-DRF-001)."),
   },
   { error: (issue) => (issue.input === undefined ? `is missing; a slot is ${SLOT_EXAMPLE}` : `must be an object; a slot is ${SLOT_EXAMPLE}`) },
 );

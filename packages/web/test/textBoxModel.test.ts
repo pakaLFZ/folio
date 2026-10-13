@@ -20,7 +20,7 @@ describe("text boxes", () => {
     const name = nextTextBoxName(spec);
     const after = propsOf(patched(spec, insertTextOps(spec, pack, name, [10, 20, 200, 50], { size: 14, fill: "smoke" })));
     expect(name).toBe("text:a");
-    expect((after.overrides as { slots: Record<string, unknown> }).slots["text:a"]).toEqual({ role: "body", box: [10, 20, 200, 50], text: { size: 14 }, fill: "smoke", padding: 4 });
+    expect((after.overrides as { slots: Record<string, unknown> }).slots["text:a"]).toEqual({ role: "body", box: [10, 20, 200, 50], text: { size: 14 }, fill: "smoke", padding: 4, draft: true });
     expect(textBoxesOf(after).map((t) => t.name)).toEqual(["text:a"]);
   });
   it("a look change sets and clears fields at their paths in one patch", () => {

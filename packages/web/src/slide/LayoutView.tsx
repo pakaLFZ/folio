@@ -4,10 +4,11 @@
  * Slots that sit `below` another are placed from the measured reach of the
  * slot above, so their boxes follow it on every render.
  */
-import { useCallback, useMemo, useState } from "react";
-import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, requestedBackground, resolveAliases, slideLayout, textSlots, type Pack, type ResolvedLayout } from "@folio/core";
+import { useCallback, useId, useMemo, useState } from "react";
+import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, requestedBackground, resolveAliases, slideLayout, textSlots, type Box, type Pack, type ResolvedLayout, type ResolvedTextSlot } from "@folio/core";
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
+import { DraftMark, draftShown } from "./DraftMark";
 import { BlockSlot } from "./BlockSlot";
 import { FigureSlot } from "./FigureSlot";
 import { ShapeSlot } from "./ShapeSlot";
@@ -38,23 +39,28 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
   const [reach, setReach] = useState<Record<string, number>>({});
   const onReach = useCallback((name: string, pt: number) => setReach((r) => (r[name] !== undefined && Math.abs(r[name] - pt) < 0.05 ? r : { ...r, [name]: pt })), []);
   const boxes = flowBoxes(layout, reach);
+  const scope = useId();
+  const drafts = draftShown(env);
   return (
-    <div data-folio-layout="" style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
+    <div data-folio-layout="" data-layout-scope={scope} style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
       {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
       <Decorations pack={pack} layout={layout} background={bg.name} ink={bg.ink} />
       {Object.entries(layout.slots).map(([name, slot]) => {
-        const text = texts.get(name);
-        const value = props[name];
-        const box = boxes[name]!;
-        const report = followed.has(name) ? (pt: number) => onReach(name, pt) : undefined;
-        if (text) return <TextSlot key={name} text={text} box={box} value={typeof value === "string" ? value : null} ink={bg.ink} onReach={report} />;
-        if (slot.role === "shape") return <ShapeSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} />;
-        if (slot.role === "block") return <BlockSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} onReach={report} />;
-        if (slot.role === "table") return <TableSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} onReach={report} />;
-        return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} box={box} value={value ?? null} /> : null;
+        if (slot.draft && !drafts) return null;
+        const drawn = slotView(name, slot, props[name], boxes[name]!, texts.get(name), bg.ink, followed.has(name) ? (pt: number) => onReach(name, pt) : undefined);
+        return slot.draft ? [drawn, <DraftMark key={`${name}:draft`} scope={scope} name={name} box={boxes[name]!} />] : drawn;
       })}
     </div>
   );
+}
+
+/** One slot as its role draws it. */
+function slotView(name: string, slot: ResolvedLayout["slots"][string], value: unknown, box: Box, text: ResolvedTextSlot | undefined, ink: string, report?: (pt: number) => void) {
+  if (text) return <TextSlot key={name} text={text} box={box} value={typeof value === "string" ? value : null} ink={ink} onReach={report} />;
+  if (slot.role === "shape") return <ShapeSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={ink} />;
+  if (slot.role === "block") return <BlockSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={ink} onReach={report} />;
+  if (slot.role === "table") return <TableSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={ink} onReach={report} />;
+  return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} box={box} value={value ?? null} /> : null;
 }
 
 /** The layout's decorations shown on this background variant. */

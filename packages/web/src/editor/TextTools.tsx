@@ -1,7 +1,7 @@
 /**
  * The Text tool in the bottom tool row and its options popover, pinned above
  * its button while the tool is on or a text box is selected: it sets the next
- * box drawn, or edits the selected one (spec/slides/editing.md, "Text boxes
+ * box drawn, or edits the selected one (spec/slides/drawing.md, "Text boxes
  * in the editor"). T turns the tool on; its other keys are the shape keys'.
  */
 import { Type } from "lucide-react";
@@ -16,6 +16,7 @@ import { blockLanguageOps, blocksOf, blockStyleOf, blockStyleOps } from "./block
 import { BlockOptions } from "./BlockOptions";
 import type { CodeLanguage } from "@folio/core";
 import { TextOptions } from "./TextOptions";
+import { ItemDraftToggle } from "./DraftToggle";
 
 /** The text box selected on the current slide, if any. */
 export function selectedTextBox(s: DeckState): string | undefined {
@@ -37,6 +38,7 @@ function BlockPopover({ store, state, pack, name }: { store: DeckStore; state: D
   const language = value && typeof value === "object" ? (value as { language?: CodeLanguage }).language : undefined;
   return (
     <ToolPopover label="Block options" kind="text" title={`Block ${name.slice("block:".length)}`} name={name}>
+      <ItemDraftToggle store={store} state={state} name={name} />
       <BlockOptions pack={pack} style={blockStyleOf(props, name) ?? ""} language={language} onStyle={(style) => style && void writeShape(store, id, name, (now) => blockStyleOps(now, pack, name, style))} onLanguage={(l) => void writeShape(store, id, name, (now) => blockLanguageOps(now, pack, name, l))} />
     </ToolPopover>
   );
@@ -54,6 +56,7 @@ function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckStat
     const edit = (change: Partial<TextLook>) => void writeShape(store, id, name, (now) => lookOps(now, name, withChange(lookOf(propsOf(now), name), change)));
     return (
       <ToolPopover label="Text box options" kind="text" title={`Text box ${name.slice("text:".length)}`} name={name}>
+        <ItemDraftToggle store={store} state={state} name={name} />
         <TextOptions look={lookOf(propsOf(spec), name)} base={base} pack={pack} onChange={edit} />
       </ToolPopover>
     );
@@ -63,6 +66,7 @@ function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckStat
   const setBlock = (style: string) => store.set((s) => ({ ...s, blockNext: style ? { style } : null }));
   return (
     <ToolPopover label="Text box options" kind="text" title={next ? "Next block" : "Next text box"}>
+      <ItemDraftToggle store={store} state={state} />
       <BlockOptions pack={pack} style={next?.style ?? ""} language={next?.language} plain="Text box" onStyle={setBlock} onLanguage={(language) => store.set((s) => ({ ...s, blockNext: s.blockNext ? { ...s.blockNext, language } : null }))} />
       {next ? null : <TextOptions look={state.textNext ?? {}} base={base} pack={pack} onChange={set} />}
     </ToolPopover>

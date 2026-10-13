@@ -6,6 +6,7 @@
 import { parseArgs } from "node:util";
 import { viewingStatusLine, viewingText, type Viewing } from "@folio/core";
 import { findWorkspace, FolioApp, loadConfig } from "@folio/server";
+import { draftNotes } from "./draftnotes.js";
 import { findServer } from "./queuecmds.js";
 
 const EXIT_TIMEOUT = 4;
@@ -52,16 +53,25 @@ export async function viewingCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" }, "wait-change": { type: "boolean" }, since: { type: "string" }, timeout: { type: "string" } } });
   const app = new FolioApp(loadConfig(findWorkspace(positionals[0] ?? ".")));
   const base = await findServer(app);
-  await app.close();
   if (!base) {
+    await app.close();
     process.stdout.write(values.json ? `${JSON.stringify({ server: null, version: null, tabs: [] })}\n` : "no editor is open: no folio server is running for this workspace (start one with folio serve)\n");
     return 0;
   }
   const state = values["wait-change"] ? await waitChange(base, values.since === undefined ? null : Number(values.since), Number(values.timeout ?? 0) * 1000) : await fetchViewing(base, null, 0);
   if (!state) {
+    await app.close();
     process.stderr.write("folio viewing: --timeout reached before the view changed\n");
     return EXIT_TIMEOUT;
   }
-  process.stdout.write(values.json ? `${JSON.stringify({ server: base, ...state })}\n` : viewingText(state.tabs));
+  const drafts = state.tabs.flatMap((t) => (t.slide ? draftsOnTab(app, t.token, t.slide.id) : []));
+  await app.close();
+  process.stdout.write(values.json ? `${JSON.stringify({ server: base, ...state, drafts })}\n` : viewingText(state.tabs) + drafts.map((d) => `${d}\n`).join(""));
   return 0;
+}
+
+/** The drafts on the slide a tab shows. */
+function draftsOnTab(app: FolioApp, token: string, slide: string): string[] {
+  const store = app.workspace.findDeck(token);
+  return store ? draftNotes(app.workspace, store, slide) : [];
 }

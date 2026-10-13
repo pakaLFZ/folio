@@ -52,6 +52,8 @@ export interface DeckState {
   textTool?: boolean;
   /** The look the next text box is drawn with. */
   textNext?: TextLook;
+  /** The next shape or text box is drawn final rather than as a draft. */
+  nextFinal?: boolean;
   /** The block style the Text tool draws with instead of a plain text box; absent or null for a text box. */
   blockNext?: BlockNext | null;
   /** How often each `.table.json` file changed while open, so a table reads it again. */

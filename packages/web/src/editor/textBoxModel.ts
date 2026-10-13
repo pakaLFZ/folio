@@ -2,7 +2,7 @@
  * Text boxes as the editor reads and writes them: an added text slot
  * `text:<x>` in the slide's overrides, its look being its `text` style fields
  * and its box style (`fill`, `border`, `padding`), its words the slide prop of
- * the same name (spec/slides/editing.md, "Text boxes in the editor").
+ * the same name (spec/slides/drawing.md, "Text boxes in the editor").
  */
 import { clearOverride, isTextBox, nextTextName, overridesPatch, setOverride, textBoxSlot, type Border, type Box, type Pack, type PatchOp, type SlideSpec, type TextStyle } from "@folio/core";
 import { propsOf, type Shape } from "./shapeModel";
@@ -61,10 +61,10 @@ function split(look: TextLook): { style: Partial<TextStyle>; box: Record<string,
   return { style, box };
 }
 
-/** Insert a text box: its added slot, with the look, in one patch; no words yet. */
-export function insertTextOps(spec: SlideSpec, pack: Pack, name: string, box: Box, look: TextLook): PatchOp[] {
+/** Insert a text box: its added slot (a draft unless `draft` is false), with the look, in one patch; no words yet. */
+export function insertTextOps(spec: SlideSpec, pack: Pack, name: string, box: Box, look: TextLook, draft = true): PatchOp[] {
   const { style, box: boxStyle } = split(withChange({}, look));
-  return overridesPatch(spec, setOverride(propsOf(spec).overrides, `slots.${name}`, textBoxSlot(pack, box, style, boxStyle)));
+  return overridesPatch(spec, setOverride(propsOf(spec).overrides, `slots.${name}`, { ...textBoxSlot(pack, box, style, boxStyle), ...(draft ? { draft: true } : {}) }));
 }
 
 /** The next free text box name on a slide. */

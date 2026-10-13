@@ -92,7 +92,7 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
     if (v) next.set(k, v);
     else next.delete(k);
     setFilter(next);
-    history.replaceState(null, "", `?${new URLSearchParams([...originParams(), ...next])}`);
+    history.replaceState(history.state, "", `?${new URLSearchParams([...originParams(), ...next])}`);
   };
   return [filter, update];
 }
@@ -138,12 +138,14 @@ export function InboxPage() {
     <div className="flex h-full flex-col">
       <BoardHeader data={data} filter={filter} update={update} settings={<BoardSettings columns={COLUMNS} hidden={hidden} onShown={setShown} />} />
       {filter.get("search") ? <HiddenMatches columns={COLUMNS.filter((c) => hidden.includes(c.view)).map((c) => ({ ...c, count: byView[c.view]?.length ?? 0 }))} onShow={(view) => setShown(view, true)} /> : null}
-      <BoardDnd byView={byView} columns={shown} onDrop={(row, target, index) => onDrop(row, COLUMNS.find((c) => c.drop === target)!, index)} renderLifted={(r) => <BoardCard row={r} filter={filter} deckShown={!scope} onMove={() => {}} onOpen={() => {}} />}>
-      <main onClick={() => setChat(null)} className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 has-[[data-placeholder]]:snap-none sm:snap-none sm:px-4">
-        {shown.map((col) => <BoardColumnView key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} deckShown={!scope} onMove={onMove} onOpen={setChat} />)}
-      </main>
-      </BoardDnd>
-      {chat?.view === "questions" ? <QuestionPanel row={chat} onClose={() => setChat(null)} /> : chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}
+      <div className="relative flex min-h-0 flex-1">
+        <BoardDnd byView={byView} columns={shown} onDrop={(row, target, index) => onDrop(row, COLUMNS.find((c) => c.drop === target)!, index)} renderLifted={(r) => <BoardCard row={r} filter={filter} deckShown={!scope} onMove={() => {}} onOpen={() => {}} />}>
+        <main onClick={() => setChat(null)} className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 has-[[data-placeholder]]:snap-none sm:snap-none sm:px-4">
+          {shown.map((col) => <BoardColumnView key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} deckShown={!scope} onMove={onMove} onOpen={setChat} />)}
+        </main>
+        </BoardDnd>
+        {chat?.view === "questions" ? <QuestionPanel row={chat} onClose={() => setChat(null)} /> : chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}
+      </div>
     </div>
   );
 }

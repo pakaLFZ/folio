@@ -1,12 +1,12 @@
 /**
  * The Shape tool in the bottom tool row, its options popover, and the keys
- * that act on shapes (spec/slides/editing.md, "Shapes in the editor").
+ * that act on shapes (spec/slides/drawing.md, "Shapes in the editor").
  * While the Shape tool is on, or a shape is selected, the popover stays
  * pinned above the tool's button: it sets the next shape drawn, or edits the
  * selected one. S, O, L and Shift+L turn the tool on with that kind; V drops
  * it. Escape deselects the shape, then drops the tool. With a shape selected,
- * Delete removes it and the arrow keys nudge it (Shift: 10 pt) instead of
- * archiving or changing the slide. Keys act only outside a text slot, an
+ * the arrow keys nudge it (Shift: 10 pt) instead of changing the slide;
+ * Delete is the element key (elementCommands.ts). Keys act only outside a text slot, an
  * input, a menu or the popover itself, except Escape on the popover's buttons.
  */
 import { Shapes } from "lucide-react";
@@ -14,8 +14,9 @@ import { useEffect } from "react";
 import type { Pack } from "@folio/core";
 import { Segmented } from "../ui/segmented";
 import type { DeckState, DeckStore } from "./deckState";
+import { ItemDraftToggle } from "./DraftToggle";
 import { ShapeOptions } from "./ShapeOptions";
-import { contentOps, deleteOps, moved, placeOps, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
+import { contentOps, moved, placeOps, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
 import { blocksOf } from "./blockModel";
 import { textBoxesOf } from "./textBoxModel";
@@ -78,17 +79,12 @@ function kindOf(e: KeyboardEvent): ShapeKind | "text" | null | undefined {
   return ({ s: "rect", o: "ellipse", t: "text", v: null } as Record<string, ShapeKind | "text" | null>)[key];
 }
 
-/** Act on the selected shape or text box: delete or nudge. Returns whether the key was taken. */
+/** Nudge the selected shape or text box (Delete is an element key, elementCommands.ts). Returns whether the key was taken. */
 function actOnShape(store: DeckStore, e: KeyboardEvent): boolean {
   const s = store.get();
   const shape = selectedItem(s);
   if (!shape || !s.current || e.ctrlKey || e.metaKey || e.altKey) return false;
   const [id, name] = [s.current, shape.name];
-  if (e.key === "Delete" || e.key === "Backspace") {
-    void writeShape(store, id, name, (now) => deleteOps(now, name));
-    store.set((x) => ({ ...x, selectedSlot: null }));
-    return true;
-  }
   const step = NUDGES[e.key];
   if (!step) return false;
   const by = e.shiftKey ? 10 : 1;
@@ -143,11 +139,11 @@ function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckStat
         const current = shapesOf(propsOf(now)).find((x) => x.name === name);
         return current ? contentOps(now, name, { ...current.content, ...change }) : [];
       });
-    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name}><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
+    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
   }
   const next = state.shapeNext ?? FIRST_SHAPE;
   const set = (change: Partial<ShapeContent>) => store.set((s) => ({ ...s, shapeNext: { ...(s.shapeNext ?? FIRST_SHAPE), ...change } }));
-  return <Body title="Next shape"><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
+  return <Body title="Next shape"><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
 }
 
 /** The popover's frame: a title over the controls. */

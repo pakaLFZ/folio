@@ -66,7 +66,7 @@
   - `background`: one of the theme's background names.
   - `decorations`: the layout's decorations list, whole.
 - **A text slot's box style** (2026-10-13, for the editor's text boxes:
-  "also add text background and border option", `editing.md`). Any text
+  "also add text background and border option", `drawing.md`). Any text
   slot, of the pack or added, may carry three slot fields (core
   `boxstyle.ts`, shared with any later role that draws a box):
   - `fill`: the background, a hex, `ink` or one of the pack's `colors`;
