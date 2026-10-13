@@ -1,8 +1,8 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { installSkill, lineDiff, SHIPPED_SKILL, skillDir, skillHint } from "../src/skillcmd.js";
+import { describe, expect, it, vi } from "vitest";
+import { installSkill, lineDiff, quickstartCommand, SHIPPED_SKILL, skillDir, skillHint } from "../src/skillcmd.js";
 
 const temp = () => mkdtempSync(join(tmpdir(), "folio-skill-"));
 
@@ -12,6 +12,26 @@ describe("folio skill", () => {
     expect(text).toMatch(/^---\nname: folio\ndescription: /);
     expect(text).toContain("folio watch --deck");
     expect(text.split("\n").length).toBeLessThan(130);
+  });
+  it("opens with Starting a deck: quickstart and the four things agents get wrong", () => {
+    const text = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8");
+    const start = text.slice(text.indexOf("## Starting a deck"), text.indexOf("## 1. First"));
+    expect(text.indexOf("## Starting a deck")).toBeLessThan(text.indexOf("## 1. First"));
+    for (const point of ["folio quickstart", "folio.toml", "fig/", "[runtimes] python", "FOLIO-HOOK-006", "--props"]) expect(start).toContain(point);
+  });
+  it("quickstart prints each command of the walk-through in order", async () => {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => (out.push(String(chunk)), true));
+    expect(await quickstartCommand()).toBe(0);
+    spy.mockRestore();
+    const text = out.join("");
+    expect(text.split("\n").length).toBeLessThan(80);
+    const steps = ["[runtimes]", "folio init-deck decks/talk --template nus-icl@2", "folio watch --deck decks/talk", "folio layouts decks/talk",
+      "folio new decks/talk --template title --worker me --props -", "decks/talk/fig/", "--template note-figure", "folio box decks/talk",
+      "--template plot-table", '"columns"', "folio shot decks/talk --sheet", "folio check decks/talk", "folio pptx decks/talk --out"];
+    const at = steps.map((s) => text.indexOf(s));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
   it("installs into the workspace or the home, then reports it unchanged", () => {
     const ws = temp();

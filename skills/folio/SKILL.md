@@ -9,6 +9,19 @@ The user reviews your slides in the folio editor while you work. They leave
 comments on a slide region, write follow-ups in existing threads, and answer
 your questionnaires there. You will not see any of it unless you watch.
 
+## Starting a deck
+
+Run `folio quickstart` first: a worked example from `init-deck` to a pptx,
+one command per step. The four things agents get wrong:
+
+- Run folio from the workspace root, the folder holding `folio.toml`.
+- A figure is a path relative to the deck: copy a picture from elsewhere
+  into `decks/<deck>/fig/` and write `"fig/name.png"`, never an absolute path.
+- Set the Python runtime (`[runtimes] python = "..."` in `folio.local.toml`);
+  unset, every hooked text slot reports FOLIO-HOOK-006.
+- Write each slide in one call: `folio new <deck> --template LAYOUT
+  --worker <name> --props FILE|-` with every slot's content.
+
 ## 1. First: arm the watch
 
 Before anything else on a folio task, start a watch on the user's actions.

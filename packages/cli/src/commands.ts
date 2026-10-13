@@ -22,7 +22,7 @@ import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
 import { eventWatchCommand } from "./eventwatch.js";
-import { skillCommand } from "./skillcmd.js";
+import { quickstartCommand, skillCommand } from "./skillcmd.js";
 import { vocabCommand } from "./vocabcmds.js";
 
 export type Command = (args: string[]) => Promise<number>;
@@ -52,6 +52,7 @@ export const COMMANDS: Record<string, Command> = {
   viewing: viewingCommand,
   watch: eventWatchCommand,
   skill: skillCommand,
+  quickstart: quickstartCommand,
   queue: queueCommand,
   comments: commentsCommand,
   comment: commentCommand,
@@ -126,6 +127,7 @@ export function usage(): string {
     "                                                 never an agent's own; runs until killed; --once exits 0 after the first line;",
     "                                                 --since TIME (a line's first field) prints what came after it first; exit 4 at --timeout",
     "  skill show | install [--project | --user] [--force]  the folio agent skill: print it, or copy it to .claude/skills/folio/",
+    "  quickstart                                     a worked example: init-deck, slides with a picture and a table, shot, check, pptx",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
     "  comment next [--worker W]                      claim the top card of the queue and print it",
