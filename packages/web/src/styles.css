@@ -270,7 +270,8 @@
   }
 
   .mode-pill {
-    --rail-toggles-w: var(--corner-btn);
+    /* The rail toggle, the Home button and the Copy button (each --corner-hit wide), plus .corner-row's own 2px gaps between them and 2px padding on each side. */
+    --rail-toggles-w: calc(var(--corner-hit) * 3 + 8px);
     position: fixed;
     top: var(--corner-x);
     left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
@@ -311,10 +312,6 @@
     .notice-card {
       animation: none;
     }
-  }
-
-  .mode-pill[data-deck-list] {
-    --rail-toggles-w: calc(var(--corner-btn) * 2 + var(--corner-gap));
   }
 
   .mode-pill[data-rail="open"] {

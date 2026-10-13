@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { isToken, parseCursor } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
@@ -53,7 +53,8 @@ function deckBoot(app: FolioApp, token: string): Record<string, unknown> | null 
   const loaded = app.workspace.packOf(store);
   const first = slides.slice(0, FIRST_SLIDES).map((s) => store.readSlide(s.id));
   const hooks = loaded ? Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs }])) : {};
-  return { view: "deck", cursor, deck: { token, title: store.deck.title, template: store.deck.template, slides }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
+  const dir = relative(app.config.root, store.dir);
+  return { view: "deck", cursor, deck: { token, title: store.deck.title, template: store.deck.template, slides, dir }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
 }
 
 /**

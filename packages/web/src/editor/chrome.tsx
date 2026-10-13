@@ -3,10 +3,10 @@
  * one fixed element over the pane's header, glass only while the pane is
  * shut, so opening or closing moves and resizes no button. The mode pill
  * stands one gutter past the rail's toggles, or past the rail while it is open.
- * The Every deck link joins the rail toggle only when the workspace asks for it
- * (`[editor] show_deck_list = true` in folio.toml).
+ * A Home button, the way to the deck list, and a Copy button for the deck's
+ * CLI path always stand right of the rail toggle, in that order.
  */
-import { Eye, LayoutGrid, PanelLeft, PanelRight, Pen } from "lucide-react";
+import { Check, Copy, Eye, House, PanelLeft, PanelRight, Pen } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
@@ -27,7 +27,6 @@ export function paneStyle(open: boolean, away: string): CSSProperties {
 }
 
 const RAIL_KEY = "folio.rail";
-const showDeckList = boot.editor?.showDeckList === true;
 
 /** The rail's state as this browser last chose it; shut when nothing is stored. */
 function storedRail(): boolean {
@@ -56,19 +55,67 @@ export function useRailOpen(): [boolean, (open: boolean) => void] {
   return [open, choose];
 }
 
-/** The rail's toggle over the rail's header, after Every deck when the workspace shows it. */
-export function RailToggles({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+/** How long the Copy button's icon shows Check before it reverts to Copy. */
+const COPY_FLASH_MS = 1200;
+
+/**
+ * Copy text to the clipboard: the async API where it exists, else a hidden
+ * textarea and the legacy command (non-secure http has no `navigator.clipboard`).
+ */
+async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      /* fall through to the textarea fallback */
+    }
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.append(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+}
+
+/**
+ * Copies the deck's folder path relative to the workspace root (e.g.
+ * `decks/example`), the argument every `folio` CLI command takes for this
+ * deck (`openDeck` in `packages/cli/src/deckcmds.ts`). The icon turns into a
+ * check for `COPY_FLASH_MS`, and the notice names the path copied.
+ */
+function CopyDeckIdButton({ store, material }: { store: DeckStore; material: string }) {
+  const [copied, setCopied] = useState(false);
+  const run = async () => {
+    const dir = boot.deck?.dir;
+    if (!dir) return;
+    await copyText(dir);
+    setCopied(true);
+    store.notify(`Copied ${dir}`, "ok");
+    setTimeout(() => setCopied(false), COPY_FLASH_MS);
+  };
+  return (
+    <Tip label="Copy deck id" side="right">
+      <Button size="corner" className={material} onClick={run} aria-label="Copy deck id">{copied ? <Check /> : <Copy />}</Button>
+    </Tip>
+  );
+}
+
+/** The rail's toggle, then the Home button to the deck list, then Copy deck id. */
+export function RailToggles({ store, open, onToggle }: { store: DeckStore; open: boolean; onToggle: () => void }) {
   const material = open ? "corner-fill" : "glass";
   return (
     <div className="corner-row corner-left" data-chrome="rail-toggles">
-      {showDeckList ? (
-        <Tip label="Every deck">
-          <Button asChild size="corner" className={material} aria-label="Every deck"><a href={at("")}><LayoutGrid /></a></Button>
-        </Tip>
-      ) : null}
       <Tip label={open ? "Hide slides" : "Show slides"} side="right">
         <Button size="corner" className={material} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
       </Tip>
+      <Tip label="All decks" side="right">
+        <Button asChild size="corner" className={material} aria-label="All decks"><a href={at("")}><House /></a></Button>
+      </Tip>
+      <CopyDeckIdButton store={store} material={material} />
     </div>
   );
 }
@@ -127,7 +174,7 @@ function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
 export function ModePill({ store, state, railOpen, zoom }: { store: DeckStore; state: DeckState; railOpen: boolean; zoom: Zoom }) {
   const [hover, setHover] = useState(false);
   return (
-    <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <Segmented label="Mode" itemClassName="h-[var(--corner-hit)] rounded-chip px-3" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
         { value: "edit", label: <><Pen /><span className="hidden md:inline">Edit</span></>, name: "Edit", title: "Type into text slots and comment on the slide" },
         { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, name: "View", title: "Look without changing anything" },

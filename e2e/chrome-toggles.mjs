@@ -1,6 +1,7 @@
 // Browser check: the pane toggles never move or resize as the rail and panel open and close; the
-// rail's corner holds only its toggle (no Every deck by default); the mode pill stands one gutter
-// past the rail's toggle (rail shut) or past the rail (rail open), the visible segmented switch's
+// rail's corner holds the rail toggle and, right of it, a Home button that always opens the deck
+// list and a Copy button that copies the deck's CLI path; the mode pill stands one gutter past the
+// rail's toggles (rail shut) or past the rail (rail open), the visible segmented switch's
 // top edge inset equally from each pane's top and side (--corner-x), with no shell (no wrapper with a background or
 // border) around it. At 1440x900 and 390x844. A fresh browser opens with the rail shut; an opened rail
 // stays open across a reload, its toggle in place. At 1440, each open pane's header row ends at its
@@ -53,7 +54,12 @@ async function measure(page) {
     rail: await rect(page, '[data-chrome="rail-toggles"]'),
     panel: await rect(page, '[data-chrome="panel-toggle"] button'),
     mode: await rect(page, modeSwitch),
-    railIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button'),
+    railIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button[aria-label="Toggle slides"]'),
+    homeIcon: await iconCenter(page, '[data-chrome="rail-toggles"] a[aria-label="All decks"]'),
+    home: await rect(page, '[data-chrome="rail-toggles"] a[aria-label="All decks"]'),
+    toggle: await rect(page, '[data-chrome="rail-toggles"] button[aria-label="Toggle slides"]'),
+    copyIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button[aria-label="Copy deck id"]'),
+    copy: await rect(page, '[data-chrome="rail-toggles"] button[aria-label="Copy deck id"]'),
     panelIcon: await iconCenter(page, '[data-chrome="panel-toggle"] button'),
     modeIcon: await iconCenter(page, modeSwitch + " button"),
     inbox: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await rect(page, '[data-chrome="panel-header-icons"] a') : null,
@@ -65,7 +71,10 @@ async function measure(page) {
     wellBox: await rect(page, '[data-chrome="panel-actions"]'),
     themeIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Theme"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]') : null,
     glyphs: await Promise.all([
-      '[data-chrome="rail-toggles"] button', modeSwitch + ' button',
+      '[data-chrome="rail-toggles"] button[aria-label="Toggle slides"]',
+      '[data-chrome="rail-toggles"] a[aria-label="All decks"]',
+      '[data-chrome="rail-toggles"] button[aria-label="Copy deck id"]',
+      modeSwitch + ' button',
       '[data-chrome="panel-toggle"] button',
       ...((await page.locator('[data-chrome="panel-header-icons"] a').count()) ? [
         '[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]',
@@ -93,6 +102,12 @@ async function check(width, height) {
   const edge = await css(page, "--glass-edge-w");
   const inset = await css(page, "--panel-inset") + edge + headerPad;
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
+  expect((await page.getByRole("link", { name: "All decks" }).count()) === 1, `${width}: Home button missing`);
+  expect((await page.getByRole("button", { name: "Copy deck id" }).count()) === 1, `${width}: Copy button missing`);
+  const rowMetrics = await page.locator('[data-chrome="rail-toggles"]').first().evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { gap: parseFloat(cs.columnGap) || 0, pad: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), n: el.children.length };
+  });
   const states = {};
   for (const [name, rail, panel] of [["both open", true, true], ["rail closed", false, true], ["panel closed", true, false], ["both closed", false, false]]) {
     await setOpen(page, "Toggle slides", rail);
@@ -118,7 +133,11 @@ async function check(width, height) {
   const open = states["both open"], railShut = states["rail closed"];
   for (const s of Object.values(states)) {
     expect(same(s.rail, open.rail), `${width}: rail toggles moved`);
-    expect(Math.abs(s.rail.w - button) < 0.01, `${width}: rail toggle pill ${s.rail.w} px wide, not one ${button} px button`);
+    expect(Math.abs(s.rail.w - (s.toggle.w * rowMetrics.n + rowMetrics.gap * (rowMetrics.n - 1) + rowMetrics.pad)) < 0.01, `${width}: rail toggles pill ${s.rail.w} px wide, not ${rowMetrics.n} ${s.toggle.w} px buttons plus gap/padding`);
+    expect(s.home.x > s.toggle.x + s.toggle.w - 0.5, `${width}: Home button ${s.home.x} not right of the rail toggle ${s.toggle.x + s.toggle.w}`);
+    expect(Math.abs(s.home.y - s.toggle.y) < 0.5 && Math.abs(s.home.h - s.toggle.h) < 0.5, `${width}: Home button box ${JSON.stringify(s.home)} != toggle ${JSON.stringify(s.toggle)}`);
+    expect(s.copy.x > s.home.x + s.home.w - 0.5, `${width}: Copy button ${s.copy.x} not right of Home ${s.home.x + s.home.w}`);
+    expect(Math.abs(s.copy.y - s.toggle.y) < 0.5 && Math.abs(s.copy.h - s.toggle.h) < 0.5, `${width}: Copy button box ${JSON.stringify(s.copy)} != toggle ${JSON.stringify(s.toggle)}`);
     if (width >= 900 || s.panel.y === open.panel.y) expect(same(s.panel, open.panel), `${width}: panel toggle moved`);
     expect(s.mode.y === open.mode.y, `${width}: mode pill top moved`);
     expect(s.mode.y === inset, `${width}: mode switch top ${s.mode.y} != panes' top ${inset}`);
@@ -136,7 +155,7 @@ async function check(width, height) {
         expect(Math.abs(s.theme.h - button + 4) < 0.01, `${width}: theme box height ${s.theme.h}, not ${button - 4}`);
       }
       // One icon centre line across the whole row.
-      const centres = [s.railIcon, s.panelIcon, s.modeIcon, s.exportIcon, s.inboxIcon, s.themeIcon].filter((value) => value !== null);
+      const centres = [s.railIcon, s.homeIcon, s.copyIcon, s.panelIcon, s.modeIcon, s.exportIcon, s.inboxIcon, s.themeIcon].filter((value) => value !== null);
       const spread = Math.max(...centres) - Math.min(...centres);
       expect(spread < 0.5, `${width}: icon centres span ${spread.toFixed(2)} px: ${centres.map((c) => c.toFixed(2)).join(", ")}`);
       expect(s.glyphs.every((size) => Math.abs(size - 16) < 0.5), `${width}: top icon widths ${s.glyphs.join(", ")} instead of 16`);
@@ -258,13 +277,48 @@ async function toolbarCheck() {
   await page.close();
 }
 
+/** The Home button opens the deck list, the mirror of every other deck's row linking back into it. */
+async function homeCheck() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.goto(editor, { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  await page.getByRole("link", { name: "All decks" }).click();
+  await page.waitForSelector("ul a[href]");
+  const onLanding = page.url().endsWith("/") && (await page.locator("h1", { hasText: "folio" }).count()) === 1;
+  const deckLink = page.locator("ul a[href]").first();
+  const deckHref = onLanding ? await deckLink.getAttribute("href") : null;
+  expect(onLanding && !!deckHref, `Home button did not open a deck list with deck links: ${page.url()}`);
+  await page.close();
+}
+
+/** Copy deck id puts the deck's folder (relative to the workspace root) on the clipboard and flashes a check. */
+async function copyDeckIdCheck() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, permissions: ["clipboard-read", "clipboard-write"] });
+  await page.goto(editor, { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  const button = page.getByRole("button", { name: "Copy deck id" });
+  await button.click();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip === "decks/example-b", `clipboard held "${clip}", not decks/example-b`);
+  const toast = await page.getByRole("status").filter({ hasText: "Copied" }).textContent({ timeout: 2000 }).catch(() => "");
+  expect(toast.includes("decks/example-b"), `notice read "${toast}"`);
+  const flashed = (await button.locator("svg.lucide-check").count()) === 1;
+  expect(flashed, "Copy icon did not flip to a check");
+  await page.waitForFunction(() => !document.querySelector('[data-chrome="rail-toggles"] button[aria-label="Copy deck id"] svg.lucide-check'), null, { timeout: 3000 }).catch(() => {});
+  const reverted = (await button.locator("svg.lucide-copy").count()) === 1;
+  expect(reverted, "Copy icon did not revert after the flash");
+  await page.close();
+}
+
 await remembered(1440, 900);
 await remembered(390, 844);
 await check(1440, 900);
 await check(390, 844);
 await zoomCheck();
 await toolbarCheck();
+await homeCheck();
+await copyDeckIdCheck();
 await browser.close();
 await server.stop();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Every deck hidden, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Home button right of the rail toggle and opening the deck list, Copy deck id right of Home and copying the deck's CLI path, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines");
 process.exit(failures.length ? 1 : 0);
