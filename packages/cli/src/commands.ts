@@ -23,6 +23,7 @@ import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
 import { eventWatchCommand } from "./eventwatch.js";
 import { skillCommand } from "./skillcmd.js";
+import { vocabCommand } from "./vocabcmds.js";
 
 export type Command = (args: string[]) => Promise<number>;
 
@@ -38,6 +39,7 @@ export const COMMANDS: Record<string, Command> = {
   block: blockCommand,
   text: textCommand,
   prompt: promptCommand,
+  vocab: vocabCommand,
   check: checkCommand,
   pdf: pdfCommand,
   pptx: pptxCommand,
@@ -93,7 +95,14 @@ export function usage(): string {
     "  text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]",
     "                                                 add the next free text:<letter> box (a body text slot) in one write; prints the slot",
     "  text rm <deck>/<id> text:a                     remove a text box: its added slot and its words",
-    "  prompt <deck>                                  print the agent instructions for the deck's pack",
+    "  prompt <deck>                                  print the agent instructions for the deck's pack, and its vocabulary bank",
+    "  vocab show <deck> [--resolved] [--json]        the deck's vocabulary bank: its files, its own words; --resolved the effective bank by origin",
+    "  vocab init <deck> [--from <deck|pack>]         make decks/<deck>/vocabulary.md inheriting the pack's bank, or a copy of another bank",
+    "  vocab inherit <deck> <deck|pack>               add a bank to what the deck's bank inherits (nearest first)",
+    "  vocab import <deck> <file.md|deck|pack>        merge words and section lines in; duplicates skipped, conflicts named",
+    "  vocab add <deck> --use T --never \"a, b\" [--quote Q] [--slide sNNN]  add a word row dated today",
+    "  vocab edits <deck> [--since DATE] [--json]     the user's text rewrites recorded by the editor, oldest first",
+    "  vocab export <deck>                            the resolved bank as one text block for an agent's brief",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
     "  pptx <deck> [--out F] [--slides ids]          write editable PowerPoint slides; report picture approximations",

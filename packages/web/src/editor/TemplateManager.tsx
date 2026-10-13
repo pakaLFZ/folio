@@ -1,8 +1,9 @@
 /**
- * The template manager: the Slide tab's two collapsible sections. The template
+ * The template manager: the Slide tab's collapsible sections. The template
  * bank lists every pack in the workspace; Templates shows the layouts of the
  * group selected there. Only the deck's own pack inserts slides; choosing a
- * group never changes the deck.
+ * group never changes the deck. The Vocabulary bank (closed by default) shows
+ * and edits the deck's words (VocabularyBank.tsx).
  */
 import { Check, ChevronRight } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
@@ -12,20 +13,21 @@ import { installPackFonts } from "../slide/fonts";
 import { cn } from "../ui/cn";
 import type { DeckState, DeckStore } from "./deckState";
 import { LayoutCards, LayoutGallery, LayoutPreview } from "./LayoutCards";
+import { VocabularyBank } from "./VocabularyBank";
 
 const OPEN_KEY = "folio.templateManager";
-type SectionKey = "bank" | "templates";
+type SectionKey = "bank" | "templates" | "vocab";
 type OpenSections = Record<SectionKey, boolean>;
 
 function storedOpen(): OpenSections {
   try {
-    return { bank: true, templates: true, ...JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}") };
+    return { bank: true, templates: true, vocab: false, ...JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}") };
   } catch {
-    return { bank: true, templates: true };
+    return { bank: true, templates: true, vocab: false };
   }
 }
 
-/** Which sections are open, as this browser last left them; both open by default. */
+/** Which sections are open, as this browser last left them; the two template sections open and the vocabulary bank closed by default. */
 function useOpenSections(): [OpenSections, (key: SectionKey) => void] {
   const [open, setOpen] = useState(storedOpen);
   const toggle = (key: SectionKey) => {
@@ -102,7 +104,7 @@ function GroupRow({ group, selected, inUse, onSelect }: { group: Pack; selected:
 }
 
 /**
- * The two sections.
+ * The sections.
  *
  * @param props.pack - the deck's pack; its layouts insert slides.
  * @param props.id - the current slide; a new slide goes right after it.
@@ -129,6 +131,9 @@ export function TemplateManager({ store, state, pack, id }: { store: DeckStore; 
             <LayoutGallery pack={group} />
           </div>
         )}
+      </Collapsible>
+      <Collapsible title="Vocabulary bank" open={open.vocab} onToggle={() => toggle("vocab")}>
+        {open.vocab ? <VocabularyBank token={state.token} /> : null}
       </Collapsible>
     </div>
   );

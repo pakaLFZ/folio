@@ -3,7 +3,7 @@
 // positions and ranges, --width and --out honoured; --changed shoots only what changed and keeps the rest;
 // --warned only slides with warnings or errors (--notes adds notes); sheets paginate (--per-sheet) and are
 // listed with their slide range; --marks paints red where the overflowing slot is and nothing red on a
-// note-only slide; the sheet labels a note-only slide "1 note" in grey; --json matches folio check --json;
+// note-only slide (s002's six warnings include three FOLIO-VOC-001 from the nus-icl vocabulary bank); the sheet labels a note-only slide "1 note" in grey; --json matches folio check --json;
 // a removed slide's picture goes; the wall time is printed.
 import { chromium } from "playwright";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -101,7 +101,7 @@ await browser.close();
 const json = shotJson();
 const checked = JSON.parse(folio("check", "decks/example", "--json"));
 const countsOf = (id) => JSON.stringify(json.shots.find((s) => s.slide === id).counts);
-check("--json names every shot with its layout and its counts by severity", json.shots.length === 3 && json.shots.every((s) => existsSync(s.path) && s.layout) && countsOf("s002") === '{"error":0,"warning":3,"note":0}' && countsOf("s003") === '{"error":0,"warning":0,"note":1}', JSON.stringify(json.shots.map((s) => [s.slide, s.counts])));
+check("--json names every shot with its layout and its counts by severity", json.shots.length === 3 && json.shots.every((s) => existsSync(s.path) && s.layout) && countsOf("s002") === '{"error":0,"warning":6,"note":0}' && countsOf("s003") === '{"error":0,"warning":0,"note":1}', JSON.stringify(json.shots.map((s) => [s.slide, s.counts])));
 check("--json carries the same summary as folio check --json", JSON.stringify(json.summary) === JSON.stringify(checked.summary), JSON.stringify(json.summary));
 check("a run without --sheet removes the old sheets", !readdirSync(shots).some((f) => f.startsWith("sheet")), pngs(shots));
 

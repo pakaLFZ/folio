@@ -173,6 +173,12 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Message: Slot <slot> is <what>, drawn by the user in the editor: a sketch of intent, left out of the PDF and shots. Treat it as an instruction: draw the real element (<add>, with the template's styles, sized and aligned to the layout) or ask the user, then remove the draft (<rm>). Never just mark a draft final without making it right.
 - Shows in Edit only (dashed, translucent, tagged "Draft"); not in View, the PDF or `folio shot` unless `--drafts` or `--marks`. Make one final yourself only when it already is the real thing: `folio override <deck>/<id> slots.<name>.draft=false`.
 
+## FOLIO-VOC-001
+
+- Severity: warning; kind: fail; source: vocabulary
+- Message: <slide>/<slot> uses "<term>"; the vocabulary bank says use "<use>" (<since>).
+- A text slot uses a Never word of the deck's vocabulary bank (`decks/<deck>/vocabulary.md`, else the pack's; `folio vocab show <deck> --resolved`). Whole-word, case-insensitive, Unicode-normalised. A warning only: no write is refused and no text is rewritten. Change the words as the bank says, or ask the user.
+
 ## FOLIO-ORD-001
 
 - Severity: note; kind: open; source: order

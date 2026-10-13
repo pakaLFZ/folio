@@ -11,6 +11,8 @@ import type { LoadedPack } from "./workspace.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
 import { overrideRoutes } from "./routes-overrides.js";
 import { recordTableDrawn } from "./hooks/tablefiles.js";
+import { recordUserEdits } from "./vocab.js";
+import { vocabRoutes } from "./routes-vocab.js";
 
 /**
  * Who is writing, from the request.
@@ -80,8 +82,10 @@ export function deckRoutes(router: Router, app: FolioApp): void {
     if (!store) return;
     const ops = await readBody<PatchOp[]>(req);
     if (!Array.isArray(ops)) return sendProblem(res, 400, "Bad patch", "The body must be a JSON Patch array.");
+    const before = store.readSlide(p.id!)?.spec ?? null;
     const result = await store.patchSlide(p.id!, ops, ifMatch(req), workerOf(req), slideWriteGuard(app.workspace.packOf(store)));
     if (!result.ok) return sendProblem(res, result.status, result.status === 409 ? "Revision conflict" : "Patch refused", result.reason, { current: result.current });
+    if (before && workerOf(req) === "user") await recordUserEdits(app.workspace, store, p.id!, before, result.spec, result.rev);
     app.slideTouched(store, p.id!);
     sendJson(res, 200, { id: p.id, rev: result.rev, spec: result.spec }, { etag: `"${result.rev}"` });
   });
@@ -100,6 +104,7 @@ export function deckRoutes(router: Router, app: FolioApp): void {
   });
   slideActionRoutes(router, app);
   overrideRoutes(router, app);
+  vocabRoutes(router, app);
   warningRoutes(router, app);
   fileRoutes(router, app);
 }

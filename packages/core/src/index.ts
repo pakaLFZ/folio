@@ -45,3 +45,7 @@ export * from "./packchange.js";
 export * from "./viewing.js";
 export * from "./watchevents.js";
 export * from "./deckexport.js";
+export * from "./vocabulary.js";
+export * from "./vocabedit.js";
+export * from "./vocabops.js";
+export * from "./vocabwarn.js";

@@ -127,6 +127,12 @@ export class FolioApp {
     return manifest.list();
   }
 
+  /** The deck's vocabulary bank changed: every slide's FOLIO-VOC-001 is recomputed and published. */
+  vocabularyTouched(store: DeckStore): void {
+    for (const id of store.slideIds()) this.publishWarnings(store, id, null);
+    this.emit(store.token, "vocabulary", {});
+  }
+
   /** Re-read `deck.json` and publish the new order. */
   deckTouched(store: DeckStore): void {
     store.reloadDeck();
@@ -140,7 +146,10 @@ export class FolioApp {
     return watchDeck(store.dir, {
       slideChanged: (id) => this.slideTouched(store, id),
       deckChanged: () => this.deckTouched(store),
-      otherChanged: (path) => this.emit(token, "file", { path: relative(store.dir, path) }),
+      otherChanged: (path) => {
+        if (relative(store.dir, path) === "vocabulary.md") this.vocabularyTouched(store);
+        this.emit(token, "file", { path: relative(store.dir, path) });
+      },
     });
   }
 

@@ -2,7 +2,8 @@
 // headers holding only their titles and no divider anywhere; every pack in templates/ listed by name alone,
 // the deck's own carrying the "In use" check; selecting another pack
 // shows its layouts as previews with a note and no insert button, and writes nothing; the deck's cards still
-// insert; a collapsed section folds to nothing, is inert, and stays collapsed after a reload.
+// insert; a collapsed section folds to nothing, is inert, and stays collapsed after a reload. The third section,
+// the Vocabulary bank (closed by default), is checked in vocab.mjs.
 // Serves its own copy of decks/example-b, with a second pack "plain" (nus-icl renamed, one layout).
 import { chromium } from "playwright";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
@@ -41,7 +42,7 @@ const bank = await headerState("Template bank");
 const templates = await headerState("Templates");
 check("both sections open, titles only", bank.join() === "true,Templatebank" && templates.join() === "true,Templates", `${bank} | ${templates}`);
 const rules = await panel.locator("section").evaluateAll((els) => els.flatMap((e) => [e, e.querySelector("h3"), e.querySelector("h3 > button")]).map((e) => ["Top", "Bottom"].map((side) => getComputedStyle(e)[`border${side}Width`]).join("/")));
-check("no divider between or under the sections", rules.length === 6 && rules.every((r) => r === "0px/0px"), rules.join(" "));
+check("no divider between or under the sections", rules.length === 9 && rules.every((r) => r === "0px/0px"), rules.join(" "));
 const checks = [await group("nus-icl").getByRole("img", { name: "In use" }).count(), await group("plain").getByRole("img", { name: "In use" }).count()];
 const rowText = (await rows.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 check("deck's pack carries the In use check and is selected, rows show names only", checks.join() === "1,0" && !rowText.some((t) => /layout/.test(t)) && (await group("nus-icl").getAttribute("aria-pressed")) === "true", `checks ${checks}, rows ${JSON.stringify(rowText)}`);
@@ -63,10 +64,10 @@ const folded = await panel.locator('[id][inert]').evaluateAll((els) => els.map((
 await header("Templates").click();
 await settle(page);
 const tops = await panel.locator("h3 > button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
-check("two collapsed headers sit 32 px apart", tops.length === 2 && Math.abs(tops[1] - tops[0] - 32) < 1, `header tops ${tops}`);
+check("collapsed headers sit 32 px apart", tops.length === 3 && Math.abs(tops[1] - tops[0] - 32) < 1 && Math.abs(tops[2] - tops[1] - 32) < 1, `header tops ${tops}`);
 await header("Templates").click();
 await settle(page);
-check("collapsed bank folds to nothing and is inert", (await headerState("Template bank"))[0] === "false" && folded.length === 1 && folded[0] === 0, `inert heights ${folded}`);
+check("collapsed bank folds to nothing and is inert", (await headerState("Template bank"))[0] === "false" && folded.length === 2 && folded.every((h) => h === 0), `inert heights ${folded}`);
 await page.reload({ waitUntil: "load" });
 await page.getByRole("button", { name: "Insert title slide" }).waitFor();
 const kept = [(await headerState("Template bank"))[0], (await headerState("Templates"))[0]];

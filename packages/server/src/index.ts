@@ -41,3 +41,4 @@ export * from "./packmerge.js";
 export * from "./builtin.js";
 export * from "./viewing.js";
 export * from "./routes-viewing.js";
+export * from "./vocab.js";

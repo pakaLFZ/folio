@@ -7,7 +7,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  applyAcks, diffWarnings, hasNumbers, makeWarning, readTableFile, renderWarnings, slideContentWarnings, slideLayout, slideOverflowWarnings, slideRoot, tableDataSchema,
+  applyAcks, diffWarnings, hasNumbers, makeWarning, readTableFile, renderWarnings, slideContentWarnings, slideLayout, slideVocabWarnings, slideOverflowWarnings, slideRoot, tableDataSchema,
   type FolioAck, type FolioWarning, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec,
 } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
@@ -15,6 +15,7 @@ import { atomicWrite, formatJson, readJson } from "./fsutil.js";
 import { figureFileTrace, figureFileWarnings, hasFigureTrace } from "./hooks/figurefiles.js";
 import { slideOutputs } from "./hooks/state.js";
 import { slotBox } from "./slotbox.js";
+import { deckBank } from "./vocab.js";
 import type { Workspace } from "./workspace.js";
 
 /** A source of warnings for one slide, plugged in by the hook and comment services. */
@@ -81,6 +82,7 @@ export class WarningService {
     if (!record.spec) current.push(makeWarning("FOLIO-SPEC-003", where, { reason: record.error ?? "unreadable" }, { at }));
     else if (pack) {
       current.push(...slideContentWarnings(where, record.spec, pack.pack, at, slideOutputs(store, id)), ...this.figureWarnings(store, id, record.spec, at));
+      current.push(...slideVocabWarnings(where, record.spec, pack.pack, deckBank(this.workspace, store).resolved.entries, at));
     }
     const fresh = measured && measured.rev === record.rev ? measured : null;
     const slots = fresh?.slots ?? (previous?.measuredRev === record.rev ? previous.measured : null);

@@ -63,7 +63,10 @@ parked that comment: stop working on it. Never answer a held comment.
 ## 3. The working loop
 
 - `folio prompt decks/<deck>` first: the pack's rules, layouts, slot names,
-  vocabulary, how to make figures and how to ask. Follow it.
+  vocabulary, how to make figures and how to ask. Follow it. Its Vocabulary
+  section is the user's own words for slide text (`folio vocab show`); after
+  the user edits text, `folio vocab edits decks/<deck>` lists the rewrites,
+  and `folio vocab add` records the rule. A Never word is FOLIO-VOC-001.
 - `folio viewing` tells you which deck, slide and slot the user has open:
   "this slide" means that one.
 - Write slides with `folio new`, `folio patch` (with `--rev`), `folio slide

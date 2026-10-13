@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { DEFAULT_PACK, DeckStore, findWorkspace, installBuiltinPack, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
 import { makeSlideSpec, type PatchOp } from "@folio/core";
 import { skillHint } from "./skillcmd.js";
+import { vocabularyPrompt } from "./vocabcmds.js";
 
 /**
  * Open the workspace around a deck argument and find the deck.
@@ -117,6 +118,6 @@ export async function promptCommand(args: string[]): Promise<number> {
   const { workspace, store } = openDeck(args[0] ?? ".");
   const pack = workspace.packOf(store);
   if (!pack) throw new Error(`pack ${store.deck.template} is not installed`);
-  process.stdout.write(pack.catalog.prompt());
+  process.stdout.write(pack.catalog.prompt() + vocabularyPrompt(workspace, store));
   return 0;
 }
