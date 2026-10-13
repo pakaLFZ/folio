@@ -207,7 +207,8 @@
 ### The template manager (the Slide tab)
 
 - The Slide tab is a template manager with two collapsible sections, in this
-  order, under the Figure section when a figure slot is selected:
+  order (*superseded 2026-10-13: it used to sit under a Figure section when
+  a figure slot was selected*):
   1. **Template bank**: the template groups, that is every pack installed in
      the workspace's `templates/` folder, one row each: a small live preview
      of its first layout and its name. The deck's own pack carries a check

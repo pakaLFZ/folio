@@ -53,17 +53,18 @@
   - the same slot: the Slide tab shows both versions, "Yours" and "Now on
     disk", with Keep mine and Keep theirs.
 - Edits to other slides arrive live without interrupting typing.
-- The Slide tab also offers: the figure in a figure
-  slot (pressing the figure slot on the slide opens a Figure section listing
-  the pictures already in the deck folder), and a new slide of any layout
-  after this one. Duplicate, copy, paste and archive (the file moves to
+- The Slide tab also offers: a new slide of any layout after this one.
+  Duplicate, copy, paste and archive (the file moves to
   `slides/.archive/<date>/`) live on the rail's right-click menu and keys,
-  not in the panel. The rail reorders by dragging.
+  not in the panel. The rail reorders by dragging. A figure or table slot's
+  contents are set by an agent (`folio patch`), not by a control in the
+  Slide tab; its provenance is read with `folio trace`, never shown there
+  (`spec/hooks/provenance.md` **Never**). *Superseded 2026-10-13: it used to
+  open a Figure section listing the pictures in the deck folder.*
 - **Background**: a slide's background comes from the deck's template (the
   pack), not from a control in the editor. The tab has no "Slide" section; it
-  is the template manager (`packs.md`), starting one panel padding below the header
-  row (after the Figure section when a figure slot is selected). *Superseded
-  2026-10-13: it was the layout card grid alone.* A slide that already names a variant in its
+  is the template manager (`packs.md`), starting one panel padding below the
+  header row. *Superseded 2026-10-13: it was the layout card grid alone.* A slide that already names a variant in its
   `background` prop keeps rendering with it, and an agent may still set the
   prop in the slide JSON (`folio patch`); see `packs.md`.
 - **Layout cards**: one card per layout in the deck's pack, two to a row at
@@ -89,7 +90,8 @@
   the slide's ink with its placeholder centred in the pack's caption face,
   and under it the slot name and box size in small mono ("fig:a 290.9 x 239
   pt"); the size line is dropped in a slot under 40 pt tall. Pressing it
-  selects the slot, which opens the Figure section of the Slide tab.
+  selects the slot; the Slide tab shows nothing for it (`spec/hooks/provenance.md`
+  **Never**).
 - **Where placeholders show**: Edit mode (with any tool; *superseded
   2026-10-12: not in Comment mode's text slots, as Comment mode merged into
   Edit*) and the rail thumbnails. A thumbnail

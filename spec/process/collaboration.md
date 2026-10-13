@@ -148,6 +148,12 @@ user says otherwise.
 - Reporting progress of each agent's internals to the user.
 - Working on a deck without a watch on the user's comments, so a comment
   waits until someone happens to list them (two did, 2026-10-13).
+- Adding a component or section to the editor's Slide tab that the user did
+  not explicitly ask for (other places in the UI may gain controls): "I feel
+  like u love to add more componentto this slide tab. dont add stuff without
+  my explicit permission and remove the red boxed thig"; "no no u can add
+  other stuff, just not in the slide tab, in other places u can" *(user,
+  2026-10-13)*.
 
 ## Where it lives
 

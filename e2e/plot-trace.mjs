@@ -2,11 +2,10 @@
 // note-figure; fig:a is drawn by nus-icl's line-plot): an override of fig:a's box redraws the figure at the new
 // pixel size (the cached PNG and the image the page shows, never a scaled copy) while the old one stays marked
 // "drawing"; `folio trace` prints the record and a regenerate line; running that line draws the same bytes
-// (sha256 equal to the trace's); `folio hook run` with the same inputs and box is a cache hit with the deck's key;
-// selecting fig:a shows "Made by line-plot v1" in the Slide tab with the inputs behind a disclosure. Then a
-// one-off figure: a script run by `folio py`, sized by `folio box` (folio_hook.slot_size), saved with save_traced, is not
-// FOLIO-FIG-002, `folio trace` names its script and input, a changed box is FOLIO-FIG-003 naming the command,
-// and running that command clears it.
+// (sha256 equal to the trace's); `folio hook run` with the same inputs and box is a cache hit with the deck's key.
+// Then a one-off figure: a script run by `folio py`, sized by `folio box` (folio_hook.slot_size), saved with
+// save_traced, is not FOLIO-FIG-002, `folio trace` names its script and input, a changed box is FOLIO-FIG-003
+// naming the command, and running that command clears it.
 // Usage: node e2e/plot-trace.mjs
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -105,14 +104,8 @@ try {
   writeFileSync(join(elsewhere, "inputs.json"), JSON.stringify(record.inputs));
   const reused = JSON.parse(cli(["hook", "run", "nus-icl/line-plot", "--inputs", "inputs.json", "--size", "300,200", "--out", "reuse.png", "--json"], elsewhere));
   check("hook run with the deck's inputs and box reuses the deck's figure", reused.cached && reused.key === record.key && reused.sha256 === record.output.sha256, JSON.stringify(reused));
+  check("the trace's inputs hold the figure's data", record.inputs.title === "Energy profile", JSON.stringify(record.inputs).slice(0, 60));
 
-  await page.locator('main [data-slot="fig:a"]').click();
-  const madeBy = page.locator('aside[aria-label="Deck panel"] [data-made-by]');
-  const text = await madeBy.textContent({ timeout: 10000 }).catch(() => null);
-  check("the Slide tab says what made the figure", text === "Made by line-plot v1", String(text));
-  await madeBy.click();
-  const inputs = await page.locator("[data-trace-inputs]").textContent({ timeout: 5000 }).catch(() => "");
-  check("the inputs open under it", inputs.includes('"Energy profile"'), inputs.slice(0, 60));
   await scriptFigure();
 } finally {
   await browser.close();
