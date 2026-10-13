@@ -4,7 +4,7 @@
  * with both versions so nothing typed is lost.
  */
 import { useSyncExternalStore } from "react";
-import { applySlidePatch, setSlotOp, type MeasuredSlot, type Pack, type PatchOp, type StreamMessage } from "@folio/core";
+import { applySlidePatch, setSlotOp, type MeasuredSlot, type Pack, type PatchOp, type SlideSpec, type StreamMessage } from "@folio/core";
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
@@ -56,6 +56,8 @@ export interface DeckState {
   nextFinal?: boolean;
   /** The block style the Text tool draws with instead of a plain text box; absent or null for a text box. */
   blockNext?: BlockNext | null;
+  /** The slide in view as a box being dragged or nudged would leave it, drawn until the write lands (boxPreview.ts). */
+  preview?: { id: string; spec: SlideSpec } | null;
   /** How often each `.table.json` file changed while open, so a table reads it again. */
   files?: Record<string, number>;
 }

@@ -11,17 +11,18 @@
  * renderer draws the shapes and text; this layer draws only the drag's
  * outline, the selection, the guides and the hit areas.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { slideLayout, type Box, type Pack } from "@folio/core";
 import { useSlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
 import type { DeckState, DeckStore } from "./deckState";
 import { applyDrag, drawn, preview, type Drag, type SnapContext } from "./shapeDrag";
-import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection, TEXT_GAP_PX } from "./shapeMarks";
+import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./shapeMarks";
 import { fitted, insertOps, nextShapeName, propsOf, type Pt, type Shape } from "./shapeModel";
 import { editText } from "./ShapeTools";
 import { allItems, boxOps, drawnBox } from "./slotBoxes";
 import { writeBox } from "./boxHistory";
+import { clearPreview, showPreview } from "./boxPreview";
 import { writeShape } from "./shapeWrites";
 import { SNAP_PX, snapTargets } from "./snap";
 import { insertTextOps, nextTextBoxName } from "./textBoxModel";
@@ -74,10 +75,10 @@ function finishDraw(store: DeckStore, pack: Pack, id: string, drag: Extract<Drag
 }
 
 /** Write what a finished drag made: a new item, or an item's new place. */
-function finish(store: DeckStore, pack: Pack, id: string, drag: Drag, ctx: SnapContext): void {
-  if (drag.kind === "draw") return finishDraw(store, pack, id, drag, ctx);
-  if (drag.kind === "move" && Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]) < 0.5) return;
-  void writeBox(store, id, drag.name, (now) => {
+function finish(store: DeckStore, pack: Pack, id: string, drag: Drag, ctx: SnapContext): Promise<void> {
+  if (drag.kind === "draw") return finishDraw(store, pack, id, drag, ctx), Promise.resolve();
+  if (drag.kind === "move" && Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]) < 0.5) return Promise.resolve();
+  return writeBox(store, id, drag.name, (now) => {
     const item = allItems(pack, now, drawnBox).find((s) => s.name === drag.name);
     return item ? boxOps(pack, now, applyDrag(drag, item, ctx).shape) : [];
   });
@@ -103,13 +104,15 @@ function useShapeDrag(svg: RefObject<SVGSVGElement | null>, store: DeckStore, pa
     const up = () => {
       const d = latest.current.drag;
       setDrag(null);
-      if (d && id) finish(store, pack, id, d, latest.current.context(d));
+      const shown = store.get().preview;
+      if (d && id) void finish(store, pack, id, d, latest.current.context(d)).finally(() => clearPreview(store, shown));
     };
     const escape = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
       e.stopImmediatePropagation();
       setDrag(null);
+      clearPreview(store);
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
@@ -128,6 +131,16 @@ function useShapeDrag(svg: RefObject<SVGSVGElement | null>, store: DeckStore, pa
     setDrag(start(toCanvas(svg.current, e)));
   };
   return { drag, begin };
+}
+
+/** While a box is dragged, draw the slide with the box where the drag has it (boxPreview.ts). */
+function useLivePreview(store: DeckStore, pack: Pack, id: string | null, moving: Shape | null): void {
+  const key = moving ? JSON.stringify([moving.name, moving.box, moving.content]) : "";
+  const latest = useRef(moving);
+  latest.current = moving;
+  useLayoutEffect(() => {
+    if (key && id && latest.current) showPreview(store, pack, id, latest.current);
+  }, [key, id, store, pack]);
 }
 
 /** Every slot box of the current slide with its name, template and added, to snap to. */
@@ -157,9 +170,10 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const context = (drag: Drag): SnapContext => ({ targets: snapTargets(boxes.filter(([name]) => drag.kind === "draw" || name !== drag.name).map(([, b]) => b), env.pack.canvas), tol: SNAP_PX * unit });
   const { drag, begin } = useShapeDrag(svg, store, env.pack, id, context);
   useDeselectOutside(store, state.selectedSlot !== null);
+  const shown = drag ? preview(drag, items, context(drag)) : null;
+  useLivePreview(store, env.pack, id, drag && drag.kind !== "draw" ? (shown?.shape ?? null) : null);
   if (state.mode !== "edit" || !id) return null;
   const tool = state.shapeTool ? (state.shapeNext?.kind ?? "rect") : state.textTool ? "text" : null;
-  const shown = drag ? preview(drag, items, context(drag)) : null;
   const selected = (drag && drag.kind !== "draw" ? shown?.shape : null) ?? items.find((s) => s.name === state.selectedSlot);
   const select = (name: string) => store.set((s) => ({ ...s, selectedSlot: name }));
   const moveFrom = (s: Shape) => (e: ReactPointerEvent) => (select(s.name), begin(e, (p) => ({ kind: "move", name: s.name, a: p, b: p, free: e.altKey })));
@@ -167,7 +181,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
     <svg ref={svg} data-shape-layer="" data-shape-tool={tool ?? undefined} viewBox={`0 0 ${env.pack.canvas.w} ${env.pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: tool ? "all" : "none", cursor: tool ? "crosshair" : undefined }} onPointerDown={(e) => tool && begin(e, (p) => ({ kind: "draw", tool, a: p, b: p, shift: e.shiftKey, free: e.altKey }))}>
       {tool ? null : items.map((s) => (s.text ? <EdgeBand key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} onDouble={() => editText(s.name)} /> : <HitArea key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} />))}
       {drag?.kind === "draw" && shown ? <Outline shape={shown.shape} unit={unit} /> : null}
-      {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, b: p, shift: e.shiftKey, free: e.altKey, gap: selected.text ? TEXT_GAP_PX * unit : 0 }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
+      {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, a: p, b: p, shift: e.shiftKey, free: e.altKey }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
       {!selected && state.selectedSlot ? <SlotFrame name={state.selectedSlot} boxes={boxes} unit={unit} /> : null}
       {shown?.guides.length ? <Guides guides={shown.guides} canvas={env.pack.canvas} unit={unit} /> : null}
     </svg>

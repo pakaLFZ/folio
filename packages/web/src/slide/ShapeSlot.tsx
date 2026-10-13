@@ -32,7 +32,7 @@ export function ShapeSlot({ name, slot, box, value, ink }: { name: string; slot:
   const overflowing = !!over && limit !== undefined && over.lines > limit;
   const outline = chrome && (overflowing || env.selectedSlot === name) ? `1px solid ${overflowing ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined;
   return (
-    <div className="folio-slot" data-slot={name} data-shape={shape?.kind} data-overflow={overflowing ? "lines" : undefined} onClick={() => chrome && env.onSelectSlot?.(name)} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, outline, outlineOffset: 2 }}>
+    <div className="folio-slot" data-slot={name} data-shape={shape?.kind} data-overflow={overflowing ? "lines" : undefined} onClick={() => chrome && env.onSelectSlot?.(name)} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt`, outline, outlineOffset: -1 }}>
       {shape ? <ShapeSvg shape={shape} w={w} h={h} /> : chrome ? <EmptyShape name={name} slot={slot} /> : null}
       {shape?.text && (shape.kind === "rect" || shape.kind === "ellipse") ? <ShapeText name={name} shape={shape} w={w} h={h} ink={ink} /> : null}
     </div>

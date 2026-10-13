@@ -85,7 +85,7 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
         )
       ) : id && record ? (
         <div ref={sheet} className="m-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line" style={{ transform: `translate(${-pan.x}px, ${-pan.y}px)` }}>
-          <SlideView spec={record.spec} error={record.error} scale={fit * zoom} env={slideEnv(store, state, pack, id, state.mode, figure)} overlay={overlay} />
+          <SlideView spec={state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={fit * zoom} env={slideEnv(store, state, pack, id, state.mode, figure)} overlay={overlay} />
         </div>
       ) : (
         <p className="m-auto text-ink-faint">{state.manifest.length ? "Loading slide" : "This deck has no slides yet. Agents add them with folio new."}</p>

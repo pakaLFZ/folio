@@ -24,6 +24,7 @@ import { contentOps, moved, propsOf, shapesOf, type Shape, type ShapeContent, ty
 import { writeShape } from "./shapeWrites";
 import { allItems, boxOps, drawnBox } from "./slotBoxes";
 import { stepBox, writeBox } from "./boxHistory";
+import { clearPreview, showPreview } from "./boxPreview";
 
 const NUDGES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const FIRST_SHAPE: ShapeContent = { kind: "rect" };
@@ -91,10 +92,13 @@ function actOnShape(store: DeckStore, e: KeyboardEvent): boolean {
   const step = NUDGES[e.key];
   if (!step) return false;
   const by = e.shiftKey ? 10 : 1;
+  const base = s.preview?.id === id ? s.preview.spec : undefined;
+  const from = base ? allItems(pack, base, drawnBox).find((x) => x.name === name) : shape;
+  const shown = from ? showPreview(store, pack, id, moved(from, step[0] * by, step[1] * by), base) : null;
   void writeBox(store, id, name, (now) => {
     const current = allItems(pack, now, drawnBox).find((x) => x.name === name);
     return current ? boxOps(pack, now, moved(current, step[0] * by, step[1] * by)) : [];
-  });
+  }).finally(() => clearPreview(store, shown));
   return true;
 }
 

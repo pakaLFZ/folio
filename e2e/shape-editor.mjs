@@ -100,12 +100,13 @@ await page.keyboard.press("Shift+ArrowRight");
 const nudged = await until(() => (near(slots()["shape:a"]?.box, [before[0] + 50, before[1] + 40, before[2], before[3]], 0.2) ? true : null));
 check("Shift+ArrowRight nudges the selected shape 10 pt and keeps the slide", !!nudged && new URL(page.url()).searchParams.get("slide") === "s001", JSON.stringify(slots()["shape:a"]?.box));
 
+// The se handle takes the pointer beyond its corner (handle.x, handle.y) and a resize follows the pointer's travel, so the drag carries the corner by target - corner.
 const handle = await page.locator('[data-shape-selected="shape:a"] [data-shape-handle="se"]').boundingBox();
 const grip = [handle.x + handle.width / 2, handle.y + handle.height / 2];
 await page.mouse.move(grip[0], grip[1]);
 await page.mouse.down();
 const [toX, toY] = await screen([150 + 200 + 20, 140 + 100 + 30]);
-await page.mouse.move(toX, toY, { steps: 5 });
+await page.mouse.move(toX + grip[0] - handle.x, toY + grip[1] - handle.y, { steps: 5 });
 await page.mouse.up();
 const grown = await until(() => (near(slots()["shape:a"]?.box, [150, 140, 220, 130]) ? true : null));
 check("the corner handle resizes the shape, the opposite corner staying", !!grown, JSON.stringify(slots()["shape:a"]?.box));

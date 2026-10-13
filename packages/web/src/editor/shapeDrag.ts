@@ -12,7 +12,7 @@ export type DrawTool = ShapeKind | "text";
 export type Drag =
   | { kind: "draw"; tool: DrawTool; a: Pt; b: Pt; shift: boolean; free: boolean }
   | { kind: "move"; name: string; a: Pt; b: Pt; free: boolean }
-  | { kind: "resize"; name: string; handle: Handle; b: Pt; shift: boolean; free: boolean; gap?: number }
+  | { kind: "resize"; name: string; handle: Handle; a: Pt; b: Pt; shift: boolean; free: boolean }
   | { kind: "end"; name: string; end: End; b: Pt; shift: boolean; free: boolean };
 
 /** Where to snap and how near (pt, from the screen px at this zoom). */
@@ -34,11 +34,17 @@ function point(p: Pt, free: boolean, ctx: SnapContext, axes?: { x: boolean; y: b
   return free ? { p, guides: NONE } : snapPoint(p, ctx.targets, ctx.tol, axes);
 }
 
-/** A pointer on a handle drawn `gap` pt outside the box, brought onto the box edge it moves. */
-function onBox([x, y]: Pt, handle: Handle, gap: number): Pt {
-  const dx = handle.includes("e") ? -gap : handle.includes("w") ? gap : 0;
-  const dy = handle.includes("s") ? -gap : handle.includes("n") ? gap : 0;
-  return [x + dx, y + dy];
+/**
+ * Where a resize puts the handle's own point on the box: the handle's place
+ * moved by the pointer's travel since the press. The press lands anywhere in
+ * the handle's hit area (outside the box), so the edge never jumps to the
+ * pointer when the drag begins.
+ */
+function handleDragged(shape: Shape, drag: Extract<Drag, { kind: "resize" }>): Pt {
+  const [x, y, w, h] = shape.box;
+  const hx = drag.handle.includes("w") ? x : drag.handle.includes("e") ? x + w : x + w / 2;
+  const hy = drag.handle.includes("n") ? y : drag.handle.includes("s") ? y + h : y + h / 2;
+  return [hx + drag.b[0] - drag.a[0], hy + drag.b[1] - drag.a[1]];
 }
 
 /** A new shape or text box from a draw drag, its corners snapped. */
@@ -62,7 +68,7 @@ export function applyDrag(drag: Exclude<Drag, { kind: "draw" }>, shape: Shape, c
     return { shape: moved(free, snap.dx, snap.dy), guides: snap.guides };
   }
   if (drag.kind === "resize") {
-    const p = point(onBox(drag.b, drag.handle, drag.gap ?? 0), drag.free, ctx, handleAxes(drag.handle));
+    const p = point(handleDragged(shape, drag), drag.free, ctx, handleAxes(drag.handle));
     return { shape: resized(shape, drag.handle, p.p, drag.shift), guides: p.guides };
   }
   const p = drag.shift ? { p: drag.b, guides: NONE } : point(drag.b, drag.free, ctx);

@@ -46,7 +46,7 @@ export function TableSlot({ name, slot, box, value, ink, onReach }: { name: stri
   const danger = over || (!!error && chrome);
   const outline = chrome && (danger || env.selectedSlot === name) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined;
   return (
-    <div className="folio-slot" data-slot={name} data-table-style={styleName} data-overflow={over ? "table" : undefined} data-folio-loading={loading ? "" : undefined} onClick={() => chrome && env.onSelectSlot?.(name)} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, justifyContent: "flex-start", outline, outlineOffset: 2 }}>
+    <div className="folio-slot" data-slot={name} data-table-style={styleName} data-overflow={over ? "table" : undefined} data-folio-loading={loading ? "" : undefined} onClick={() => chrome && env.onSelectSlot?.(name)} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, justifyContent: "flex-start", outline, outlineOffset: -1 }}>
       {data ? (
         <Table tableRef={tableRef} data={data} style={style} ink={ink} family={fontFamilyOf(env.pack, style)} />
       ) : chrome || env.mode === "thumb" ? (

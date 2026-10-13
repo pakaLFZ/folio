@@ -35,6 +35,7 @@ describe("snapping", () => {
   it("moving and resizing snap; Alt does not", () => {
     expect(applyDrag({ kind: "move", name: "shape:a", a: [0, 0], b: [-98, 0], free: false }, box, ctx).shape.box).toEqual([300, 300, 100, 50]);
     expect(applyDrag({ kind: "move", name: "shape:a", a: [0, 0], b: [-98, 0], free: true }, box, ctx).shape.box).toEqual([302, 300, 100, 50]);
-    expect(applyDrag({ kind: "resize", name: "shape:a", handle: "e", b: [478, 999], shift: false, free: false }, box, ctx).shape.box).toEqual([400, 300, 80, 50]);
+    expect(applyDrag({ kind: "resize", name: "shape:a", handle: "e", a: [506, 330], b: [484, 999], shift: false, free: false }, box, ctx).shape.box).toEqual([400, 300, 80, 50]);
+    expect(applyDrag({ kind: "resize", name: "shape:a", handle: "e", a: [506, 330], b: [506, 330], shift: false, free: true }, box, ctx).shape.box).toEqual([400, 300, 100, 50]);
   });
 });

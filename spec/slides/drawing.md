@@ -161,15 +161,24 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 - **Typing versus selecting.** A click inside the box puts the caret there:
   the box is typed into in place and is also the selected box, so its
   popover and its frame with handles show. The box is moved by dragging its
-  edge and resized by its eight handles; neither starts typing. The frame of
-  a text (a text box, a text slot, a block) is drawn 4 screen px outside its
-  box, and the edge band (about 6 px wide, the move cursor) and the handles
-  sit on that frame, so none of them covers the text: a press or a drag
-  starting on any character, even the first one flush with the box, places
-  the caret or selects text, as in PowerPoint. *Superseded 2026-10-13: the
-  band straddled the box outline itself and took a drag that began on the
-  first character (rich-text's drag-selection check).* A handle drag moves
-  the box edge, not the frame, so the 4 px never adds to the box. Escape
+  edge and resized by its eight handles; neither starts typing. As in
+  PowerPoint, the frame is drawn exactly on the box outline and each handle's
+  square is centred on its corner or edge, for every box (text box, text
+  slot, block, figure, table, shape), so it lines up with the slot's own
+  overflow outline (now drawn on the box too, not 2 px outside it), other
+  boxes and the guides. What takes the pointer lies
+  only outside the box: the edge band is a strip about 6 screen px wide from
+  the outline outwards (the move cursor), and each handle takes the 8 px
+  beyond its corner or edge; the inner half of a handle is drawn but takes
+  no press. So a press or a drag starting on any character, even the first
+  one flush with the box, places the caret or selects text. A resize moves
+  the edge by the pointer's travel since the press, so the edge never jumps
+  to where the handle was grabbed. *Superseded 2026-10-13: the band first
+  straddled the outline and took a drag that began on the first character;
+  then the frame, band and handles were drawn 4 px outside the box, which
+  the user saw as "the drag box is a bit larger than the actual thing
+  causing aligment weird as visually they not quiet align" (user,
+  2026-10-13).* Escape
   while typing leaves the text (as for every slot: it reverts what was not
   saved) and keeps the box selected; then Delete or Backspace removes the box
   (its override slot and its prop, in one write), arrow keys nudge it 1 pt
@@ -203,6 +212,18 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   selected and no caret, the arrow keys nudge it 1 pt, Shift+arrow 10 pt.
   The font size never changes: the text reflows in the new box, and the line
   limit and overflow warning are counted from it.
+- **Live preview** ("when dragging, e.g. text box ( or any box), content
+  should follow as well for constant preview of expectation", user,
+  2026-10-13). During a move, a resize or an arrow nudge the content goes
+  with the frame on every frame: the slide in view is drawn as the write
+  would leave it, so the text reflows to the dragged width, a picture, table,
+  block or shape is drawn at the dragged box, and the overflow outline is
+  measured from it. This holds for every box: layout slots, text boxes,
+  blocks, figures, tables and shapes (an arrow's or line's ends included).
+  Nothing is written until the drag ends (one write); the preview stays until
+  that write lands, so the content does not jump back. Escape during a drag
+  cancels it: the frame and the content return to where they were and
+  nothing is written.
 - **Where it is written.** One write per drag end (or nudge) of the slot's
   `overrides.slots.<name>.box` (`overrides.md`), through the shapes'
   revision-checked writes. A slot the layout places `below` another also gets
@@ -329,7 +350,7 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 `packages/web/src/editor/ShapeTools.tsx` (the tools, popovers and keys),
 `ShapeOptions.tsx`, `ShapeColors.tsx`, `ShapeLayer.tsx`, `shapeMarks.tsx`,
 `shapeDrag.ts`, `snap.ts` (alignment help), `slotBoxes.ts` (layout slots as
-boxes, reset), `boxHistory.ts` (box undo and redo), `TextTools.tsx`,
+boxes, reset), `boxHistory.ts` (box undo and redo), `boxPreview.ts` (live preview while dragging), `TextTools.tsx`,
 `TextOptions.tsx`, `textBoxModel.ts`, `shapeModel.ts`, `shapeWrites.ts`,
 `elementClip.ts`, `elementCommands.ts`, `ElementMenu.tsx` (elements),
 `packages/web/src/comments/CommentToolbar.tsx` (carries the tools),
@@ -359,4 +380,6 @@ place and reset ops, undo snapshots), `e2e/slot-boxes.mjs` (a title slot
 selected by its edge shows eight handles, moved by a drag, resized by a corner
 handle, nudged with the arrows; the box override on disk and after a reload;
 typing inside still saves; Reset position and size restores the layout box
-and keeps the slot's other overrides; Ctrl+Z and Ctrl+Y).
+and keeps the slot's other overrides; Ctrl+Z and Ctrl+Y; the frame on the
+slot's own rect within 1 px; mid-drag the content moved by the drag and a
+resize reflowing the text; Escape cancelling a drag).

@@ -33,7 +33,7 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
       className="folio-slot"
       data-slot={name}
       onClick={() => chrome && env.onSelectSlot?.(name)}
-      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, overflow: figure.box ? "hidden" : undefined, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: 2 }}
+      style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, overflow: figure.box ? "hidden" : undefined, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: -1 }}
     >
       {figure.url ? (
         <img src={figure.url} alt="" draggable={false} loading={imageLoading(env.mode)} decoding="async" data-drawn-for={figure.box ? `${figure.box.w}x${figure.box.h}` : undefined} style={{ ...pictureSize(figure), opacity: figure.state === "drawing" ? 0.55 : 1 }} />
