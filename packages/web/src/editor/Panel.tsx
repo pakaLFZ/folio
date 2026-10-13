@@ -1,10 +1,9 @@
 /**
  * The panel: one pane of glass on the right. The PDF export, the inbox and the theme switch
  * float over its header, one row with the panel toggle, same top and height
- * as every other corner control; tabs at the foot. The warning totals reach
- * the user through the Warnings tab's count.
+ * as every other corner control; tabs at the foot.
  */
-import { Inbox, Layers, MessageCircleQuestionMark, MessageSquare, TriangleAlert, ListOrdered } from "lucide-react";
+import { Inbox, Layers, MessageCircleQuestionMark, MessageSquare, ListOrdered } from "lucide-react";
 import type { ReactNode } from "react";
 import { at } from "../boot";
 import { cn } from "../ui/cn";
@@ -15,12 +14,6 @@ import { paneStyle, PanelToggle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { ExportPdfButton } from "./ExportPdf";
 
-export interface Totals {
-  error: number;
-  warning: number;
-  note: number;
-}
-
 export interface PanelTab {
   value: string;
   label: string;
@@ -29,7 +22,7 @@ export interface PanelTab {
   body: ReactNode;
 }
 
-export const TAB_ICONS = { slide: <Layers />, warnings: <TriangleAlert />, comments: <MessageSquare />, queue: <ListOrdered />, questions: <MessageCircleQuestionMark /> };
+export const TAB_ICONS = { slide: <Layers />, comments: <MessageSquare />, queue: <ListOrdered />, questions: <MessageCircleQuestionMark /> };
 
 /**
  * The inbox address, naming the deck and slide it was opened from so the

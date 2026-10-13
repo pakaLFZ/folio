@@ -53,8 +53,9 @@
   whose layout throws, or which the renderer leaves without a drawn layout,
   or whose layout's text slots did not all report a measurement, gets
   **FOLIO-RND-001** (error): "Slide s003 did not render: <reason>."
-  `check`, `pdf` and `shot` report it, and the editor's Warnings tab shows it
-  (the live view posts the failure with its measurement).
+  `check`, `pdf` and `shot` report it (the live view posts the failure with
+  its measurement; the panel's Warnings tab that once showed it was removed,
+  *user, 2026-10-13*, see `spec/warnings/warning-model.md`).
 - The slide area shows a visible error box (red, the reason, and the hint to
   run `pnpm build:web` when the web app may be stale) instead of white, so a
   screenshot or a PDF page shows the failure too.

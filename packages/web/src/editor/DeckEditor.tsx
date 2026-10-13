@@ -10,7 +10,7 @@ import { installPackFonts } from "../slide/fonts";
 import { Notice } from "../ui/notice";
 import { ModePill, RailToggles, useRailOpen } from "./chrome";
 import { DeckStore, modeFromUrl, useDeck } from "./deckState";
-import { Panel, TAB_ICONS, type PanelTab, type Totals } from "./Panel";
+import { Panel, TAB_ICONS, type PanelTab } from "./Panel";
 import { PANE_INSET, WIDE_MIN, usePaneWidths } from "./paneWidths";
 import { Rail } from "./Rail";
 import { PaneGrips } from "./ResizeHandle";
@@ -64,7 +64,6 @@ function sceneInsetVars(inset: { left: number; right: number; bottom: number }):
 export interface EditorExtensions {
   figure?: FigureResolver;
   tabs?: PanelTab[];
-  totals?: Totals;
   warned?: Set<string>;
   overlay?: ReactNode;
   unread?: number;

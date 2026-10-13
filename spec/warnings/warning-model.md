@@ -33,30 +33,35 @@
   for one that went away.
 - `folio ack <id> --reason "..." [--until DATE]` acknowledges a warning
   (external, with a reason). An acknowledged warning leaves the default counts
-  and is listed with `--all`; it disappears from the browser's Warnings tab,
-  which shows only active warnings — "this panel we only show active ones"
-  *(user, 2026-10-12)*. Reviewing or undoing an acknowledgement stays
-  available via `folio ack` and `folio check --json`. An ack lapses when
-  its date passes or the warning changes; an unused ack is reported
-  (`FOLIO-ACK-001`). Comments cannot be acknowledged.
+  and is listed with `--all`. Reviewing or undoing an acknowledgement is
+  `folio ack` and `folio check --json`; the browser no longer carries an
+  acknowledge form of its own (see "The Warnings tab is gone" below). An ack
+  lapses when its date passes or the warning changes; an unused ack is
+  reported (`FOLIO-ACK-001`). Comments cannot be acknowledged.
 - Output: human lines with a total (errors, warnings, notes), `--json`,
   `--sarif` (SARIF 2.1.0), `--format github`. Exit 0 by default;
   `--max-warnings N` and `--fail-on new` exit 1; 2 is for usage or faults.
-- In the browser: the slot's outline and counter, a dot on the rail, the
-  error and warning total as the Warnings tab's count, and the Warnings tab
-  grouped by slide with Acknowledge (reason required). The per-slide group
-  header line (position, id and title) was struck in red, "remove"
-  *(user, 2026-10-12)*: rows stay as they are, groups set apart by spacing
-  only. The tab has no Active / With acknowledged switch: it always shows
-  only active warnings, list starting directly under the header.
+- In the browser, warnings now show only on the slide itself and on the rail:
+  the slot's outline and counter (`spec/slides/overflow.md`) and a red dot on
+  the rail thumbnail (`spec/chrome/style.md`). Reading or acknowledging the
+  list itself is `folio check` and `folio ack`.
+- **The Warnings tab is gone** (red strike on the panel's tab bar, *user,
+  2026-10-13*: "get rid of this tab"). It used to list every active warning
+  grouped by slide, across the whole deck, with an inline Acknowledge form.
+  This also settles an old open question about the tab's scope — whether it
+  should show only the current slide's warnings or every slide's: the tab
+  showed every slide (grouped, no per-slide header line), and with the tab
+  removed the question no longer applies to anything in the browser. The
+  slot outline and rail dot were always per-slide and stay that way; the full
+  list, across every slide, is `folio check`.
 
 ## Never
 
 - A warning that fails a build by default.
 - Fingerprints that include a measured value or a slide position.
-- A per-slide header line in the Warnings tab.
-- An Active / With acknowledged switch in the panel.
 - A render failure that counts as zero warnings. *(user, 2026-10-13)*
+- A Warnings tab, an Acknowledge form, or any warning list in the browser's
+  panel. *(user, 2026-10-13)*
 
 ## Status
 

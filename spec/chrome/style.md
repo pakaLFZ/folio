@@ -106,7 +106,8 @@
   the header padding) below the panes' tops.
 - Of the deck title and the "0 err 0 warn 1 note" line in the panel header,
   struck in red: "remove them" *(user, 2026-10-12)*. The header keeps only its
-  buttons; the counts reach the user through the Warnings tab's count.
+  buttons; the counts no longer reach the user through a tab (the Warnings
+  tab itself is gone, see `spec/warnings/warning-model.md`).
 - "in view dont show selection and comments or notation" *(user,
   2026-10-12)*, of a View-mode screenshot that still showed a comment's dashed
   region, the red overflow outlines, faint slot boundaries and the Comments
@@ -197,8 +198,9 @@
   button out of the button gorup")*. The header row is one `--corner-btn` less one `--glass-edge-w`
   (the pane's own hairline, counted once since the toggle floats above it,
   outside the border): it ends at the toggles' bottom edge, so the toggle's
-  corner is unchanged. The error and warning total is the Warnings
-  tab's count. Right of the rail toggle, always shown, stand a Home button (a
+  corner is unchanged. The panel header no longer carries an error and
+  warning total (the Warnings tab is gone; warnings read on the slide, the
+  rail's dot, and `folio check`). Right of the rail toggle, always shown, stand a Home button (a
   link to the landing page, lucide `House`, tooltip and aria-label "All
   decks") and, right of that, a Copy button (lucide `Copy`, tooltip and
   aria-label "Copy deck id"). Both share the toggle's `size="corner"` and
@@ -333,8 +335,10 @@
   chrome above 13 px. The one filled button is the action that sends or leaves
   a file.
 - Danger red is spent on warnings about the slide (an overflowing slot, a
-  failed hook); severity dots in the Warnings tab are red, amber and blue as
-  `WARNINGS.md` asks; comment pins and the user's chat bubbles are ink.
+  failed hook); comment pins and the user's chat bubbles are ink. Severity
+  colours (red, amber, blue per `WARNINGS.md`) show in `folio check` output
+  and no longer in the browser, since the Warnings tab that once carried them
+  is gone.
 - Text contrast is at least 4.5:1 on every surface, in both themes (computed
   with frosted panes composited over the page; lowest pair listed per theme).
 - Every chrome colour is a custom property in `packages/web/src/styles.css`;
@@ -347,7 +351,8 @@
 - **View mode shows the slide as the PDF does.** Nothing is drawn over it: no
   comment region, sketch mark or draft, no slot outline, no overflow outline,
   no selected-slot highlight, no figure state badge or empty-figure
-  placeholder. The rail's warning dot and the Warnings tab stay. The Comments
+  placeholder. The rail's warning dot stays (there is no Warnings tab any
+  more). The Comments
   tab stays readable but read-only: an issue can be selected to read its
   chat, with no input bar and no Resolve, and selecting it stays in View and
   draws nothing on the slide *(chosen 2026-10-12: View promises to look
@@ -484,6 +489,11 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
   page that takes the dark set.
 - A shadow inside a pane; a second filled surface inside a filled surface.
 - An overflow badge drawn on the slide. *(user, 2026-10-12)*
+- A Warnings tab in the panel, struck in red on a screenshot of its tab bar:
+  "get rid of this tab" *(user, 2026-10-13)*. Warnings stay visible on the
+  slide (the overflow outline and `data-overflow`), on the rail (the red
+  dot), and through `folio check`/`folio ack`; see
+  `spec/warnings/warning-model.md`.
 - A separate Comment mode: commenting is part of Edit. *(user, 2026-10-12:
   "merge comment and edit to edit")*
 - Anything but the slide drawn in View mode: comment regions, marks, drafts,
