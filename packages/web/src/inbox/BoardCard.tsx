@@ -42,7 +42,7 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
   const draft = row.view === "drafts";
   return (
     <li {...dnd?.liProps} className="group relative rounded-card bg-surface outline outline-1 outline-line" data-card={row.id}>
-      <a {...dnd?.linkProps} href={rowLink(row)} draggable={false} onClick={(e) => !draft && !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="block rounded-card p-2 focus-visible:outline-2">
+      <a {...dnd?.linkProps} href={rowLink(row)} draggable={false} onClick={(e) => !draft && !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), e.stopPropagation(), onOpen())} className="block rounded-card p-2 focus-visible:outline-2">
         <Preview row={row} />
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
           {row.unread && row.following ? <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}

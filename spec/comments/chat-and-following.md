@@ -32,6 +32,9 @@
 - A marked-up screenshot of the board's chat panel header, its follow bell
   struck through in red: "change the bell here to check icon to make it
   resolve button. then make input bar always at bottom" *(user, 2026-10-13)*
+- A screenshot of the board with a comment open and the panel's column of
+  space reserved beside it: "when one comment is opened, make it floating on
+  top of all column thus dont take space" *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -116,13 +119,22 @@
   it already was. This bell is a notification, not the thread's follow
   toggle; the Comments tab still carries no follow bell (see **Never** below).
 
-- Clicking a card on the board opens the comment as a chat panel beside the
-  board (over it on a phone): bubbles in order, the user's on the right in ink,
-  agents' on the left in white with a hairline, each with author and time;
-  files and screenshots inline; a composer at the foot with attach, paste and
-  drop. New messages appear live and the panel scrolls to them. A modified
-  click on a card opens its slide instead. The editor's Comments tab draws a
-  thread with the same chat.
+- Clicking a card on the board opens the comment as a chat panel **floating
+  over the board's right side** (the whole board on a phone): a fixed-position
+  `aside`, its own glass surface and shadow, its own height (`top-3` to
+  `bottom-3`, `w-[380px]`); the board underneath keeps its full width and
+  columns, and stays scrollable (nothing reserves space for the panel: no
+  spacer column, no header padding). Closed by its own X, by Escape, or by
+  clicking anywhere on the board that is not a card (a column's empty area,
+  the gap between columns, a column header) — any of those three while a
+  comment is open. *(user, 2026-10-13, superseding "beside the board": the
+  panel used to push a `w-[380px]` gap into the board's `<main>` and the
+  header to `sm:pr-[400px]`; both are gone.)* Inside: bubbles in order, the
+  user's on the right in ink, agents' on the left in white with a hairline,
+  each with author and time; files and screenshots inline; a composer at the
+  foot with attach, paste and drop. New messages appear live and the panel
+  scrolls to them. A modified click on a card opens its slide instead. The
+  editor's Comments tab draws a thread with the same chat.
 - The panel's header names the deck, slide, slots and followers, with a
   Resolve button (the Check icon, tooltip and aria-label "Resolve"), a link to
   open the comment on its slide, and Close. *(Supersedes: a follow bell in
@@ -188,6 +200,12 @@
 - An input bar that sits wherever the thread happens to end, floating under a
   short thread's last message instead of pinned to the panel's bottom
   (fixed 2026-10-13: the chat column fills the panel's height).
+- A board panel that reserves layout space for itself: no spacer column in
+  the board's `<main>`, no `sm:pr-[400px]` on the header. It floats
+  (`position: fixed`) over the board instead (fixed 2026-10-13).
+- A panel with no keyboard or click-away way to close: Escape and a click on
+  the board outside a card both close it now, alongside its own X
+  (added 2026-10-13).
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -198,7 +216,11 @@
 `packages/web/src/ui/InputBar.tsx`, `packages/web/src/comments/Chat.tsx`,
 `Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the issue list,
 the unread bell), `useComments.ts` (`send`, `useUnread`),
-`packages/web/src/inbox/ChatPanel.tsx` (the Resolve button), `inboxData.ts`
+`packages/web/src/inbox/ChatPanel.tsx` (the Resolve button, the floating
+overlay), `packages/web/src/inbox/InboxPage.tsx` (the Escape listener and the
+board's click-outside-closes handler), `packages/web/src/inbox/BoardCard.tsx`
+and `packages/web/src/questions/QuestionCard.tsx` (`stopPropagation` on a
+card's own click, so opening one does not also close it), `inboxData.ts`
 (`moveCard`, shared with the board's drag and card-level Resolve), `notify.ts`,
 `packages/server/src/comments/service.ts` (`follow`, `move`),
 `packages/server/src/comments/routes.ts` (`GET /api/inbox`, `POST
@@ -219,7 +241,11 @@ the panel's header carries a Resolve button, not a bell, and clicking it
 moves the card to Done (`comment.status === "resolved"`) and hides the
 button; with a short thread (one message) the input bar's bottom edge sits
 against the panel's own bottom edge, and it still does with a long thread
-(enough messages to scroll), where the list, not the bar, holds the scroll.
+(enough messages to scroll), where the list, not the bar, holds the scroll;
+opening the panel does not change any column's width (it floats); pressing
+Escape and clicking the board outside a card both close it, each reopened
+and reverified before the next; a modified click or clicking a card still
+opens it (closing it first does not swallow the next open).
 `e2e/comments.mjs`: a Comments tab issue has no bell or status
 text; the tab's top input bar sends a whole-slide comment (no region) that
 appears in the list at once, lines up with the issue cards' left and right
