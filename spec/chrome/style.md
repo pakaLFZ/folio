@@ -23,7 +23,10 @@
 - The bottom sketch toolbar's icon buttons, including its selected cursor,
   use the same square button size as the panel header icons. *(user,
   2026-10-13)*
-- The PDF export control uses Lucide `FileText`. *(user, 2026-10-12)*
+- The PDF export control uses Lucide `Download`. ~~Lucide `FileText`. *(user,
+  2026-10-12)*~~ *Superseded (user, 2026-10-13: "change the doc icon to
+  download icon from lucid")*; see `spec/slides/pdf.md` for the button's
+  download behaviour.
 - ~~The rail's insertion line marks the actual gap between thumbnails and
   follows it while the list scrolls. *(user, 2026-10-12)*~~ *Superseded:*
   "add animation and get rid of the insertion horizontal line, so that

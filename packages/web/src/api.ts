@@ -30,6 +30,32 @@ export async function call<T>(path: string, init: RequestInit & { json?: unknown
   return body as T;
 }
 
+/**
+ * POST a PDF export and hand the browser the bytes as a download: the
+ * server never writes the file, so a `fetch` + blob link is the only way to
+ * save it, and it keeps the caller able to show busy state and report
+ * failures while a multi-second render runs.
+ *
+ * @returns the saved file's name, its active warnings and its stale figures.
+ */
+async function downloadPdf(path: string): Promise<{ file: string; warnings: number; stale: string[] }> {
+  const res = await fetch(at(path), { method: "POST" });
+  if (!res.ok) {
+    const problem = res.headers.get("content-type")?.includes("json") ? await res.json() : { detail: await res.text() };
+    throw new ApiError(res.status, problem);
+  }
+  const file = res.headers.get("x-folio-file") ?? "deck.pdf";
+  const warnings = Number(res.headers.get("x-folio-warnings") ?? "0");
+  const stale = (res.headers.get("x-folio-stale") ?? "").split(",").filter(Boolean);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file;
+  a.click();
+  URL.revokeObjectURL(url);
+  return { file, warnings, stale };
+}
+
 export const api = {
   manifest: (deck: string) => call<{ token: string; title: string; slides: ManifestEntry[] }>(`${deck}/manifest`),
   slide: (deck: string, id: string) => call<SlideRecord>(`${deck}/slides/${id}`),
@@ -41,7 +67,7 @@ export const api = {
   reorder: (deck: string, id: string, index: number) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { id, index } }),
   move: (deck: string, ids: string[], before: string | null) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { ids, before } }),
   paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
-  exportPdf: (deck: string) => call<{ file: string; path: string; slides: number; warnings: number; stale: string[] }>(`${deck}/export-pdf`, { method: "POST", json: {} }),
+  exportPdf: (deck: string) => downloadPdf(`${deck}/export-pdf`),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),

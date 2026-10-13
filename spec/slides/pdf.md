@@ -9,6 +9,12 @@
   toast of notification. add this button next to the circled position"
   *(user, 2026-10-12)*, the circle on the empty spot in the panel header just
   left of the inbox icon.
+- "change the doc icon to download icon from lucid, and since browser always
+  open just make it download as a file rather than save in the same folder"
+  *(user, 2026-10-13)*. Superseded below: the button writes nothing into the
+  workspace any more; the browser downloads the PDF instead. The CLI's own
+  file (`folio pdf`, no `--out`) keeps the same-folder, overwrite-protected
+  name.
 
 ## Behaviour
 
@@ -22,15 +28,18 @@
   are printed from their last good version and listed.
 - It prints the open-comment table, the warnings (measured by the same page)
   and the output path, and exits 0 unless the report flags ask otherwise.
-- Without `--out` the file is named after the deck's folder and written beside
-  it: `decks/<name>/` becomes `decks/<name>.pdf`. If that file exists it is
-  never overwritten: the first free one of `<name>-1.pdf`, `<name>-2.pdf`, ...
-  is written instead. The free name is claimed by an exclusive create (`wx`),
-  retried on the next number when it already exists, so two exports at once
-  never write the same file. ~~Without a path the file is
+- Without `--out` the CLI's file is named after the deck's folder and written
+  beside it: `decks/<name>/` becomes `decks/<name>.pdf`. If that file exists it
+  is never overwritten: the first free one of `<name>-1.pdf`, `<name>-2.pdf`,
+  ... is written instead. The free name is claimed by an exclusive create
+  (`wx`), retried on the next number when it already exists, so two exports at
+  once never write the same file. ~~Without a path the file is
   `decks/<deck>/<title>.pdf`.~~ *Superseded (user, 2026-10-12: "same filename
-  at same folder with overwrite protection"); chosen for the CLI too, so the
-  button and `folio pdf` agree. `--out FILE` still writes exactly that file.*
+  at same folder with overwrite protection").* `--out FILE` still writes
+  exactly that file. ~~The button writes the same way, so it and `folio pdf`
+  agree.~~ *Superseded (user, 2026-10-13: "since browser always open just make
+  it download as a file rather than save in the same folder"); the button no
+  longer writes into the workspace at all, see Export button below.*
 
 ### A slide that does not render is an error, never a blank page
 
@@ -62,15 +71,23 @@
 
 ### Export button
 
-- An icon button (lucide `FileDown`, the inbox button's size and hover, the
-  shared tooltip "Export PDF") stands in the panel header immediately left of
-  the inbox. It exports the open deck by `POST /<deck>/export-pdf` on the
-  running server.
-- The server does what `folio pdf` does, through the same function: it waits
-  for the deck's hook figures on its own queue (up to 120 s), prints the print
-  page with the same renderer, and writes the PDF by the rule above. It
-  answers with the file name written, the number of active warnings and the
-  number of figures still drawing.
+- An icon button (lucide `Download`, the inbox button's size and hover, the
+  shared tooltip "Download PDF") stands in the panel header immediately left
+  of the inbox. ~~lucide `FileDown`, tooltip "Export PDF".~~ *Superseded (user,
+  2026-10-13: "change the doc icon to download icon from lucid").* It
+  downloads the open deck by `POST /<deck>/export-pdf` on the running server.
+- The server prints the deck the same way `folio pdf` does, through
+  `exportDeckPdf` in `packages/server/src/pdf.ts`: it waits for the deck's
+  hook figures on its own queue (up to 120 s), prints the print page with the
+  same renderer, and streams the PDF bytes straight back as the response body
+  (`Content-Disposition: attachment; filename="<name>.pdf"`), with the file
+  name, the number of active warnings and the number of figures still drawing
+  in response headers (`x-folio-file`, `x-folio-warnings`, `x-folio-stale`).
+  Nothing is written into the workspace by this route; see Never. The page
+  turns the response into a download with a blob URL and a click on a
+  hidden link, so the button keeps control of busy state and errors across
+  the render (`fetch` first, not a bare `<a href>` navigation, which Chrome
+  would otherwise just open or silently download with no feedback).
 - Feedback is a toast at the top of the scene (the editor's notice, placed
   as `spec/chrome/style.md` says,
   `aria-live="polite"`): "Exporting PDF…" while it runs, kept until the
@@ -81,7 +98,8 @@
 
 ## Never
 
-- Overwriting an existing PDF when no `--out` was given. *(user, 2026-10-12)*
+- Overwriting an existing PDF when no `--out` was given (CLI). *(user,
+  2026-10-12)*
 - Exporting without visible feedback. *(user, 2026-10-12)*
 - A second copy of the print routine for the button: the CLI and the server
   route call one function in `packages/server/src/pdf.ts`.
@@ -90,6 +108,11 @@
 - A stale web build served without a word.
 - A second renderer for print (react-pdf, a template engine): line breaks would
   differ from the live view.
+- The export button writing `decks/<name>.pdf` (or a numbered copy) into the
+  workspace: the browser always opens a PDF it is handed instead of saving it,
+  so the button downloads the bytes directly. *(user, 2026-10-13: "since
+  browser always open just make it download as a file rather than save in the
+  same folder")* The CLI (`folio pdf`) is unaffected and still writes its file.
 
 ## Where it lives
 
@@ -115,5 +138,6 @@ line and a fresh one does not. `packages/core/test/rendercheck.test.ts`,
 `packages/server/test/webbuild.test.ts`, the RND case in
 `packages/server/test/checks.test.ts`.
 `e2e/export-pdf.mjs`: the button, the toast text and its place (below the
-top row, centred between the panes), the file beside the deck,
-a second click writing `-1`.
+top row, centred between the panes), a Playwright download event with a
+`.pdf` filename and valid PDF bytes, and that no file lands in the
+workspace's decks folder.

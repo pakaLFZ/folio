@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -64,17 +64,25 @@ describe("the export route", () => {
   };
   const printed: PrintedDeck = { pdf: bytes("%PDF-fake"), measured: { s001: { rev: "r", slots: [] }, s002: { rev: "r", slots: [] } }, warnings: [] };
 
-  it("writes beside the deck, then numbers the second export, and reports what it wrote", async () => {
+  it("streams the PDF as a download and writes nothing into the workspace", async () => {
     const root = fresh();
     const store = deckIn(root);
     const { server, base } = await serve(store, (s) => exportDeckPdf(s, async () => ["s002/plot"], async () => printed));
     const url = `${base}/${store.token}/export-pdf`;
     try {
-      const first = await (await fetch(url, { method: "POST" })).json();
-      const second = await (await fetch(url, { method: "POST" })).json();
-      expect(first).toMatchObject({ file: "talk.pdf", slides: 2, warnings: 0, stale: ["s002/plot"] });
-      expect(second.file).toBe("talk-1.pdf");
-      expect(readFileSync(join(root, "decks", "talk.pdf"), "utf8")).toBe("%PDF-fake");
+      const res = await fetch(url, { method: "POST" });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("application/pdf");
+      expect(res.headers.get("content-disposition")).toBe('attachment; filename="talk.pdf"');
+      expect(res.headers.get("x-folio-file")).toBe("talk.pdf");
+      expect(res.headers.get("x-folio-slides")).toBe("2");
+      expect(res.headers.get("x-folio-warnings")).toBe("0");
+      expect(res.headers.get("x-folio-stale")).toBe("s002/plot");
+      expect(Buffer.from(await res.arrayBuffer()).toString("utf8")).toBe("%PDF-fake");
+      const second = await fetch(url, { method: "POST" });
+      expect(second.headers.get("x-folio-file")).toBe("talk.pdf");
+      expect(readdirSync(join(root, "decks", "talk"))).toEqual([]);
+      expect(readdirSync(join(root, "decks"))).toEqual(["talk"]);
       const missing = await fetch(`${base}/nope/export-pdf`, { method: "POST" });
       expect(missing.status).toBe(404);
     } finally {

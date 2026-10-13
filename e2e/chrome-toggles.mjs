@@ -64,7 +64,7 @@ async function measure(page) {
     modeIcon: await iconCenter(page, modeSwitch + " button"),
     inbox: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await rect(page, '[data-chrome="panel-header-icons"] a') : null,
     inboxIcon: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] a') : null,
-    exportIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]') : null,
+    exportIcon: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Download PDF"]').count() ? await iconCenter(page, '[data-chrome="panel-header-icons"] button[aria-label="Download PDF"]') : null,
     theme: await page.locator('[data-chrome="panel-header-icons"] button[aria-label="Theme"]').count() ? await rect(page, '[data-chrome="panel-header-icons"] button[aria-label="Theme"]') : null,
     toggleWellBg: await page.locator('[data-chrome="panel-toggle"]').first().evaluate((el) => getComputedStyle(el).backgroundColor),
     toggleBox: await rect(page, '[data-chrome="panel-toggle"]'),
@@ -77,7 +77,7 @@ async function measure(page) {
       modeSwitch + ' button',
       '[data-chrome="panel-toggle"] button',
       ...((await page.locator('[data-chrome="panel-header-icons"] a').count()) ? [
-        '[data-chrome="panel-header-icons"] button[aria-label="Export PDF"]',
+        '[data-chrome="panel-header-icons"] button[aria-label="Download PDF"]',
         '[data-chrome="panel-header-icons"] a',
         '[data-chrome="panel-header-icons"] button[aria-label="Theme"]',
       ] : []),
