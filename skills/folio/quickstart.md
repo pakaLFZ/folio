@@ -6,11 +6,15 @@ slot names from `folio layouts`. Pick one worker name (here `me`) and put
 `--worker me` on every write. On PowerShell, put each JSON below in a file
 and pass `--props p.json` instead of `--props -` and the heredoc.
 
-1. Set the Python runtime once, in folio.local.toml beside folio.toml:
+1. folio doctor
+   One line per check (Node, web build, Chromium, Python and matplotlib,
+   workspace, port); run the fix printed under each FAIL. Hooks run with
+   [runtimes] python in folio.local.toml beside folio.toml, e.g.
      [runtimes]
      python = "C:/Users/me/miniconda3/python.exe"
-   Hooks run with it (any Python 3; matplotlib for figure hooks). Unset, text
-   shows as written and folio shot reports FOLIO-HOOK-006 on each slot.
+   else with python3 or python on PATH (3.9 or later; matplotlib for figure
+   hooks). With neither, text shows as written and folio shot reports
+   FOLIO-HOOK-006 on each slot.
 
 2. folio init-deck decks/talk --template nus-icl@2 --title "My talk"
    Makes the deck on a pack found in the workspace's templates/ folder.

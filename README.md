@@ -6,15 +6,55 @@ Built on [json-render](https://github.com/vercel-labs/json-render) (the catalog,
 
 ## Run it
 
+You need Node 20 or later, pnpm (through corepack, which comes with Node), and a Python 3.9 or later with matplotlib for plot hooks. From a clone of this repository:
+
+**macOS** (Homebrew)
+
 ```sh
+brew install node@20 python
+export PATH="$(brew --prefix node@20)/bin:$PATH"    # node@20 is keg-only; add this line to ~/.zshrc
+corepack enable                                    # pnpm at the version package.json names (or: npm install -g pnpm@10)
+python3 -m venv .venv && .venv/bin/python -m pip install matplotlib
+printf '[runtimes]\npython = ".venv/bin/python"\n' > folio.local.toml
 pnpm install
+pnpm exec playwright install chromium
 pnpm build:web
-node packages/cli/bin/folio.mjs serve .          # http://localhost:4310, every deck under /<deck8>/
+node packages/cli/bin/folio.mjs doctor
+node packages/cli/bin/folio.mjs serve .            # open http://localhost:4310
 ```
+
+**Linux** (Debian or Ubuntu; any distribution with Node 20 works)
+
+```sh
+# Node 20: from your distribution, nodesource, or nvm (nvm install 20)
+sudo apt install python3 python3-matplotlib
+corepack enable
+pnpm install
+pnpm exec playwright install --with-deps chromium   # --with-deps installs the libraries Chromium needs
+pnpm build:web
+node packages/cli/bin/folio.mjs doctor
+node packages/cli/bin/folio.mjs serve .
+```
+
+**Windows** (PowerShell)
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Python.Python.3.12                  # then open a new PowerShell, so both are on PATH
+py -3 -m pip install matplotlib
+corepack enable
+pnpm install
+pnpm exec playwright install chromium
+pnpm build:web
+node packages/cli/bin/folio.mjs doctor
+node packages/cli/bin/folio.mjs serve .
+```
+
+`folio doctor` checks Node, the web build, Chromium, Python and matplotlib, the workspace and the port, and prints the command that fixes each failure. Without `[runtimes] python` in `folio.local.toml`, hooks run with the first of `python3`, `python` and (Windows) `py -3` on PATH that is Python 3.9 or later; `folio doctor` and `folio queue` say which one. The server serves every deck under `/<deck8>/`.
 
 On a remote machine, forward the port once: `ssh -L 4310:localhost:4310 host`, or let VS Code Remote-SSH forward it. The server tries 4310 to 4313 and records the one it took in `.folio/server.json`.
 
-Machine-specific settings go in `folio.local.toml` (git-ignored), for example the interpreter hooks run with:
+Machine-specific settings go in `folio.local.toml` (git-ignored), for example the interpreter hooks run with (absolute, `~/...`, or relative to the folder holding `folio.toml`):
 
 ```toml
 [runtimes]

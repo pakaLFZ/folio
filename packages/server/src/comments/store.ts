@@ -67,7 +67,7 @@ export function listComments(store: DeckStore, archived = false): FolioComment[]
   if (!existsSync(dir)) return [];
   const files = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => join(dir, f));
   if (archived && existsSync(join(dir, ".archive"))) {
-    for (const day of readdirSync(join(dir, ".archive"))) files.push(...readdirSync(join(dir, ".archive", day)).filter((f) => f.endsWith(".json")).map((f) => join(dir, ".archive", day, f)));
+    for (const day of readdirSync(join(dir, ".archive")).filter((d) => !d.startsWith("."))) files.push(...readdirSync(join(dir, ".archive", day)).filter((f) => f.endsWith(".json")).map((f) => join(dir, ".archive", day, f)));
   }
   return files.map((f) => readJson<FolioComment | null>(f, null)).filter((c): c is FolioComment => !!c).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
 }

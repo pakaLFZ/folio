@@ -79,7 +79,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-HOOK-003": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} timed out after {seconds} s." },
   "FOLIO-HOOK-004": { severity: "warning", kind: "fail", source: "hook", template: "Hook {hook} reported: {text}." },
   "FOLIO-HOOK-005": { severity: "warning", kind: "fail", source: "hook", template: "Output is {w}x{h}; slot expects {ew}x{eh}." },
-  "FOLIO-HOOK-006": { severity: "error", kind: "fail", source: "hook", template: "Runtime {runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] {runtime} = \"<path to a Python 3 with matplotlib>\"." },
+  "FOLIO-HOOK-006": { severity: "error", kind: "fail", source: "hook", template: "Runtime {runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] {runtime} = \"<path to a Python 3 with matplotlib>\". For python, a python3 or python on PATH is used when nothing is set; folio doctor says which it finds." },
   "FOLIO-HOOK-007": { severity: "error", kind: "fail", source: "hook", template: "Hook {hook} is paused after {failures} failures in a row; run folio queue resume {hook}." },
   "FOLIO-HOOK-008": { severity: "warning", kind: "fail", source: "hook", template: "Output is stale: hook {hook} version {version} failed its canary run." },
   "FOLIO-HOOK-009": { severity: "warning", kind: "fail", source: "hook", template: "Hook {hook} requires {requirement}, which runtime {runtime} cannot import." },

@@ -3,7 +3,7 @@
  * decks, served on a port the system picks. Nothing is ever written to the repository's decks. Workspaces
  * are left behind for inspection.
  */
-import { execFile, execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,19 @@ export const repo = fileURLToPath(new URL("../..", import.meta.url));
 export const bin = join(repo, "packages/cli/bin/folio.mjs");
 const fixtures = join(repo, "e2e/fixtures/decks");
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** The Python the checks draw with: `FOLIO_PYTHON`, else the first of python3, python and (Windows) py -3 on PATH. */
+export const python = process.env.FOLIO_PYTHON ?? pythonOnPath();
+
+function pythonOnPath() {
+  const commands = [["python3"], ["python"], ...(process.platform === "win32" ? [["py", "-3"]] : [])];
+  for (const [program, ...args] of commands) {
+    const done = spawnSync(program, [...args, "-c", "import sys; print(sys.executable)"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    if (done.status === 0 && done.stdout.trim()) return done.stdout.trim();
+  }
+  console.error("no Python on PATH: checks that run hooks will fail; install Python 3 with matplotlib, or set FOLIO_PYTHON to its interpreter");
+  return "no-python-on-path";
+}
 
 /**
  * Poll until a value is truthy.

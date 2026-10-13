@@ -1,6 +1,7 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findPython } from "../src/hooks/findpython.js";
 import { describe, expect, it } from "vitest";
 import { loadHookDef, type Job } from "@folio/core";
 import type { DeckStore } from "../src/deckstore.js";
@@ -10,7 +11,7 @@ import { loadPackDir } from "../src/workspace.js";
 import { fileURLToPath } from "node:url";
 
 const chemDir = fileURLToPath(new URL("../../../templates/nus-icl/hooks/chem-subscripts", import.meta.url));
-const python = [process.env.FOLIO_PYTHON, "/home/li.fuzhi/venv312-gpu/bin/python3", "/usr/bin/python3"].find((p) => p && existsSync(p));
+const python = process.env.FOLIO_PYTHON ?? findPython()?.exe;
 
 const fakeStore = (): DeckStore => ({ stateDir: mkdtempSync(join(tmpdir(), "folio-hooks-")), dir: "/deck", token: "d0000001" }) as unknown as DeckStore;
 const hookOf = (json: object, dir = "/hook"): LoadedHook => {

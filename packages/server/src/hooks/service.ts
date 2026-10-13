@@ -225,7 +225,7 @@ export class HookService {
     } catch (error) {
       record = { ...this.emptyRecord(job), status: "error", detail: (error as Error).message };
     }
-    if (unmet && record.status !== "ok") record = { ...record, status: "requirement", detail: unmet };
+    if (unmet && record.status !== "ok") record = { ...record, status: "requirement", detail: unmet, interpreter: exe! };
     this.finish(store, job, entry.hook, record);
   }
 

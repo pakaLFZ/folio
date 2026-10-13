@@ -10,7 +10,7 @@
 import { chromium } from "playwright";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bin, repo, start, until, workspace } from "./lib/server.mjs";
+import { bin, python, repo, start, until, workspace } from "./lib/server.mjs";
 import { execFileSync } from "node:child_process";
 
 const ws = workspace({ decks: [], from: join(repo, "e2e/workspace") });
@@ -19,8 +19,7 @@ const pack = JSON.parse(readFileSync(packFile, "utf8"));
 pack.layouts.notes.slots.formula.hook = "chem-subscripts";
 writeFileSync(packFile, JSON.stringify(pack, null, 2));
 cpSync(join(repo, "templates/nus-icl/hooks/chem-subscripts"), join(ws, "templates/probe-pack/hooks/chem-subscripts"), { recursive: true });
-const python = process.env.FOLIO_PYTHON ?? "/home/li.fuzhi/venv312-gpu/bin/python";
-writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = ${JSON.stringify(python)}\n`);
 
 const deckDir = join(ws, "decks/notes");
 const cli = (args, input) => execFileSync("node", [bin, ...args], { cwd: ws, input, encoding: "utf8" });

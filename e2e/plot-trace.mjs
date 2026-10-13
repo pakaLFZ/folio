@@ -13,11 +13,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bin, start, until, workspace } from "./lib/server.mjs";
+import { bin, python, start, until, workspace } from "./lib/server.mjs";
 
 const root = workspace({ decks: ["example"], name: "plot-trace" });
-const python = process.env.FOLIO_PYTHON ?? "/home/li.fuzhi/venv312-gpu/bin/python";
-writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = ${JSON.stringify(python)}\n`);
 const server = await start(root);
 const token = server.token("example");
 const results = [];

@@ -65,3 +65,4 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `landing.md` | The page at `/`: the deck list with search, sort and archive, the inbox link and the New deck button |
 | | `zoom.md` | Wheel and pinch zoom about the pointer, pan, back to fit; overlays follow, measurement does not |
 | `process/` | `collaboration.md` | The default way of working: marked-up screenshots, one agent per task in parallel, merge, live server, one full test run |
+| | `platforms.md` | Linux, macOS and Windows: the setup commands, the Python found on PATH, `folio doctor`, portable scripts, CI on all three |

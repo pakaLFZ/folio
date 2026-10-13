@@ -3,10 +3,11 @@
  * so `queue` asks the server on the port band; without a server it lists the
  * figures that would be drawn and says no server is running.
  */
+import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { slideRoot } from "@folio/core";
-import { findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt, type FolioApp as App } from "@folio/server";
+import { describeRuntime, findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt, type FolioApp as App } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 /**
@@ -20,11 +21,20 @@ export async function findServer(app: App): Promise<string | null> {
   for (let port = app.config.port; port < app.config.port + PORT_BAND; port += 1) candidates.push(`http://127.0.0.1:${port}`);
   for (const base of candidates) {
     const ok = await fetch(`${base}/api/whoami`, { signal: AbortSignal.timeout(1500) })
-      .then(async (r) => r.ok && ((await r.json()) as { root: string }).root === app.config.root)
+      .then(async (r) => r.ok && samePath(((await r.json()) as { root: string }).root, app.config.root))
       .catch(() => false);
     if (ok) return base;
   }
   return null;
+}
+
+/**
+ * Whether two paths name one folder, through symlinks (`/tmp` is
+ * `/private/tmp` on macOS).
+ */
+function samePath(a: string, b: string): boolean {
+  const real = (p: string) => (existsSync(p) ? realpathSync.native(p) : p);
+  return a === b || real(a) === real(b);
 }
 
 /**
@@ -55,15 +65,17 @@ export async function queueCommand(args: string[]): Promise<number> {
     process.stdout.write(`resumed ${r.resumed.length ? r.resumed.join(", ") : `${positionals[1]} (nothing was paused)`}\n`);
     return 0;
   }
+  const python = describeRuntime("python", app.config.runtimes);
   if (!base) {
-    process.stdout.write(values.json ? `${JSON.stringify({ server: null })}\n` : "no folio server is running for this workspace; hooks draw while folio serve runs\n");
+    process.stdout.write(values.json ? `${JSON.stringify({ server: null, python })}\n` : `${python}\nno folio server is running for this workspace; hooks draw while folio serve runs\n`);
     return 0;
   }
   const snap = (await (await fetch(`${base}/api/queue`)).json()) as Record<string, any[]>;
   if (values.json) {
-    process.stdout.write(`${JSON.stringify(snap)}\n`);
+    process.stdout.write(`${JSON.stringify({ ...snap, python })}\n`);
     return 0;
   }
+  process.stdout.write(`${python}\n`);
   const row = (j: any) => `  ${j.state.padEnd(8)} ${`${j.slide}/${j.slot}`.padEnd(16)} ${j.hook.padEnd(16)} p${j.priority}  ${j.ageSeconds}s${j.attempt ? "  retry" : ""}`;
   const lines = [...snap.running!.map(row), ...snap.queued!.map(row)];
   lines.push(...snap.paused!.map((p) => `  paused   ${p.stamp} after ${p.failures} failures: folio queue resume ${p.stamp.split("@")[0]}`));
@@ -87,7 +99,7 @@ export async function runHookCommand(args: string[]): Promise<number> {
   if (found.kind === "invalid") throw new Error(`inputs fail the schema: ${found.issues.map((i) => `${i.jsonPath} ${i.reason}`).join("; ")}`);
   if (found.kind === "mismatch") throw new Error(`hook ${found.hook} cannot fill ${slotName}: ${found.reason}`);
   const runtime = resolveRuntime(found.hook, workspace.config.runtimes);
-  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] ${runtime.runtime} = "<path to a Python 3 with matplotlib>"`);
+  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] ${runtime.runtime} = "<path to a Python 3 with matplotlib>"; folio doctor says which Python it finds`);
   if (runtime.exe) {
     const unmet = await unmetRequirement(runtime.exe, found.hook.requires);
     if (unmet) process.stderr.write(`warning: ${runtime.exe} cannot import ${unmet}\n`);

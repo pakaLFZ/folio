@@ -10,15 +10,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bin, repo, start, until, workspace } from "./lib/server.mjs";
+import { bin, python, repo, start, until, workspace } from "./lib/server.mjs";
 
 const ws = workspace({ decks: [], from: join(repo, "e2e/workspace"), name: "table-trace" });
 const packFile = join(ws, "templates/probe-pack/pack.json");
 const pack = JSON.parse(readFileSync(packFile, "utf8"));
 pack.layouts.notes.slots["table:b"] = { role: "table", box: [640, 300, 300, 120], tableStyle: Object.keys(pack.tables)[0] };
 writeFileSync(packFile, JSON.stringify(pack, null, 2));
-const python = process.env.FOLIO_PYTHON ?? "/home/li.fuzhi/venv312-gpu/bin/python";
-writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = ${JSON.stringify(python)}\n`);
 
 const deckDir = join(ws, "decks/tables");
 const cli = (args, cwd = ws) => execFileSync("node", [bin, ...args], { cwd, encoding: "utf8" });

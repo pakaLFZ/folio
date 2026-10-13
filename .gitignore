@@ -20,3 +20,4 @@ tsconfig.tsbuildinfo
 
 # Slide pictures from folio shot
 .shots/
+.venv/

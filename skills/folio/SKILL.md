@@ -17,8 +17,9 @@ one command per step. The four things agents get wrong:
 - Run folio from the workspace root, the folder holding `folio.toml`.
 - A figure is a path relative to the deck: copy a picture from elsewhere
   into `decks/<deck>/fig/` and write `"fig/name.png"`, never an absolute path.
-- Set the Python runtime (`[runtimes] python = "..."` in `folio.local.toml`);
-  unset, every hooked text slot reports FOLIO-HOOK-006.
+- Run `folio doctor` first and fix each FAIL. Hooks use `[runtimes] python`
+  in `folio.local.toml`, else python3 or python on PATH; with neither, every
+  hooked text slot reports FOLIO-HOOK-006.
 - Write each slide in one call: `folio new <deck> --template LAYOUT
   --worker <name> --props FILE|-` with every slot's content.
 

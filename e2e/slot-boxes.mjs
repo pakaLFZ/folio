@@ -109,10 +109,10 @@ const nudged = await until(() => (own("title").box?.[1] === Math.round((resized[
 check("ArrowRight nudges 1 pt and Shift+ArrowDown 10 pt", !!nudged && nudged[0] === Math.round((resized[0] + 1) * 10) / 10, JSON.stringify(own("title").box));
 check("the font size is not changed by resizing", (await page.evaluate(() => getComputedStyle(document.querySelector('main [data-slot="title"] .folio-text')).fontSize)) === size && own("title").text === undefined, size);
 
-await page.keyboard.press("Control+z");
+await page.keyboard.press("ControlOrMeta+z");
 const undone = await until(() => (own("title").box?.[1] === Math.round((resized[1]) * 10) / 10 ? own("title").box : null));
 check("Ctrl+Z undoes the last nudge", !!undone, JSON.stringify(own("title").box));
-await page.keyboard.press("Control+y");
+await page.keyboard.press("ControlOrMeta+y");
 const redone = await until(() => (own("title").box?.[1] === nudged?.[1] ? own("title").box : null));
 check("Ctrl+Y redoes it", !!redone, JSON.stringify(own("title").box));
 
@@ -123,11 +123,11 @@ check("after a reload the slot keeps its box (the override on disk)", JSON.strin
 
 const text = await page.locator('main [data-slot="title"] .folio-text').boundingBox();
 await page.mouse.click(text.x + text.width - 4, text.y + text.height / 2);
-await page.keyboard.press("Control+End");
+await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
 await page.keyboard.type(" (CANTERBURY)");
 check("a click inside the text types into it, with the frame and handles shown", (await typing()) === "title" && (await handles()) === 8, `${await typing()}, ${await handles()} handles`);
 await page.screenshot({ path: join(root, "slot-selected-light.png") });
-await page.keyboard.press("Control+s");
+await page.keyboard.press("ControlOrMeta+s");
 const saved = await until(() => props().title === "STUDY OF HUMS MECHANISMS (CANTERBURY)");
 check("the typed text is saved", !!saved, JSON.stringify(props().title));
 

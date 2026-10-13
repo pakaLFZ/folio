@@ -7,6 +7,7 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execa } from "execa";
 import type { HookDef } from "@folio/core";
+import { findPython } from "./findpython.js";
 
 /** folio's own Python folder, put on PYTHONPATH so `import folio_hook` works without installing. */
 export const FOLIO_PYTHON = join(dirname(fileURLToPath(import.meta.url)), "../../../../python");
@@ -21,8 +22,42 @@ export const FOLIO_PYTHON = join(dirname(fileURLToPath(import.meta.url)), "../..
  */
 export function resolveRuntime(hook: HookDef, runtimes: Record<string, string>): { ok: true; exe: string | null } | { ok: false; runtime: string } {
   if (!hook.runtime) return { ok: true, exe: null };
-  const exe = runtimes[hook.runtime];
-  return exe && existsSync(exe) ? { ok: true, exe } : { ok: false, runtime: hook.runtime };
+  const found = runtimeExe(hook.runtime, runtimes);
+  return found ? { ok: true, exe: found.exe } : { ok: false, runtime: hook.runtime };
+}
+
+export interface RuntimeExe {
+  exe: string;
+  /** `configured` from folio.local.toml or folio.toml; else the PATH command that answered. */
+  source: "configured" | "path";
+  via?: string;
+}
+
+/**
+ * The interpreter for a runtime name: the configured path when it is set,
+ * else, for `python` only, a Python 3 found on PATH.
+ *
+ * @returns the interpreter and where it came from, or null when the configured
+ *   path does not exist or nothing is configured or found.
+ */
+export function runtimeExe(name: string, runtimes: Record<string, string>): RuntimeExe | null {
+  const configured = runtimes[name];
+  if (configured) return existsSync(configured) ? { exe: configured, source: "configured" } : null;
+  const found = name === "python" ? findPython() : null;
+  return found ? { exe: found.exe, source: "path", via: found.via } : null;
+}
+
+/**
+ * One line saying which interpreter a runtime uses.
+ *
+ * @returns e.g. `python: /usr/bin/python3 (found on PATH as python3; ...)`.
+ */
+export function describeRuntime(name: string, runtimes: Record<string, string>): string {
+  const found = runtimeExe(name, runtimes);
+  if (runtimes[name] && !found) return `${name}: ${runtimes[name]} is configured but does not exist`;
+  if (!found) return `${name}: not configured and not found on PATH`;
+  if (found.source === "configured") return `${name}: ${found.exe} (configured)`;
+  return `${name}: ${found.exe} (found on PATH as ${found.via}; set [runtimes] ${name} in folio.local.toml to choose another)`;
 }
 
 /**
