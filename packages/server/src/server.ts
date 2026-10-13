@@ -150,6 +150,7 @@ function apiRoutes(router: Router, app: FolioApp): void {
       title: store.deck.title,
       template: store.deck.template,
       dir: store.dir,
+      editedAt: store.editedAt(),
       slides: app.freshManifest(store).length,
       ...app.deckSummary(store),
     }));

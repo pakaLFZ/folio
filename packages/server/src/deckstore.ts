@@ -3,7 +3,7 @@
  * locks and the per-date write log. Every write is atomic and revision-checked.
  */
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   applySlidePatch, deckSchema, deckToken, insertSlides, makeSlideSpec, moveSlide, moveSlides, nextSlideId, revisionOf, slideOrder, slideRoot, slideSpecSchema,
@@ -71,6 +71,17 @@ export class DeckStore {
   slideIds(): string[] {
     const files = existsSync(this.slidesDir) ? readdirSync(this.slidesDir) : [];
     return slideOrder(this.deck, files.filter((f) => /^[^.].*\.json$/.test(f)).map((f) => f.slice(0, -5)));
+  }
+
+  /**
+   * When the deck was last edited.
+   *
+   * @returns the newest modification time of `deck.json` and `slides/*.json`, as ISO 8601.
+   */
+  editedAt(): string {
+    const slides = existsSync(this.slidesDir) ? readdirSync(this.slidesDir).filter((f) => /^[^.].*\.json$/.test(f)).map((f) => join(this.slidesDir, f)) : [];
+    const newest = Math.max(...[join(this.dir, "deck.json"), ...slides].map((f) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0));
+    return new Date(newest).toISOString();
   }
 
   /**

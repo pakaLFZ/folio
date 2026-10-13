@@ -1,12 +1,21 @@
 // The landing page's New deck button, on its own copy of decks/example: the rows carry no counts, the popover
 // offers the workspace's pack and the built-in plain@1 (chosen by default), Create makes decks/<slug>/ on the
 // running server and lands in its editor, and a second deck of the same title is refused by name in the popover.
+// Then search narrows the rows by title or token, Edited sorts newest first (the default), Name sorts A to Z, and
+// the chosen sort survives a reload. The fixture decks are back-dated so the edited order is known.
 import { chromium } from "playwright";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, utimesSync } from "node:fs";
 import { join } from "node:path";
-import { serve } from "./lib/server.mjs";
+import { start, workspace } from "./lib/server.mjs";
 
-const server = await serve({ decks: ["example"] });
+const ws = workspace({ decks: ["example", "example-b"] });
+const backdate = (deck, iso) => {
+  const dir = join(ws, "decks", deck);
+  for (const f of ["deck.json", ...readdirSync(join(dir, "slides")).filter((n) => n.endsWith(".json")).map((n) => `slides/${n}`)]) utimesSync(join(dir, f), new Date(iso), new Date(iso));
+};
+backdate("example", "2026-01-01T00:00:00Z");
+backdate("example-b", "2026-02-01T00:00:00Z");
+const server = await start(ws);
 const { base, root } = server;
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
@@ -46,6 +55,28 @@ await page.getByRole("textbox").fill("group meeting");
 await page.getByRole("button", { name: "Create" }).click();
 const alert = await page.getByRole("alert").innerText({ timeout: 5000 }).catch(() => "");
 check("a title whose folder exists is refused by name, and the page stays", /decks\/group-meeting already exists/.test(alert) && new URL(page.url()).pathname === "/", `${JSON.stringify(alert)} at ${page.url()}`);
+
+const titles = () => page.locator("ul li a span.font-medium").allInnerTexts();
+await page.goto(`${base}/`, { waitUntil: "load" });
+await page.locator("ul li a").first().waitFor();
+const edited = await titles();
+check("Edited is the default sort, newest first", JSON.stringify(edited) === JSON.stringify(["Group meeting", "Second deck", "Example deck"]), JSON.stringify(edited));
+await page.getByRole("radio", { name: "Name" }).click();
+const byName = await titles();
+check("Name sorts A to Z", JSON.stringify(byName) === JSON.stringify(["Example deck", "Group meeting", "Second deck"]), JSON.stringify(byName));
+await page.reload({ waitUntil: "load" });
+await page.locator("ul li a").first().waitFor();
+const kept = [await page.getByRole("radio", { name: "Name" }).getAttribute("aria-checked"), JSON.stringify(await titles())];
+check("the chosen sort survives a reload", kept[0] === "true" && kept[1] === JSON.stringify(byName), JSON.stringify(kept));
+const search = page.getByRole("searchbox", { name: "Search decks" });
+await search.fill("SECOND");
+const byTitle = await titles();
+const exampleToken = server.token("example");
+await search.fill(`/${exampleToken}/`);
+const byToken = await titles();
+await search.fill("nothing like this");
+const none = [await titles(), await page.getByText("No deck matches nothing like this.").count()];
+check("search narrows by title (any case) and by token, and says when nothing matches", JSON.stringify(byTitle) === '["Second deck"]' && JSON.stringify(byToken) === '["Example deck"]' && none[0].length === 0 && none[1] === 1, JSON.stringify({ byTitle, byToken, none }));
 
 await browser.close();
 await server.stop();

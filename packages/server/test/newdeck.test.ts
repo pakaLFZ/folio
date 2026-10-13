@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
+import { DeckStore } from "../src/deckstore.js";
 import { Router } from "../src/httpkit.js";
 import { deckSlug, newDeckRoutes } from "../src/newdeck.js";
 
@@ -73,5 +74,21 @@ describe("new deck routes", () => {
     } finally {
       await s.close();
     }
+  });
+});
+
+describe("DeckStore.editedAt", () => {
+  it("is the newest mtime of deck.json and the slide files, ignoring other files", () => {
+    const dir = join(mkdtempSync(join(tmpdir(), "folio-edited-")), "talk");
+    const store = DeckStore.create(dir, "Talk", "plain@1");
+    const at = (iso: string) => new Date(iso);
+    utimesSync(join(dir, "deck.json"), at("2026-01-01T00:00:00Z"), at("2026-01-01T00:00:00Z"));
+    expect(store.editedAt()).toBe("2026-01-01T00:00:00.000Z");
+    mkdirSync(join(dir, "slides"));
+    writeFileSync(join(dir, "slides/s001.json"), "{}");
+    utimesSync(join(dir, "slides/s001.json"), at("2026-03-02T10:00:00Z"), at("2026-03-02T10:00:00Z"));
+    writeFileSync(join(dir, "slides/notes.txt"), "x");
+    utimesSync(join(dir, "slides/notes.txt"), at("2026-09-09T00:00:00Z"), at("2026-09-09T00:00:00Z"));
+    expect(store.editedAt()).toBe("2026-03-02T10:00:00.000Z");
   });
 });
