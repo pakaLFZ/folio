@@ -17,6 +17,7 @@ import type { DeckState, DeckStore } from "./deckState";
 import { ShapeOptions } from "./ShapeOptions";
 import { contentOps, deleteOps, moved, placeOps, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
+import { blocksOf } from "./blockModel";
 import { textBoxesOf } from "./textBoxModel";
 
 const NUDGES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -41,7 +42,7 @@ export function selectedShape(s: DeckState): Shape | undefined {
 
 /** The shapes and text boxes of a slide's props: what the shape layer selects, moves and removes. */
 export function itemsOf(props: Record<string, unknown>): Shape[] {
-  return [...shapesOf(props), ...textBoxesOf(props)];
+  return [...shapesOf(props), ...textBoxesOf(props), ...blocksOf(props)];
 }
 
 /** The shape or text box selected on the current slide, if any. */

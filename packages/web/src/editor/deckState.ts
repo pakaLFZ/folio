@@ -9,6 +9,7 @@ import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
 import type { ShapeContent } from "./shapeModel";
+import type { BlockNext } from "./blockModel";
 import type { TextLook } from "./textBoxModel";
 import type { NoticeMessage, NoticeTone } from "../ui/notice";
 
@@ -21,7 +22,7 @@ export function modeFromUrl(value: string | null): EditorMode {
 
 export interface Conflict {
   slot: string;
-  mine: string;
+  mine: unknown;
   theirs: SlideRecord;
 }
 
@@ -51,6 +52,8 @@ export interface DeckState {
   textTool?: boolean;
   /** The look the next text box is drawn with. */
   textNext?: TextLook;
+  /** The block style the Text tool draws with instead of a plain text box; absent or null for a text box. */
+  blockNext?: BlockNext | null;
   /** How often each `.table.json` file changed while open, so a table reads it again. */
   files?: Record<string, number>;
 }
@@ -178,9 +181,9 @@ export class DeckStore {
    *
    * @param id - the slide id.
    * @param slot - the slot name.
-   * @param value - the new markup, or null to clear the slot.
+   * @param value - the new markup (or a code block's value), or null to clear the slot.
    */
-  async commit(id: string, slot: string, value: string | null): Promise<void> {
+  async commit(id: string, slot: string, value: unknown): Promise<void> {
     const record = this.state.slides[id];
     if (!record?.spec) return;
     const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null };
@@ -193,7 +196,7 @@ export class DeckStore {
    *
    * @param conflictInfo - what to keep when the revision has moved.
    */
-  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: string; base?: unknown }): Promise<void> {
+  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: unknown; base?: unknown }): Promise<void> {
     try {
       const saved = await api.patch(this.state.token, id, ops, rev);
       this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));

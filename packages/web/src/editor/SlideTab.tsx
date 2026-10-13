@@ -37,7 +37,7 @@ function ConflictCard({ store, state, id }: { store: DeckStore; state: DeckState
     <div className="space-y-2 rounded-card border border-danger/40 p-2.5">
       <p className="text-[12px] text-danger">Slot {c.slot} was changed elsewhere while you typed.</p>
       <p className="section-title">Yours</p>
-      <p className="whitespace-pre-wrap text-[12px]">{c.mine || "(empty)"}</p>
+      <p className="whitespace-pre-wrap text-[12px]">{(typeof c.mine === "string" ? c.mine : (c.mine as { code?: string } | null)?.code) || "(empty)"}</p>
       <p className="section-title">Now on disk</p>
       <p className="whitespace-pre-wrap text-[12px]">{typeof theirs === "string" ? theirs : "(empty)"}</p>
       <div className="flex gap-1.5">

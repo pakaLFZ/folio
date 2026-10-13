@@ -9,15 +9,20 @@
  * merged layout is validated again as the pack would validate it.
  */
 import { z } from "zod";
+import { blockRefinementProblems, blockStyleSchema, type BlockStyle } from "./blockstyle.js";
+import { deepMerge, isPlainObject } from "./merge.js";
+
+export { deepMerge } from "./merge.js";
 import { isTextRole, layoutSchema, packReferenceProblems, slotSchema, tableStyleSchema, textStyleSchema, type Layout, type Pack, type Slot, type TableStyle, type TextStyle } from "./pack.js";
 
 /** Every field optional, all the way down; arrays (a box, a list) are replaced whole, never merged. */
 export type DeepPartial<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 
-/** What a slide may lay over a slot's role style (`text`) or its table style (`table`). */
+/** What a slide may lay over a slot's role style (`text`), its table style (`table`) or its block style (`block`). */
 export interface SlotRefinement {
   text?: Partial<TextStyle>;
   table?: DeepPartial<TableStyle>;
+  block?: DeepPartial<BlockStyle>;
 }
 
 /** One slot's override: any slot field, plus text and table style fields. */
@@ -42,24 +47,6 @@ export interface OverrideProblem {
   message: string;
 }
 
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-
-/**
- * Deep merge for overrides.
- *
- * @param base - the template's value.
- * @param over - the override; `undefined` leaves the base.
- * @returns objects merged key by key; arrays, scalars and `null` in `over`
- *   replace the base. Neither input is changed.
- */
-export function deepMerge<T>(base: T, over: unknown): T {
-  if (over === undefined) return base;
-  if (!isPlainObject(base) || !isPlainObject(over)) return over as T;
-  const out: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(over)) out[key] = deepMerge(out[key], value);
-  return out as T;
-}
-
 const unknownKeys = (known: string[]) => (issue: { code?: string; keys?: string[] }) =>
   issue.code === "unrecognized_keys" ? `unknown key ${(issue.keys ?? []).map((k) => `"${k}"`).join(", ")}; an override uses the template's own fields (known: ${known.join(", ")})` : undefined;
 
@@ -79,6 +66,7 @@ function loosenObject(shape: Record<string, z.ZodType>, extra: Record<string, z.
 const slotOverrideSchema = loosenObject(slotSchema.shape, {
   text: loosen(textStyleSchema).optional().describe("Fields of the slot's role style: font, size, weight, italic, lineHeight, align, transform, color, wrap, anchor."),
   table: loosen(tableStyleSchema).optional().describe("Fields of the table's named style, laid over it."),
+  block: loosen(blockStyleSchema).optional().describe("Fields of the block's named style, laid over it."),
 });
 
 /** The zod schema of a slide's `overrides`, derived from the pack's own schemas. */
@@ -106,16 +94,21 @@ export function overridesOf(props: Record<string, unknown>): unknown {
 export function mergeOverrides(layout: Layout, overrides: SlideOverrides): ResolvedLayout {
   const slots: Record<string, RefinedSlot> = {};
   for (const [name, slot] of Object.entries(layout.slots)) {
-    const { text, table, ...fields } = overrides.slots?.[name] ?? {};
-    slots[name] = { ...deepMerge(slot, fields), ...(text ? { text } : {}), ...(table ? { table } : {}) };
+    const { text, table, block, ...fields } = overrides.slots?.[name] ?? {};
+    slots[name] = { ...deepMerge(slot, fields), ...refinements(text, table, block) };
   }
   for (const [name, over] of Object.entries(overrides.slots ?? {})) {
     if (layout.slots[name]) continue;
-    const { text, table, ...fields } = over;
+    const { text, table, block, ...fields } = over;
     const added = slotSchema.safeParse(fields);
-    if (added.success) slots[name] = { ...added.data, ...(text ? { text } : {}), ...(table ? { table } : {}) };
+    if (added.success) slots[name] = { ...added.data, ...refinements(text, table, block) };
   }
   return { ...deepMerge({ ...layout, slots: {} }, { background: overrides.background, decorations: overrides.decorations }), slots };
+}
+
+/** The refinements a slot carries, leaving out those not given. */
+function refinements(text: SlotRefinement["text"], table: SlotRefinement["table"], block: SlotRefinement["block"]): SlotRefinement {
+  return { ...(text ? { text } : {}), ...(table ? { table } : {}), ...(block ? { block } : {}) };
 }
 
 /** Problem strings from the pack's own checks (`layouts.L.x: msg`) as override problems. */
@@ -133,13 +126,14 @@ function addedNameProblem(name: string, role: string): string | null {
   if (role === "figure") return /^fig:[a-z0-9]+$/.test(name) ? null : `an added figure slot is named "fig:<x>", like "fig:a"; rename it`;
   if (role === "table") return null;
   if (role === "shape") return /^shape:[a-z0-9]+$/.test(name) ? null : `an added shape slot is named "shape:<x>", like "shape:a"; rename it`;
-  if (TEXT_SLOT_NAME.test(name) && !/^(fig|table|shape):/.test(name)) return null;
-  return `an added ${role} slot has a lower-case name, optionally with ":<x>" (like "headline" or "label:c"); "fig:", "table:" and "shape:" are kept for figures, tables and shapes; rename it`;
+  if (role === "block") return /^block:[a-z0-9]+$/.test(name) ? null : `an added block slot is named "block:<x>", like "block:a"; rename it`;
+  if (TEXT_SLOT_NAME.test(name) && !/^(fig|table|shape|block):/.test(name)) return null;
+  return `an added ${role} slot has a lower-case name, optionally with ":<x>" (like "headline" or "label:c"); "fig:", "table:", "shape:" and "block:" are kept for figures, tables, shapes and blocks; rename it`;
 }
 
 /** Problems of a slot the layout lacks: it must be a full slot, named for its role. */
 function addedSlotProblems(layoutName: string, layout: Layout, name: string, over: SlotOverride): OverrideProblem[] {
-  const { text: _text, table: _table, ...fields } = over;
+  const { text: _text, table: _table, block: _block, ...fields } = over;
   const parsed = slotSchema.safeParse(fields);
   if (parsed.success) {
     const problem = addedNameProblem(name, parsed.data.role);
@@ -154,7 +148,7 @@ function addedSlotProblems(layoutName: string, layout: Layout, name: string, ove
 }
 
 /** Slots the layout lacks that are not full slots, and refinements on a slot of the wrong role. */
-function slotProblems(layoutName: string, layout: Layout, merged: ResolvedLayout | null, overrides: SlideOverrides): OverrideProblem[] {
+function slotProblems(pack: Pack, layoutName: string, layout: Layout, merged: ResolvedLayout | null, overrides: SlideOverrides): OverrideProblem[] {
   const out: OverrideProblem[] = [];
   for (const [name, over] of Object.entries(overrides.slots ?? {})) {
     if (!layout.slots[name] && !merged) {
@@ -163,8 +157,10 @@ function slotProblems(layoutName: string, layout: Layout, merged: ResolvedLayout
     }
     const role = merged?.slots[name]?.role ?? layout.slots[name]?.role;
     if (!role) continue;
-    if (over.text && !isTextRole(role) && role !== "shape") out.push({ path: ["slots", name, "text"], message: `only a text or shape slot takes text style fields; slot ${name} is a ${role}` });
+    if (over.text && !isTextRole(role) && role !== "shape" && role !== "block") out.push({ path: ["slots", name, "text"], message: `only a text, shape or block slot takes text style fields; slot ${name} is a ${role}` });
     if (over.table && role !== "table") out.push({ path: ["slots", name, "table"], message: `only a table slot takes table style fields; slot ${name} is a ${role}` });
+    if (over.block && role !== "block") out.push({ path: ["slots", name, "block"], message: `only a block slot takes block style fields; slot ${name} is a ${role}` });
+    else if (over.block && merged?.slots[name]) out.push(...blockRefinementProblems(pack, merged.slots[name]).map((p) => ({ path: ["slots", name, "block", ...p.path], message: p.message })));
   }
   return out;
 }
@@ -185,14 +181,14 @@ export function resolveOverrides(pack: Pack, layoutName: string, raw: unknown): 
   if (raw === undefined || raw === null) return { layout, problems: [] };
   const parsed = slideOverridesSchema.safeParse(raw);
   if (!parsed.success) return { layout: null, problems: parsed.error.issues.map((i) => ({ path: i.path as (string | number)[], message: i.message })) };
-  const named = slotProblems(layoutName, layout, null, parsed.data);
+  const named = slotProblems(pack, layoutName, layout, null, parsed.data);
   if (named.length) return { layout: null, problems: named };
   const merged = mergeOverrides(layout, parsed.data);
   const reparsed = layoutSchema.safeParse(merged);
   if (!reparsed.success) return { layout: null, problems: reparsed.error.issues.map((i) => ({ path: i.path as (string | number)[], message: i.message })) };
   const problems = [
     ...packReferenceProblems({ ...pack, layouts: { [layoutName]: reparsed.data } }).map((p) => fromPackProblem(layoutName, p)),
-    ...slotProblems(layoutName, layout, merged, parsed.data),
+    ...slotProblems(pack, layoutName, layout, merged, parsed.data),
   ];
   return problems.length ? { layout: null, problems } : { layout: merged, problems: [] };
 }

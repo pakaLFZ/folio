@@ -27,7 +27,7 @@ describe("shape content", () => {
     expect(refusal({ kind: "rect", heads: "end" })).toMatch(/shape:a\/heads: a rect takes no "heads"/);
   });
   it("refuses a colour that is not a hex, ink or the pack's, naming the pack's colours", () => {
-    expect(refusal({ kind: "rect", fill: "crimson" })).toMatch(/shape:a\/fill: "crimson" is not a colour: .*\(magenta, red, orange, green, smoke\)/);
+    expect(refusal({ kind: "rect", fill: "crimson" })).toMatch(/shape:a\/fill: "crimson" is not a colour: .*\(magenta, red, orange, green, smoke, rose\)/);
   });
   it("refuses an unknown kind, style or key", () => {
     expect(refusal({ kind: "star" })).toMatch(/"star" is not a shape kind; kind is rect, ellipse, arrow, line \(a circle is an ellipse in a square box\)/);

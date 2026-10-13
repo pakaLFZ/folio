@@ -42,7 +42,8 @@ export interface SlideEnv {
   onSlotMeasured?: (m: MeasuredSlot) => void;
   /** Told why the slide failed to render; the slide shows an error box instead. */
   onRenderError?: (message: string) => void;
-  onCommit?: (slot: string, value: string) => void;
+  /** Save a slot: text slots give their markup, a code block its value (a string or `{code, language}`). */
+  onCommit?: (slot: string, value: unknown) => void;
   onSelectSlot?: (slot: string | null) => void;
   onEditing?: (slot: string | null) => void;
 }

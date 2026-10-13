@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from "react";
 import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, requestedBackground, resolveAliases, slideLayout, textSlots, type Pack, type ResolvedLayout } from "@folio/core";
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
+import { BlockSlot } from "./BlockSlot";
 import { FigureSlot } from "./FigureSlot";
 import { ShapeSlot } from "./ShapeSlot";
 import { TableSlot } from "./TableSlot";
@@ -48,6 +49,7 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
         const report = followed.has(name) ? (pt: number) => onReach(name, pt) : undefined;
         if (text) return <TextSlot key={name} text={text} box={box} value={typeof value === "string" ? value : null} ink={bg.ink} onReach={report} />;
         if (slot.role === "shape") return <ShapeSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} />;
+        if (slot.role === "block") return <BlockSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} onReach={report} />;
         if (slot.role === "table") return <TableSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={bg.ink} onReach={report} />;
         return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} box={box} value={value ?? null} /> : null;
       })}

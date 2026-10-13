@@ -10,7 +10,7 @@ CORES=$(nproc)
 JOBS=${FOLIO_E2E_JOBS:-$(( CORES / 2 < 6 ? (CORES / 2 > 0 ? CORES / 2 : 1) : 6 ))}
 LOGS=$REPO/scratch/e2e/logs-$(date +%Y%m%d-%H%M%S)-$$
 mkdir -p "$LOGS"
-CHECKS=(hooks-queue hooks-any-slot workers export-pdf comments board inbox zoom pane-resize rail-select comment-search flood chat resume multitab vitest theme slide-actions placeholders comment-toolbar editing chrome-toggles pdf-lines rail-spacing overflow-typing template-manager tables questions overrides plot-trace table-trace pack-tools shot freeform slide-cli write-refusals render-errors shapes shape-editor viewing textbox watch)
+CHECKS=(hooks-queue hooks-any-slot workers export-pdf comments board inbox zoom pane-resize rail-select comment-search flood chat resume multitab vitest theme slide-actions placeholders comment-toolbar editing chrome-toggles pdf-lines rail-spacing overflow-typing template-manager tables questions overrides plot-trace table-trace pack-tools shot freeform slide-cli write-refusals render-errors shapes shape-editor viewing textbox watch blocks block-editor)
 [ $# -gt 0 ] && CHECKS=("$@")
 
 one() {

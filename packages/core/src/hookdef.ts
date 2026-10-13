@@ -57,10 +57,10 @@ export function slotKind(role: string): HookKind {
  * The kind of content a role holds.
  *
  * @param role - a slot role.
- * @returns `shape` for a shape slot, else the kind `slotKind` gives.
+ * @returns `shape` or `block` for those slots, else the kind `slotKind` gives.
  */
-export function contentKind(role: string): HookKind | "shape" {
-  return role === "shape" ? "shape" : slotKind(role);
+export function contentKind(role: string): HookKind | "shape" | "block" {
+  return role === "shape" || role === "block" ? role : slotKind(role);
 }
 
 /**
