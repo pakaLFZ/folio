@@ -74,14 +74,39 @@ export async function archiveDeckCommand(args: string[], archived: boolean): Pro
   return 0;
 }
 
-/** `folio new <deck> --template LAYOUT [--worker W] [--after ID] [--props JSON]` */
+const NEW_USAGE = "usage: folio new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker NAME]";
+const PROPS_SHAPE = 'write a JSON object {"<slot>": <content>, ...}, e.g. {"title": "One clear claim"}';
+
+/**
+ * The props of `folio new --props`: a file, `-` for stdin, or the JSON itself.
+ *
+ * @param value - the option's value; a value starting with `{` is the JSON.
+ * @returns the props object. Throws naming what was wrong and the shape to write.
+ */
+export function readProps(value: string | undefined): Record<string, unknown> {
+  if (value === undefined) return {};
+  const inline = value.trimStart().startsWith("{");
+  if (!inline && value !== "-" && !existsSync(value)) throw new Error(`--props ${value}: no such file; ${PROPS_SHAPE} into it, or pass - and pipe it on stdin`);
+  const text = inline ? value : readFileSync(value === "-" ? 0 : value, "utf8");
+  let props: unknown;
+  try {
+    props = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`--props ${inline ? "" : `${value} `}is not JSON (${(error as Error).message}); ${PROPS_SHAPE}`);
+  }
+  if (typeof props !== "object" || props === null || Array.isArray(props)) throw new Error(`--props must be a JSON object, not ${Array.isArray(props) ? "an array" : JSON.stringify(props)}; ${PROPS_SHAPE}`);
+  return props as Record<string, unknown>;
+}
+
+/** `folio new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker W]`: a slide, filled in one write. */
 export async function newCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { template: { type: "string" }, worker: { type: "string" }, after: { type: "string" }, props: { type: "string" }, json: { type: "boolean" } } });
-  if (!positionals[0] || !values.template) throw new Error("usage: folio new <deck> --template LAYOUT [--worker NAME] [--after ID] [--props JSON]");
+  if (!positionals[0] || !values.template) throw new Error(NEW_USAGE);
   const { workspace, store } = openDeck(positionals[0]);
   const pack = workspace.packOf(store);
-  if (!pack?.pack.layouts[values.template]) throw new Error(`layout ${values.template} is not in pack ${store.deck.template}; layouts: ${Object.keys(pack?.pack.layouts ?? {}).join(", ")}`);
-  const props = values.props ? JSON.parse(values.props) : {};
+  if (!pack?.pack.layouts[values.template]) throw new Error(`layout ${values.template} is not in pack ${store.deck.template}; layouts: ${Object.keys(pack?.pack.layouts ?? {}).join(", ")} (folio layouts ${positionals[0]} shows their slots)`);
+  if (values.after !== undefined && !store.slideIds().includes(values.after)) throw new Error(`--after ${values.after}: no such slide in ${positionals[0]}; its slides: ${store.slideIds().join(", ") || "none"} (folio slide list ${positionals[0]})`);
+  const props = readProps(values.props);
   const refused = slideWriteGuard(pack)?.(null, makeSlideSpec(values.template, props));
   if (refused) return refusal(refused, "no slide was made");
   const made = await store.newSlide(values.template, props, values.worker ?? "cli", values.after ?? null);

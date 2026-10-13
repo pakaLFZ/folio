@@ -187,6 +187,17 @@ export function blockLines(pack: Pack): string[] {
   ];
 }
 
+/** How agents are told to write a whole slide in one call, with an example from the pack's first layout that has text slots. */
+function oneCallLines(pack: Pack): string[] {
+  const found = Object.entries(pack.layouts).find(([, l]) => textSlots(pack, l).length);
+  const name = found?.[0] ?? Object.keys(pack.layouts)[0] ?? "LAYOUT";
+  const example = found ? Object.fromEntries(textSlots(pack, found[1]).slice(0, 2).map((t) => [t.name, "..."])) : {};
+  return [
+    `One call writes a whole slide, checked like a patch: \`folio new <deck> --template ${name} --props slide.json [--after s003]\` with slide.json ${JSON.stringify(example)} (\`--props -\` reads stdin).`,
+    "`folio layouts <deck>` lists every layout's slot boxes in one table.",
+  ];
+}
+
 /** How agents are told to make a figure no hook draws, so it stays traced and sized. */
 const FIGURE_LINES = [
   "Figures: use a hook when one fits (`folio hook list`). Otherwise draw it with a Python script and keep it traced:",
@@ -214,6 +225,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     `Inline markup in text: **bold**, X_{sub}, X^{sup}; a styled range is [[size=24;color=${Object.keys(pack.colors)[0] ?? "#7a0019"};bold|important]]. Also use font=PACK_FAMILY, highlight=COLOUR, italic, underline, strike, sub or sup. Colour is a pack name, ink or #RRGGBB; font must be in the pack. Plain text stays plain.`,
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
     "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
+    ...oneCallLines(pack),
     ...OVERRIDE_LINES,
     ...shapeLines(pack),
     ...blockLines(pack),

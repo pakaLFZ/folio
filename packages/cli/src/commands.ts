@@ -4,6 +4,7 @@
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { answersCommand, askCommand } from "./askcmds.js";
 import { checkCommand } from "./check.js";
+import { layoutsCommand } from "./layoutscmd.js";
 import { deckCommand } from "./deckexport.js";
 import { overrideCommand, slideCommand } from "./overridecmd.js";
 import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
@@ -39,6 +40,7 @@ export const COMMANDS: Record<string, Command> = {
   block: blockCommand,
   text: textCommand,
   prompt: promptCommand,
+  layouts: layoutsCommand,
   vocab: vocabCommand,
   check: checkCommand,
   pdf: pdfCommand,
@@ -76,7 +78,9 @@ export function usage(): string {
     "",
     "  serve [workspace|deck] [--port N] [--expose]   serve every deck of the workspace",
     "  init-deck <dir> [--template PACK@V] [--title T]  create a deck; without --template, the built-in pack plain@1",
-    "  new <deck> --template LAYOUT [--worker W]      add a slide with the next free id",
+    "  new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker W]",
+    "                                                 add a slide with the next free id, filled from --props {slot: content} in one write",
+    "  layouts <deck> [--json] [LAYOUT ...]           every layout of the deck's pack: slide size, each slot's box in pt, role and limits",
     "  patch <deck>/<id> <patch.json|-> [--rev R]     apply an RFC 6902 patch (exit 3 on a stale rev)",
     "  show <deck>/<id>                               print a slide and its revision",
     "  override <deck>/<id> [PATH=JSON ...] [--clear PATH] [--clear-all]  read, set or clear the slide's overrides of its template",

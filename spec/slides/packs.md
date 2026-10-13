@@ -55,6 +55,11 @@
   mark"; then "and get rid of the divider". *(user, 2026-10-13)*
 - Both sections collapsed, the two headers circled: "consider reduce a bit
   margin?" *(user, 2026-10-13)*
+- An agent building a real deck on Windows asked for "`folio layouts <deck>`
+  listing slots and boxes" *(user, 2026-10-13, relayed)*: `folio prompt`
+  printed a box only for figure slots, none for text slots, and repeated the
+  line-plot hook's inputs schema in every figure slot (62 KB for `nus-icl`),
+  so the page geometry could not be seen at a glance.
 
 ## Behaviour
 
@@ -170,6 +175,30 @@
   `nus-icl@2`; their cover slide lost its empty `subtitle`, which v2's
   `title` has no slot for.
 
+### `folio layouts`: every slot box in one table
+
+- `folio layouts <deck> [--json] [LAYOUT ...]` prints the deck's pack's
+  layouts (all, or the named ones, in the pack's order), compactly:
+  - once at the top: the pack and version, the slide size in pt, that boxes
+    are `[x, y, w, h]` in pt, and that `folio hook show <pack>/<hook>` gives a
+    hook's inputs;
+  - per layout: its name and one-line description, its background, then one
+    row per slot: name, role, box, and what limits it. Text slots: font size,
+    line limit, the pack's character limit for the role, and a hook that
+    rewrites the text. Tables: the table style's size, the rows of one line
+    that fit and the style. Blocks: the block style. Figures: `file or hook
+    <name>` (the hook's name only, never its schema). A slot that flows
+    `below` another says so as the layout states it (`below table:b +12`).
+- The boxes are the layout's own, as the server resolves them (the same
+  numbers `folio box` starts from); a flowed slot's top moves with what is
+  above it, which the `below` note says.
+- `--json` prints the same as one object: `{"pack", "slide": {"w", "h",
+  "unit"}, "layouts": [{"name", "description", "background", "slots":
+  [{"name", "role", "box", ...}]}]}`, the layouts an array.
+- A layout name the pack lacks is refused, listing the pack's layouts.
+- `folio prompt` says once that `folio layouts <deck>` lists every layout's
+  slot boxes in one table.
+
 ### The built-in `plain` pack and decks without a template
 
 - folio ships one built-in pack, `plain` (version 1), in
@@ -277,6 +306,8 @@
   sections or under a header (all removed 2026-10-13 at the user's request).
 - Section padding outside the folding body: collapsed headers then sat 44 px
   apart and read as loose (2026-10-13).
+- Printing a hook's inputs schema per slot in `folio layouts`: it is what
+  made `folio prompt` 62 KB; `folio hook show` prints it once.
 - A template manager that hides the layout cards behind a dialog or a second
   click: the deck's own layouts stay one press from a new slide.
 
@@ -293,7 +324,8 @@
 (`resolveAliases`), `templates/nus-icl/`, `packages/cli/src/packcmds.ts`,
 `packages/web/src/slide/LayoutView.tsx`, `packages/server/src/routes-packs.ts`
 (`GET /api/packs`), `packages/web/src/editor/TemplateManager.tsx`,
-`LayoutCards.tsx`; the built-in pack `packages/server/packs/plain/` and its
+`LayoutCards.tsx`; `folio layouts`: `packages/core/src/layoutsheet.ts`
+(rows as values), `packages/cli/src/layoutscmd.ts` (printing); the built-in pack `packages/server/packs/plain/` and its
 installer `packages/server/src/builtin.ts`, used by `packages/cli/src/deckcmds.ts`.
 
 ## Checks
@@ -306,6 +338,9 @@ notes and placeholders), `pure.test.ts` (aliases), `folio pack check templates/n
 `packages/server/test/builtin.test.ts` (`plain` loads as a valid pack with a
 usage note on every layout; installed once, never over a workspace's own),
 `e2e/freeform.mjs` (a deck made without `--template`),
+`packages/cli/test/layouts.test.ts` (`folio layouts` on `nus-icl`: slide size
+once, every slot's box, figures as `file or hook`, no schema, `below` as
+stated, `--json`, a named layout, an unknown one refused),
 `packages/server/test/packs.test.ts` (`GET /api/packs` lists every loaded pack
 by name with canvas and layouts), `e2e/template-manager.mjs` (both sections
 open, headers holding only their titles; a second pack listed, the "In use"

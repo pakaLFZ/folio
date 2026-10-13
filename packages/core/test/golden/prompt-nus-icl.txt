@@ -8,6 +8,8 @@ After writing or changing slides, look at them: `folio shot <deck> --sheet` writ
 Inline markup in text: **bold**, X_{sub}, X^{sup}; a styled range is [[size=24;color=magenta;bold|important]]. Also use font=PACK_FAMILY, highlight=COLOUR, italic, underline, strike, sub or sup. Colour is a pack name, ink or #RRGGBB; font must be in the pack. Plain text stays plain.
 Backgrounds: plain, smoke, khaki, black (prop `background`; without it a slide takes its layout's background, named under each layout).
 `folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.
+One call writes a whole slide, checked like a patch: `folio new <deck> --template title --props slide.json [--after s003]` with slide.json {"title":"...","author":"..."} (`--props -` reads stdin).
+`folio layouts <deck>` lists every layout's slot boxes in one table.
 Overrides: a slide may override any value its layout gives it in the prop `overrides`, and an override wins over the template:
   {"background": NAME, "decorations": [...], "slots": {SLOT: {"box": [x, y, w, h], "lines": N, "role": ..., "below": {...}, "text": {"size": 16, "color": "#7a0019", ...}, "table": {"headerFill": "#003d7c", ...}}}}
   Every field is the layout's own (`folio pack schema`); `text` holds role style fields, `table` table style fields. Arrays such as a box are replaced whole. An invalid override is refused naming its path.
