@@ -18,6 +18,9 @@
   pages: a slide file not in `order` (s010) was still printed. Find out why
   ... An agent that edits `order` expects it to be the deck."
   *(user, 2026-10-13)*
+- An agent building a real deck on Windows: "is there a way to write a slide
+  in one call (layout + all slot texts) rather than `folio new` then several
+  `folio patch`?" *(user, 2026-10-13, relayed)*
 
 ## Behaviour
 
@@ -28,6 +31,25 @@
   lock and appends it to the order; `folio patch <deck>/<id> patch.json --rev R`
   applies an RFC 6902 patch only if the revision still matches (exit 3, and
   the server's 409, otherwise). Both work with or without a server running.
+- **One call makes a filled slide.** `folio new <deck> --template LAYOUT
+  --props FILE|- [--after ID] [--worker W]` reads a JSON object from FILE (or
+  stdin for `-`) and writes it as the new slide's props: slot name to content,
+  plus `background` and `overrides` as a slide may hold them. A value that
+  starts with `{` is read as the JSON itself (kept for older scripts; on
+  Windows a file or stdin avoids the shell's quoting). Example:
+  `folio new talk --template note-figure --props s.json` with s.json
+  `{"title": "CO2 moves along the channel", "note": "...", "fig:a": "fig/path.png"}`.
+  - The slide is checked exactly as `folio patch` checks a write (the same
+    guard, the same messages: an unknown slot, a table row of the wrong
+    length, an unknown hook input). A refused slide writes nothing: no id is
+    taken, nothing is appended to `order`, and the exit is 2.
+  - A props value that is not a JSON object, unreadable JSON or a missing
+    file is refused before anything is written, naming the problem and the
+    shape to write (`--props must be a JSON object {"<slot>": <content>}`).
+  - `--after ID` places the slide right after that slide instead of at the
+    end; an `--after` that names no slide of the deck is refused before
+    anything is written, listing the deck's ids (`folio slide list <deck>`).
+  - It prints the id and revision as `folio new` always has.
 - `folio slide rm <deck> <id>[,<id>...]` archives the slides (never deletes:
   the files move to `slides/.archive/<date>/`, the rail's own Delete);
   `folio slide move <deck> <id> --to N | --after ID | --before ID` reorders
@@ -81,7 +103,10 @@
   problems the same way (`FOLIO-SPEC-001`, `FOLIO-HOOK-001`).
 - `folio show` prints a slide with its revision; `folio prompt` prints the
   pack's agent instructions, including that `folio new` only adds and the
-  `slide` subcommands are how to remove, reorder or copy one; `folio status`
+  `slide` subcommands are how to remove, reorder or copy one, the one-call
+  form `folio new ... --props` with a short example built from the pack's
+  first layout, and `folio layouts <deck>` for every slot box in one table
+  (`packs.md`); `folio status`
   and `folio check` report.
 
 ## Never
@@ -97,6 +122,8 @@
   slide vanishes unexplained) and is warned about by name (so no slide lingers
   unexplained).
 - A CLI delete: archive only, same as the rail.
+- `folio new --props` writing an empty slide and then patching it: a refused
+  fill would leave an empty slide and a used id behind.
 
 ## Where it lives
 
@@ -119,4 +146,8 @@ and is reported as `FOLIO-ORD-001` naming the fix), `packages/server/test/checks
 `e2e/write-refusals.mjs` (patch, new and the HTTP route refuse
 an unknown prop, a long table row and an unknown hook input with 422, the file
 unchanged and the message listing what is allowed; a broken slide still takes
-an unrelated patch); unit tests in `packages/core/test/writecheck.test.ts`.
+an unrelated patch); unit tests in `packages/core/test/writecheck.test.ts`;
+`packages/cli/test/newprops.test.ts` (`new --props` from a file and stdin
+writes the filled slide in one write; `--after` places it; an unknown slot, a
+long table row, bad JSON and an unknown `--after` write nothing and take no
+id).

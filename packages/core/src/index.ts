@@ -18,6 +18,7 @@ export * from "./flow.js";
 export * from "./schema.js";
 export * from "./hookdef.js";
 export * from "./catalog.js";
+export * from "./layoutsheet.js";
 export * from "./markup.js";
 export * from "./warnings.js";
 export * from "./baseline.js";
