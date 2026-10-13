@@ -1,17 +1,17 @@
 /**
  * The zoom rules of the scene, as values: the zoom is a factor over fit, from
- * MIN_ZOOM (a quarter of fit) to MAX_ZOOM. A plain vertical wheel zooms;
- * Shift, or a sideways wheel, pans. Every step is the same fixed factor,
- * never scaled by the speed or size of the wheel delta: a mouse notch (a
- * discrete deltaMode) is one step outright, a trackpad's continuous px
- * deltas are accumulated and spent a fixed amount at a time, and a pinch
- * accumulates the same way against its own, smaller threshold.
+ * MIN_ZOOM (a quarter of fit) to MAX_ZOOM. Ctrl+wheel (and a trackpad pinch,
+ * which arrives as ctrl+wheel) zooms about the pointer; a plain wheel scrolls
+ * instead (pans the single slide at 100%+, or scrolls the column below it).
+ * Every zoom step is the same fixed factor, never scaled by the speed or size
+ * of the wheel delta: a mouse notch (a discrete deltaMode) is one step
+ * outright, and a trackpad's continuous px deltas are accumulated and spent a
+ * fixed amount at a time.
  */
 export const MAX_ZOOM = 8;
 export const MIN_ZOOM = 0.25;
 export const STEP = 1.05;
 const WHEEL_STEP_PX = 50;
-const PINCH_STEP_PX = 10;
 const LINE_PX = 16;
 
 /** The least of the slide that must stay visible on each panned axis: 48 px, or a tenth of that axis, whichever is larger. */
@@ -26,16 +26,6 @@ export interface WheelInput {
   shiftKey: boolean;
 }
 
-/** How much of a step's threshold each device (wheel, pinch) has accumulated but not yet spent. */
-export interface WheelAccum {
-  wheel: number;
-  pinch: number;
-}
-
-export const ZERO_ACCUM: WheelAccum = { wheel: 0, pinch: 0 };
-
-export type WheelIntent = { steps: number; acc: WheelAccum } | { pan: [number, number] };
-
 /** Keep a zoom between MIN_ZOOM and MAX_ZOOM. */
 export function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
@@ -48,22 +38,18 @@ export function wheelPixels(e: WheelInput, pagePx: number): [number, number] {
 }
 
 /**
- * What a wheel event asks for.
+ * What a ctrl+wheel (or pinch) step asks for: a signed step count (positive
+ * zooms in), accumulating a trackpad's small deltas against WHEEL_STEP_PX so
+ * a fast flick steps no further than the same distance scrolled slowly.
  *
- * @param acc - the accumulators carried from the previous event; pass {@link ZERO_ACCUM} for the first.
- * @returns a signed step count (positive zooms in) with the accumulators to carry forward, or a pan in px.
+ * @param acc - the px accumulated but not yet spent; pass 0 for the first.
  */
-export function wheelIntent(e: WheelInput, pagePx: number, acc: WheelAccum): WheelIntent {
-  const [dx, dy] = wheelPixels(e, pagePx);
-  if (e.shiftKey) return { pan: [dx, dy] };
-  if (!e.ctrlKey && Math.abs(dx) > Math.abs(dy)) return { pan: [dx, 0] };
-  if (dy === 0) return { steps: 0, acc };
-  if (e.deltaMode !== 0) return { steps: dy < 0 ? 1 : -1, acc };
-  const key = e.ctrlKey ? "pinch" : "wheel";
-  const stepPx = e.ctrlKey ? PINCH_STEP_PX : WHEEL_STEP_PX;
-  const total = acc[key] + dy;
-  const spent = Math.trunc(total / stepPx);
-  return { steps: -spent, acc: { ...acc, [key]: total - spent * stepPx } };
+export function wheelZoomSteps(e: WheelInput, acc: number): { steps: number; acc: number } {
+  if (e.deltaMode !== 0) return { steps: e.deltaY < 0 ? 1 : -1, acc };
+  if (e.deltaY === 0) return { steps: 0, acc };
+  const total = acc + e.deltaY;
+  const spent = Math.trunc(total / WHEEL_STEP_PX);
+  return { steps: -spent, acc: total - spent * WHEEL_STEP_PX };
 }
 
 /** The key's zoom factor, 0 for back to fit, or null for a key that is not a zoom key. */
@@ -88,4 +74,14 @@ export function panBound(freeSize: number, sheetSize: number): number {
 /** Keep a value within [-bound, bound]. */
 export function clampAxis(value: number, bound: number): number {
   return Math.min(bound, Math.max(-bound, value));
+}
+
+/**
+ * The index of the slide at a px offset `y` (relative to the column's own
+ * top) inside a column of `count` uniformly spaced slides `pitch` px apart
+ * (each slide's height plus its gap), given how far the column is scrolled.
+ */
+export function columnIndexAt(scrollTop: number, y: number, pitch: number, count: number): number {
+  if (count <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, Math.floor((scrollTop + y) / pitch)));
 }

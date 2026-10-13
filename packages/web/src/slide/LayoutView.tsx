@@ -43,7 +43,7 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
   const drafts = draftShown(env);
   return (
     <div data-folio-layout="" data-layout-scope={scope} style={{ position: "absolute", inset: 0, background: bg.fill, color: bg.ink }}>
-      {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
+      {bg.image ? <img src={at(`packs/${pack.name}/${bg.image}`)} alt="" loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : null}
       <Decorations pack={pack} layout={layout} background={bg.name} ink={bg.ink} />
       {Object.entries(layout.slots).map(([name, slot]) => {
         if (slot.draft && !drafts) return null;
@@ -70,7 +70,7 @@ function Decorations({ pack, layout, background, ink }: { pack: Pack; layout: Re
     .map((d, i) => {
       const [x, y, w, h] = d.box;
       const box = { position: "absolute" as const, left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt` };
-      if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" style={{ ...box, objectFit: "contain" }} />;
+      if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" loading="lazy" decoding="async" style={{ ...box, objectFit: "contain" }} />;
       const style = d.style ? pack.roles[d.style] : undefined;
       return style ? (
         <div key={i} style={{ ...box, fontFamily: fontFamilyOf(pack, style), fontSize: `${style.size}pt`, fontWeight: style.weight, lineHeight: `${linePitch(style)}pt`, color: style.color ?? ink, whiteSpace: "pre" }}>

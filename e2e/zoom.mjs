@@ -1,15 +1,32 @@
-// Browser check for zooming the slide (spec/chrome/zoom.md): the wheel zooms about the pointer in small,
-// fixed steps with no acceleration, the chip shows whenever the zoom is not fit (including below 100%),
-// slot outlines scale with the slide, measurement does not change, Shift is a grab hand and Shift-drag
-// pans (not inside a text slot), a right-button drag pans the same way and the scene never opens the
-// browser's own context menu, plain right-click or dragged, 0 and the chip return to fit, zooming out
-// keeps going below fit and centres the small slide, a region drawn at 2x is stored in the same pt as
-// at fit, and the next slide opens at fit.
-// Serves its own copy of decks/example-b.
+// Browser check for zooming and panning the slide (spec/chrome/zoom.md): ctrl+wheel (and pinch) zooms
+// about the pointer in small, fixed steps with no acceleration, a plain wheel never zooms, slot outlines
+// scale with the slide, measurement does not change, Shift is a grab hand and Shift-drag pans (not inside
+// a text slot), a right-button drag pans the same way and the scene never opens the browser's own context
+// menu (plain right-click or dragged), 0 and the chip return to fit, a region drawn at 2x is stored in the
+// same pt as at fit, zoom and pan survive switching slides, and below 100% the scene shows the deck's
+// slides in one scrolling, virtualized column.
+// Serves its own copy of decks/example-b, extended with extra slides for the column checks.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { chromium } from "playwright";
-import { serve } from "./lib/server.mjs";
-import { still } from "./lib/page.mjs";
-const server = await serve({ decks: ["example-b"] });
+import { start, workspace } from "./lib/server.mjs";
+import { settle, still } from "./lib/page.mjs";
+
+const root = workspace({ decks: ["example-b"] });
+const slidesDir = join(root, "decks/example-b/slides");
+const deckPath = join(root, "decks/example-b/deck.json");
+const deck = JSON.parse(readFileSync(deckPath, "utf8"));
+const base = JSON.parse(readFileSync(join(slidesDir, "s001.json"), "utf8"));
+const extra = Array.from({ length: 12 }, (_, i) => `g${String(i + 1).padStart(3, "0")}`);
+for (const id of extra) {
+  const spec = structuredClone(base);
+  spec.elements.s.props.title = id.toUpperCase();
+  writeFileSync(join(slidesDir, `${id}.json`), JSON.stringify(spec, null, 2));
+}
+deck.order = ["s001", ...extra, "s003"];
+writeFileSync(deckPath, JSON.stringify(deck, null, 2));
+const server = await start(root);
+
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
 const browser = await chromium.launch();
@@ -23,23 +40,34 @@ await still(page);
 const chip = page.locator('[data-chrome="zoom"]');
 const slideBox = () => page.locator("main .folio-slide").boundingBox();
 const canvasW = await page.locator("main .folio-slide").evaluate((el) => parseFloat(el.style.width));
-// The pan is no longer the scene's native scroll (useZoom owns a free 2D offset instead, spec/chrome/zoom.md),
-// exposed on the scene as data-pan-x/-y in the same sign scrollLeft/scrollTop used to read.
 const scroll = () => page.locator("main").evaluate((el) => [parseFloat(el.dataset.panX || "0"), parseFloat(el.dataset.panY || "0")]);
 const noteFacts = () => page.locator('main [data-slot="note"]').evaluate((slot) => ({ text: slot.querySelector(".folio-text").offsetHeight, overflow: slot.getAttribute("data-overflow"), width: slot.getBoundingClientRect().width }));
-const settle = () => still(page);
+const urlSlide = () => new URL(page.url()).searchParams.get("slide");
+
+/** Zoom with the wheel: ctrl held (a trackpad pinch carries the same flag), over a point. */
+async function ctrlWheel(x, y, deltaY) {
+  await page.mouse.move(x, y);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, deltaY);
+  await page.keyboard.up("Control");
+}
 
 check("no chip at fit", (await chip.count()) === 0, `${await chip.count()} chips`);
 const fit = await slideBox();
 const fitNote = await noteFacts();
 const pointer = [fit.x + fit.width * 0.3, fit.y + fit.height * 0.4];
-await page.mouse.move(...pointer);
 await page.mouse.wheel(0, -900);
-await settle();
+await still(page);
+check("a plain wheel does not zoom", Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide, fit ${fit.width.toFixed(1)}`);
+await page.keyboard.press("0");
+await still(page);
+
+await ctrlWheel(...pointer, -900);
+await still(page);
 const zoomed = await slideBox();
 const k = zoomed.width / fit.width;
 const kept = [zoomed.x + zoomed.width * 0.3, zoomed.y + zoomed.height * 0.4];
-check("the wheel zooms in", k > 1.5, `x${k.toFixed(2)}`);
+check("ctrl+wheel zooms in", k > 1.5, `x${k.toFixed(2)}`);
 check("the point under the pointer stays put", Math.hypot(kept[0] - pointer[0], kept[1] - pointer[1]) <= 2, `moved ${kept.map((v, i) => (v - pointer[i]).toFixed(1)).join(",")} px`);
 check("the chip shows the zoom in percent of fit", (await chip.count()) === 1 && /^\d+%$/.test((await chip.textContent()).trim()) && parseInt(await chip.textContent()) > 150, (await chip.textContent())?.trim());
 const zoomedNote = await noteFacts();
@@ -50,48 +78,21 @@ const before = await scroll();
 await page.keyboard.down("Shift");
 await page.mouse.wheel(0, 120);
 await page.keyboard.up("Shift");
-await settle();
+await still(page);
 const after = await scroll();
 check("Shift-wheel pans", after[0] !== before[0] || after[1] !== before[1], `${before} -> ${after}`);
 check("Shift-wheel does not zoom", Math.abs((await slideBox()).width - zoomed.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
 
-await page.locator("main").click({ position: { x: 5, y: 5 } });
+await page.evaluate(() => document.activeElement?.blur?.());
 await page.keyboard.press("0");
-await settle();
+await still(page);
 check("0 returns to fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
 
-await page.mouse.move(...pointer);
-await page.mouse.wheel(0, -200);
-await settle();
+await ctrlWheel(...pointer, -200);
+await still(page);
 await chip.click();
-await settle();
+await still(page);
 check("the chip returns to fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
-
-const centre = [fit.x + fit.width / 2, fit.y + fit.height / 2];
-await page.mouse.move(...centre);
-await page.mouse.wheel(0, 900);
-await settle();
-const shrunk = await slideBox();
-check("zooming out below fit keeps shrinking the slide", shrunk.width < fit.width, `x${(shrunk.width / fit.width).toFixed(2)}`);
-check("the chip shows a percent below 100 when zoomed out below fit", (await chip.count()) === 1 && parseInt(await chip.textContent()) < 100, (await chip.textContent())?.trim());
-check("a zoomed-out slide stays centred in the scene", Math.abs(shrunk.x + shrunk.width / 2 - centre[0]) < 2 && Math.abs(shrunk.y + shrunk.height / 2 - centre[1]) < 2, `box ${shrunk.x.toFixed(1)},${shrunk.y.toFixed(1)} ${shrunk.width.toFixed(1)}x${shrunk.height.toFixed(1)}`);
-
-await page.mouse.wheel(0, 9000);
-await settle();
-const atFloor = await slideBox();
-check("zooming out stops at a quarter of fit", Math.abs(atFloor.width / fit.width - 0.25) < 0.02, `x${(atFloor.width / fit.width).toFixed(2)}`);
-
-const beforePan = await scroll();
-await page.keyboard.down("Shift");
-await page.mouse.wheel(0, 120);
-await page.keyboard.up("Shift");
-await settle();
-const afterPan = await scroll();
-check("panning while zoomed out below fit does nothing", afterPan[0] === beforePan[0] && afterPan[1] === beforePan[1], `${beforePan} -> ${afterPan}`);
-
-await page.keyboard.press("0");
-await settle();
-check("0 returns to fit from below fit", (await chip.count()) === 0 && Math.abs((await slideBox()).width - fit.width) < 0.5, `${(await slideBox()).width.toFixed(1)} px wide`);
 
 /** Drag a region over the slide fractions [a, b] and read the stored box in pt. */
 async function regionAt(a, b) {
@@ -102,17 +103,17 @@ async function regionAt(a, b) {
   await page.mouse.down();
   await page.mouse.move(...at(b), { steps: 6 });
   await page.mouse.up();
-  await settle();
+  await still(page);
   const rect = await page.locator("main svg rect[stroke-dasharray]").first().evaluate((r) => ["x", "y", "width", "height"].map((n) => parseFloat(r.getAttribute(n))));
   await page.keyboard.press("Escape");
-  await settle();
+  await still(page);
   return rect;
 }
+const centre = [fit.x + fit.width / 2, fit.y + fit.height / 2];
 await page.getByRole("radio", { name: /^Region/ }).click();
 const atFit = await regionAt([0.42, 0.42], [0.58, 0.58]);
-await page.mouse.move(...centre);
-await page.mouse.wheel(0, -900);
-await settle();
+await ctrlWheel(...centre, -900);
+await still(page);
 const atZoom = await regionAt([0.42, 0.42], [0.58, 0.58]);
 const diff = Math.max(...atFit.map((v, i) => Math.abs(v - atZoom[i])));
 check("a region drawn while zoomed is stored in slide pt", diff <= 1 && atFit[2] > 0.1 * canvasW, `fit ${atFit.join(",")} zoomed ${atZoom.join(",")}`);
@@ -121,14 +122,14 @@ const hand = () => page.evaluate(() => document.querySelector("main [data-pan-ha
 const panned = await scroll();
 await page.mouse.move(...centre);
 await page.keyboard.down("Shift");
-await settle();
+await still(page);
 const held = await hand();
 await page.mouse.down();
 await page.mouse.move(centre[0] - 80, centre[1] - 40, { steps: 4 });
 const moving = await hand();
 await page.mouse.up();
 await page.keyboard.up("Shift");
-await settle();
+await still(page);
 const dragged = await scroll();
 check("Shift shows a grab hand, grabbing while dragging", held === "grab" && moving === "grabbing", `${held}, ${moving}`);
 check("Shift-drag pans by the drag and draws no region", Math.abs(dragged[0] - panned[0] - 80) <= 2 && Math.abs(dragged[1] - panned[1] - 40) <= 2 && (await page.locator("main svg rect[stroke-dasharray]").count()) === 0, `${panned} -> ${dragged}`);
@@ -141,7 +142,7 @@ await page.mouse.down({ button: "right" });
 await page.mouse.move(centre[0] - 60, centre[1] - 30, { steps: 4 });
 const rightMoving = await hand();
 await page.mouse.up({ button: "right" });
-await settle();
+await still(page);
 const rightDragged = await scroll();
 check("right-drag pans like Shift-drag, grabbing while dragging", rightMoving === "grabbing" && Math.abs(rightDragged[0] - rightPanned[0] - 60) <= 2 && Math.abs(rightDragged[1] - rightPanned[1] - 30) <= 2, `${rightPanned} -> ${rightDragged}`);
 check("right-drag draws no region and leaves no hand after release", (await page.locator("main svg rect[stroke-dasharray]").count()) === 0 && (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
@@ -161,38 +162,36 @@ await page.mouse.down();
 await page.mouse.move(centre[0] * 2 - noteAt.x - noteAt.width / 2, centre[1] * 2 - noteAt.y - noteAt.height / 2, { steps: 6 });
 await page.mouse.up();
 await page.keyboard.up("Shift");
-await settle();
+await still(page);
 await note.click();
 await page.keyboard.down("Shift");
-await settle();
+await still(page);
 const handInText = await page.locator("main [data-pan-hand]").count();
 const beforeText = await scroll();
 const noteBox = await note.boundingBox();
 await page.mouse.click(noteBox.x + noteBox.width * 0.6, noteBox.y + noteBox.height / 2);
 await page.keyboard.up("Shift");
-await settle();
+await still(page);
 const afterText = await scroll();
 const selected = await page.evaluate(() => String(getSelection()).length);
 check("in a text slot Shift extends the selection and does not pan", handInText === 0 && afterText.join() === beforeText.join() && selected > 0, `hands ${handInText}, scroll ${beforeText} -> ${afterText}, selected ${selected} chars`);
 await page.keyboard.press("Escape");
 await page.locator("main").click({ position: { x: 5, y: 5 } });
 
-// Pan must be free on BOTH axes, even the one the slide already fits inside
-// (spec/chrome/zoom.md: "freedom to move any direction", not just the axis
-// that overflows). Zoom in until the slide overflows the scene's width but
-// still fits its height, then check a right-drag still moves it vertically.
+// Pan must be free on BOTH axes, even the one the slide already fits inside (spec/chrome/zoom.md:
+// "freedom to move any direction"). Zoom in until the slide overflows the scene's width but still fits
+// its height, then check a right-drag still moves it vertically.
 const freeRect = () => page.locator("main").evaluate((el) => {
   const cs = getComputedStyle(el);
   return { w: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
 });
 await page.keyboard.press("0");
-await settle();
+await still(page);
 const free = await freeRect();
 let wOverflowBox = await slideBox();
 for (let i = 0; i < 40 && !(wOverflowBox.width > free.w + 2 && wOverflowBox.height <= free.h + 2); i++) {
-  await page.mouse.move(wOverflowBox.x + wOverflowBox.width / 2, wOverflowBox.y + wOverflowBox.height / 2);
-  await page.mouse.wheel(0, -60);
-  await settle();
+  await ctrlWheel(wOverflowBox.x + wOverflowBox.width / 2, wOverflowBox.y + wOverflowBox.height / 2, -60);
+  await still(page);
   wOverflowBox = await slideBox();
 }
 if (wOverflowBox.width > free.w + 2 && wOverflowBox.height <= free.h + 2) {
@@ -202,21 +201,68 @@ if (wOverflowBox.width > free.w + 2 && wOverflowBox.height <= free.h + 2) {
   await page.mouse.down({ button: "right" });
   await page.mouse.move(mid[0], mid[1] - 70, { steps: 4 });
   await page.mouse.up({ button: "right" });
-  await settle();
+  await still(page);
   const afterFree = await scroll();
   check("a right-drag moves the slide vertically too when it already fits vertically", Math.abs(afterFree[1] - beforeFree[1] - 70) <= 2, `${beforeFree} -> ${afterFree}`);
 } else {
   check("a right-drag moves the slide vertically too when it already fits vertically", true, "skipped: no zoom level overflows width while fitting height for this deck/viewport");
 }
-await page.keyboard.press("0");
-await settle();
 
+// Zoom and pan now survive switching slides (spec/chrome/zoom.md, 2026-10-13): only the free scene's own
+// size changing resets them, not the slide.
+await page.keyboard.press("0");
+await still(page);
+await ctrlWheel(...centre, -200);
+await still(page);
+const beforeSwitch = { zoom: (await chip.textContent()).trim(), pan: await scroll() };
 await page.keyboard.press("PageDown");
-await settle();
-check("the next slide opens at fit", (await chip.count()) === 0, `${await chip.count()} chips`);
+await page.waitForFunction(() => new URLSearchParams(location.search).get("slide") !== "s001");
+await still(page);
+check("zoom survives switching to the next slide", (await chip.textContent())?.trim() === beforeSwitch.zoom, `${beforeSwitch.zoom} -> ${(await chip.textContent())?.trim()}`);
+check("pan survives switching to the next slide", (await scroll()).join() === beforeSwitch.pan.join(), `${beforeSwitch.pan} -> ${await scroll()}`);
+await page.keyboard.press("0");
+await still(page);
+
+// Below 100%, ctrl+wheel zooms out into a scrolling column of the deck's slides (the Edge PDF viewer
+// reading, spec/chrome/zoom.md, 2026-10-13): several are visible stacked, a plain wheel scrolls through
+// them, and the slide most in view becomes `current`.
+await ctrlWheel(...centre, 900);
+await page.waitForSelector("main [data-column-scene]");
+await settle(page);
+const slots = () => page.locator("main [data-column-slide]");
+check("below 100% shows several slides stacked in a column", (await slots.call(null).count()) >= 3, `${await page.locator("main [data-column-slide]").count()} slides in view`);
+check("the chip shows a percent below 100 in column view", (await chip.count()) === 1 && parseInt(await chip.textContent()) < 100, (await chip.textContent())?.trim());
+const firstBox = await page.locator("main [data-column-slide]").first().boundingBox();
+const secondBox = await page.locator("main [data-column-slide]").nth(1).boundingBox();
+check("the column's slides stack vertically with a gap, not overlapping", secondBox.y > firstBox.y + firstBox.height - 1, `first bottom ${(firstBox.y + firstBox.height).toFixed(1)}, second top ${secondBox.y.toFixed(1)}`);
+
+// Virtualization: not every slide in the 14-slide deck is drawn with real content at once.
+const drawnCount = await page.locator("main [data-column-slide] .folio-slide").count();
+check("the column only draws slides near the viewport, not the whole deck", drawnCount > 0 && drawnCount < 14, `${drawnCount} of 14 drawn`);
+
+const beforeScrollSlide = urlSlide();
+await page.locator("main [data-column-scene]").hover();
+for (let i = 0; i < 10; i++) {
+  await page.mouse.wheel(0, 600);
+  await settle(page);
+}
+check("a plain wheel scrolls the column, not the browser page", await page.evaluate(() => scrollY === 0), `page scrollY ${await page.evaluate(() => scrollY)}`);
+check("scrolling the column changes the current slide", urlSlide() !== beforeScrollSlide, `${beforeScrollSlide} -> ${urlSlide()}`);
+
+// Crossing back up to 100% takes the slide under the pointer with it: hover the slide the scroll
+// landed on (near the viewport centre already) and zoom in from there.
+const landedId = urlSlide();
+const hovered = await page.locator(`main [data-column-slide="${landedId}"]`).boundingBox();
+await ctrlWheel(hovered.x + hovered.width / 2, hovered.y + hovered.height / 2, -2000);
+await still(page);
+const chipCount = await chip.count();
+const pctNow = chipCount ? parseInt(await chip.textContent()) : 100;
+check("zooming in from the column lands on the slide that was under the pointer", urlSlide() === landedId && pctNow >= 100, `${chipCount ? (await chip.textContent())?.trim() : "100%"}, slide ${landedId} -> ${urlSlide()}`);
+await page.keyboard.press("0");
+await still(page);
 
 await browser.close();
 await server.stop();
 const ok = results.every(Boolean);
-console.log(ok ? "PASS zoom about the pointer, chip, outlines, measurement, pan, back to fit, regions in pt" : "FAIL zoom");
+console.log(ok ? "PASS ctrl+wheel zoom about the pointer, outlines, measurement, pan, back to fit, regions in pt, zoom/pan persist across slides, column view below 100%" : "FAIL zoom");
 process.exit(ok ? 0 : 1);

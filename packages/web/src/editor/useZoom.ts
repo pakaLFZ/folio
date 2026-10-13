@@ -1,13 +1,15 @@
 /**
- * Zoom and pan of the slide in the scene. The zoom is a factor over fit; the
- * pan is a free 2D offset the hook owns (not the scene's native scroll, which
- * only has range on the axis the slide overflows), applied as a CSS translate
- * on the sheet, so whatever follows the slide (the comment bubble) follows the
- * pan too. The slide is redrawn at `fit * zoom`, one CSS scale on the pt
- * canvas, so line measurement never sees the zoom.
+ * Zoom and pan of the slide in the scene. The zoom is a factor over fit; at
+ * 100% or above the pan is a free 2D offset the hook owns (not the scene's
+ * native scroll, which only has range on the axis the slide overflows),
+ * applied as a CSS translate on the sheet, so whatever follows the slide (the
+ * comment bubble) follows the pan too. Below 100% the scene shows the deck's
+ * slides in a native-scrolling column instead (Scene.tsx / ColumnScene.tsx),
+ * so no pan offset applies there. The slide is redrawn at `fit * zoom`, one
+ * CSS scale on the pt canvas, so line measurement never sees the zoom.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { clampAxis, clampZoom, keyZoom, panBound, wheelIntent, ZERO_ACCUM, STEP, type WheelAccum } from "./zoom";
+import { clampAxis, clampZoom, keyZoom, panBound, wheelPixels, wheelZoomSteps, STEP } from "./zoom";
 
 type El = RefObject<HTMLElement | null>;
 
@@ -61,11 +63,13 @@ function clampPan(pan: Pan, free: [number, number], sheet: [number, number]): Pa
 /**
  * Zoom and pan the slide.
  *
- * @param scene - the free scene (the padded area the slide sits in).
- * @param sheet - the element the slide is drawn in, sized to the slide.
- * @param resetKey - any change returns to fit (the slide, the fit scale).
+ * @param scene - the free scene (the padded area the slide or the column sits in).
+ * @param sheet - the single-slide element at 100%+, unset (ref holds null) in the column.
+ * @param resetKey - any change returns to fit (the window resizing, a pane opening or closing).
+ * @param onColumnHover - told the pointer's clientY on every ctrl+wheel step taken below 100%, so
+ *   the caller can keep `current` the slide under the pointer, ready for when zoom crosses up to it.
  */
-export function useZoom(scene: El, sheet: El, resetKey: string): Zoom {
+export function useZoom(scene: El, sheet: El, resetKey: string, onColumnHover?: (clientY: number) => void): Zoom {
   const [zoom, setZoom] = useState(1);
   const current = useRef(1);
   const anchor = useRef<Anchor | null>(null);
@@ -80,10 +84,10 @@ export function useZoom(scene: El, sheet: El, resetKey: string): Zoom {
     [scene],
   );
   const zoomAbout = useCallback((factor: number, x: number, y: number) => {
-    const r = sheet.current?.getBoundingClientRect();
     const next = clampZoom(current.current * factor);
-    if (!r || !r.width || next === current.current) return;
-    anchor.current = { u: (x - r.left) / r.width, v: (y - r.top) / r.height, x, y };
+    if (next === current.current) return;
+    const r = sheet.current?.getBoundingClientRect();
+    anchor.current = r && r.width ? { u: (x - r.left) / r.width, v: (y - r.top) / r.height, x, y } : null;
     current.current = next;
     setZoom(next);
   }, [sheet]);
@@ -95,14 +99,14 @@ export function useZoom(scene: El, sheet: El, resetKey: string): Zoom {
   }, [setPan]);
   useLayoutEffect(reset, [resetKey, reset]);
   useLayoutEffect(() => settle(scene.current, sheet.current, anchor, current.current, panRef, setPan), [zoom, scene, sheet, setPan]);
-  useWheel(scene, sheet, current, zoomAbout, panRef, setPan);
+  useWheel(scene, sheet, current, zoomAbout, panRef, setPan, onColumnHover);
   useZoomKeys(scene, zoomAbout, reset);
   const shift = useShiftHand();
   const dragging = useDragPan(scene, sheet, current, panRef, setPan);
   return { zoom, pan, reset, grabbing: dragging ? "grabbing" : zoom >= 1 && shift ? "grab" : null };
 }
 
-/** After a zoom, keep the anchored point of the slide under the pointer, then clamp the pan to its bound; below fit the pan is always none. */
+/** After a zoom, keep the anchored point of the slide under the pointer, then clamp the pan to its bound; below 100% (no sheet to anchor to) the pan is always none. */
 function settle(scene: HTMLElement | null, sheet: HTMLElement | null, anchor: RefObject<Anchor | null>, zoomNow: number, panRef: RefObject<Pan>, setPan: (p: Pan) => void): void {
   if (!scene || !sheet) return;
   const a = anchor.current;
@@ -117,32 +121,38 @@ function settle(scene: HTMLElement | null, sheet: HTMLElement | null, anchor: Re
 }
 
 /**
- * The wheel over the scene: zoom about the pointer, or pan; never the page.
- * Each step is the fixed factor STEP, applied at once with no easing: a
- * mouse notch is one step outright, a trackpad's small deltas accumulate
- * (held in a ref, so nothing moves once the wheel stops) and spend a step
- * every WHEEL_STEP_PX, and a pinch does the same against its own threshold.
+ * The wheel over the scene. Ctrl+wheel (and a trackpad pinch, which carries
+ * ctrlKey) always zooms about the pointer, in fixed steps with no easing,
+ * whether the slide is shown at 100%+ or as a column below it (accumulated in
+ * a ref, so nothing moves once the wheel stops); below 100% it also tells
+ * `onColumnHover` the pointer's clientY, so the hovered slide is ready to
+ * become `current` once zoom crosses up to 100%. A plain wheel pans the
+ * single slide at 100%+ (never the page); below 100% it is left alone, for
+ * the column's own native scroll.
  */
-function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (factor: number, x: number, y: number) => void, panRef: RefObject<Pan>, setPan: (p: Pan) => void): void {
-  const acc = useRef<WheelAccum>(ZERO_ACCUM);
+function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (factor: number, x: number, y: number) => void, panRef: RefObject<Pan>, setPan: (p: Pan) => void, onColumnHover?: (clientY: number) => void): void {
+  const acc = useRef(0);
   useEffect(() => {
     const el = scene.current;
     if (!el) return;
     const on = (e: WheelEvent) => {
-      e.preventDefault();
-      const intent = wheelIntent(e, el.clientHeight, acc.current);
-      if ("pan" in intent) {
-        if (current.current < 1 || !sheet.current) return;
-        const r = sheet.current.getBoundingClientRect();
-        setPan(clampPan({ x: panRef.current.x + intent.pan[0], y: panRef.current.y + intent.pan[1] }, freeSize(el), [r.width, r.height]));
+      if (e.ctrlKey) {
+        e.preventDefault();
+        if (current.current < 1) onColumnHover?.(e.clientY);
+        const { steps, acc: next } = wheelZoomSteps(e, acc.current);
+        acc.current = next;
+        if (steps) zoomAbout(STEP ** steps, e.clientX, e.clientY);
         return;
       }
-      acc.current = intent.acc;
-      if (intent.steps) zoomAbout(STEP ** intent.steps, e.clientX, e.clientY);
+      if (current.current < 1 || !sheet.current) return;
+      e.preventDefault();
+      const [dx, dy] = wheelPixels(e, el.clientHeight);
+      const r = sheet.current.getBoundingClientRect();
+      setPan(clampPan({ x: panRef.current.x + (e.shiftKey ? dx || dy : dx), y: e.shiftKey ? panRef.current.y : panRef.current.y + dy }, freeSize(el), [r.width, r.height]));
     };
     el.addEventListener("wheel", on, { passive: false });
     return () => el.removeEventListener("wheel", on);
-  }, [scene, sheet, current, zoomAbout, panRef, setPan]);
+  }, [scene, sheet, current, zoomAbout, panRef, setPan, onColumnHover]);
 }
 
 /** `+`, `-` and `0` outside a text slot: zoom about the scene's centre, or back to fit. */
@@ -183,14 +193,15 @@ function pansFrom(e: PointerEvent): boolean {
 /**
  * Pan by dragging with the left button while Shift is held, with the middle
  * button, or with the right button (over the slide or a text slot alike,
- * without moving the caret), freely in both x and y at fit or above — not the
- * scene's native scroll, which has no range on an axis the slide already fits,
- * but an offset this hook owns and clamps to its own loose bound. Caught
- * before the slide sees the press, so no region, mark or text selection
- * starts. The scene always suppresses its own `contextmenu` (Chromium on
- * Linux and macOS fires it on the right-button press itself, before any
- * movement, so a press-then-check would already be too late to let the drag
- * pan).
+ * without moving the caret), freely in both x and y at 100% or above — not
+ * the scene's native scroll, which has no range on an axis the slide already
+ * fits, but an offset this hook owns and clamps to its own loose bound.
+ * Caught before the slide sees the press, so no region, mark or text
+ * selection starts. Below 100% (the column) it does nothing, leaving the
+ * column's own scroll alone. The scene always suppresses its own
+ * `contextmenu` (Chromium on Linux and macOS fires it on the right-button
+ * press itself, before any movement, so a press-then-check would already be
+ * too late to let the drag pan).
  *
  * @returns whether a drag is under way.
  */
