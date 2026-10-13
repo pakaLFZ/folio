@@ -59,9 +59,23 @@
   theme option." *(user, 2026-10-12)* This overrides the earlier grey canvas:
   every page (editor, inbox board, landing) sits on an almost-white page by
   default, and a theme control offers Light, Dark and System.
-- "hide every deck by default" *(user, 2026-10-12)*: the editor's corner
+- ~~"hide every deck by default" *(user, 2026-10-12)*: the editor's corner
   holds only the rail toggle; the Every deck link comes back only when the
-  workspace asks for it.
+  workspace asks for it.~~ *Superseded (user, 2026-10-13, a blue circle just
+  right of the rail toggle: "add a home button here to view all deck"): a
+  Home button (lucide `House`, tooltip and aria-label "All decks") always
+  stands right of the rail toggle and opens the deck list; the config-gated
+  Every deck link is gone, so the corner has one control for it, not two.*
+- "add a copy button next to the home button so that that button allows user
+  to copy deck id" *(user, 2026-10-13)*: a Copy button (lucide `Copy`,
+  tooltip and aria-label "Copy deck id") stands right of the Home button,
+  same size and material. It copies the deck's folder path relative to the
+  workspace root (e.g. `decks/example`), the argument `openDeck` in
+  `packages/cli/src/deckcmds.ts` accepts from the workspace root for every
+  `folio` CLI command — not the deck's token, which no CLI command takes.
+  The server now writes it into the deck boot as `deck.dir`. On click the
+  icon turns into a check for 1.2 s and the notice reads "Copied
+  decks/example".
 - Of the space between the open rail and the Edit / Comment / View pill:
   "this mergin is weird" *(user, 2026-10-12)*. It was the 5 px toggle gap
   while every pane stands one gutter from the window.
@@ -167,12 +181,21 @@
   (the pane's own hairline, counted once since the toggle floats above it,
   outside the border): it ends at the toggles' bottom edge, so the toggle's
   corner is unchanged. The error and warning total is the Warnings
-  tab's count. Every deck (a link to the landing page) is hidden by default and stands before the rail
-  toggle, `--corner-gap` from it, only when the workspace's `folio.toml` sets
-  `[editor] show_deck_list = true`; the server reads it and writes it into the
-  deck page's bootstrap (`window.__FOLIO__.editor.showDeckList`). The landing
-  page at `/` still works when visited directly, and the inbox board's own
-  Every deck button is a separate control, always shown. The toggles are
+  tab's count. Right of the rail toggle, always shown, stand a Home button (a
+  link to the landing page, lucide `House`, tooltip and aria-label "All
+  decks") and, right of that, a Copy button (lucide `Copy`, tooltip and
+  aria-label "Copy deck id"). Both share the toggle's `size="corner"` and
+  its glass-or-filled material, in the same `corner-row` as the toggle, so
+  the three read as one strip *(user, 2026-10-13)*. The landing page at `/`
+  still works when visited directly, and the inbox board's own Every deck
+  button is a separate control, always shown. Copy puts the deck's folder
+  path relative to the workspace root (`window.__FOLIO__.deck.dir`, e.g.
+  `decks/example`) on the clipboard — `navigator.clipboard.writeText` where
+  it exists, else a hidden textarea and `execCommand("copy")` for non-secure
+  http — turns its icon into a check for 1.2 s, and names the path copied in
+  the notice. The server computes `deck.dir` as the deck's folder relative to
+  `WorkspaceConfig.root`, the same form `openDeck` in
+  `packages/cli/src/deckcmds.ts` accepts from the workspace root. The toggles are
   one fixed element each, laid over the pane's header at a fixed corner: left
   or right at `--corner-x` (the inset, the pane's hairline and the header
   padding), top at `--panel-inset` ~~`--corner-x`~~ *Superseded (user,
@@ -197,10 +220,10 @@
   itself sits below them. *(user, 2026-10-12: "this bit seems to be a bit
   crowd pls improve", of the rail toggle covering the first thumbnail.)*
 - The mode pill stands at the top, one gutter (`--gutter`, 12 px) to the
-  right of whatever stands left of it: the rail toggle's pill while the rail
-  is closed, the rail while it is open. One rule, the same distance as
-  between every pane and the window. `--corner-gap` is only the gap between
-  buttons inside one pill. The mode switch is the segmented control alone,
+  right of whatever stands left of it: the rail toggle's pill (now the rail
+  toggle, Home and Copy together) while the rail is closed, the rail while it
+  is open. One rule, the same distance as between every pane and the window.
+  `--corner-gap` is only the gap between buttons inside one pill. The mode switch is the segmented control alone,
   with no shell around it: it takes the glass material itself, with its own
   `--radius-control`, padded to one `--corner-btn` tall (36 px, `p-1` on the
   well) so it stands the same height as the corner toggles, not its own
@@ -475,7 +498,11 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - The panel toggle inside the icon well with Export PDF, Inbox and Theme.
   *(user, 2026-10-13: "move the right panel open close button out of the
   button gorup")*
-- Every deck in the editor's corner by default. *(user, 2026-10-12)*
+- ~~Every deck in the editor's corner by default.~~ *Superseded (user,
+  2026-10-13): the Home button is the way to the deck list, and it is always
+  shown.*
+- A Home or Copy button that differs in size or material from the rail
+  toggle, or that is not right of it in that order. *(user, 2026-10-13)*
 - A gap between the mode pill and the rail (or its toggle) other than the
   gutter. *(user, 2026-10-12)*
 - A mode pill whose top edge is not the panes' top edge, or set on the
@@ -503,26 +530,36 @@ the pane grips in `packages/web/src/editor/ResizeHandle.tsx` and their widths in
 `theme/cavitas/`; the control in `packages/web/src/ui/ThemeSwitch.tsx`, the notice in
 `packages/web/src/ui/notice.tsx` (`.notice` in `styles.css`), the
 pre-paint script in `packages/web/index.html`. The top row's corner buttons,
-the mode switch and the zoom chip live in `packages/web/src/editor/chrome.tsx`;
+the mode switch, the Home button and the Copy deck id button, and the zoom
+chip live in `packages/web/src/editor/chrome.tsx`;
 the panel's header icons (now a fixed row beside the panel toggle, not inside
 the pane's own header) in `packages/web/src/editor/Panel.tsx`; the zoom value
 is lifted from `packages/web/src/editor/Scene.tsx` to
 `packages/web/src/editor/DeckEditor.tsx` so the chip can float outside the
-scene.
+scene. `deck.dir` (the deck's folder relative to the workspace root, what
+Copy puts on the clipboard) is computed in `deckBoot` in
+`packages/server/src/server.ts` and typed on `Boot["deck"]` in
+`packages/web/src/boot.ts`.
 
 ## Checks
 
 `e2e/chrome-toggles.mjs` measures the toggles and the mode pill with both
 panes open, the rail closed, the panel closed and both closed, at 1440x900
-and 390x844 (no Every deck link, the rail's pill one `--corner-btn` wide, the
-mode pill one `--gutter` past the toggle or the rail, the visible switch's
+and 390x844 (no Every deck link, the rail's pill holding the toggle, Home and
+Copy at their combined width, Home right of the toggle and Copy right of
+Home, each the toggle's own top and height, the
+mode pill one `--gutter` past the toggle strip or the rail, the visible switch's
 top at `--panel-inset`, no wrapper with a background or border around it, at
 1440 each open pane's header row ending at its toggle's bottom edge, and with
 both panes closed the rail toggle pill, the mode switch and the panel toggle
-pill sharing one top (`--panel-inset`) and one height (`--corner-btn`));
-and checks that a fresh browser opens with the rail closed and that an opened
+pill sharing one top (`--panel-inset`) and one height (`--corner-btn`)); that
+the Home button opens the deck list with its own deck links; and that Copy
+deck id puts `decks/example-b` on the clipboard, flashes a check icon for
+1.2 s then reverts, and the notice reads "Copied decks/example-b". It also
+checks that a fresh browser opens with the rail closed and that an opened
 rail stays open across a reload, with the toggle in place. It also measures,
-at 900 px and up: every top-row icon (the rail toggle, the mode switch, the
+at 900 px and up: every top-row icon (the rail toggle, Home, Copy, the mode
+switch, the
 panel toggle, the panel's inbox and theme buttons) on one centre line; every
 corner button's hover fill inset from its pane's edges by
 `--panel-header-pad`, never touching them; the space above the header row

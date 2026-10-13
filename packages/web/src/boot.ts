@@ -32,7 +32,8 @@ export interface Boot {
   /** The stream cursor taken before the page's slides were read; the stream starts from it. */
   cursor?: string;
   user?: string;
-  deck?: { token: string; title: string; template: string; slides: ManifestEntry[] };
+  /** `dir` is the deck's folder relative to the workspace root, e.g. `decks/example`: what an agent passes to every `folio` CLI command for this deck. */
+  deck?: { token: string; title: string; template: string; slides: ManifestEntry[]; dir: string };
   pack?: Pack | null;
   hooks?: Record<string, HookSummary>;
   slides?: SlideRecord[];
