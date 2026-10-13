@@ -239,7 +239,9 @@ async function zoomCheck() {
   const chip = page.locator('[data-chrome="zoom"]');
   expect((await chip.count()) === 0, "zoom chip present at fit");
   await page.mouse.move(900, 500);
+  await page.keyboard.down("Control");
   await page.mouse.wheel(0, -400);
+  await page.keyboard.up("Control");
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-chrome="zoom"]') ?? document.body).opacity === "1" && !!document.querySelector('[data-chrome="zoom"]'), null, { timeout: 3000 }).catch(() => {});
   expect((await chip.count()) === 1 && (await chip.evaluate((el) => getComputedStyle(el).opacity)) === "1", "zoom chip not shown after a wheel zoom");
   const chipCentre = await iconCenter_text(page);

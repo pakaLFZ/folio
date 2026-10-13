@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { clampAxis, clampZoom, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, STEP, wheelIntent, wheelPixels, ZERO_ACCUM, type WheelAccum } from "../src/editor/zoom";
+import { clampAxis, clampZoom, columnIndexAt, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, STEP, wheelPixels, wheelZoomSteps } from "../src/editor/zoom";
 
-const wheel = (deltaX: number, deltaY: number, more: Partial<{ deltaMode: number; ctrlKey: boolean; shiftKey: boolean }> = {}) => ({ deltaX, deltaY, deltaMode: 0, ctrlKey: false, shiftKey: false, ...more });
+const wheel = (deltaY: number, more: Partial<{ deltaMode: number }> = {}) => ({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey: true, shiftKey: false, ...more });
 
 describe("zoom rules", () => {
   it("never goes below a quarter of fit or above the maximum", () => {
@@ -12,67 +12,46 @@ describe("zoom rules", () => {
   });
 
   it("steps by a fixed factor regardless of a mouse notch's size", () => {
-    const small = wheelIntent(wheel(0, -10), 800, ZERO_ACCUM);
-    const large = wheelIntent(wheel(0, -100), 800, ZERO_ACCUM);
-    expect("steps" in small && "steps" in large).toBe(true);
-    if ("steps" in small && "steps" in large) {
-      expect(small.steps).toBe(0);
-      expect(large.steps).toBe(2);
-    }
-    const out = wheelIntent(wheel(0, 100), 800, ZERO_ACCUM);
-    expect("steps" in out && out.steps < 0).toBe(true);
+    const small = wheelZoomSteps(wheel(-10), 0);
+    const large = wheelZoomSteps(wheel(-100), 0);
+    expect(small.steps).toBe(0);
+    expect(large.steps).toBe(2);
+    expect(wheelZoomSteps(wheel(100), 0).steps).toBeLessThan(0);
   });
 
   it("a discrete (non-pixel) wheel notch is always exactly one step", () => {
-    const tiny = wheelIntent(wheel(0, -3, { deltaMode: 1 }), 800, ZERO_ACCUM);
-    const huge = wheelIntent(wheel(0, -10, { deltaMode: 1 }), 800, ZERO_ACCUM);
-    expect("steps" in tiny && tiny.steps === 1).toBe(true);
-    expect("steps" in huge && huge.steps === 1).toBe(true);
+    expect(wheelZoomSteps(wheel(-3, { deltaMode: 1 }), 0).steps).toBe(1);
+    expect(wheelZoomSteps(wheel(-10, { deltaMode: 1 }), 0).steps).toBe(1);
   });
 
-  it("accumulates small trackpad deltas and spends a step every fixed amount, never more at once", () => {
-    let acc: WheelAccum = ZERO_ACCUM;
+  it("accumulates small deltas and spends a step every fixed amount, never more at once", () => {
+    let acc = 0;
     let steps = 0;
     for (let i = 0; i < 9; i++) {
-      const intent = wheelIntent(wheel(0, -10), 800, acc);
-      if ("steps" in intent) {
-        expect(Math.abs(intent.steps)).toBeLessThanOrEqual(1);
-        steps += intent.steps;
-        acc = intent.acc;
-      }
+      const next = wheelZoomSteps(wheel(-10), acc);
+      expect(Math.abs(next.steps)).toBeLessThanOrEqual(1);
+      steps += next.steps;
+      acc = next.acc;
     }
     expect(steps).toBe(1);
   });
 
   it("a fast flick (many deltas in a burst) steps no further than the same total distance spread out", () => {
     const total = -300;
-    const burst = wheelIntent(wheel(0, total), 800, ZERO_ACCUM);
-    let acc: WheelAccum = ZERO_ACCUM;
+    const burst = wheelZoomSteps(wheel(total), 0);
+    let acc = 0;
     let spread = 0;
     for (let i = 0; i < 30; i++) {
-      const intent = wheelIntent(wheel(0, total / 30), 800, acc);
-      if ("steps" in intent) {
-        spread += intent.steps;
-        acc = intent.acc;
-      }
+      const next = wheelZoomSteps(wheel(total / 30), acc);
+      spread += next.steps;
+      acc = next.acc;
     }
-    expect("steps" in burst && burst.steps).toBe(spread);
-  });
-
-  it("pinch accumulates against its own, smaller threshold", () => {
-    const pinch = wheelIntent(wheel(0, -10, { ctrlKey: true }), 800, ZERO_ACCUM);
-    const plain = wheelIntent(wheel(0, -10), 800, ZERO_ACCUM);
-    expect("steps" in pinch && "steps" in plain && pinch.steps > plain.steps).toBe(true);
-  });
-
-  it("pans with Shift on both axes, and sideways without it", () => {
-    expect(wheelIntent(wheel(5, 40, { shiftKey: true }), 800, ZERO_ACCUM)).toEqual({ pan: [5, 40] });
-    expect(wheelIntent(wheel(30, 4), 800, ZERO_ACCUM)).toEqual({ pan: [30, 0] });
+    expect(burst.steps).toBe(spread);
   });
 
   it("reads line and page deltas as px", () => {
-    expect(wheelPixels(wheel(0, 3, { deltaMode: 1 }), 800)).toEqual([0, 48]);
-    expect(wheelPixels(wheel(0, 1, { deltaMode: 2 }), 800)).toEqual([0, 800]);
+    expect(wheelPixels({ deltaX: 0, deltaY: 3, deltaMode: 1, ctrlKey: false, shiftKey: false }, 800)).toEqual([0, 48]);
+    expect(wheelPixels({ deltaX: 0, deltaY: 1, deltaMode: 2, ctrlKey: false, shiftKey: false }, 800)).toEqual([0, 800]);
   });
 
   it("maps the zoom keys to the same fixed step", () => {
@@ -94,5 +73,14 @@ describe("zoom rules", () => {
     expect(clampAxis(-500, 200)).toBe(-200);
     expect(clampAxis(50, 200)).toBe(50);
     expect(clampAxis(5, 0)).toBe(0);
+  });
+
+  it("picks the slide a px offset falls in, from how far the column is scrolled", () => {
+    expect(columnIndexAt(0, 0, 100, 5)).toBe(0);
+    expect(columnIndexAt(0, 150, 100, 5)).toBe(1);
+    expect(columnIndexAt(250, 0, 100, 5)).toBe(2);
+    expect(columnIndexAt(0, -50, 100, 5)).toBe(0); // never below the first slide
+    expect(columnIndexAt(10000, 0, 100, 5)).toBe(4); // never past the last slide
+    expect(columnIndexAt(0, 0, 100, 0)).toBe(0); // an empty deck never divides by its own count
   });
 });

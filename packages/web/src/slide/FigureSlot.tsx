@@ -36,7 +36,7 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
       style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, overflow: figure.box ? "hidden" : undefined, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: 2 }}
     >
       {figure.url ? (
-        <img src={figure.url} alt="" draggable={false} data-drawn-for={figure.box ? `${figure.box.w}x${figure.box.h}` : undefined} style={{ ...pictureSize(figure), opacity: figure.state === "drawing" ? 0.55 : 1 }} />
+        <img src={figure.url} alt="" draggable={false} loading="lazy" decoding="async" data-drawn-for={figure.box ? `${figure.box.w}x${figure.box.h}` : undefined} style={{ ...pictureSize(figure), opacity: figure.state === "drawing" ? 0.55 : 1 }} />
       ) : chrome || env.mode === "thumb" ? (
         <EmptyFigure name={name} slot={slot} size={chrome} />
       ) : null}
