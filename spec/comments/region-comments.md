@@ -166,16 +166,22 @@
   board order. Queue first, by rank, top first: the order `folio comment
   next` claims them; then In progress, Review and Held. Dragging a card on the
   board changes its rank, and the list follows live.
-- **The dash auto-contrasts with the background** *(user, 2026-10-14)*: the
-  region's dashed border (in `MarksLayer` and the region being dragged in
-  `Sketch.tsx`), drawn by one shared `DashedRect` helper so the two never
-  drift, is two strokes on the same box: first a solid white stroke a touch
-  wider with no `strokeDasharray`, then the ink dash on top. The dark dashes
-  read on a light background, the white showing between and around them
-  reads on a dark one. The white underlay is never dashed itself, so it never
-  doubles the count of dashed rectangles a check (or the screenshot hiding)
-  looks for, and it is hidden everywhere the dashed border itself is hidden
-  (the region screenshot).
+- **The dash auto-contrasts with the background** *(user, 2026-10-14: "edit so
+  that the selection tool's dash auto contrast with the background")*, and
+  **the colour changes along its length** *(user, 2026-10-14: "can u make it
+  fancy as if the dashline auto change color" and "and its regional change
+  color")*: the dash inverts whatever colour lies under each part of it —
+  white over the black separator background, ink over white, the inverse hue
+  over a coloured figure — rather than one fixed look. It is a white stroke
+  with `mix-blend-mode: difference` (`RegionOverlay` in `marks.tsx`, used by
+  `MarksLayer` and the region being dragged in `Sketch.tsx`), drawn in its own
+  always-opaque overlay element, never inside a dimmed `MarksLayer`, so the
+  blend always reaches the slide underneath rather than being cut off by an
+  ancestor's `opacity`. It never doubles the count of dashed rectangles a
+  check (or the screenshot hiding) looks for, and it is hidden everywhere the
+  dashed border itself is hidden (the region screenshot). *(Superseded
+  2026-10-14: a fixed two-tone white-under-ink stroke, same on the whole
+  border regardless of what was under it.)*
 - **On the slide, only the selected issue.** In Edit, with any tool, the slide shows
   the selected issue's region (dashed) and its sketch marks, and the user's
   own draft while composing. Other issues draw nothing; with none selected,

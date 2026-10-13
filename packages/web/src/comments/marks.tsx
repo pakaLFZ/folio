@@ -8,19 +8,25 @@ import type { Box, Mark } from "@folio/core";
 export const MARK_INK = "#0b0b0b";
 
 /**
- * A dashed rectangle that auto-contrasts with the background: a solid white
- * stroke a touch wider with no dash, under the ink dash on top. The dark
- * dashes read on a light background; the white between and around them reads
- * on a dark one. Used for the region border, live and while dragging.
+ * A region's border, inverting whatever colour lies under each part of it
+ * (`mix-blend-mode: difference` on a white stroke): white over a dark
+ * backdrop, ink over a light one, the inverse hue over a coloured figure, all
+ * along the same dash. Drawn in its own always-opaque `<svg>`, never inside a
+ * dimmed `MarksLayer`, so the blend always reaches the slide underneath and
+ * is never cut off by an ancestor's `opacity`. Used for the region border,
+ * live and while dragging. *(Superseded 2026-10-14: a fixed two-tone
+ * white-under-ink stroke; the user asked for colour that changes along the
+ * dash's length, not one fixed look.)*
  *
- * @param props.box - [x, y, w, h] in canvas units.
+ * @param props.canvas - the pack canvas size, for the viewBox.
+ * @param props.region - the region box.
  */
-export function DashedRect({ box: [x, y, w, h], fill = "none" }: { box: [number, number, number, number]; fill?: string }) {
+export function RegionOverlay({ canvas, region: [x, y, w, h] }: { canvas: { w: number; h: number }; region: Box }) {
   return (
-    <>
-      <rect x={x} y={y} width={w} height={h} fill={fill} stroke="#ffffff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-      <rect x={x} y={y} width={w} height={h} fill="none" stroke={MARK_INK} strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
-    </>
+    <svg viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
+      <rect x={x} y={y} width={w} height={h} fill="rgb(0 0 0 / 0.04)" />
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke="#ffffff" strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" style={{ mixBlendMode: "difference" }} />
+    </svg>
   );
 }
 
@@ -59,11 +65,13 @@ export function MarkShape({ mark, weight = 2 }: { mark: Mark; weight?: number })
  */
 export function MarksLayer({ canvas, region, marks, dim = false, children }: { canvas: { w: number; h: number }; region: Box | null; marks: Mark[]; dim?: boolean; children?: React.ReactNode }) {
   return (
-    <svg viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: dim ? 0.35 : 1, pointerEvents: "none" }}>
-      {region ? <DashedRect box={region} fill="rgb(0 0 0 / 0.04)" /> : null}
-      {marks.map((m, i) => <MarkShape key={i} mark={m} />)}
-      {children}
-    </svg>
+    <>
+      {region ? <RegionOverlay canvas={canvas} region={region} /> : null}
+      <svg viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: dim ? 0.35 : 1, pointerEvents: "none" }}>
+        {marks.map((m, i) => <MarkShape key={i} mark={m} />)}
+        {children}
+      </svg>
+    </>
   );
 }
 

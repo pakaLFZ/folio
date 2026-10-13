@@ -96,11 +96,16 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   the next free name (`shape:a` ... `shape:z`, then `shape:aa`), selects the
   new shape and goes back to the Cursor, the popover now editing the new
   shape. A drag under 4 pt draws nothing. Escape cancels the drag. The
-  dashed outline drawn while dragging auto-contrasts with the background
-  *(user, 2026-10-14: "edit so that the selection tool's dash auto contrast
-  with the background")*: under the ink dash, the same box is drawn once
-  more as a solid white stroke, a touch wider, with no dash, so it reads on
-  a dark background or figure as well as a light one.
+  dashed outline drawn while dragging inverts whatever colour lies under each
+  part of it, rather than reading one fixed colour *(user, 2026-10-14: "edit
+  so that the selection tool's dash auto contrast with the background", then
+  "can u make it fancy as if the dashline auto change color" and "and its
+  regional change color")*: a white stroke with `mix-blend-mode: difference`
+  (`Outline` in `shapeMarks.tsx`), so it reads white over a dark background or
+  figure, ink over a light one, and the inverse hue over a coloured one, all
+  along the same dash. *(Superseded 2026-10-14: a solid white stroke drawn
+  once more under the ink dash, the same look everywhere regardless of what
+  was under it.)*
 - **Select and edit** (Cursor tool). Clicking a shape selects it: its box
   shows a 1 px ink outline with eight square handles (rectangle, ellipse), or
   a handle at each end (arrow, line). Dragging the shape moves it; a handle
