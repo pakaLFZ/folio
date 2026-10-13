@@ -30,6 +30,7 @@ check("no This slide, Insert heading or Duplicate/Archive buttons in the panel",
 await page.locator("nav button[draggable]").first().click({ button: "right" });
 await page.getByRole("menuitem", { name: /Duplicate/ }).click();
 await until(() => orderOf().length === 3);
+await until(async () => (await page.locator("nav button[draggable]").count()) === 3);
 const order = orderOf();
 const copy = order[1];
 check("duplicate", order.length === 3 && layoutOf(copy) === layoutOf("s001"), `order ${order.join(",")}, rail thumbnails ${await page.locator("nav button[draggable]").count()}`);

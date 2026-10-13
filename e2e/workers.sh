@@ -3,7 +3,7 @@
 # in parallel. Every id must be unique, every slide must be in the order, and every patch must land.
 set -u
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-FOLIO="node $REPO/packages/cli/bin/folio.mjs"
+FOLIO="node ${FOLIO_E2E_BIN:-$REPO/packages/cli/bin/folio.mjs}"
 W=$(cd "$REPO" && node -e 'import("./e2e/lib/server.mjs").then((m) => console.log(m.workspace({ decks: [], name: "workers" })))')
 cd "$W" || exit 2
 D=decks/workers

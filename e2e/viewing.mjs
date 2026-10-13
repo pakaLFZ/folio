@@ -44,6 +44,8 @@ const second = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 await second.goto(`${server.base}/${token}/?slide=s002`, { waitUntil: "load" });
 const both = await until(() => viewing().tabs.length === 2, 10000, 100);
 check("a second tab is listed too", both && server.cli(["viewing"]).includes("other tabs (1):"), viewing().tabs.map((t) => t.slide?.id).join(","));
+// A browser closing a tab fires pagehide, which Playwright's page.close() does not; leaving the page first does.
+await page.goto("about:blank");
 await page.close();
 const oneLeft = await until(() => viewing().tabs.length === 1, 10000, 100);
 check("closing one of two tabs drops only that tab", oneLeft && viewing().tabs[0].slide.id === "s002", JSON.stringify(viewing().tabs.map((t) => t.slide?.id)));

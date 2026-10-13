@@ -44,6 +44,10 @@ const scroll = () => page.locator("main").evaluate((el) => [parseFloat(el.datase
 const noteFacts = () => page.locator('main [data-slot="note"]').evaluate((slot) => ({ text: slot.querySelector(".folio-text").offsetHeight, overflow: slot.getAttribute("data-overflow"), width: slot.getBoundingClientRect().width }));
 const urlSlide = () => new URL(page.url()).searchParams.get("slide");
 
+/** Listen for the next contextmenu event; armed and awaited before the mouse acts, as input and script race. */
+const armMenu = () => page.evaluate(() => void (window.__menu = new Promise((resolve) => addEventListener("contextmenu", (e) => resolve(e.defaultPrevented), { once: true }))));
+const menuPrevented = () => page.evaluate(() => Promise.race([window.__menu, new Promise((r) => setTimeout(() => r("no contextmenu event"), 3000))]));
+
 /** Zoom with the wheel: ctrl held (a trackpad pinch carries the same flag), over a point. */
 async function ctrlWheel(x, y, deltaY) {
   await page.mouse.move(x, y);
@@ -137,7 +141,7 @@ check("releasing Shift restores the cursor", (await page.locator("main [data-pan
 
 const rightPanned = await scroll();
 await page.mouse.move(...centre);
-const menuAfterDrag = page.evaluate(() => new Promise((resolve) => addEventListener("contextmenu", (e) => resolve(e.defaultPrevented), { once: true })));
+await armMenu();
 await page.mouse.down({ button: "right" });
 await page.mouse.move(centre[0] - 60, centre[1] - 30, { steps: 4 });
 const rightMoving = await hand();
@@ -146,12 +150,14 @@ await still(page);
 const rightDragged = await scroll();
 check("right-drag pans like Shift-drag, grabbing while dragging", rightMoving === "grabbing" && Math.abs(rightDragged[0] - rightPanned[0] - 60) <= 2 && Math.abs(rightDragged[1] - rightPanned[1] - 30) <= 2, `${rightPanned} -> ${rightDragged}`);
 check("right-drag draws no region and leaves no hand after release", (await page.locator("main svg rect[stroke-dasharray]").count()) === 0 && (await page.locator("main [data-pan-hand]").count()) === 0, `${await page.locator("main [data-pan-hand]").count()} hands`);
-check("a right-drag over the scene opens no native context menu", await menuAfterDrag, "");
+const menuAfterDrag = await menuPrevented();
+check("a right-drag over the scene opens no native context menu", menuAfterDrag === true, menuAfterDrag);
 
-const menuPlain = page.evaluate(() => new Promise((resolve) => addEventListener("contextmenu", (e) => resolve(e.defaultPrevented), { once: true })));
+await armMenu();
 await page.mouse.down({ button: "right" });
 await page.mouse.up({ button: "right" });
-check("a plain right-click over the scene also opens no native context menu", await menuPlain, "");
+const menuPlain = await menuPrevented();
+check("a plain right-click over the scene also opens no native context menu", menuPlain === true, menuPlain);
 
 await page.getByRole("radio", { name: /^Edit text/ }).click();
 const note = page.locator('main [data-slot="note"] .folio-text');

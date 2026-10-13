@@ -16,7 +16,10 @@
   is visible and focused. It sends a small `POST /api/viewing` when any of
   these change (at most one every 150 ms), on `visibilitychange`, focus and
   blur, every 20 s as a heartbeat, and a `closed` beacon on `pagehide`; it reports again whenever its stream
-  (re)connects.
+  (re)connects. After `closed` the tab sends nothing more until a `pageshow`
+  brings the page back: the `visibilitychange` a closing page fires after
+  `pagehide` used to list the closed tab again for 75 s (found 2026-10-14;
+  the check had passed only while the second tab's stream was still opening).
 - The server keeps the reports in memory, one per tab; nothing is written to
   disk. A report goes when its tab says `closed`, when no open stream
   carries its deck any more (the editor's stream carries every deck, so this

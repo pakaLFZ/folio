@@ -1,9 +1,10 @@
 // The Download menu serves one PowerPoint slide per deck slide, and the folio deck archive, without workspace writes.
 import { chromium } from "playwright";
 import { createRequire } from "node:module";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { serve } from "./lib/server.mjs";
+import { downloadBytes } from "./lib/page.mjs";
 
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
 const { unzipSync, strFromU8 } = requireServer("fflate");
@@ -32,8 +33,7 @@ try {
   const downloadPromise = page.waitForEvent("download", { timeout: 180_000 });
   await page.getByRole("menuitem", { name: "PowerPoint (.pptx)" }).click();
   const download = await downloadPromise;
-  const path = await download.path();
-  const files = unzipSync(readFileSync(path));
+  const files = unzipSync(await downloadBytes(download));
   const slideFiles = Object.keys(files).filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p));
   const manifest = await (await page.request.get(`${server.base}/${server.token("example-b")}/manifest`)).json();
   check("PowerPoint attachment has the deck name", download.suggestedFilename() === "example-b.pptx", download.suggestedFilename());
@@ -64,7 +64,7 @@ try {
   const folioPromise = page.waitForEvent("download", { timeout: 60_000 });
   await page.getByRole("menuitem", { name: "Folio deck (.folio.zip)" }).click();
   const folioDownload = await folioPromise;
-  const archive = unzipSync(readFileSync(await folioDownload.path()));
+  const archive = unzipSync(await downloadBytes(folioDownload));
   const archived = archive["manifest.json"] ? JSON.parse(strFromU8(archive["manifest.json"])) : null;
   check("folio deck attachment has the deck name", folioDownload.suggestedFilename() === "example-b.folio.zip", folioDownload.suggestedFilename());
   check("the folio deck zip holds deck.json, the pack and a manifest of every slide", !!archive["decks/example-b/deck.json"] && Object.keys(archive).some((p) => /^templates\/[^/]+\/pack\.json$/.test(p)) && archived?.slides.length === manifest.slides.length, `${Object.keys(archive).length} entries`);

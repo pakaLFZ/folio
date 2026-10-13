@@ -9,7 +9,8 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const repo = fileURLToPath(new URL("../..", import.meta.url));
-export const bin = join(repo, "packages/cli/bin/folio.mjs");
+/** The CLI: the one run-all built to JavaScript when FOLIO_E2E_BIN names it, else the TypeScript entry through tsx. */
+export const bin = process.env.FOLIO_E2E_BIN || join(repo, "packages/cli/bin/folio.mjs");
 const fixtures = join(repo, "e2e/fixtures/decks");
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

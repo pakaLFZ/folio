@@ -9,7 +9,8 @@ import { bin, serve, sleep, until, workspace } from "./lib/server.mjs";
 
 // Time a new watch is given to start before anything happens: start-up, not delivery. A watch reports what happens
 // once it has read the workspace, and tsx's cold start of the CLI takes several seconds on Windows. The delivery
-// bounds of the checks are unchanged.
+// bounds of the checks are unchanged. With a server, a watch is ready once its stream is open (`streamsOpen`), so
+// only the watch with no server waits this long.
 const STARTUP_MS = 6000;
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
@@ -39,12 +40,16 @@ async function stopWatch(w) {
 const server = await serve({ decks: ["example"] });
 const { base, root } = server;
 const token = server.token("example");
+const streams = async () => (await (await fetch(`${base}/api/streams`)).json()).streams;
+/** Wait until `n` more streams are open than `from`: each server-side watch opens one once it has read the workspace. */
+const streamsOpen = async (from, n) => (await until(async () => (await streams()) >= from + n, 30000)) ?? false;
 const post = (path, body, worker) => fetch(`${base}/${path}`, { method: "POST", headers: worker ? { "x-folio-worker": worker } : {}, body: JSON.stringify(body) }).then((r) => r.json());
 
 try {
+  const open = await streams();
   const all = watch(root, ["--json", "--deck", "decks/example"]);
   const once = watch(root, ["--once"]);
-  await sleep(STARTUP_MS);
+  await streamsOpen(open, 2);
   const quiet = all.lines.length === 0 && once.lines.length === 0;
 
   const sent = Date.now();
@@ -72,8 +77,10 @@ try {
   const answered = third ? JSON.parse(third) : null;
   check("an agent's questionnaire prints nothing; the user's answers print one line", beforeAnswer === 2 && answered?.kind === "answers" && answered.id === q.id && /f=B/.test(answered.text), third);
 
+  const openBefore = await streams();
   const viewer = watch(root, ["--json", "--for", "viewing"]);
-  await sleep(STARTUP_MS);
+  await streamsOpen(openBefore, 1);
+  await sleep(300);
   const report = (slide, slot = null) => fetch(`${base}/api/viewing`, { method: "POST", body: JSON.stringify({ tab: "t1", token, slide, slot, mode: "edit", visible: true, focused: true }) });
   await report("s001");
   const moved = await until(() => viewer.lines[0], 3000, 20);

@@ -24,6 +24,12 @@
 - "u see, in some cases I sent comments and u are not aware of it, consider
   ask agents to set monitor (ie, make folio have default skill so that agents
   can follow" *(user, 2026-10-13)*
+- "make folio's e2e much faster" *(user, 2026-10-14)*: one full run took
+  ~10 min for 54 checks on Windows (12 cores, 6 at a time) and browser checks
+  timed out under that load. Asked for, in order: build the server and CLI
+  once to JavaScript instead of `tsx` per check; one shared headless Chromium
+  with a fresh context per check; each check's wall time in the summary,
+  slowest first; and anything else big and cheap.
 
 ## Behaviour
 
@@ -103,6 +109,36 @@ user says otherwise.
   - every judgement call;
   - anything not done.
 
+### How the suite runs fast
+
+- `bash e2e/run-all.sh` first bundles the CLI and the server it starts into
+  one JavaScript file with esbuild (`e2e/lib/build.mjs`, under 0.2 s, into
+  the ignored `scratch/build/`), every run, so it is never stale; each check
+  gets its path in `FOLIO_E2E_BIN` and starts `folio` with plain `node`
+  (about 0.3 s a command against 0.7 s through `tsx`). npm packages stay
+  outside the bundle, and each source keeps its own `import.meta.url`, so
+  packs, docs, skills and `python/` resolve as from `src/`.
+  `node packages/cli/bin/folio.mjs` is unchanged.
+- It then starts one headless Chromium (`e2e/lib/browser.mjs`) and passes its
+  endpoint in `FOLIO_E2E_BROWSER`; a browser check is started with
+  `--import ./e2e/lib/browser.mjs`, which turns its `chromium.launch()` into
+  a connection to that browser. Every `newPage`/`newContext` is a context of
+  its own (viewport, scale, permissions are per context), closed with the
+  check's `browser.close()`. A download is read with `downloadBytes`
+  (`e2e/lib/page.mjs`), since `download.path()` throws on a connected
+  browser. The browser stops when the run ends, or within a second of the
+  run being killed.
+- `node e2e/<name>.mjs` alone still uses `tsx` and launches its own browser.
+- The summary repeats every check's line sorted slowest first, after the
+  per-check lines as they end.
+- Vitest runs with `isolate: false` and at most 8 workers: each worker
+  imports a module once for all its files.
+- A wait in a check is for a condition (a stream open, a page still), except
+  where the check asserts that something does not happen, or the PLAN fixes
+  the count (warm against spawn over 20 runs).
+- The CLI's own Chromium (`folio shot`, `check`, `pdf`) is not shared: its
+  launch is 65 to 80 ms of a command that takes 1.5 to 6 s.
+
 ### How the work comes together
 
 1. Claude merges each branch into `master` as it arrives. If the user names a
@@ -148,6 +184,8 @@ user says otherwise.
 - Reporting progress of each agent's internals to the user.
 - Working on a deck without a watch on the user's comments, so a comment
   waits until someone happens to list them (two did, 2026-10-13).
+- A check that reads a browser download by `download.path()`, or waits a
+  fixed time for something it could watch for.
 - Adding a component or section to the editor's Slide tab that the user did
   not explicitly ask for (other places in the UI may gain controls): "I feel
   like u love to add more componentto this slide tab. dont add stuff without
@@ -158,4 +196,6 @@ user says otherwise.
 ## Where it lives
 
 This file; `CLAUDE.md` points here. The test harness that makes parallel
-checks possible is described in `CLAUDE.md`'s check line and in `e2e/`.
+checks possible is described in `CLAUDE.md`'s check line and in `e2e/`:
+`e2e/run-all.sh`, `e2e/lib/build.mjs`, `e2e/lib/browser.mjs`,
+`e2e/lib/server.mjs` (`bin`), `e2e/lib/page.mjs`, `vitest.config.ts`.

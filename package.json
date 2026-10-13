@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
+    "esbuild": "0.28.2",
     "playwright": "1.62.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

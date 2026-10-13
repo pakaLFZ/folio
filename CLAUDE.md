@@ -31,7 +31,9 @@
   `scratch/e2e/`. Each check copies `e2e/fixtures/decks` into its own
   workspace under `scratch/e2e/` and serves it on a free port (`e2e/lib/`),
   so runs never share a port or touch `decks/`. One check alone:
-  `node e2e/<name>.mjs` or `bash e2e/run-all.sh <name> ...`. No check uses a
+  `node e2e/<name>.mjs` or `bash e2e/run-all.sh <name> ...`. run-all builds
+  the CLI to JavaScript once and shares one headless Chromium across checks
+  (`spec/process/collaboration.md`, "How the suite runs fast"). No check uses a
   fixed port; leave 4310 to the user's server. Stop a server by its PID and
   confirm with `ps -p`.
 - The web app must be rebuilt (`pnpm build:web`) before browser checks see a

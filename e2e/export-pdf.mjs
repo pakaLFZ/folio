@@ -4,9 +4,10 @@
 // browser download of valid PDF bytes; nothing is written into the workspace's decks folder,
 // and a second click downloads the same name again (the browser owns any numbering).
 import { chromium } from "playwright";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { serve } from "./lib/server.mjs";
+import { downloadBytes } from "./lib/page.mjs";
 const server = await serve({ decks: ["example-b"] });
 const { base } = server;
 const deck = { dir: server.deckDir("example-b"), token: server.token("example-b") };
@@ -45,8 +46,7 @@ const exportOnce = async () => {
   await page.waitForFunction(() => /Saved|failed/.test(document.querySelector('[role="status"]')?.textContent ?? ""), null, { timeout: 180_000 });
   const busy = (await page.evaluate(() => window.statusesSeen)).find((t) => t.includes("Exporting PDF")) ?? "";
   const download = await downloaded;
-  const path = await download.path();
-  const bytes = path ? readFileSync(path) : Buffer.alloc(0);
+  const bytes = await downloadBytes(download);
   return { busy, disabled, done: await status.textContent(), download, bytes };
 };
 

@@ -1,7 +1,9 @@
 /**
  * Tell the server what this tab shows, so an agent can act on "this slide":
  * on every change (at most one report per `THROTTLE_MS`), on visibility and
- * focus, when the stream connects, every `HEARTBEAT_MS`, and `closed` on pagehide.
+ * focus, when the stream connects, every `HEARTBEAT_MS`, and `closed` on pagehide,
+ * after which nothing more is sent (the visibilitychange that follows pagehide
+ * would list the closing tab again) until a pageshow brings the page back.
  */
 import { useEffect } from "react";
 import type { ViewingReport } from "@folio/core";
@@ -42,9 +44,11 @@ function send(body: ViewingReport): void {
 export function useViewingReport(store: DeckStore): void {
   useEffect(() => {
     let last = "";
+    let gone = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const flush = (force: boolean) => {
       timer = null;
+      if (gone) return;
       const report = currentReport(store.get());
       const key = JSON.stringify(report);
       if (force || key !== last) send(report);
@@ -52,11 +56,12 @@ export function useViewingReport(store: DeckStore): void {
     };
     const soon = () => void (timer ??= setTimeout(() => flush(false), THROTTLE_MS));
     const now = () => flush(true);
-    const closed = () => navigator.sendBeacon(at("api/viewing"), JSON.stringify({ tab, closed: true }));
+    const closed = () => ((gone = true), navigator.sendBeacon(at("api/viewing"), JSON.stringify({ tab, closed: true })));
+    const shown = () => ((gone = false), now());
     const offStore = store.subscribe(soon);
     const offStatus = onStatus((connected) => connected && now());
     const heartbeat = setInterval(now, HEARTBEAT_MS);
-    const events: [EventTarget, string, () => void][] = [[document, "visibilitychange", now], [window, "focus", now], [window, "blur", now], [window, "pageshow", now], [window, "pagehide", closed]];
+    const events: [EventTarget, string, () => void][] = [[document, "visibilitychange", now], [window, "focus", now], [window, "blur", now], [window, "pageshow", shown], [window, "pagehide", closed]];
     for (const [target, name, fn] of events) target.addEventListener(name, fn);
     now();
     return () => {

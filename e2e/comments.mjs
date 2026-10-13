@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { serve, until } from "./lib/server.mjs";
+import { still } from "./lib/page.mjs";
 const server = await serve({ decks: ["example"] });
 const { base, root, cli } = server;
 const deck = server.deckDir("example");
@@ -210,6 +211,7 @@ await phone.goto(`${base}/${token}/?slide=s002&mode=comment`, { waitUntil: "load
 await phone.getByRole("radio", { name: /^Edit text/, checked: true }).waitFor();
 await phone.keyboard.press("r");
 await phone.getByRole("radio", { name: /^Region/, checked: true }).waitFor();
+await still(phone);
 const small = await phone.locator("main .folio-slide").boundingBox();
 const k = small.width / 960;
 await drag(phone, [small.x + 300 * k, small.y + 200 * k], [small.x + 600 * k, small.y + 300 * k]);

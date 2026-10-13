@@ -37,3 +37,10 @@ export async function still(page, selector = "main .folio-slide") {
     requestAnimationFrame(tick);
   }), selector);
 }
+
+/** A download's bytes, read through Playwright's stream: `download.path()` throws on a shared (connected) browser. */
+export async function downloadBytes(download) {
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
