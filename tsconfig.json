@@ -1,5 +1,4 @@
 {
-  "extends": "./tsconfig.base.json",
-  "compilerOptions": { "allowImportingTsExtensions": true },
-  "include": ["packages/core/src", "packages/core/test", "packages/server/src", "packages/server/test", "packages/cli/src", "packages/cli/test"]
+  "files": [],
+  "references": [{ "path": "packages/core" }, { "path": "packages/server" }, { "path": "packages/cli" }, { "path": "packages/web" }]
 }

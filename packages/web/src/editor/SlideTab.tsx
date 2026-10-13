@@ -1,9 +1,10 @@
 /**
- * The Slide tab: the picture in a selected figure slot, the slide's overrides
- * of its template when it has any, and the template
+ * The Slide tab: the picture in a selected figure slot, and the template
  * manager whose layout cards insert a slide after the current one. Duplicate,
  * copy, paste and archive live on the rail; the background belongs to the
- * deck's template.
+ * deck's template. A slide's overrides of its template are set and reset
+ * through `folio override` and the HTTP overrides route, not this tab
+ * (spec/slides/overrides.md).
  */
 import { useEffect, useState } from "react";
 import { setSlotOp, slideLayout, type Pack } from "@folio/core";
@@ -12,7 +13,6 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import type { DeckState, DeckStore } from "./deckState";
 import { FigureTrace } from "./FigureTrace";
-import { OverridesSection } from "./OverridesSection";
 import { TemplateManager } from "./TemplateManager";
 
 /** A titled block separated from the next by air. */
@@ -115,7 +115,6 @@ export function SlideTab({ store, state, pack }: { store: DeckStore; state: Deck
       {record.error ? <p className="py-2 text-[12px] text-danger">{record.error}</p> : null}
       <FigureSection store={store} state={state} pack={pack} id={id} />
       <TableSection state={state} pack={pack} id={id} />
-      <OverridesSection store={store} state={state} id={id} />
       <TemplateManager store={store} state={state} pack={pack} id={id} />
     </div>
   );

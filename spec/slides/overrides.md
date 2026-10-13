@@ -25,6 +25,15 @@
   against free-form per-slide table styling. The concern behind them, that
   per-slide changes recreate "many standards" (2026-10-09), is kept as a
   rule on how overrides look: explicit and visible, never silent.
+- A screenshot of the Slide tab, red box around the whole **Overrides**
+  section ("10 overrides", its rows, "Reset all to template", "Save as new
+  template...", "Apply to template..."), "dont show overwrite at all"
+  *(user, 2026-10-13)*. Reading: remove that section from the browser
+  entirely. Overrides keep working as data and through `folio override` and
+  `folio slide promote` (CLI and HTTP); only resetting, saving as a new
+  template and applying to the template lose their browser controls, moved
+  to **Never** below. The template manager under it, for inserting slides
+  from a layout, stays.
 
 ## Behaviour
 
@@ -190,16 +199,14 @@
 
 ### Editor
 
-- The Slide tab shows an **Overrides** section only when the slide has
-  overrides: its header reads "N overrides"; under it one row per override
-  path (mono, the value muted, truncated), each with a small "Reset to
-  template" icon button (Lucide `RotateCcw`, tooltip "Reset to template"),
-  and one "Reset all to template" text button. Resetting writes one patch.
-- Under them, "Save as new template..." opens a small popover with a name
-  field and "Save layout"; a refusal shows in the popover. "Apply to
-  template..." opens a popover saying "Layout <name> changes on N slides in
-  this workspace." with Cancel and "Apply to N slides".
-- No drag-to-resize or other override UI on the slide for now.
+- The Slide tab shows no overrides UI: no list of override paths, no reset,
+  no "Save as new template..." or "Apply to template..." control. All of it
+  moved to **Never** (user, 2026-10-13); the template manager for inserting a
+  slide from a layout stays below where the Overrides section used to be.
+- Reading, resetting, saving as a new template and applying to the template
+  are reached from `folio override`, `folio slide promote` and the HTTP
+  routes under "Agents" above; an agent or a shell does what the removed
+  section's rows and buttons used to.
 
 ## Never
 
@@ -218,10 +225,19 @@
 - Writing outside the pack's folder, or a pack file that would not load.
 - Rewriting the whole pack file (its CRLF, indent or number spelling) for a
   promotion.
+- ~~An Overrides section in the Slide tab: a list of override rows, "Reset to
+  template", "Reset all to template", "Save as new template...", "Apply to
+  template..." as browser controls.~~ *(user, 2026-10-13: "dont show
+  overwrite at all")* Removed; reading, resetting, saving as a new template
+  and applying to the template are CLI/HTTP only now (`folio override`,
+  `folio slide promote`), same as before for everything else overrides can
+  do. The removed components moved to
+  `.archive/web-overrides-20261013/`.
 
 ## Status
 
 - No on-slide editing of overrides (drag, resize, font controls).
+- No browser UI for overrides: no list, no reset, no promote controls.
 
 ## Where it lives
 
@@ -230,9 +246,10 @@ problems), `overridepaths.ts` (path edits), `promote.ts` (pack edits), `theme.ts
 (`tableStyleOf` reads `table`), `catalog.ts` (prompt), `slidecheck.ts`;
 `packages/server/src/routes-overrides.ts`, `promote.ts`, `packedit.ts`,
 `checks.ts`;
-`packages/cli/src/overridecmd.ts`; `packages/web/src/slide/LayoutView.tsx`,
-`packages/web/src/editor/OverridesSection.tsx`, `PromoteActions.tsx`;
-`python/folio_client/client.py`.
+`packages/cli/src/overridecmd.ts`; `packages/web/src/slide/LayoutView.tsx`
+(the merged layout still renders); `python/folio_client/client.py`.
+The removed browser UI is archived, not deleted:
+`.archive/web-overrides-20261013/OverridesSection.tsx`, `PromoteActions.tsx`.
 
 ## Checks
 
@@ -246,11 +263,12 @@ table overrides baked into named styles, promote refusals);
 style, a new layout the slide renders identically on, name clashes refused
 with nothing written, apply refused without confirmation and then changing
 every slide);
-`e2e/overrides.mjs` (a box override set through the API moves the slot in
-the page, the overflow warning recomputes, "Reset to template" clears it, an
-invalid override is refused by path; "Save as new template..." adds a layout
-the template manager shows at once and the slide keeps its geometry;
-"Apply to template..." says how many slides change);
+`e2e/overrides.mjs` (a box override set through the HTTP API moves the slot
+in the page, the overflow warning recomputes, clearing it through the API
+returns the note to the template's position, an invalid override is refused
+by path; "Save as new template" over HTTP adds a layout the template manager
+shows at once and the slide keeps its geometry; "Apply to template" over
+HTTP says how many slides change and then changes them);
 `e2e/freeform.mjs` (a deck made without `--template` on the built-in `plain`
 pack; slots added to a `canvas` slide by `folio override` render in the page
 at their boxes, with text, an SVG figure and a table; an added text slot past

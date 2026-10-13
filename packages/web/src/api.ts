@@ -44,8 +44,5 @@ export const api = {
   exportPdf: (deck: string) => call<{ file: string; path: string; slides: number; warnings: number; stale: string[] }>(`${deck}/export-pdf`, { method: "POST", json: {} }),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
-  overrides: (deck: string, id: string) => call<{ layout: string; layoutSlides: string[] }>(`${deck}/slides/${id}/overrides`),
-  promote: (deck: string, id: string, body: { as?: string; intoLayout?: boolean; allSlides?: boolean }) =>
-    call<{ layout: string; created: boolean; slidesChanged: number }>(`${deck}/slides/${id}/promote`, { method: "POST", json: body }),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),
 };

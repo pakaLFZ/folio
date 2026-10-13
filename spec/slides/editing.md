@@ -277,9 +277,10 @@
 
 - ~~Moving or resizing a box, or changing a font or size, on one slide.~~
   *Superseded (user, 2026-10-13, `overrides.md`): a slide may carry
-  overrides; the editor lists and resets them in the Slide tab but has no
-  drag-to-resize or font controls yet. Shapes (2026-10-13) are the
-  exception: they are drawn, moved and resized on the slide.*
+  overrides, set and reset through `folio override` (CLI/HTTP; no browser
+  Overrides section, `overrides.md`), but has no drag-to-resize or font
+  controls yet. Shapes (2026-10-13) are the exception: they are drawn, moved
+  and resized on the slide.*
 - Saving against the revision the slide had at save time: a worker's edit that
   arrived during typing was silently overwritten that way.
 - Rich paste: pasted HTML would bring formatting the markup cannot hold.

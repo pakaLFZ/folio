@@ -14,6 +14,7 @@ export type End = "from" | "to";
 
 export interface ShapeContent {
   kind: ShapeKind;
+  style?: string;
   fill?: string | null;
   stroke?: string | null;
   strokeWidth?: number;

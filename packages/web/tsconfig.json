@@ -6,8 +6,11 @@
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "composite": true,
+    "outDir": "dist"
   },
+  "references": [{ "path": "../core" }],
   "include": ["src", "vite.config.ts"],
   "exclude": ["src/**/.archive"]
 }
