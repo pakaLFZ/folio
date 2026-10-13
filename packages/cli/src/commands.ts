@@ -16,6 +16,7 @@ import { hookCommand, traceCommand } from "./hookcmds.js";
 import { blockCommand } from "./blockcmd.js";
 import { boxCommand } from "./boxcmd.js";
 import { pyCommand } from "./pycmd.js";
+import { doctorCommand } from "./doctor.js";
 import { serveCommand } from "./serve.js";
 import { shapeCommand } from "./shapecmd.js";
 import { textCommand } from "./textcmd.js";
@@ -30,6 +31,7 @@ export type Command = (args: string[]) => Promise<number>;
 
 export const COMMANDS: Record<string, Command> = {
   serve: serveCommand,
+  doctor: doctorCommand,
   "init-deck": initDeckCommand,
   new: newCommand,
   patch: patchCommand,
@@ -77,6 +79,8 @@ export function usage(): string {
   return [
     "usage: folio <command> [options]",
     "",
+    "  doctor [path] [--json]                         check this machine: Node, web build, Chromium, Python and matplotlib,",
+    "                                                 workspace, port; each failure with the command that fixes it (exit 1)",
     "  serve [workspace|deck] [--port N] [--expose]   serve every deck of the workspace",
     "  init-deck <dir> [--template PACK@V] [--title T]  create a deck; without --template, the built-in pack plain@1",
     "  new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker W]",

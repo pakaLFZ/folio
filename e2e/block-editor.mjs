@@ -56,7 +56,7 @@ const card = await until(() => slots()["block:a"]);
 check("a drag with Card picked draws block:a in style card", card?.role === "block" && card.style === "card", JSON.stringify(card));
 check("a block drawn in the editor is a draft (spec/slides/drafts.md), dashed and tagged", card?.draft === true && (await until(() => page.locator('main [data-draft="block:a"]').count())) === 1, JSON.stringify(card?.draft));
 await page.keyboard.type("Typed into the card");
-await page.keyboard.press("Control+s");
+await page.keyboard.press("ControlOrMeta+s");
 const typed = await until(() => props()["block:a"]);
 check("the caret is in the new block and what is typed is saved", typed === "Typed into the card", JSON.stringify(typed));
 
@@ -70,7 +70,7 @@ check("a drag with Code and rust picked draws block:b holding rust", code?.style
 await page.locator('main [data-slot="block:b"] .folio-code').click();
 const area = page.getByLabel("Code of block:b");
 await area.fill("fn main() {\n    let x = 1;\n}");
-await area.press("Control+s");
+await area.press("ControlOrMeta+s");
 const saved = await until(() => (props()["block:b"]?.code ? props()["block:b"] : null));
 check("the code text area saves the code and keeps its language", saved?.code === "fn main() {\n    let x = 1;\n}" && saved.language === "rust", JSON.stringify(saved));
 
@@ -100,7 +100,7 @@ for (const [label, x, prefix] of [["a block", 620, "block:"], ["a text box", 780
   const slot = await until(() => Object.keys(slots()).find((k) => k.startsWith(prefix) && !before.has(k)), 15000);
   const box = page.locator(`main [data-slot="${slot}"] .folio-text`);
   await until(async () => (await box.count()) && (await box.innerText()).trim().length >= "Typed at once".length - 1, 15000);
-  await page.keyboard.press("Control+s");
+  await page.keyboard.press("ControlOrMeta+s");
   const got = await until(() => props()[slot], 15000);
   check(`under a 6x slower CPU, ${label} keeps every character typed straight after the release`, got === "Typed at once", JSON.stringify(got));
 }

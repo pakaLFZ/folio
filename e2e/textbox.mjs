@@ -61,7 +61,7 @@ check("the next box takes the popover's size, colour, background and border", ma
 const focused = await until(() => page.evaluate(() => document.activeElement?.closest("[data-slot]")?.getAttribute("data-slot")));
 check("the caret is in the new box", focused === "text:b", String(focused));
 await page.keyboard.type("Hello box");
-await page.keyboard.press("Control+s");
+await page.keyboard.press("ControlOrMeta+s");
 const typed = await until(() => props()["text:b"] === "Hello box");
 check("what is typed is saved as the box's words", !!typed, JSON.stringify(props()["text:b"]));
 check("with the box selected the popover edits it", (await popover.getAttribute("data-text-options")) === "text:b", await popover.getAttribute("data-text-options"));

@@ -3,16 +3,15 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bin, repo, sleep, start, until, workspace } from "./lib/server.mjs";
+import { bin, python, repo, sleep, start, until, workspace } from "./lib/server.mjs";
 
 const ws = workspace({ decks: [], from: join(repo, "e2e/workspace") });
 const deckDir = join(ws, "decks/hooks");
-const python = process.env.FOLIO_PYTHON ?? "/home/li.fuzhi/venv312-gpu/bin/python";
 const results = [];
 const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"}  ${name}  ${seen}`));
 const cli = (args, input) => execFileSync("node", [bin, ...args], { cwd: ws, input, encoding: "utf8" });
 
-writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+writeFileSync(join(ws, "folio.local.toml"), `[runtimes]\npython = ${JSON.stringify(python)}\n`);
 cli(["init-deck", deckDir, "--template", "probe-pack@1", "--title", "Hook checks"]);
 cli(["new", deckDir, "--template", "grid", "--worker", "t"]);
 let server = null;

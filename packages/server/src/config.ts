@@ -3,7 +3,8 @@
  * git-ignored `folio.local.toml` (interpreter paths live there).
  */
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { homedir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { parse } from "smol-toml";
 
 export interface WorkspaceConfig {
@@ -50,10 +51,21 @@ export function loadConfig(root: string): WorkspaceConfig {
     concurrency: Number(pick("queue", "concurrency", 4)),
     perHook: Number(pick("queue", "per_hook", 2)),
     memoryMb: pick("queue", "memory_mb", null) === null ? null : Number(pick("queue", "memory_mb", null)),
-    runtimes: { ...(base.runtimes ?? {}), ...(local.runtimes ?? {}) },
+    runtimes: runtimePaths({ ...(base.runtimes ?? {}), ...(local.runtimes ?? {}) }, abs),
     user: pick("workspace", "user", "user"),
     showDeckList: pick("editor", "show_deck_list", false) === true,
   };
+}
+
+/**
+ * Runtime paths as the filesystem reads them: `~/` is the home folder and a
+ * relative path is relative to the workspace root, not to the current folder.
+ *
+ * @returns the table with every value made absolute.
+ */
+function runtimePaths(runtimes: Record<string, string>, root: string): Record<string, string> {
+  const absolute = (p: string) => (p === "~" || /^~[\\/]/.test(p) ? join(homedir(), p.slice(1)) : isAbsolute(p) ? p : resolve(root, p));
+  return Object.fromEntries(Object.entries(runtimes).map(([name, p]) => [name, absolute(String(p))]));
 }
 
 /**

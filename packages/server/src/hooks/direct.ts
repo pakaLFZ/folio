@@ -110,7 +110,7 @@ export async function runDirect(o: { workspace: Workspace; hook: LoadedHook; cal
   const ext = o.fresh ? null : adoptCached(job.key, o.others, o.cache);
   if (ext) return { record: null, cached: true, file: figurePath(o.cache, job.key, ext), trace: readTrace(o.cache, job.key), issues };
   const runtime = resolveRuntime(o.hook, o.workspace.config.runtimes);
-  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] ${runtime.runtime} = "<path to a Python 3 with matplotlib>"`);
+  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] ${runtime.runtime} = "<path to a Python 3 with matplotlib>"; folio doctor says which Python it finds`);
   const target = o.fresh ? { dir: o.cache.dir, stateDir: mkdtempSync(join(tmpdir(), "folio-fresh-")) } : o.cache;
   const record = await runSpawn({ store: target, job, hook: o.hook, exe: runtime.exe, signal: new AbortController().signal, memoryMb: o.workspace.config.memoryMb, ...(o.call.format ? { format: o.call.format } : {}) });
   const found = cachedExt(target, job.key);

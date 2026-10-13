@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findPython } from "../src/hooks/findpython.js";
 import { describe, expect, it } from "vitest";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
@@ -11,7 +12,7 @@ import { pageTraces, slotTrace } from "../src/hooks/slottrace.js";
 import { recordTableDrawn } from "../src/hooks/tablefiles.js";
 import { readTrace } from "../src/hooks/trace.js";
 
-const python = [process.env.FOLIO_PYTHON, "/home/li.fuzhi/venv312-gpu/bin/python3", "/usr/bin/python3"].find((p) => p && existsSync(p));
+const python = process.env.FOLIO_PYTHON ?? findPython()?.exe;
 const UPPER = `import json, sys
 r = json.load(sys.stdin)
 t = r["input"]

@@ -91,8 +91,10 @@
   quickstart` first, and the four things agents get wrong: run folio from the
   workspace root (the folder holding `folio.toml`); a figure is a path
   relative to the deck, so a picture from elsewhere is copied into
-  `decks/<deck>/fig/` and written `fig/name.png`; set `[runtimes] python` in
-  `folio.local.toml`, or every hooked text slot reports FOLIO-HOOK-006; write
+  `decks/<deck>/fig/` and written `fig/name.png`; run `folio doctor` and fix
+  each FAIL (hooks use `[runtimes] python` in `folio.local.toml`, else python3
+  or python on PATH; with neither every hooked text slot reports
+  FOLIO-HOOK-006, 2026-10-14); write
   each slide in one call with `folio new ... --props`. The skill stays under
   about 120 lines.
 - `folio prompt` ends with: "Keep a watch on the user's comments: `folio
@@ -102,9 +104,10 @@
 
 - `folio quickstart` prints a short (under 80 lines), runnable walk-through
   from nothing to a pptx, each step one command and one line of why, in this
-  order: set the Python runtime in `folio.local.toml` (any Python 3,
-  matplotlib for figure hooks; unset, text shows as written and `shot`
-  reports FOLIO-HOOK-006); `folio init-deck decks/<deck> --template
+  order: `folio doctor`, fixing each FAIL, with the Python runtime set in
+  `folio.local.toml` or found on PATH (3.9 or later, matplotlib for figure
+  hooks; with neither, text shows as written and `shot` reports
+  FOLIO-HOOK-006; doctor first since 2026-10-14); `folio init-deck decks/<deck> --template
   PACK@V --title T`; arm `folio watch --deck decks/<deck> --for
   comments,answers` with one worker name for every write; `folio layouts
   <deck>`; a title slide with `folio new ... --props -` and a heredoc; a

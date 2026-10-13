@@ -39,7 +39,7 @@ function folderDigest(dir: string): string {
   const walk = (d: string): void => {
     for (const name of readdirSync(d).sort()) {
       const path = join(d, name);
-      if (name === "__pycache__") continue;
+      if (name === "__pycache__" || name === ".DS_Store") continue;
       if (statSync(path).isDirectory()) walk(path);
       else hash.update(`${path.slice(dir.length)}\0`).update(readFileSync(path));
     }

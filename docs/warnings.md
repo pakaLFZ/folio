@@ -120,7 +120,7 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 ## FOLIO-HOOK-006
 
 - Severity: error; kind: fail; source: hook
-- Message: Runtime <runtime> is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] <runtime> = "<path to a Python 3 with matplotlib>".
+- Message: Runtime <runtime> is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] <runtime> = "<path to a Python 3 with matplotlib>". For python, a python3 or python on PATH is used when nothing is set; folio doctor says which it finds.
 
 ## FOLIO-HOOK-007
 

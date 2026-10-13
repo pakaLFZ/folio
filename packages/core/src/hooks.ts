@@ -33,6 +33,8 @@ export interface RunRecord {
   issues?: { jsonPath: string; reason: string }[];
   size?: { w: number; h: number; ew: number; eh: number };
   detail?: string;
+  /** The interpreter that ran the hook, named in an unmet-requirement warning. */
+  interpreter?: string;
   at: string;
 }
 
@@ -199,7 +201,7 @@ export function hookWarnings(record: RunRecord, location: FolioLocation, at: str
   if (record.status === "exit" || record.status === "error") add("FOLIO-HOOK-002", { hook, exit: record.exit ?? "none" });
   if (record.status === "timeout" || record.status === "signal") add("FOLIO-HOOK-003", { hook, seconds: Math.round(record.seconds) });
   if (record.status === "runtime") add("FOLIO-HOOK-006", { runtime: record.detail ?? "?" });
-  if (record.status === "requirement") add("FOLIO-HOOK-009", { hook, requirement: record.detail ?? "?", runtime: "python" });
+  if (record.status === "requirement") add("FOLIO-HOOK-009", { hook, requirement: record.detail ?? "?", runtime: record.interpreter ? `python (${record.interpreter})` : "python" });
   if (record.status === "output") add("FOLIO-HOOK-012", { hook, reason: record.detail ?? "it returned nothing usable" });
   if (record.status === "size" && record.size) add("FOLIO-HOOK-005", { w: record.size.w, h: record.size.h, ew: record.size.ew, eh: record.size.eh });
   record.warnings.forEach((w, i) => add("FOLIO-HOOK-004", { hook, text: w.field ? `${w.warning} (${w.field})` : w.warning }, `${hook}#${i}:${w.field ?? ""}`));

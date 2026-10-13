@@ -14,6 +14,7 @@ export * from "./routes-deck.js";
 export * from "./hooks/state.js";
 export * from "./hooks/runner.js";
 export * from "./hooks/runtime.js";
+export * from "./hooks/findpython.js";
 export * from "./hooks/slots.js";
 export * from "./hooks/service.js";
 export * from "./hooks/routes.js";
