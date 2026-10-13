@@ -160,7 +160,7 @@ async function waitStream(base: string, token: string, id: string, timeoutMs: nu
 }
 
 /** One SSE frame as `{type, data}`: the `hello` greeting or a stream message. */
-function frameMessage(frame: string): { type: string; data: unknown } | null {
+export function frameMessage(frame: string): { type: string; data: unknown } | null {
   const lines = frame.split("\n");
   const data = lines.find((l) => l.startsWith("data: "))?.slice(6);
   if (lines.some((l) => l === "event: hello")) return { type: "hello", data: null };

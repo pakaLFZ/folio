@@ -18,6 +18,8 @@ import { textCommand } from "./textcmd.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
+import { eventWatchCommand } from "./eventwatch.js";
+import { skillCommand } from "./skillcmd.js";
 
 export type Command = (args: string[]) => Promise<number>;
 
@@ -40,6 +42,8 @@ export const COMMANDS: Record<string, Command> = {
   codes: codesCommand,
   status: statusCommand,
   viewing: viewingCommand,
+  watch: eventWatchCommand,
+  skill: skillCommand,
   queue: queueCommand,
   comments: commentsCommand,
   comment: commentCommand,
@@ -92,6 +96,11 @@ export function usage(): string {
     "  viewing [path] [--json] [--wait-change [--since V]] [--timeout S]  the deck, slide and selection open in the editor now,",
     "                                                 most recently active visible tab first; --wait-change waits for the next change,",
     "                                                 or the first after --since V (the version --json gave); exit 4 at --timeout",
+    "  watch [path] [--deck D] [--for comments,answers,viewing] [--since TIME] [--once] [--timeout S] [--json]",
+    "                                                 one line per comment, thread message, reopen, hold or answer from the user,",
+    "                                                 never an agent's own; runs until killed; --once exits 0 after the first line;",
+    "                                                 --since TIME (a line's first field) prints what came after it first; exit 4 at --timeout",
+    "  skill show | install [--project | --user] [--force]  the folio agent skill: print it, or copy it to .claude/skills/folio/",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
     "  comment next [--worker W]                      claim the top card of the queue and print it",
