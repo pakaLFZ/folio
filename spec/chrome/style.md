@@ -53,6 +53,11 @@
   closed. u break this. fix." Red marked the page counter (previous, "1 / 2",
   next); blue marked the Edit / Comment / View pill, moved out of the rail's
   column to the top of the canvas beside the rail. *(user, 2026-10-12)*
+- "get rid of tooltip for left and right panel open and close button"
+  *(user, 2026-10-13)*: the rail toggle and the panel toggle carry no `Tip`
+  tooltip; each keeps its `aria-label` ("Toggle slides", "Toggle panel") for
+  accessibility. Every other corner button (Home, Copy deck id, Export PDF,
+  Inbox, Theme) keeps its tooltip.
 - "if the panel is closed, they are align left just next to panel open button.
   when left panel is opened, they stay to the right of the left panel" (the
   mode pill). *(user, 2026-10-12)*
@@ -524,6 +529,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - A visible grip, bar or dots on a pane's edge at rest; a toggle that moves
   or resizes when a pane is resized; a scene narrower than 320 px between
   open panes; resizing below 900 px.
+- A `Tip` tooltip on the rail toggle or the panel toggle. *(user, 2026-10-13:
+  "get rid of tooltip for left and right panel open and close button")* Each
+  keeps its `aria-label` instead.
 
 ## Where it lives
 
