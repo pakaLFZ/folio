@@ -385,7 +385,11 @@ const panel = page.locator('aside[aria-label="Comment chat"]');
 await panel.waitFor();
 const position = await panel.evaluate((el) => getComputedStyle(el).position);
 const widthsAfter = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
-check("opening a comment floats the panel over the board without changing a column's width", position === "fixed" && JSON.stringify(widthsBefore) === JSON.stringify(widthsAfter), `position ${position}; widths before ${widthsBefore.map(Math.round)} after ${widthsAfter.map(Math.round)}`);
+check("opening a comment floats the panel over the board without changing a column's width", (position === "fixed" || position === "absolute") && JSON.stringify(widthsBefore) === JSON.stringify(widthsAfter), `position ${position}; widths before ${widthsBefore.map(Math.round)} after ${widthsAfter.map(Math.round)}`);
+
+const panelTop = (await panel.boundingBox()).y;
+const columnTop = (await page.locator("main > section").first().boundingBox()).y;
+check("the panel's top lines up with the columns' top, not the window top", Math.abs(panelTop - columnTop) <= 1, `panel top ${panelTop}, column top ${columnTop}`);
 
 await page.keyboard.press("Escape");
 const closedByEscape = await panel.waitFor({ state: "detached", timeout: 2000 }).then(() => true, () => false);

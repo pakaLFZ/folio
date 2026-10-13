@@ -25,7 +25,7 @@ export function questionLink(row: Pick<InboxRow, "deck" | "id" | "slide">): stri
 export function QuestionPanel({ row, onClose }: { row: InboxRow; onClose: () => void }) {
   const q = useQuestion(row.deck, row.id);
   return (
-    <aside aria-label="Questionnaire" className="glass fixed inset-0 z-[25] flex flex-col sm:inset-auto sm:bottom-3 sm:right-3 sm:top-3 sm:w-[380px] sm:rounded-pane">
+    <aside aria-label="Questionnaire" className="glass fixed inset-0 z-[25] flex flex-col sm:absolute sm:inset-auto sm:bottom-3 sm:right-3 sm:top-0 sm:w-[380px] sm:rounded-pane">
       <header className="flex items-center gap-1 px-3 pb-1 pt-2.5">
         <p className="min-w-0 flex-1 truncate text-[13px] font-medium">{row.deckTitle} {row.slide ? <span className="num text-[11px] font-normal text-ink-faint">{row.slide}</span> : null}</p>
         <Tip label="Open in the editor"><Button asChild size="iconSm" aria-label="Open in the editor"><a href={questionLink(row)}><ExternalLink /></a></Button></Tip>
