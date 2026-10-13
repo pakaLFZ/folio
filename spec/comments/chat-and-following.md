@@ -29,6 +29,9 @@
   unread reply from the agent (the top-right inbox icon badged 1), a blue
   circle at the card's top-left corner: "add a bell icon here (in the closed
   state) to show that there is a new response" *(user, 2026-10-13)*.
+- A marked-up screenshot of the board's chat panel header, its follow bell
+  struck through in red: "change the bell here to check icon to make it
+  resolve button. then make input bar always at bottom" *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -50,8 +53,12 @@
 - An issue in the Comments tab is its first message as a bubble; selected,
   it adds the rest of the chat and the input bar (see
   `region-comments.md`). It has no header row, so no number, status or bell
-  *(superseded 2026-10-12: the header row with the bell)*. The bell lives in
-  the board's chat panel header, and `folio comment follow` works as before.
+  *(superseded 2026-10-12: the header row with the bell)*. The board's chat
+  panel header no longer carries a bell either *(superseded 2026-10-13, see
+  below)*; following a comment from the browser is gone, and `folio comment
+  follow|unfollow <cid> --worker W` is now the only way to change it
+  (automatic following — the user follows what they create, a worker what it
+  claims or replies to — still applies).
 - **Each issue is a card** with a hairline border (`--color-line`) and the
   card radius (`--radius-card`), no fill at rest, 10 px padding, and the
   standard 8 px gap between cards. Hover darkens the border to
@@ -116,11 +123,30 @@
   drop. New messages appear live and the panel scrolls to them. A modified
   click on a card opens its slide instead. The editor's Comments tab draws a
   thread with the same chat.
-- The panel's header names the deck, slide, slots and followers, with the
-  follow bell, a link to open the comment on its slide, and Close.
+- The panel's header names the deck, slide, slots and followers, with a
+  Resolve button (the Check icon, tooltip and aria-label "Resolve"), a link to
+  open the comment on its slide, and Close. *(Supersedes: a follow bell in
+  that spot, replaced 2026-10-13.)* Resolve does exactly what dragging a card
+  to Done, the board's card-level Resolve icon and the Comments tab's hover
+  Resolve icon all do: it moves the comment to the Done column and sets its
+  status to `resolved` (`CommentService.move` to `"done"`, which calls
+  `setStatus(..., "resolved", ...)`), through the same `POST
+  api/inbox/move {deck, id, column: "done"}` the board's drag-to-Done and
+  card button use. It is hidden once the comment is resolved, matching the
+  board card (no Resolve icon in the Done column) and the Comments tab (no
+  Resolve icon in View mode, and the chat's own foot already reads "Resolved.
+  Reopen it to write again." in place of the input bar).
+- **The input bar sits pinned to the panel's bottom at all times**: the chat's
+  column (`Chat`, non-`compact`) stretches to the panel's full height, so its
+  message list (not the bar) is what grows and scrolls, newest message
+  visible, with auto-scroll on a new message as before. A short thread no
+  longer leaves the bar floating mid-pane under the last message; a long
+  thread scrolls behind a bar that never moves. *(user, 2026-10-13)*
 - A comment keeps `followers`. The user follows what they create; a worker
-  follows what it claims or replies to. The bell, or `folio comment
-  follow|unfollow <cid> --worker W`, changes it.
+  follows what it claims or replies to. `folio comment follow|unfollow <cid>
+  --worker W` changes it; there is no browser control for following any
+  longer; the only one that existed, the board's chat panel bell, is gone as
+  of 2026-10-13, replaced there by Resolve.
 - Unread counts (the board's header, the editor's inbox button, the landing
   page) and unread dots come only from followed comments. Opening a chat marks
   it read. With the browser's permission, a new message from someone else in
@@ -156,6 +182,12 @@
   side or the slide tab. *(user, 2026-10-13)*
 - An unread bell shown when the newest message is the user's own, or one that
   survives the card being opened. *(user, 2026-10-13)*
+- A follow bell in the board's chat panel header (removed 2026-10-13,
+  replaced by Resolve); `FollowBell` and `setFollowing` as browser components
+  — following is CLI-only now (`folio comment follow|unfollow`).
+- An input bar that sits wherever the thread happens to end, floating under a
+  short thread's last message instead of pinned to the panel's bottom
+  (fixed 2026-10-13: the chat column fills the panel's height).
 
 - An effect whose body returns a value: Chromium's `scrollIntoView` now
   returns a promise, and React called it as a cleanup ("destroy is not a
@@ -165,22 +197,30 @@
 
 `packages/web/src/ui/InputBar.tsx`, `packages/web/src/comments/Chat.tsx`,
 `Composer.tsx` (the new comment's bar), `CommentsTab.tsx` (the issue list,
-the unread bell), `useComments.ts` (`send`, `useUnread`), `packages/web/src/inbox/ChatPanel.tsx`,
-`notify.ts`, `packages/server/src/comments/service.ts` (`follow`),
+the unread bell), `useComments.ts` (`send`, `useUnread`),
+`packages/web/src/inbox/ChatPanel.tsx` (the Resolve button), `inboxData.ts`
+(`moveCard`, shared with the board's drag and card-level Resolve), `notify.ts`,
+`packages/server/src/comments/service.ts` (`follow`, `move`),
 `packages/server/src/comments/routes.ts` (`GET /api/inbox`, `POST
-/api/inbox/read`), `packages/cli/src/watchcmd.ts`, `packages/core/src/comments.ts`
-(`withFollower`), `inbox.ts` (`following`, `inboxIndex`'s `unread`).
+/api/inbox/read`), `packages/cli/src/watchcmd.ts`,
+`packages/core/src/comments.ts` (`withFollower`), `inbox.ts` (`following`,
+`inboxIndex`'s `unread`).
 
 ## Checks
 
 `e2e/chat.mjs`: an agent follows; `watch --until-reply` prints the user's
 message typed in the board's panel and exits 0; the agent's reply appears live
-on the agent's side; after unfollowing, a new message leaves the unread total
-and the dot unchanged. The input bar: empty, its field is one line high
-(within 2 px); three lines make it about three lines high; cleared, one line
-again; it is the thread reply in the Comments tab and the board's chat; Enter
-sends and Shift+Enter does not; the bell in the board's chat panel follows
-and unfollows. `e2e/comments.mjs`: a Comments tab issue has no bell or status
+on the agent's side; after unfollowing (via `folio comment unfollow --worker
+user`), a new message leaves the unread total and the dot unchanged. The
+input bar: empty, its field is one line high (within 2 px); three lines make
+it about three lines high; cleared, one line again; it is the thread reply in
+the Comments tab and the board's chat; Enter sends and Shift+Enter does not;
+the panel's header carries a Resolve button, not a bell, and clicking it
+moves the card to Done (`comment.status === "resolved"`) and hides the
+button; with a short thread (one message) the input bar's bottom edge sits
+against the panel's own bottom edge, and it still does with a long thread
+(enough messages to scroll), where the list, not the bar, holds the scroll.
+`e2e/comments.mjs`: a Comments tab issue has no bell or status
 text; the tab's top input bar sends a whole-slide comment (no region) that
 appears in the list at once, lines up with the issue cards' left and right
 edges, and is absent in View mode; with no comments the tab shows only the

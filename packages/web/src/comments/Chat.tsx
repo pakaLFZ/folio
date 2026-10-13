@@ -5,41 +5,16 @@
  * The bell follows the thread: its new messages count as unread and can raise
  * a browser notification.
  */
-import { Bell, BellOff } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { FolioComment } from "@folio/core";
 import { call } from "../api";
 import { at } from "../boot";
-import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { InputBar } from "../ui/InputBar";
-import { Tip } from "../ui/tooltip";
 import { AttachmentList } from "./Composer";
 import { uploadFile, type Upload } from "./useComments";
 
 export const USER = "user";
-
-/**
- * Follow or unfollow a comment as the user.
- *
- * @returns resolves when the server has recorded it.
- */
-export async function setFollowing(deck: string, cid: string, follow: boolean): Promise<void> {
-  if (follow && typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
-  await call(`${deck}/comments/${cid}/follow`, { method: "POST", json: { follow } });
-}
-
-/** The follow bell. */
-export function FollowBell({ comment }: { comment: FolioComment }) {
-  const following = (comment.followers ?? [comment.thread[0]?.author]).includes(USER);
-  return (
-    <Tip label={following ? "Following: new messages count as unread. Press to stop." : "Follow this chat"}>
-      <Button size="iconSm" aria-pressed={following} aria-label={following ? "Unfollow" : "Follow"} onClick={() => void setFollowing(comment.deck, comment.id, !following)}>
-        {following ? <Bell /> : <BellOff className="text-ink-faint" />}
-      </Button>
-    </Tip>
-  );
-}
 
 type Message = FolioComment["thread"][number];
 
@@ -91,7 +66,7 @@ export function Chat({ comment, compact = false, from = 0, reply = true, openOnC
   }, [comment.id, comment.thread.length]);
   const send = async (text: string, uploads: Upload[]) => void (await call(`${comment.deck}/comments/${comment.id}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-2">
+    <div className={cn("flex min-h-0 min-w-0 flex-col gap-2", !compact && "h-full")}>
       <ol className={cn("flex flex-col gap-2", compact ? "" : "min-h-0 flex-1 overflow-y-auto px-1")} aria-live="polite">
         {comment.thread.slice(from).map((m, i) => <MessageItem key={from + i} comment={comment} message={m} index={from + i} openOnClick={openOnClick} />)}
         <div ref={end} />

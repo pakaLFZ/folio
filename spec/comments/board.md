@@ -250,8 +250,9 @@
   2026-10-12; the column names say it).
 - An Author filter on the board (removed 2026-10-12; `folio inbox` and the
   API keep their own query).
-- A Following filter on the board (removed 2026-10-12); a comment is still
-  followed by the bell in the board's chat panel.
+- A Following filter on the board (removed 2026-10-12); following is CLI-only
+  now (`folio comment follow|unfollow`) since the board's chat panel bell was
+  itself replaced by Resolve on 2026-10-13, see `chat-and-following.md`.
 - A slot filter ("Any slot") on the board (removed 2026-10-12); agents
   filter by slot with `folio comment search --slot`.
 - An Every deck grid link on the board (replaced 2026-10-12 by the return
