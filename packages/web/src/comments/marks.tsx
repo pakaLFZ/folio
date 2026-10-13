@@ -8,6 +8,23 @@ import type { Box, Mark } from "@folio/core";
 export const MARK_INK = "#0b0b0b";
 
 /**
+ * A dashed rectangle that auto-contrasts with the background: a solid white
+ * stroke a touch wider with no dash, under the ink dash on top. The dark
+ * dashes read on a light background; the white between and around them reads
+ * on a dark one. Used for the region border, live and while dragging.
+ *
+ * @param props.box - [x, y, w, h] in canvas units.
+ */
+export function DashedRect({ box: [x, y, w, h], fill = "none" }: { box: [number, number, number, number]; fill?: string }) {
+  return (
+    <>
+      <rect x={x} y={y} width={w} height={h} fill={fill} stroke="#ffffff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke={MARK_INK} strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+    </>
+  );
+}
+
+/**
  * The SVG of one mark.
  *
  * @param mark - the mark.
@@ -43,7 +60,7 @@ export function MarkShape({ mark, weight = 2 }: { mark: Mark; weight?: number })
 export function MarksLayer({ canvas, region, marks, dim = false, children }: { canvas: { w: number; h: number }; region: Box | null; marks: Mark[]; dim?: boolean; children?: React.ReactNode }) {
   return (
     <svg viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: dim ? 0.35 : 1, pointerEvents: "none" }}>
-      {region ? <rect x={region[0]} y={region[1]} width={region[2]} height={region[3]} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeWidth={1.25} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" /> : null}
+      {region ? <DashedRect box={region} fill="rgb(0 0 0 / 0.04)" /> : null}
       {marks.map((m, i) => <MarkShape key={i} mark={m} />)}
       {children}
     </svg>

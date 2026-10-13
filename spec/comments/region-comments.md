@@ -43,6 +43,10 @@
   cursor tool, so that we can select text and edit" *(user, 2026-10-12)*.
 - Written as a comment on a slide: "for input row add a shadow effect when its
   floating" *(user, 2026-10-13)*.
+- "edit so that the selection tool's dash auto contrast with the background"
+  *(user, 2026-10-14)*. Reading: the dashed region border is near-black ink
+  only, so it disappears on a dark slide background or figure; it must read
+  on any background without the user choosing a colour.
 
 ## Behaviour
 
@@ -162,6 +166,16 @@
   board order. Queue first, by rank, top first: the order `folio comment
   next` claims them; then In progress, Review and Held. Dragging a card on the
   board changes its rank, and the list follows live.
+- **The dash auto-contrasts with the background** *(user, 2026-10-14)*: the
+  region's dashed border (in `MarksLayer` and the region being dragged in
+  `Sketch.tsx`), drawn by one shared `DashedRect` helper so the two never
+  drift, is two strokes on the same box: first a solid white stroke a touch
+  wider with no `strokeDasharray`, then the ink dash on top. The dark dashes
+  read on a light background, the white showing between and around them
+  reads on a dark one. The white underlay is never dashed itself, so it never
+  doubles the count of dashed rectangles a check (or the screenshot hiding)
+  looks for, and it is hidden everywhere the dashed border itself is hidden
+  (the region screenshot).
 - **On the slide, only the selected issue.** In Edit, with any tool, the slide shows
   the selected issue's region (dashed) and its sketch marks, and the user's
   own draft while composing. Other issues draw nothing; with none selected,

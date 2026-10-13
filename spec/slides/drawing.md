@@ -95,7 +95,12 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   popover's options, kept to the fields the kind takes) in one write, under
   the next free name (`shape:a` ... `shape:z`, then `shape:aa`), selects the
   new shape and goes back to the Cursor, the popover now editing the new
-  shape. A drag under 4 pt draws nothing. Escape cancels the drag.
+  shape. A drag under 4 pt draws nothing. Escape cancels the drag. The
+  dashed outline drawn while dragging auto-contrasts with the background
+  *(user, 2026-10-14: "edit so that the selection tool's dash auto contrast
+  with the background")*: under the ink dash, the same box is drawn once
+  more as a solid white stroke, a touch wider, with no dash, so it reads on
+  a dark background or figure as well as a light one.
 - **Select and edit** (Cursor tool). Clicking a shape selects it: its box
   shows a 1 px ink outline with eight square handles (rectangle, ellipse), or
   a handle at each end (arrow, line). Dragging the shape moves it; a handle

@@ -11,7 +11,7 @@
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import { slideLayout, type Box, type Layout, type Mark, type Pack } from "@folio/core";
 import type { DeckState } from "../editor/deckState";
-import { MarkShape, MarksLayer, MARK_INK } from "./marks";
+import { DashedRect, MarkShape, MarksLayer } from "./marks";
 import { eraseDraft } from "./erase";
 import eraserCursor from "./eraser-cursor.svg?url";
 import selectCursor from "./select-cursor.svg?url";
@@ -67,7 +67,7 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
       {focused ? <MarksLayer canvas={pack.canvas} region={focused.region} marks={focused.marks} /> : null}
       {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} marks={draft.marks} /> : null}
       <svg ref={svg} data-sketch-input={sketching || undefined} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
-        {live && live.tool === "region" && live.points.length > 1 ? <rect {...rectOf(spanBox(live.points[0]!, live.points[live.points.length - 1]!))} fill="rgb(0 0 0 / 0.04)" stroke={MARK_INK} strokeDasharray="5 4" strokeWidth={1.25} vectorEffect="non-scaling-stroke" /> : null}
+        {live && live.tool === "region" && live.points.length > 1 ? <DashedRect box={spanBox(live.points[0]!, live.points[live.points.length - 1]!)} fill="rgb(0 0 0 / 0.04)" /> : null}
         {live && live.tool !== "region" && live.tool !== "eraser" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
       </svg>
     </div>
@@ -106,9 +106,4 @@ function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsM
     } else if (!tiny || live.tool === "pen") model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points }] }));
   };
   return { live, setLive, down, move, up };
-}
-
-/** SVG rect attributes of a box. */
-function rectOf(b: Box) {
-  return { x: b[0], y: b[1], width: b[2], height: b[3] };
 }

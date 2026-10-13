@@ -30,16 +30,32 @@ export function HitArea({ shape, unit, onDown }: { shape: Shape; unit: number; o
   return <rect {...common} x={x} y={y} width={w} height={h} fill="transparent" pointerEvents="all" />;
 }
 
-/** The outline of a shape being drawn. */
+/** The outline of a shape being drawn, auto-contrasting with the background: a solid white stroke under the ink dash. */
 export function Outline({ shape, unit }: { shape: Shape; unit: number }) {
   const [x, y, w, h] = shape.box;
+  const halo = { stroke: HALO, strokeWidth: 1.2 * unit, fill: "none" };
   const stroke = { stroke: FRAME_INK, strokeWidth: unit, strokeDasharray: `${4 * unit} ${3 * unit}`, fill: "none" };
   if (isLinear(shape.content.kind)) {
     const { from, to } = endpoints(shape);
-    return <line data-shape-outline="" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} {...stroke} />;
+    return (
+      <g>
+        <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} {...halo} />
+        <line data-shape-outline="" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} {...stroke} />
+      </g>
+    );
   }
-  if (shape.content.kind === "ellipse") return <ellipse data-shape-outline="" cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...stroke} />;
-  return <rect data-shape-outline="" x={x} y={y} width={w} height={h} {...stroke} />;
+  if (shape.content.kind === "ellipse") return (
+    <g>
+      <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...halo} />
+      <ellipse data-shape-outline="" cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...stroke} />
+    </g>
+  );
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} {...halo} />
+      <rect data-shape-outline="" x={x} y={y} width={w} height={h} {...stroke} />
+    </g>
+  );
 }
 
 /** One square handle, a white fill in an ink ring, the same size at any zoom. */
