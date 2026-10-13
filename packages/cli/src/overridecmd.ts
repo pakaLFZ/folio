@@ -9,6 +9,7 @@ import { editOverrides, overrideEntries, overridesPatch, overrideWriteProblem, r
 import { promoteSlide } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 import { slideDupCommand, slideListCommand, slideMoveCommand, slideRmCommand } from "./slidecmds.js";
+import { restoreCommand } from "./undocmd.js";
 
 const USAGE = "usage: folio override <deck>/<slide> [PATH=JSON ...] [--clear PATH]... [--clear-all] [--rev REV] [--worker NAME] [--json]";
 
@@ -69,6 +70,7 @@ export async function slideCommand(args: string[]): Promise<number> {
   if (sub === "move") return slideMoveCommand(rest);
   if (sub === "dup") return slideDupCommand(rest);
   if (sub === "list") return slideListCommand(rest);
+  if (sub === "restore") return restoreCommand(rest);
   if (sub !== "promote") throw new Error(SLIDE_USAGE);
   const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { as: { type: "string" }, description: { type: "string" }, "keep-slide": { type: "boolean" }, "into-layout": { type: "boolean" }, "all-slides": { type: "boolean" }, worker: { type: "string" }, json: { type: "boolean" } } });
   const ref = positionals.length >= 2 ? { deck: positionals[0]!, slide: positionals[1]! } : positionals[0] ? splitSlideRef(positionals[0]) : null;

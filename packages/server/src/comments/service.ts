@@ -4,6 +4,7 @@
  * and the slide; a reply on a changed slide adds a new pair, so the thread
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
+import { readFileSync } from "node:fs";
 import {
   clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideLayout, slideRoot, textSlots,
   type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark, type QuestionRef,
@@ -11,8 +12,9 @@ import {
 import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
 import { readSlideState } from "../hooks/state.js";
+import { refreshDerivedComment } from "../undo.js";
 import { claimUploads } from "./attachments.js";
-import { archiveComment, freshCommentId, listComments, readComment, unarchiveComment, writeComment } from "./store.js";
+import { archiveComment, commentPath, freshCommentId, listComments, readComment, unarchiveComment, writeComment } from "./store.js";
 
 export interface ShotTaker {
   capture: (store: DeckStore, comment: FolioComment, tag: string) => Promise<{ region: string; slide: string } | null>;
@@ -102,7 +104,10 @@ export class CommentService {
     if (!shots || !fresh || !fresh.thread[index]) return false;
     fresh.thread[index] = { ...fresh.thread[index]!, shots };
     if (index === 0) fresh.shots = shots;
+    const path = commentPath(store, cid);
+    const before = path ? readFileSync(path) : null;
     writeComment(store, fresh);
+    if (path && before) refreshDerivedComment(store, path, before);
     this.changed(store, fresh);
     return true;
   }

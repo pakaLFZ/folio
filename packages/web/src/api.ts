@@ -74,4 +74,5 @@ export const api = {
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),
+  history: (deck: string, direction: "undo" | "redo") => call<{ ops: string[]; files: string[] }>(`${deck}/${direction}`, { method: "POST" }),
 };

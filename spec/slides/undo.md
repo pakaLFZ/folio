@@ -42,7 +42,9 @@
   `slides/`, and the order is restored), as one revision-checked write, then
   moves the entry onto the redo list. Redo does the reverse. Both are logged
   in `.folio/log/<date>.jsonl` as op `undo` or `redo` with the entry's ops.
-  Live tabs see the change through the usual events.
+  A file created by the user is moved into a dated `.archive/` beside its
+  original location on undo; redo writes it back. Live tabs see the change
+  through the usual events.
 - **Never overwrite someone else's write.** If any file the entry touched no
   longer has the entry's after revision (an agent or the CLI changed it
   since), the undo is refused, nothing is written, the entry is left where it
@@ -68,18 +70,35 @@
 
 ## Status
 
-- Not built yet (2026-10-14).
+- Implemented: server history, revision checked undo and redo, editor keys,
+  CLI undo, redo and archived slide restore. History holds the last 200 user
+  writes per deck and survives reloads and tabs.
 
 ## Where it lives
 
-To be filled in by the implementation: the server's undo store and routes,
-the web app's key handling, and the CLI commands.
+`packages/server/src/write-recording.ts` holds the request's AsyncLocalStorage
+context. `fsutil.ts` captures before bytes when an atomic write or move first
+touches a deck file; `server.ts` captures after bytes for those paths on success.
+No deck is scanned, and writes outside the context are not attributed to the
+user. `.folio/` and `.shots/` are excluded. `undo.ts` stores entries and applies
+revision checked undo, redo and restore; `deckstore.ts` stores each archived
+slide's former predecessor beside its copy. All editor write
+routes, including `routes-deck.ts`, `routes-overrides.ts` and
+`comments/routes.ts` (including workspace inbox actions), pass through it.
+`comments/service.ts` refreshes entries after derived screenshots arrive.
+`packages/web/src/editor/ShapeTools.tsx`
+handles deck keys, `deckState.ts` and `packages/web/src/api.ts` call the
+server; the former `boxHistory.ts` is removed and box writes use `shapeWrites.ts`.
+`packages/cli/src/undocmd.ts` implements the commands, dispatched by
+`commands.ts` and `overridecmd.ts`.
 
 ## Checks
 
-- Unit: an entry with several files undoes and redoes all of them; a file
-  changed by another worker since makes the undo refuse with nothing written;
-  a new write clears redo; the 200-entry cap.
+- Unit: an entry with several files undoes and redoes all of them; a created
+  file is archived on undo; concurrent writes outside the recording context
+  are excluded; unrelated large files are never read; a file changed by
+  another worker since makes the undo refuse with nothing written; a new write
+  clears redo; the 200-entry cap.
 - e2e: archive a slide in the editor, Ctrl+Z brings it back in its place,
   Ctrl+Y archives it again; a reorder, a text edit, a box move, an override
   change and a comment resolve each undo and redo; a reload keeps the
@@ -87,3 +106,9 @@ the web app's key handling, and the CLI commands.
   between makes the undo refuse and leaves the agent's change.
 - CLI: `folio slide restore` puts an archived slide back at its old place and
   refuses an existing slide by name.
+
+`packages/server/test/undo.test.ts` covers multi-file entries, stale writes,
+redo clearing and the cap. `e2e/undo.mjs` covers browser keys across tabs and
+reloads, archive, reorder, text, box and override edits, comment sending,
+resolution and inbox moves, agent conflicts and CLI commands; it is in
+`e2e/run-all.sh`.

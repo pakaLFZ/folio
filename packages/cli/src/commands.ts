@@ -27,6 +27,7 @@ import { viewingCommand } from "./viewingcmd.js";
 import { eventWatchCommand } from "./eventwatch.js";
 import { quickstartCommand, skillCommand } from "./skillcmd.js";
 import { vocabCommand } from "./vocabcmds.js";
+import { undoCommand } from "./undocmd.js";
 
 export type Command = (args: string[]) => Promise<number>;
 
@@ -41,6 +42,8 @@ export const COMMANDS: Record<string, Command> = {
   show: showCommand,
   override: overrideCommand,
   slide: slideCommand,
+  undo: (args) => undoCommand(args, "undo"),
+  redo: (args) => undoCommand(args, "redo"),
   shape: shapeCommand,
   block: blockCommand,
   text: textCommand,
@@ -97,6 +100,8 @@ export function usage(): string {
     "  show <deck>/<id>                               print a slide and its revision",
     "  override <deck>/<id> [PATH=JSON ...] [--clear PATH] [--clear-all]  read, set or clear the slide's overrides of its template",
     "  slide rm <deck> <id>[,<id>...]                 archive slides (never deleted; moved to slides/.archive/<date>/)",
+    "  slide restore <deck> <id>                      restore the newest archived copy at its old place",
+    "  undo <deck> | redo <deck>                      undo or redo the user's last deck write",
     "  slide move <deck> <id> --to N | --after ID | --before ID  reorder one slide",
     "  slide dup <deck> <id> [--after ID]             duplicate a slide, by default right after itself",
     "  slide list <deck> [--json]                     id, layout, title text and warning count, in presentation order",

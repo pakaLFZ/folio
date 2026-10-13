@@ -9,7 +9,7 @@
  * Delete is the element key (elementCommands.ts). Every slot of the layout
  * is such a box too (slotBoxes.ts): it is nudged the same way, Enter or F2
  * puts the caret in a selected text slot, and Ctrl+Z / Ctrl+Y undo and redo
- * box edits (boxHistory.ts). Keys act only outside a text slot, an
+ * user writes. Keys act only outside a text slot, an
  * input, a menu or the popover itself, except Escape on the popover's buttons.
  */
 import { Shapes } from "lucide-react";
@@ -21,9 +21,8 @@ import type { DeckState, DeckStore } from "./deckState";
 import { ItemDraftToggle } from "./DraftToggle";
 import { ShapeOptions } from "./ShapeOptions";
 import { contentOps, moved, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
-import { writeShape } from "./shapeWrites";
+import { writeBox, writeShape } from "./shapeWrites";
 import { allItems, boxOps, drawnBox } from "./slotBoxes";
-import { stepBox, writeBox } from "./boxHistory";
 import { clearPreview, showPreview } from "./boxPreview";
 
 const NUDGES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -111,13 +110,11 @@ export function editText(name: string): boolean {
   return true;
 }
 
-/** Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes the last box edit on the slide; undefined when the key is not one of them. */
+/** Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes the last user write on the deck. */
 function historyKey(store: DeckStore, e: KeyboardEvent): boolean | undefined {
   const key = e.key.toLowerCase();
   if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== "z" && key !== "y")) return undefined;
-  const id = store.get().current;
-  if (!id) return false;
-  void stepBox(store, id, key === "y" || e.shiftKey ? "redo" : "undo");
+  void store.historyStep(key === "y" || e.shiftKey ? "redo" : "undo");
   return true;
 }
 
