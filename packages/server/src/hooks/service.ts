@@ -4,8 +4,9 @@
  * Isolation, caps, fairness, the circuit breaker and the canary rollout follow
  * section 4e of the plan; the pure decisions live in @folio/core.
  */
-import { dirname, join } from "node:path";
-import { watch, type FSWatcher } from "chokidar";
+import { join, posix } from "node:path";
+import { toPosix } from "../posixpath.js";
+import { watchTree, type TreeWatcher } from "../treewatch.js";
 import { canonicalJson, isTransient, nextJobs, type FolioWarning, type Job, type RunRecord, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
@@ -14,7 +15,7 @@ import { runSpawn, type LoadedHook } from "./runner.js";
 import { resolveRuntime, unmetRequirement } from "./runtime.js";
 import { flowedHeights, hookedSlots, hookSlotWarnings } from "./slots.js";
 import { readJson } from "../fsutil.js";
-import { settler, slashed } from "../settle.js";
+import { settler } from "../settle.js";
 import { hooksDir, logHook, readSlideState, slotView, writeSlotState, type SlotPhase, type SlotState } from "./state.js";
 import { WarmPool } from "./warm.js";
 import { adoptCached, workspaceCache } from "./direct.js";
@@ -47,7 +48,7 @@ export class HookService {
   readonly ledger: Ledger;
   readonly presence: Presence;
   private readonly warm = new WarmPool();
-  private slideWatcher: FSWatcher | null = null;
+  private slideWatcher: TreeWatcher | null = null;
 
   /**
    * @param app - the server state.
@@ -65,7 +66,7 @@ export class HookService {
    * even when nobody is looking.
    */
   start(): void {
-    this.slideWatcher = watch(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(slashed(p)) });
+    this.slideWatcher = watchTree(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(toPosix(p)) });
     const touch = settler(({ path }) => this.fileSettled(path));
     this.slideWatcher.on("all", (event, path) => event.endsWith("Dir") || touch(path));
     this.app.listen((token, type, data) => {
@@ -84,9 +85,9 @@ export class HookService {
   private fileSettled(path: string): void {
     const decks = [...this.app.workspace.decks.values()];
     const m = /\/([^/]+)\/slides\/([^/.][^/]*)\.json$/.exec(path);
-    const store = m ? decks.find((d) => slashed(d.dir) === dirname(dirname(path))) : undefined;
+    const store = m ? decks.find((d) => toPosix(d.dir) === posix.dirname(posix.dirname(path))) : undefined;
     if (store && m) this.app.slideTouched(store, m[2]!);
-    const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? decks.find((d) => path.startsWith(`${slashed(d.dir)}/`)) : undefined;
+    const deck = path.endsWith("/deck.json") || path.endsWith(".table.json") ? decks.find((d) => path.startsWith(`${toPosix(d.dir)}/`)) : undefined;
     if (deck) this.deckChanged(deck);
   }
 

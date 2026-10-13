@@ -7,8 +7,9 @@
 import { cpSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parsePackRef } from "@folio/core";
+import { fileURLToPath } from "node:url";
 
-export const BUILTIN_PACKS_DIR = new URL("../packs", import.meta.url).pathname;
+export const BUILTIN_PACKS_DIR = fileURLToPath(new URL("../packs", import.meta.url));
 
 /** The pack a deck made without `--template` uses. */
 export const DEFAULT_PACK = "plain@1";

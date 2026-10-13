@@ -5,7 +5,8 @@
  * written here and the screenshots are rendered headless.
  */
 import { readFileSync } from "node:fs";
-import { basename, extname, join, relative, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
+import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { commentLink, commentTurn, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
 import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, type DeckStore } from "@folio/server";

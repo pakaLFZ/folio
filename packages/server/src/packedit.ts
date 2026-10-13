@@ -17,6 +17,7 @@ import { applyEdits, findNodeAtLocation, modify, parseTree, type FormattingOptio
 import { hookSlotProblems, loadPack, namesRemoved, parsePackRef, slideBreaks, type HookDef, type Pack, type SlideRef } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
 import { atomicWrite, dayOf, withLock } from "./fsutil.js";
+import { toPosix } from "./posixpath.js";
 import { loadPackDir } from "./workspace.js";
 
 export type PackEdit =
@@ -153,7 +154,7 @@ function refuseBreaks(handle: PackHandle, after: Pack, slides: SlideRef[], hooks
   if (!handle.pack) return;
   const breaks = slideBreaks(handle.pack, after, slides, Object.keys(handle.hooks), hooksAfter);
   if (!breaks.length) return;
-  const lines = breaks.map((b) => `${b.deck}/${b.slide}: ${b.reason}`);
+  const lines = breaks.map((b) => `${toPosix(b.deck)}/${b.slide}: ${b.reason}`);
   throw new Error(`refused: slides in this workspace would stop rendering:\n  ${lines.join("\n  ")}\nMove those slides to another layout first (folio patch), or keep the name (rename only what no slide uses).`);
 }
 

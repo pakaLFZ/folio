@@ -13,12 +13,12 @@ run w1 > w1.out & run w2 > w2.out & wait
 ids=$(cat w1.out w2.out | awk '{print $1}' | sort)
 created=$(echo "$ids" | grep -c .)
 unique=$(echo "$ids" | sort -u | grep -c .)
-ordered=$(python3 -c "import json;print(len(json.load(open('$D/deck.json'))['order']))")
+ordered=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$D/deck.json', 'utf8')).order.length)")
 echo "created: $created, unique: $unique, in order: $ordered"
 for id in $ids; do echo "[{\"op\":\"add\",\"path\":\"/elements/s/props/caption\",\"value\":\"caption of $id\"}]" | $FOLIO patch $D/$id - --worker w$((RANDOM % 2 + 1)) >/dev/null & done; wait
-ok=$(for id in $ids; do python3 -c "import json;print(json.load(open('$D/slides/$id.json'))['elements']['s']['props'].get('caption')=='caption of $id')"; done | grep -c True)
+ok=$(node -e "const fs = require('fs'); for (const id of process.argv.slice(1)) console.log(JSON.parse(fs.readFileSync('$D/slides/' + id + '.json', 'utf8')).elements.s.props.caption === 'caption of ' + id)" $ids | grep -c true)
 echo "patched correctly: $ok"
-echo "log records by worker: $(cat $D/.folio/log/*.jsonl | python3 -c "import sys,json,collections;print(dict(collections.Counter(json.loads(l)['worker'] for l in sys.stdin)))")"
+echo "log records by worker: $(cat $D/.folio/log/*.jsonl | node -e "const n = {}; for (const l of require('fs').readFileSync(0, 'utf8').split('\n').filter(Boolean)) n[JSON.parse(l).worker] = (n[JSON.parse(l).worker] ?? 0) + 1; console.log(JSON.stringify(n))")"
 [ "$created" = 30 ] && [ "$unique" = 30 ] && [ "$ordered" = 30 ] && [ "$ok" = 30 ] && echo "PASS  30 slides from two workers, all unique, ordered and patched" && exit 0
 echo "FAIL  workers in $W"
 exit 1

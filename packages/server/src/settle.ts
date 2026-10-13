@@ -1,12 +1,14 @@
 /**
  * Settled file changes: a watcher's raw events (several per write, an atomic
  * replace that NTFS reports as unlink then add, a file still being written)
- * become one change per file once it can be read whole, with the content
+ * become one change per file once it can be read whole (its path written
+ * with `/`, `toPosix`), with the content
  * version the browser puts in the file's address.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
+import { toPosix } from "./posixpath.js";
 
 export interface SettleTiming {
   /** How often a file still being written, locked or just gone is read again. */
@@ -32,9 +34,6 @@ export interface Settled {
 }
 
 const PNG_END = Buffer.from([0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
-
-/** A watcher's path with forward slashes, whatever the platform reported. */
-export const slashed = (path: string): string => path.replaceAll("\\", "/");
 
 /** The content version of a file's bytes: the first 16 hex of their sha1. */
 export function contentVersion(bytes: Uint8Array): string {
@@ -109,7 +108,7 @@ export function settler(onSettled: (change: Settled) => void, timing: SettleTimi
     setTimeout(() => check(path, Date.now()), 0).unref();
   };
   return (raw) => {
-    const path = slashed(raw);
+    const path = toPosix(raw);
     start(path);
     setTimeout(() => start(path), timing.confirmMs).unref();
   };

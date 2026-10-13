@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, posix } from "node:path";
 import { isTextRole, type Pack } from "@folio/core";
 import type { PackChange, PackEdit, PackHandle } from "./packedit.js";
 
@@ -77,7 +77,7 @@ function placeAsset(plan: Plan, path: string): string {
   let to = path;
   for (let n = 1; existsSync(join(plan.dst.dir, to)); n++) {
     if (readFileSync(join(plan.dst.dir, to)).equals(bytes)) break;
-    to = join(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", `${plan.src.pack.name}-${n > 1 ? `${n}-` : ""}${basename(path)}`);
+    to = posix.join(path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", `${plan.src.pack.name}-${n > 1 ? `${n}-` : ""}${basename(path)}`);
   }
   if (!existsSync(join(plan.dst.dir, to))) {
     plan.change.copies.push({ from, to });

@@ -13,6 +13,9 @@ mkdir -p "$LOGS"
 CHECKS=(hooks-queue hooks-any-slot workers export-pdf pptx-export comments board inbox zoom pane-resize rail-select comment-search flood chat resume multitab vitest theme slide-actions placeholders comment-toolbar editing chrome-toggles pdf-lines rail-spacing overflow-typing template-manager tables questions overrides plot-trace table-trace pack-tools shot freeform slide-cli write-refusals render-errors shapes shape-editor viewing textbox watch blocks block-editor drafts elements smooth-nav deck-export vocab new-deck print-tall rich-text slot-boxes live-refresh)
 [ $# -gt 0 ] && CHECKS=("$@")
 
+# Seconds since a `date +%s.%N` stamp (awk, which every platform has; Git Bash has no bc).
+elapsed() { awk -v s="$1" -v e="$(date +%s.%N)" 'BEGIN { print e - s }'; }
+
 one() {
   local name=${1#*-} log=$LOGS/$1.log start=$(date +%s.%N) code passes
   case $name in
@@ -24,9 +27,9 @@ one() {
   passes=$(grep -oE 'Tests +[0-9]+ passed \([0-9]+\)' "$log" | sed -E 's/Tests +([0-9]+) passed \(([0-9]+)\)/\1\/\2/')
   [ -z "$passes" ] && passes="$(grep -c '^PASS' "$log")/$(grep -cE '^(PASS|FAIL)' "$log")"
   echo "$code" > "$LOGS/$1.status"
-  printf '%-8s %-16s %7s passed  %6.1f s\n' "$([ "$code" = 0 ] && echo ok || echo FAILED)" "$name" "$passes" "$(echo "$(date +%s.%N) - $start" | bc)"
+  printf '%-8s %-16s %7s passed  %6.1f s\n' "$([ "$code" = 0 ] && echo ok || echo FAILED)" "$name" "$passes" "$(elapsed "$start")"
 }
-export -f one
+export -f one elapsed
 export LOGS
 
 START=$(date +%s.%N)
@@ -35,5 +38,5 @@ for i in "${!CHECKS[@]}"; do RUNS+=("$(printf '%02d' "$i")-${CHECKS[$i]}"); done
 printf '%s\n' "${RUNS[@]}" | xargs -P "$JOBS" -I{} bash -c 'one {}'
 failed=0
 for run in "${RUNS[@]}"; do [ "$(cat "$LOGS/$run.status" 2>/dev/null)" = 0 ] || { failed=$((failed + 1)); echo "  failed: ${run#*-}, log $LOGS/$run.log"; }; done
-printf '%d checks, %d failed, %d at a time, %.1f s wall; logs in %s\n' "${#CHECKS[@]}" "$failed" "$JOBS" "$(echo "$(date +%s.%N) - $START" | bc)" "$LOGS"
+printf '%d checks, %d failed, %d at a time, %.1f s wall; logs in %s\n' "${#CHECKS[@]}" "$failed" "$JOBS" "$(elapsed "$START")" "$LOGS"
 [ "$failed" = 0 ]

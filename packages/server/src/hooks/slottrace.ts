@@ -5,6 +5,7 @@
  */
 import { inputsHash, regenerateLine, slideRoot, type PageTrace, type TraceRecord } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
+import { toPosix } from "../posixpath.js";
 import { figureFileTrace, hasFigureTrace, type FigureFileTrace } from "./figurefiles.js";
 import { readSlideState } from "./state.js";
 import { tableFileTrace, type TableFileTrace } from "./tablefiles.js";
@@ -56,7 +57,7 @@ export function slotTrace(store: DeckStore, slide: string, slot: string, boxNow:
   if (trace && state?.goodKey) {
     const path = tracePath(store, state.goodKey);
     const phase = state.key === state.goodKey ? state.phase : state.phase === "ok" ? "drawing" : state.phase;
-    return { state: "traced", phase, trace, tracePath: path, command: regenerateLine(trace, path), ...file };
+    return { state: "traced", phase, trace, tracePath: path, command: regenerateLine(trace, toPosix(path)), ...file };
   }
   if (src) return { state: "file", ...EMPTY, phase: state?.phase ?? null, ...file };
   if (value && typeof value === "object" && "columns" in value && !state) return { state: "untraced", ...EMPTY, path: "inline table" };

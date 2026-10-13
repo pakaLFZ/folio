@@ -5,12 +5,12 @@
  * the `workspace` key, whoever wrote the files (the server, the CLI or an
  * agent). A browser subscribes with `/events?decks=workspace`.
  */
-import { watch, type FSWatcher } from "chokidar";
+import { watchTree, type TreeWatcher } from "./treewatch.js";
 import { existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "./posixpath.js";
 import { DeckStore } from "./deckstore.js";
 import type { Hub } from "./hub.js";
-import { slashed } from "./settle.js";
 import type { Workspace } from "./workspace.js";
 
 export const WORKSPACE_CHANNEL = "workspace";
@@ -47,12 +47,12 @@ function rowFile(rel: string): string | null {
  * @param hub - publishes the workspace events.
  * @returns the watcher; close it to stop.
  */
-export function watchDeckFolders(workspace: Workspace, hub: Hub): FSWatcher {
+export function watchDeckFolders(workspace: Workspace, hub: Hub): TreeWatcher {
   const decksDir = workspace.config.decksDir;
   const timers = new Map<string, NodeJS.Timeout>();
-  const watcher = watch(decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /(^|\/)\.|\.tmp$/.test(slashed(relative(decksDir, p))) });
+  const watcher = watchTree(decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /(^|\/)\.|\.tmp$/.test(relative(decksDir, p)) });
   watcher.on("all", (_event, path) => {
-    const folder = rowFile(slashed(relative(decksDir, path)));
+    const folder = rowFile(relative(decksDir, path));
     if (!folder) return;
     clearTimeout(timers.get(folder));
     timers.set(folder, setTimeout(() => (timers.delete(folder), rescanDeck(workspace, hub, join(decksDir, folder))), SETTLE_MS).unref());

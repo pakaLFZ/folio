@@ -5,6 +5,7 @@
 import { basename } from "node:path";
 import { commentLink, searchComments, SEARCH_STATUSES, type CommentSearchQuery, type MessageHit } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
+import { toPosix } from "../posixpath.js";
 import { listComments } from "./store.js";
 
 export interface SearchRow {
@@ -51,7 +52,7 @@ export function searchQueryOf(params: URLSearchParams): CommentSearchQuery {
  * @returns the ranked rows and how many matched before the limit; throws naming an unknown deck.
  */
 export function searchWorkspace(stores: DeckStore[], q: CommentSearchQuery, user: string): { hits: SearchRow[]; total: number } {
-  const deck = q.deck ? stores.find((s) => [s.token, basename(s.dir), s.deck.title].includes(q.deck!) || s.dir.endsWith(`/${q.deck!.replace(/\/+$/, "")}`)) : undefined;
+  const deck = q.deck ? stores.find((s) => [s.token, basename(s.dir), s.deck.title].includes(q.deck!) || toPosix(s.dir).endsWith(`/${q.deck!.replace(/\/+$/, "")}`)) : undefined;
   if (q.deck && !deck) throw new Error(`no deck ${q.deck}; decks are ${stores.map((s) => basename(s.dir)).join(", ")}`);
   const records = (deck ? [deck] : stores).flatMap((store) => listComments(store, true).map((comment) => ({ comment, deckNames: [store.token, basename(store.dir), store.deck.title], store })));
   const all = searchComments(records, { ...q, deck: undefined, limit: Infinity }, user);

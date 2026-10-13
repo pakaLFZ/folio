@@ -7,8 +7,9 @@ import type { DeckStore } from "../src/deckstore.js";
 import { acceptOutput, hookRequest, runSpawn, type LoadedHook } from "../src/hooks/runner.js";
 import { cachedExt, readOutput } from "../src/hooks/state.js";
 import { loadPackDir } from "../src/workspace.js";
+import { fileURLToPath } from "node:url";
 
-const chemDir = new URL("../../../templates/nus-icl/hooks/chem-subscripts", import.meta.url).pathname;
+const chemDir = fileURLToPath(new URL("../../../templates/nus-icl/hooks/chem-subscripts", import.meta.url));
 const python = [process.env.FOLIO_PYTHON, "/home/li.fuzhi/venv312-gpu/bin/python3", "/usr/bin/python3"].find((p) => p && existsSync(p));
 
 const fakeStore = (): DeckStore => ({ stateDir: mkdtempSync(join(tmpdir(), "folio-hooks-")), dir: "/deck", token: "d0000001" }) as unknown as DeckStore;

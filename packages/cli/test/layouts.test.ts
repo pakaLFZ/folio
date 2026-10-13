@@ -1,10 +1,11 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { layoutsCommand } from "../src/layoutscmd.js";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-layouts-"));

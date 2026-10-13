@@ -9,8 +9,12 @@ export async function settle(page) {
 /** Resolve once the body's text includes a string; false after the timeout. */
 export const shows = (page, text, timeout = 5000) => page.waitForFunction((s) => document.body.innerText.includes(s), text, { timeout }).then(() => true, () => false);
 
-/** Resolve once settled and the element's box and its scroll container's offsets hold for three frames. */
+/**
+ * Resolve once the element exists, the page has settled, and the element's box and its scroll container's offsets
+ * hold for three frames. The element is awaited first: a page that has not rendered it yet holds "still" too.
+ */
 export async function still(page, selector = "main .folio-slide") {
+  await page.waitForSelector(selector, { state: "attached", timeout: 15000 });
   await settle(page);
   await page.evaluate((sel) => new Promise((resolve, reject) => {
     const read = () => {

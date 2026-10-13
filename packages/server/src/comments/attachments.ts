@@ -5,14 +5,14 @@
  * files of a draft stay until the draft is sent or discarded.
  */
 import { randomBytes } from "node:crypto";
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { basename, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { MAX_ATTACHMENT_BYTES, safeFileName, type Attachment } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
-import { atomicWrite, formatJson, readJson } from "../fsutil.js";
+import { atomicWrite, formatJson, readJson, renameRetrying } from "../fsutil.js";
 import { shotsDir } from "./store.js";
 
 export interface StagedUpload extends Attachment {
@@ -85,7 +85,7 @@ export function claimUploads(store: DeckStore, cid: string, ids: string[]): Atta
     const meta = readJson<StagedUpload | null>(join(stagingDir(store), `${file}.json`), null);
     n += 1;
     const target = `att-${n}-${file.slice(id.length + 1)}`;
-    renameSync(join(stagingDir(store), file), join(dir, target));
+    renameRetrying(join(stagingDir(store), file), join(dir, target));
     out.push({ file: target, name: meta?.name ?? file, type: meta?.type ?? "application/octet-stream", bytes: meta?.bytes ?? statSync(join(dir, target)).size });
   }
   return out;

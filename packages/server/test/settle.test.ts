@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { atomicWrite } from "../src/fsutil.js";
-import { contentVersion, fileVersion, looksWhole, settler, slashed, type Settled } from "../src/settle.js";
+import { toPosix } from "../src/posixpath.js";
+import { contentVersion, fileVersion, looksWhole, settler, type Settled } from "../src/settle.js";
 import { watchDeck } from "../src/watcher.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -27,10 +28,6 @@ describe("looksWhole", () => {
     expect(looksWhole("s001.json", Buffer.from('{"root": '))).toBe(false);
     expect(looksWhole("notes.md", Buffer.from(""))).toBe(true);
   });
-
-  it("reads a Windows path with forward slashes", () => {
-    expect(slashed("C:\\talk\\decks\\demo\\slides\\s001.json")).toBe("C:/talk/decks/demo/slides/s001.json");
-  });
 });
 
 describe("settler", () => {
@@ -44,7 +41,7 @@ describe("settler", () => {
     writeFileSync(file, png(2));
     touch(file);
     await sleep(150);
-    expect(seen).toEqual([{ path: slashed(file), version: contentVersion(png(2)) }]);
+    expect(seen).toEqual([{ path: toPosix(file), version: contentVersion(png(2)) }]);
   });
 
   it("publishes a file that stays missing as gone, once", async () => {
@@ -53,7 +50,7 @@ describe("settler", () => {
     touch(file);
     touch(file);
     await sleep(150);
-    expect(seen).toEqual([{ path: slashed(file), version: null }]);
+    expect(seen).toEqual([{ path: toPosix(file), version: null }]);
   });
 
   it("waits for a half-written file and publishes only the whole one", async () => {
@@ -66,7 +63,7 @@ describe("settler", () => {
     writeFileSync(file, png(3));
     touch(file);
     await sleep(60);
-    expect(seen).toEqual([{ path: slashed(file), version: contentVersion(png(3)) }]);
+    expect(seen).toEqual([{ path: toPosix(file), version: contentVersion(png(3)) }]);
   });
 
   it("sees a second quick write whose own event the watcher dropped", async () => {
@@ -77,7 +74,7 @@ describe("settler", () => {
     await sleep(5);
     writeFileSync(file, "print(1)\n");
     await sleep(60);
-    expect(seen.at(-1)).toEqual({ path: slashed(file), version: contentVersion(Buffer.from("print(1)\n")) });
+    expect(seen.at(-1)).toEqual({ path: toPosix(file), version: contentVersion(Buffer.from("print(1)\n")) });
   });
 
   it("does not publish the same version twice in a row", async () => {
@@ -111,6 +108,6 @@ describe("watchDeck", () => {
     for (let i = 0; i < 100 && (slides.length === 0 || files.length === 0); i += 1) await sleep(20);
     await watcher.close();
     expect(slides).toEqual(["s001"]);
-    expect(files).toEqual([{ path: `${slashed(dir)}/fig/plot.png`, version: contentVersion(png(2)) }]);
+    expect(files).toEqual([{ path: `${toPosix(dir)}/fig/plot.png`, version: contentVersion(png(2)) }]);
   });
 });

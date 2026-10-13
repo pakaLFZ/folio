@@ -1,5 +1,5 @@
 /** What the user is looking at: editor tabs report it, agents read it. */
-import { relative } from "node:path";
+import { relative } from "./posixpath.js";
 import { parseViewingReport, rankViewing, type Viewing, type ViewingTab } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import { readBody, sendJson, sendProblem, type Router } from "./httpkit.js";

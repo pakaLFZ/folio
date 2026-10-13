@@ -6,7 +6,8 @@
  * `folio deck archive | unarchive`.
  */
 import { existsSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "./posixpath.js";
 import { parsePackRef } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import { BUILTIN_PACKS_DIR, builtinPackNames, DEFAULT_PACK, installBuiltinPack } from "./builtin.js";

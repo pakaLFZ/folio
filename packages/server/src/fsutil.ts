@@ -17,7 +17,32 @@ export function atomicWrite(path: string, content: string | Uint8Array): void {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.${Date.now()}.tmp`);
   writeFileSync(tmp, content);
-  renameSync(tmp, path);
+  renameRetrying(tmp, path);
+}
+
+/** Error codes Windows gives a rename while another process has the file open; they clear when it closes. */
+const RENAME_BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
+const RENAME_WAIT_MS = 2000;
+
+/**
+ * Rename, waiting out a reader on Windows.
+ *
+ * @param from - the path renamed.
+ * @param to - its new path, replaced when it exists.
+ * @returns nothing. On Windows a rename onto a file another process is reading
+ *   fails with EPERM until the reader closes it, so it is retried every 10 ms
+ *   for up to two seconds (graceful-fs does the same). Elsewhere a failure throws at once.
+ */
+export function renameRetrying(from: string, to: string): void {
+  for (let waited = 0; ; waited += 10) {
+    try {
+      return renameSync(from, to);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (process.platform !== "win32" || !RENAME_BUSY.has(code) || waited >= RENAME_WAIT_MS) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
 }
 
 /**
@@ -94,7 +119,7 @@ export function archive(path: string, archiveRoot: string, at = new Date()): str
   let target = join(archiveRoot, day, basename(path));
   if (existsSync(target)) target = join(archiveRoot, day, `${Date.now()}_${basename(path)}`);
   mkdirSync(dirname(target), { recursive: true });
-  renameSync(path, target);
+  renameRetrying(path, target);
   return target;
 }
 

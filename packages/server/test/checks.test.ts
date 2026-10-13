@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 import { makeSlideSpec, slideLayout, textSlots } from "@folio/core";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
+import { fileURLToPath } from "node:url";
 
-const nusIcl = new URL("../../../templates/nus-icl", import.meta.url).pathname;
+const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 
 /** A workspace with nus-icl and a deck whose order lists only one of its two slide files. */
 function workspace(): string {

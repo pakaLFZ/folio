@@ -2,7 +2,8 @@
  * The services attached to an app: the hook queue, the comments and (in the
  * serving process) the PDF export, their routes, and the text they add to `check`, `status` and `pdf`.
  */
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "@folio/server";
 import { commentLink, commentTurn, rankOf } from "@folio/core";
 import {
   CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, exportDeckPptx, hookRoutes, listComments, pdfRoutes, pptxRoutes, printDeck, questionRoutes, shotsDir,

@@ -7,7 +7,8 @@
  * Exit codes: 0 after `--once` printed its line or on SIGINT/SIGTERM; 2 for a
  * usage error; 4 at `--timeout` with nothing printed.
  */
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
+import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import {
   answersEvent, commentEvents, commentEventsSince, parseWatchTopics, viewingEvent, watchLine, watchTopicOf,

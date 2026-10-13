@@ -2,9 +2,10 @@
  * The running server's state: workspace, hub, one manifest per deck, the lazy
  * watchers, and the publishing of every change as a stream event.
  */
-import { watch, type FSWatcher } from "chokidar";
+import { watchTree, type TreeWatcher } from "./treewatch.js";
 import { summarize } from "@folio/core";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
 import type { DeckStore } from "./deckstore.js";
 import { WORKSPACE_CHANNEL, watchDeckFolders } from "./deckwatch.js";
@@ -12,7 +13,7 @@ import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
 import { ViewingRegistry } from "./viewing.js";
-import { settler, slashed } from "./settle.js";
+import { settler } from "./settle.js";
 import { LazyWatchers, watchDeck } from "./watcher.js";
 import { Workspace } from "./workspace.js";
 
@@ -29,8 +30,8 @@ export class FolioApp {
   /** What each open editor tab shows, in memory only. */
   readonly viewing = new ViewingRegistry();
   private readonly watchers: LazyWatchers;
-  private packWatcher: FSWatcher | null = null;
-  private deckWatcher: FSWatcher | null = null;
+  private packWatcher: TreeWatcher | null = null;
+  private deckWatcher: TreeWatcher | null = null;
   private readonly listeners: Listener[] = [];
 
   /**
@@ -144,7 +145,7 @@ export class FolioApp {
     this.emit(store.token, "order", { order: store.slideIds(), title: store.deck.title });
   }
 
-  private startDeckWatcher(token: string): FSWatcher | null {
+  private startDeckWatcher(token: string): TreeWatcher | null {
     const store = this.workspace.decks.get(token);
     if (!store) return null;
     this.manifestOf(store);
@@ -152,7 +153,7 @@ export class FolioApp {
       slideChanged: (id) => this.slideTouched(store, id),
       deckChanged: () => this.deckTouched(store),
       otherChanged: (path, version) => {
-        const rel = slashed(relative(store.dir, path));
+        const rel = relative(store.dir, path);
         if (rel === "vocabulary.md") this.vocabularyTouched(store);
         this.emit(token, "file", { path: rel, v: version });
       },
@@ -164,17 +165,17 @@ export class FolioApp {
    * deck that uses the changed pack.
    */
   watchPacks(): void {
-    this.packWatcher = watch(this.config.templatesDir, { ignoreInitial: true, depth: 4, ignored: (p) => /__pycache__|\.tmp$/.test(p) });
+    this.packWatcher = watchTree(this.config.templatesDir, { ignoreInitial: true, depth: 4, ignored: (p) => /__pycache__|\.tmp$/.test(p) });
     let timer: NodeJS.Timeout | null = null;
     const changed = new Set<string>();
     const touch = settler(({ path }) => {
-      changed.add(slashed(relative(this.config.templatesDir, path)).split("/")[0] ?? "");
+      changed.add(relative(this.config.templatesDir, path).split("/")[0] ?? "");
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         this.workspace.reloadPacks();
         for (const store of this.workspace.decks.values()) {
           const pack = this.workspace.packOf(store);
-          if (pack && changed.has(slashed(relative(this.config.templatesDir, pack.dir)))) this.emit(store.token, "pack", { pack: pack.pack.name, version: pack.pack.version });
+          if (pack && changed.has(relative(this.config.templatesDir, pack.dir))) this.emit(store.token, "pack", { pack: pack.pack.name, version: pack.pack.version });
         }
         changed.clear();
       }, PACK_SETTLE_MS);

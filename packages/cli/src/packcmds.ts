@@ -10,11 +10,11 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { execa } from "execa";
 import { packJsonSchema } from "@folio/core";
-import { archive, findWorkspace, FolioApp, loadConfig, loadPackDir } from "@folio/server";
+import { archive, findWorkspace, FolioApp, loadConfig, loadPackDir, toPosix } from "@folio/server";
 import { editCommand, exportCommand, guideCommand, importPptxCommand, mergeCommand } from "./packtoolcmds.js";
 import { attachServices } from "./services.js";
 
-const SKIP = (src: string) => !/__pycache__|\/\.git(\/|$)/.test(src);
+const SKIP = (src: string) => !/__pycache__|\/\.git(\/|$)/.test(toPosix(src));
 
 /**
  * Validate a pack folder.
