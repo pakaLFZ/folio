@@ -16,6 +16,7 @@ import { serveCommand } from "./serve.js";
 import { shapeCommand } from "./shapecmd.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
+import { viewingCommand } from "./viewingcmd.js";
 
 export type Command = (args: string[]) => Promise<number>;
 
@@ -36,6 +37,7 @@ export const COMMANDS: Record<string, Command> = {
   ack: ackCommand,
   codes: codesCommand,
   status: statusCommand,
+  viewing: viewingCommand,
   queue: queueCommand,
   comments: commentsCommand,
   comment: commentCommand,
@@ -83,6 +85,9 @@ export function usage(): string {
     "                                                 sheet-1.png, ... (12 slides each) labelled with layout and findings;",
     "                                                 --marks outlines slots and their findings",
     "  status [path] [--json]                         open comments, counts and stored warnings, no rendering",
+    "  viewing [path] [--json] [--wait-change [--since V]] [--timeout S]  the deck, slide and selection open in the editor now,",
+    "                                                 most recently active visible tab first; --wait-change waits for the next change,",
+    "                                                 or the first after --since V (the version --json gave); exit 4 at --timeout",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",
     "  comment next [--worker W]                      claim the top card of the queue and print it",

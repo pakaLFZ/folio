@@ -127,6 +127,8 @@ export const ASKING_THE_USER = [
   '- q.json: {"title": "...", "intro": "...", "slide": "s003", "questions": [{"id": "framing", "prompt": "...", "kind": "single", "options": ["A", "B"], "other": true, "required": true}]}.',
   "- kinds: `single` (radio, options), `multi` (checkboxes, options, optional min and max), `text` (one line, optional placeholder), `long` (a paragraph); optional `required` and `default`.",
   "- `folio answers <deck> <id> --wait` blocks until the user submits and prints the answers as JSON; `folio ask --withdraw <id>` withdraws a question that no longer matters.",
+  "",
+  "To act on what the user is looking at, run `folio viewing`.",
 ];
 
 /** How agents are told about per-slide overrides. */

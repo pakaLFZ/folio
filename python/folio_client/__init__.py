@@ -8,6 +8,6 @@ browser and the CLI use.
     slide.set("caption", "Both windows are crossed end-on")   # raises RevisionConflict on a stale rev
     print(deck.warnings())
 """
-from .client import Deck, FolioError, RevisionConflict, Slide
+from .client import Deck, FolioError, RevisionConflict, Slide, viewing
 
-__all__ = ["Deck", "FolioError", "RevisionConflict", "Slide"]
+__all__ = ["Deck", "FolioError", "RevisionConflict", "Slide", "viewing"]

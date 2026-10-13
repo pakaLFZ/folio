@@ -36,3 +36,4 @@ export * from "./search.js";
 export * from "./questions.js";
 export * from "./questionschema.js";
 export * from "./packchange.js";
+export * from "./viewing.js";
