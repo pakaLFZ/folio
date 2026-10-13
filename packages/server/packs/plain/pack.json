@@ -36,6 +36,18 @@
       "file": "fonts/LiberationSans-BoldItalic.ttf",
       "weight": 700,
       "style": "italic"
+    },
+    {
+      "family": "Liberation Mono",
+      "file": "fonts/LiberationMono-Regular.ttf",
+      "weight": 400,
+      "style": "normal"
+    },
+    {
+      "family": "Liberation Mono",
+      "file": "fonts/LiberationMono-Bold.ttf",
+      "weight": 700,
+      "style": "normal"
     }
   ],
   "roles": {
@@ -132,7 +144,8 @@
     "light": "#F2F2F2",
     "blue": "#1F5AA6",
     "red": "#C0392B",
-    "green": "#2E7D32"
+    "green": "#2E7D32",
+    "tint": "#EAF0F8"
   },
   "shapes": {
     "default": {
@@ -146,6 +159,58 @@
       "fill": null,
       "stroke": "blue",
       "strokeWidth": 2
+    }
+  },
+  "blocks": {
+    "card": {
+      "description": "A white card with a thin border; text flows over two columns and the card grows with it.",
+      "kind": "text",
+      "fill": "#FFFFFF",
+      "border": {
+        "color": "#D0D0D0",
+        "width": 0.75
+      },
+      "radius": 4,
+      "padding": 12,
+      "columns": 2,
+      "columnGap": 18,
+      "grow": true,
+      "text": {
+        "size": 16,
+        "lineHeight": 1.3
+      }
+    },
+    "callout": {
+      "description": "A tinted box with a coloured bar on its left: a key point, a definition or a caveat.",
+      "kind": "text",
+      "fill": "tint",
+      "border": {
+        "color": "blue",
+        "width": 4,
+        "side": "left"
+      },
+      "padding": 12,
+      "columns": 1,
+      "grow": true,
+      "text": {
+        "size": 18,
+        "lineHeight": 1.3
+      }
+    },
+    "code": {
+      "description": "Source code in a monospace font, highlighted; python unless the slide names another language.",
+      "kind": "code",
+      "fill": "light",
+      "radius": 4,
+      "padding": 12,
+      "grow": true,
+      "text": {
+        "font": "Liberation Mono",
+        "size": 14,
+        "lineHeight": 1.35
+      },
+      "language": "python",
+      "lineNumbers": false
     }
   },
   "layouts": {

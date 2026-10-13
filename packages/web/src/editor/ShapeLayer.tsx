@@ -21,6 +21,7 @@ import { itemsOf } from "./ShapeTools";
 import { writeShape } from "./shapeWrites";
 import { SNAP_PX, snapTargets } from "./snap";
 import { insertTextOps, nextTextBoxName } from "./textBoxModel";
+import { insertBlockOps, nextBlockName } from "./blockModel";
 
 /** A pointer position in canvas pt. */
 function toCanvas(svg: SVGSVGElement, e: { clientX: number; clientY: number }): Pt {
@@ -40,6 +41,13 @@ function finishDraw(store: DeckStore, pack: Pack, id: string, drag: Extract<Drag
   const made = drawn(drag, ctx);
   const spec = store.get().slides[id]?.spec;
   if (!made || !spec) return;
+  const block = drag.tool === "text" ? store.get().blockNext : null;
+  if (block) {
+    const name = nextBlockName(spec, pack);
+    const draft = !store.get().nextFinal;
+    void writeShape(store, id, name, (now) => insertBlockOps(now, pack, made.box, block, draft)).then(() => caretInto(name));
+    return store.set((s) => ({ ...s, textTool: false, selectedSlot: name }));
+  }
   if (drag.tool === "text") {
     const name = nextTextBoxName(spec);
     const look = store.get().textNext ?? {};

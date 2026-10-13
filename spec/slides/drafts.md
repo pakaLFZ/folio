@@ -21,7 +21,8 @@
   (`overrides.slots.title.draft: only an added slot can be a draft; ...`).
   Final is the field's absence (or `false`).
 - **Who sets it.** The editor's Shape and Text box tools write `draft: true`
-  on every item they draw. The CLI never does: `folio shape add` and
+  on every item they draw, blocks included (a block drawn with the Text
+  tool's block style; the Block popover has the same Draft / Final toggle). The CLI never does: `folio shape add` and
   `folio text add` make final items.
 - **How a draft looks.** In Edit and in the rail's thumbnails a draft is
   drawn at 60% opacity, with a 1 px dashed grey outline 3 pt outside its box
@@ -40,7 +41,8 @@
     at [100, 250, 200, 70] reading "..."), the command that draws the real
     element (`folio shape add <deck>/s006 arrow --from 600,300 --to
     500,400`, `folio text add ... --box ...`) and the one that removes the
-    draft (`folio shape rm`, `folio text rm`), and that a draft is never
+    draft (`folio shape rm`, `folio text rm`, `folio block rm`; a block's
+    real command is `folio block add ... --style S --box ...`), and that a draft is never
     just marked final without being made right.
   - `folio comments` lists, under each comment, the drafts on its slide;
     `folio viewing` lists the drafts on the slide each tab shows (and

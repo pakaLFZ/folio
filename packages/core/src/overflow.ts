@@ -29,6 +29,8 @@ export interface MeasuredSlot {
   overPt: number;
   boxPt?: number;
   table?: { heightPt: number; rows: number; wrapped: WrappedCell[] };
+  /** A block's height as its content needs it (padding and border included), and each code line wider than the box (1-based). */
+  block?: { heightPt: number; wide: { line: number; overPt: number }[] };
 }
 
 /** One text slot's limit, from `textSlots()`. */
@@ -101,7 +103,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  * @returns FOLIO-OVF-001/002 as `overflowWarnings`, with the line limit of a
  *   flowed text slot taken from its laid-out height, and of a shape's text from its text box; FOLIO-OVF-003 per table
  *   taller than its box, FOLIO-OVF-004 per wrapped cell, FOLIO-OVF-005 per
- *   flowed slot whose height is zero or less.
+ *   flowed slot whose height is zero or less, FOLIO-OVF-006/007 per block
+ *   (`blockWarnings`).
  */
 export function slideOverflowWarnings(where: { deck: string; slide: string }, pack: Pack, layout: ResolvedLayout, measured: MeasuredSlot[], at: string, props: Record<string, unknown> = {}): FolioWarning[] {
   const boxOf = new Map(measured.map((m) => [m.slot, m.boxPt]));
@@ -116,6 +119,7 @@ export function slideOverflowWarnings(where: { deck: string; slide: string }, pa
     if (slot.below && m.boxPt !== undefined && m.boxPt <= 0) {
       out.push(makeWarning("FOLIO-OVF-005", location, { slot: m.slot, above: slot.below.slot, heightPt: round1(m.boxPt) }, { at, fix: { description: `Shorten ${slot.below.slot}, so that ${m.slot} below it keeps some height.`, applicability: "review" } }));
     }
+    if (m.block) out.push(...blockWarnings(location, m.block, boxPt, at));
     if (!m.table) continue;
     if (m.table.heightPt > boxPt + 0.5) {
       out.push(makeWarning("FOLIO-OVF-003", location, { slot: m.slot, heightPt: round1(m.table.heightPt), rows: m.table.rows, maxPt: round1(boxPt) }, { at, fix: { description: `Remove rows from ${m.slot}, or split the table over two slides.`, applicability: "review" } }));
@@ -123,6 +127,27 @@ export function slideOverflowWarnings(where: { deck: string; slide: string }, pa
     for (const cell of m.table.wrapped) {
       out.push(makeWarning("FOLIO-OVF-004", location, { slot: m.slot, cell: cell.cell, lines: cell.lines }, { at, subject: cell.cell, fix: { description: `Shorten the text of ${cell.cell} in ${m.slot} to one line.`, applicability: "review" } }));
     }
+  }
+  return out;
+}
+
+/**
+ * The overflow warnings of one measured block.
+ *
+ * @param maxPt - the height its box gives: the box, or the flowed height.
+ * @returns FOLIO-OVF-006 when its content needs more than `maxPt`, and one
+ *   FOLIO-OVF-007 naming every code line wider than the box.
+ */
+export function blockWarnings(location: { deck: string; slide: string; slot: string }, block: NonNullable<MeasuredSlot["block"]>, maxPt: number, at: string): FolioWarning[] {
+  const out: FolioWarning[] = [];
+  const slot = location.slot;
+  if (block.heightPt > maxPt + 0.5) {
+    out.push(makeWarning("FOLIO-OVF-006", location, { slot, heightPt: round1(block.heightPt), maxPt: round1(maxPt) }, { at, fix: { description: `Shorten the content of ${slot}, or give its box more height.`, applicability: "review" } }));
+  }
+  if (block.wide.length) {
+    const over = round1(Math.max(...block.wide.map((w) => w.overPt)));
+    const what = block.wide.length === 1 ? `line ${block.wide[0]!.line} runs ${over} pt` : `lines ${block.wide.map((w) => w.line).join(", ")} run up to ${over} pt`;
+    out.push(makeWarning("FOLIO-OVF-007", location, { slot, what }, { at, fix: { description: `Break the long lines of ${slot}, or widen its box.`, applicability: "review" } }));
   }
   return out;
 }

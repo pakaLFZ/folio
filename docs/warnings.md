@@ -27,6 +27,16 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Severity: warning; kind: fail; source: overflow
 - Message: Slot <slot> sits below <above> and is left <heightPt> pt tall.
 
+## FOLIO-OVF-006
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Block <slot> needs <heightPt> pt; its box holds <maxPt> pt.
+
+## FOLIO-OVF-007
+
+- Severity: warning; kind: fail; source: overflow
+- Message: Code block <slot>: <what> past the box; code never wraps.
+
 ## FOLIO-TXT-001
 
 - Severity: warning; kind: fail; source: rule

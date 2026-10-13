@@ -46,6 +46,10 @@
   card: "margin not match". The card's left gap to the column edge (~12 px)
   was narrower than its right gap (~26 px, where the scroll gutter sits); the
   same asymmetry showed in Drafts and Done. *(user, 2026-10-12)*
+- A screenshot of all seven columns squeezed to fit the full width: "this
+  page consider give each column a min width and then allow horizontal
+  scroll. and when one comment is opened, make it floating on top of all
+  column thus dont take space" *(user, 2026-10-13)*
 
 ## Behaviour
 
@@ -204,7 +208,17 @@
   board's cards (under the current search) in that deck. Arrows, Home, End,
   typeahead and Enter work; Esc closes and returns focus to the pill.
   Picking filters exactly as the `deck` query key does.
-- Columns are equal on a desktop and scroll one by one on a phone.
+- **Each column has a 280 px minimum width** (`sm:min-w-[280px]`, the same
+  280 px the phone layout already used as its fixed column width). On a
+  desktop a column is otherwise `flex-1`, so the seven columns still share
+  any extra width equally when the window is wide enough to give each one
+  more than 280 px; below that the columns stop shrinking at 280 px each and
+  the board scrolls horizontally (`overflow-x-auto` on the board's `<main>`,
+  already there for the phone's one-column-at-a-time swipe) instead of
+  squeezing a column's cards illegibly thin. A phone keeps scrolling one
+  column at a time by its existing snap points; a desktop's scroll has no
+  snap. *(user, 2026-10-13, superseding "Columns are equal on a desktop":
+  they no longer squeeze past 280 px, they scroll)*
 - **Board settings**: an icon button ("Board settings") at the far right of
   the top bar opens a small glass popover, operable by keyboard and closed by
   Esc or a click outside. It holds a list of rows, each a label and a control;
@@ -283,6 +297,13 @@
 - A single "Show Done column" setting with its own `folio.board.showDone`
   key and `done=hidden` address (replaced 2026-10-12 by one switch per
   column; both are still read once, as migration).
+- A column squeezed thinner than 280 px to fit seven columns in a narrow
+  window (fixed 2026-10-13: a column's floor is 280 px, the board scrolls
+  horizontally past it instead).
+- A `ChatPanel`/`QuestionPanel` that reserves board width or header padding
+  for itself (a spacer column, `sm:pr-[400px]` on the header): it is a fixed
+  overlay, so it never changes a column's width or the header's layout
+  (fixed 2026-10-13; see `chat-and-following.md`).
 
 ## Where it lives
 
@@ -334,3 +355,9 @@ the page bootstrap, where cards name their deck.
 matches the page, a draft in the Drafts column reopens on its slide with its
 text and region, no Drafts toggle on the bar, "Discard draft" retires a
 draft to the archive, bulk resolve.
+`e2e/board.mjs` also checks the layout at a narrow window (1024 px, all seven
+columns shown): every column's width is at least 280 px and the board's
+`scrollWidth` exceeds its `clientWidth` (it scrolls rather than squeezing);
+opening a comment overlays the right side of the board (the `ChatPanel`
+`aside` is `position: fixed`) and no column's width changes from before it
+opened.

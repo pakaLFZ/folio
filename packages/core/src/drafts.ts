@@ -40,6 +40,7 @@ function shapeDraft(ref: string, name: string, box: number[], value: Record<stri
 function slotDraft(ref: string, name: string, slot: RefinedSlot, value: unknown): Omit<Draft, "slot"> {
   const box = slot.box.map(r).join(",");
   const words = typeof value === "string" && value ? ` reading "${value}"` : "";
+  if (slot.role === "block") return { what: `a draft ${slot.style ?? "block"} block at [${box.replace(/,/g, ", ")}]${words}`, add: `folio block add ${ref} --style ${slot.style ?? "card"} --box ${box}${words ? ` --text ${JSON.stringify(value)}` : ""}`, rm: `folio block rm ${ref} ${name}` };
   if (/^text:/.test(name)) return { what: `a draft text box at [${box.replace(/,/g, ", ")}]${words}`, add: `folio text add ${ref} --box ${box}${words ? ` --text ${JSON.stringify(value)}` : ""}`, rm: `folio text rm ${ref} ${name}` };
   return { what: `a draft ${slot.role} slot ${name} at [${box.replace(/,/g, ", ")}]`, add: `folio override ${ref} 'slots.<name>=...' without "draft"`, rm: `folio override ${ref} --clear slots.${name}` };
 }

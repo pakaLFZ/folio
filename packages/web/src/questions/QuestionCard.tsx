@@ -17,7 +17,7 @@ export function QuestionCard({ row, deckShown, onOpen }: { row: InboxRow; deckSh
   const n = row.questionCount ?? 0;
   return (
     <li className="rounded-card bg-surface outline outline-1 outline-line-strong" data-card={row.id} data-question-card={row.id}>
-      <a href={questionLink(row)} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), onOpen())} className="flex flex-col gap-1 rounded-card p-2 focus-visible:outline-2">
+      <a href={questionLink(row)} onClick={(e) => !(e.metaKey || e.ctrlKey || e.shiftKey) && (e.preventDefault(), e.stopPropagation(), onOpen())} className="flex flex-col gap-1 rounded-card p-2 focus-visible:outline-2">
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
           <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-hidden />
           {deckShown ? <span className="truncate text-ink-muted">{row.deckTitle}</span> : null}

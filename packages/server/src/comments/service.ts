@@ -50,6 +50,7 @@ export class CommentService {
       const base: ComponentSnapshot = { slot, role: layout.slots[slot]!.role };
       if (limits.has(slot)) return { ...base, text: typeof value === "string" ? value : null, overflow: measured.has(slot) ? { lines: measured.get(slot)!.lines, limit: limits.get(slot)! } : null };
       if (base.role === "shape") return { ...base, shape: value ?? null };
+      if (base.role === "block") return { ...base, block: value ?? null };
       if (value && typeof value === "object") {
         const v = value as { hook: string; inputs: unknown };
         const state = hooks[slot];

@@ -32,7 +32,7 @@ type CardProps = { filter: URLSearchParams; deckShown: boolean; onMove: (row: In
 /** A column's frame: its title, count and "Clear all" over its list of cards. */
 function ColumnShell({ col, rows, listRef, drop, children }: { col: Column; rows: InboxRow[]; listRef?: Ref<HTMLUListElement>; drop?: { accepts: boolean; over: boolean }; children: ReactNode }) {
   return (
-    <section aria-label={col.title} className="flex w-[272px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-0 sm:flex-1">
+    <section aria-label={col.title} className="flex w-[280px] shrink-0 snap-start flex-col rounded-pane bg-column sm:w-auto sm:min-w-[280px] sm:flex-1">
       <header className="flex items-center px-[var(--panel-pad)] pb-0.5 pt-2.5">
         <h2 className="flex items-baseline gap-2 text-[12px] font-medium">{col.title}<span className="num text-[11px] font-normal text-ink-faint">{rows.length}</span></h2>
         {rows.length && col.view !== "questions" ? <ClearColumn view={col.view} title={col.title} rows={rows} /> : null}

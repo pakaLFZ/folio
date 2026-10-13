@@ -6,6 +6,8 @@ import { defineCatalog, type PromptContext } from "@json-render/core";
 import { z } from "zod";
 import type { HookDef } from "./hookdef.js";
 import { slideOverridesSchema } from "./overrides.js";
+import { blockValueSchema } from "./blocks.js";
+import { blockStyleNames, CODE_LANGUAGES, refinedBlockStyle } from "./blockstyle.js";
 import { shapeStyleNames, type Layout, type Pack, type Slot, type Usage } from "./pack.js";
 import { defineSlideSchema, figureValueSchema } from "./schema.js";
 import { shapeValueSchema } from "./shapes.js";
@@ -30,7 +32,7 @@ interface PromptExtras {
 export function layoutPropsSchema(pack: Pack, layout: Pick<Layout, "slots">) {
   const shape: Record<string, z.ZodType> = {};
   for (const [name, slot] of Object.entries(layout.slots)) {
-    shape[name] = slot.role === "figure" ? figureValueSchema : slot.role === "table" ? tableValueSchema(Object.keys(pack.tables)) : slot.role === "shape" ? shapeValueSchema(pack) : z.string().nullable();
+    shape[name] = slot.role === "figure" ? figureValueSchema : slot.role === "table" ? tableValueSchema(Object.keys(pack.tables)) : slot.role === "shape" ? shapeValueSchema(pack) : slot.role === "block" ? blockValueSchema(pack, slot) : z.string().nullable();
   }
   const backgrounds = Object.keys(pack.backgrounds) as [string, ...string[]];
   shape.background = z.enum(backgrounds).nullable();
@@ -70,6 +72,8 @@ export function describeLayout(pack: Pack, name: string, layout: Layout, hooks: 
       lines.push(`- \`${slotName}\` (${slot.role}, ${text.style.size} pt, at most ${text.lineLimit} line${text.lineLimit > 1 ? "s" : ""}${charNote}${flowNote(slot)})${slot.description ? `: ${slot.description}` : ""}${sampleNote(slot)}${textHookNote(slot, hooks)}`);
     } else if (slot.role === "table") {
       lines.push(tableLine(pack, slotName, slot));
+    } else if (slot.role === "block") {
+      lines.push(blockLine(pack, slotName, slot));
     } else if (slot.role === "shape") {
       lines.push(`- \`${slotName}\` (shape, ${w} x ${h} pt${slot.style ? `, style ${slot.style}` : ""}): {"kind": "rect"|"ellipse"|"arrow"|"line", ...}, see Shapes${slot.description ? `. ${slot.description}` : ""}`);
     } else {
@@ -97,6 +101,14 @@ function tableLine(pack: Pack, name: string, slot: Slot): string {
   const others = Object.keys(pack.tables).filter((t) => t !== slot.tableStyle);
   const pick = others.length ? `; "tableStyle" may pick ${others.map((t) => `"${t}"`).join(" or ")}` : "";
   return `- \`${name}\` (table, ${w} pt wide${fit}${flow}, style ${slot.tableStyle}): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck${pick}${slot.description ? `. ${slot.description}` : ""}${sampleNote(slot)}`;
+}
+
+/** One block slot for agents: its size, its style and kind, and what it holds. */
+function blockLine(pack: Pack, name: string, slot: Slot): string {
+  const [, , w, h] = slot.box;
+  const { name: styleName, style } = refinedBlockStyle(pack, slot);
+  const holds = style.kind === "code" ? `code: a string of ${style.language}, or {"code": "...", "language": "rust"}` : "text with markup";
+  return `- \`${name}\` (block, ${w} pt wide, ${style.grow ? `at most ${h} pt tall, grows with its content` : `${h} pt tall`}${flowNote(slot)}, style ${styleName}, ${style.kind}): ${holds}, see Blocks${slot.description ? `. ${slot.description}` : ""}${sampleNote(slot)}`;
 }
 
 /**
@@ -151,9 +163,26 @@ export function shapeLines(pack: Pack): string[] {
     "  Also: `circle --box x,y,d`, `arrow --from x,y --to x,y` (slide pt; the box is made round them), `--stroke C --stroke-width PT --dash solid|dash|dot --heads end|start|both|none --radius PT --style S`.",
     '  The slot holds {"kind", "style"?, "fill"?, "stroke"?, "strokeWidth"?, "dash"?, "radius"? (rect), "heads"? (arrow, default end), "from"?/"to"? (arrow, line: pt from the box\'s top-left), "text"? (rect, ellipse: centred, measured like a text slot)}.',
     `  Styles: ${shapeStyleNames(pack).join(", ")}; the slide's fields win over the style. Colours: a hex, "ink" (the background's ink)${colors.length ? `, or ${colors.join(", ")}` : ""}; null for none.`,
-    "Drafts: shapes, arrows, lines and text boxes the user draws in the editor carry `draft: true`. A draft is the user's sketch of intent, not slide content: it shows only in Edit, is left out of the PDF and shots, and `folio check` lists each as FOLIO-DRF-001 with its position.",
-    "  When the user's request means a real element, draw it properly (`folio shape add` / `folio text add` with the template's styles, aligned and sized to the layout) and remove the draft (`folio shape rm` / `folio text rm`); never just flip a draft to final without making it right. What you add yourself is final by default.",
+    "Drafts: shapes, arrows, lines, text boxes and blocks the user draws in the editor carry `draft: true`. A draft is the user's sketch of intent, not slide content: it shows only in Edit, is left out of the PDF and shots, and `folio check` lists each as FOLIO-DRF-001 with its position.",
+    "  When the user's request means a real element, draw it properly (`folio shape add` / `folio text add` / `folio block add` with the template's styles, aligned and sized to the layout) and remove the draft (`folio shape rm` / `folio text rm` / `folio block rm`); never just flip a draft to final without making it right. What you add yourself is final by default.",
     'Text boxes: `folio text add <deck>/s010 --box 100,120,300,60 --text "Note" [--size 14 --font F --color C --bold --italic --align center --fill C --border C --border-width PT --border-dash dash --padding PT]` adds the next free `text:<x>` slot (a body text slot, measured and warned about like any). Any text slot may carry `fill` (background), `border` {"color", "width", "dash"} and `padding` (pt inside the box; the line limit counts from the padded box).',
+  ];
+}
+
+/** How agents are told about blocks, with the pack's own styles. */
+export function blockLines(pack: Pack): string[] {
+  const styles = blockStyleNames(pack).map((name) => {
+    const { style } = refinedBlockStyle(pack, { style: name });
+    const shape = style.kind === "code" ? `code, ${style.language}` : `text, ${style.columns} column${style.columns > 1 ? "s" : ""}`;
+    return `  - \`${name}\` (${shape}${style.grow ? ", grows" : ""})${style.description ? `: ${style.description}` : ""}`;
+  });
+  return [
+    "Blocks: a text box or a code block in one of the pack's block styles, a slot of role `block` named `block:<x>`. A block with `grow` is as tall as its content (its box height is the maximum) and a slot placed `below` it moves with it; more than the maximum is a warning, text never shrinks and code never wraps.",
+    '  folio block add <deck>/s010 --style card --box 60,120,840,200 --text "**Point**: ..."   (prints the slot name; `--code-file f.py --language python` for code, `--columns N` to override the columns; `folio block rm <deck>/s010 block:a` removes it)',
+    '  A text block holds text with markup; a code block a string of code in its style\'s language, or {"code": "...", "language": "rust"}. A slide lays style fields over the style with overrides.slots.block:a.block, e.g. {"columns": 3}.',
+    "  Styles:",
+    ...styles,
+    `  Languages: ${CODE_LANGUAGES.join(", ")}.`,
   ];
 }
 
@@ -186,6 +215,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...OVERRIDE_LINES,
     ...shapeLines(pack),
+    ...blockLines(pack),
     ...FIGURE_LINES,
     "",
     "## Layouts",

@@ -61,6 +61,8 @@
     role style (`font`, `size`, `weight`, `italic`, `lineHeight`, `align`,
     `transform`, `color`, `wrap`, `anchor`), and `table`, a
     `DeepPartial<TableStyle>` laid over the table's named style.
+    A block slot takes `block`, a `DeepPartial<BlockStyle>` laid over its
+    named block style (`blocks.md`), and `text` laid over the style's text.
   - `background`: one of the theme's background names.
   - `decorations`: the layout's decorations list, whole.
 - **A text slot's box style** (2026-10-13, for the editor's text boxes:

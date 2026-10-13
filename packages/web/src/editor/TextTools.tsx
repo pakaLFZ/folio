@@ -12,6 +12,9 @@ import { propsOf } from "./shapeModel";
 import { chooseText, ToolPopover } from "./ShapeTools";
 import { writeShape } from "./shapeWrites";
 import { lookOf, lookOps, textBoxesOf, withChange, type TextLook } from "./textBoxModel";
+import { blockLanguageOps, blocksOf, blockStyleOf, blockStyleOps } from "./blockModel";
+import { BlockOptions } from "./BlockOptions";
+import type { CodeLanguage } from "@folio/core";
 import { TextOptions } from "./TextOptions";
 import { ItemDraftToggle } from "./DraftToggle";
 
@@ -21,8 +24,30 @@ export function selectedTextBox(s: DeckState): string | undefined {
   return spec && s.selectedSlot ? textBoxesOf(propsOf(spec)).find((x) => x.name === s.selectedSlot)?.name : undefined;
 }
 
-/** The popover's controls: the selected box's own look, else the next box's. */
+/** The block selected on the current slide, if any. */
+export function selectedBlock(s: DeckState): string | undefined {
+  const spec = s.current ? s.slides[s.current]?.spec : null;
+  return spec && s.selectedSlot ? blocksOf(propsOf(spec)).find((x) => x.name === s.selectedSlot)?.name : undefined;
+}
+
+/** The popover of a selected block: its style and, for code, its language; each change is one write. */
+function BlockPopover({ store, state, pack, name }: { store: DeckStore; state: DeckState; pack: Pack; name: string }) {
+  const id = state.current!;
+  const props = propsOf(state.slides[id]!.spec!);
+  const value = props[name];
+  const language = value && typeof value === "object" ? (value as { language?: CodeLanguage }).language : undefined;
+  return (
+    <ToolPopover label="Block options" kind="text" title={`Block ${name.slice("block:".length)}`} name={name}>
+      <ItemDraftToggle store={store} state={state} name={name} />
+      <BlockOptions pack={pack} style={blockStyleOf(props, name) ?? ""} language={language} onStyle={(style) => style && void writeShape(store, id, name, (now) => blockStyleOps(now, pack, name, style))} onLanguage={(l) => void writeShape(store, id, name, (now) => blockLanguageOps(now, pack, name, l))} />
+    </ToolPopover>
+  );
+}
+
+/** The popover's controls: the selected box's own look, else the next box's, which may be a block style instead. */
 function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckState; pack: Pack }) {
+  const block = selectedBlock(state);
+  if (block && state.current) return <BlockPopover store={store} state={state} pack={pack} name={block} />;
   const name = selectedTextBox(state);
   const base = pack.roles[textBoxRole(pack)];
   const spec = state.current ? state.slides[state.current]?.spec : null;
@@ -37,10 +62,13 @@ function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckStat
     );
   }
   const set = (change: Partial<TextLook>) => store.set((s) => ({ ...s, textNext: withChange(s.textNext ?? {}, change) }));
+  const next = state.blockNext ?? null;
+  const setBlock = (style: string) => store.set((s) => ({ ...s, blockNext: style ? { style } : null }));
   return (
-    <ToolPopover label="Text box options" kind="text" title="Next text box">
+    <ToolPopover label="Text box options" kind="text" title={next ? "Next block" : "Next text box"}>
       <ItemDraftToggle store={store} state={state} />
-      <TextOptions look={state.textNext ?? {}} base={base} pack={pack} onChange={set} />
+      <BlockOptions pack={pack} style={next?.style ?? ""} language={next?.language} plain="Text box" onStyle={setBlock} onLanguage={(language) => store.set((s) => ({ ...s, blockNext: s.blockNext ? { ...s.blockNext, language } : null }))} />
+      {next ? null : <TextOptions look={state.textNext ?? {}} base={base} pack={pack} onChange={set} />}
     </ToolPopover>
   );
 }
@@ -52,7 +80,7 @@ function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckStat
  * @param props.onPick - called when the tool is picked, so the comment tools step aside.
  */
 export function TextToolButton({ store, state, pack, onPick }: { store: DeckStore; state: DeckState; pack: Pack; onPick: () => void }) {
-  const open = !!state.textTool || !!selectedTextBox(state);
+  const open = !!state.textTool || !!selectedTextBox(state) || !!selectedBlock(state);
   return (
     <div className="relative flex" data-text-tool-button="">
       <Segmented<"text" | "">

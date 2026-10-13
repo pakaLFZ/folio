@@ -6,8 +6,12 @@
  * file reference is relative to the pack folder, and nothing names a project.
  */
 import { z } from "zod";
+import { blockSlotProblems, blockStyleProblems, blockStyleSchema } from "./blockstyle.js";
 import { colorProblem, colorsSchema, INK, isPackColor } from "./colors.js";
 import { boxStyleFields, boxStyleProblems } from "./boxstyle.js";
+import { ROLE_STYLE_EXAMPLE, textStyleFieldsSchema, textStyleSchema } from "./textstyle.js";
+
+export { textStyleFieldsSchema, textStyleSchema, type TextStyle } from "./textstyle.js";
 
 const BOX_EXAMPLE = "[40, 40, 880, 460]";
 
@@ -18,9 +22,9 @@ export const boxSchema = z.tuple(
 );
 export type Box = z.infer<typeof boxSchema>;
 
-/** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook; `table` holds rows of cells; `shape` a rectangle, ellipse, arrow or line. */
+/** Generic slot roles. Text roles carry a text style; `figure` holds a picture or a hook; `table` holds rows of cells; `shape` a rectangle, ellipse, arrow or line; `block` a text box or code block in a named block style. */
 export const TEXT_ROLES = ["title", "subtitle", "body", "label", "caption", "note"] as const;
-const ROLE_KINDS = [...TEXT_ROLES, "figure", "table", "shape"] as const;
+const ROLE_KINDS = [...TEXT_ROLES, "figure", "table", "shape", "block"] as const;
 export const roleSchema = z.enum(ROLE_KINDS, {
   error: (issue) => (issue.input === undefined ? `is missing; roles are: ${ROLE_KINDS.join(", ")}` : `"${String(issue.input)}" is not a role; roles are: ${ROLE_KINDS.join(", ")}`),
 });
@@ -28,25 +32,6 @@ export const roleSchema = z.enum(ROLE_KINDS, {
 /** Whether a role is a text role, styled by `roles` and measured in lines. */
 export const isTextRole = (role: Role): boolean => (TEXT_ROLES as readonly string[]).includes(role);
 export type Role = z.infer<typeof roleSchema>;
-
-const ROLE_STYLE_EXAMPLE = '{"size": 26, "lineHeight": 1.2, "weight": 700}';
-
-export const textStyleSchema = z.object(
-  {
-    font: z.string().nullable().default(null),
-    size: z.number().positive(),
-    weight: z.number().int().min(100).max(900).default(400),
-    italic: z.boolean().default(false),
-    lineHeight: z.number().positive(),
-    align: z.enum(["left", "center", "right", "justify"]).default("left"),
-    transform: z.enum(["none", "uppercase"]).default("none"),
-    color: z.string().nullable().default(null),
-    wrap: z.boolean().default(true),
-    anchor: z.enum(["top", "middle", "bottom"]).default("top"),
-  },
-  { error: (issue) => (issue.input === undefined ? `is missing; a role style is ${ROLE_STYLE_EXAMPLE}` : `must be an object; a role style is ${ROLE_STYLE_EXAMPLE}`) },
-);
-export type TextStyle = z.infer<typeof textStyleSchema>;
 
 const fontSchema = z.object(
   {
@@ -108,11 +93,6 @@ export const tableStyleSchema = z.object(
   { error: (issue) => (issue.input === undefined ? `is missing; a table style is ${TABLE_STYLE_EXAMPLE}` : `must be an object; a table style is ${TABLE_STYLE_EXAMPLE}`) },
 );
 export type TableStyle = z.infer<typeof tableStyleSchema>;
-
-/** Every field of a role style, none required: what a shape style lays over the body style of its text. */
-export const textStyleFieldsSchema = z
-  .strictObject(Object.fromEntries(Object.entries(textStyleSchema.shape).map(([key, field]) => [key, (field instanceof z.ZodDefault ? (field.unwrap() as z.ZodType) : field).optional()])) as { [K in keyof TextStyle]: z.ZodOptional<z.ZodType<TextStyle[K]>> })
-  .describe("Role style fields (font, size, weight, italic, lineHeight, align, transform, color, wrap, anchor), each optional.");
 
 const DASHES = ["solid", "dash", "dot"] as const;
 const SHAPE_STYLE_EXAMPLE = '{"fill": null, "stroke": "ink", "strokeWidth": 1.5}';
@@ -241,6 +221,7 @@ export const packSchema = z.object({
   tables: z.record(z.string(), tableStyleSchema).default({}),
   colors: colorsSchema,
   shapes: z.record(z.string(), shapeStyleSchema).default({}).describe('Named shape styles; "default" is implied: no fill, an ink stroke of 1.5 pt.'),
+  blocks: z.record(z.string(), blockStyleSchema).default({}).describe('Named block styles (text boxes and code blocks); "default" is implied: a text block, no fill, no border, 12 pt padding, one column, grows.'),
   defaultBackground: z
     .never({ error: 'is no longer read: there is no pack-wide background. Remove it and give every layout "background": "<name>"' })
     .describe('Removed: each layout names its own "background".')
@@ -296,11 +277,11 @@ export function packReferenceProblems(pack: Pack): string[] {
       const at = `layouts.${layoutName}.slots.${slotName}`;
       const styleName = slot.style ?? slot.role;
       if (isTextRole(slot.role) && !pack.roles[styleName]) problems.push(`${at}: style "${styleName}" is not in roles`);
-      problems.push(...tableSlotProblems(pack, at, slotName, slot), ...shapeSlotProblems(pack, at, slotName, slot), ...boxStyleProblems(slot, at, isTextRole(slot.role), pack.colors));
+      problems.push(...tableSlotProblems(pack, at, slotName, slot), ...shapeSlotProblems(pack, at, slotName, slot), ...blockSlotProblems(pack, at, slotName, slot), ...boxStyleProblems(slot, at, isTextRole(slot.role), pack.colors));
     }
     problems.push(...belowProblems(layoutName, layout));
   }
-  return [...problems, ...shapeStyleProblems(pack)];
+  return [...problems, ...shapeStyleProblems(pack), ...blockStyleProblems(pack)];
 }
 
 /** The shape style names of a pack, `default` always among them. */

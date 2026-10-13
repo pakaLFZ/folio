@@ -28,6 +28,11 @@ describe("drafts", () => {
     expect(notes[0]!.severity).toBe("note");
     expect(notes[0]!.message).toMatch(/a draft arrow from \(600, 300\) to \(500, 400\), drawn by the user.*folio shape add <deck>\/s006 arrow --from 600,300 --to 500,400.*folio shape rm <deck>\/s006 shape:a/);
   });
+  it("describes a draft block with folio block add and rm", () => {
+    const spec = makeSlideSpec("blank", { overrides: { slots: { "block:a": { role: "block", style: "callout", box: [40, 60, 300, 80], draft: true } } }, "block:a": "Check this" });
+    const [d] = draftsOf(pack, spec, "<deck>/s002");
+    expect(d).toEqual({ slot: "block:a", what: 'a draft callout block at [40, 60, 300, 80] reading "Check this"', add: 'folio block add <deck>/s002 --style callout --box 40,60,300,80 --text "Check this"', rm: "folio block rm <deck>/s002 block:a" });
+  });
   it("a slide with drafts is not promoted into a template", () => {
     const result = promoteOverrides(raw, pack, "blank", props, { as: "with-sketch" });
     expect(result.ok ? [] : result.problems).toEqual(["the slide has drafts (shape:a, text:a): a template holds no sketches; draw them for real or remove them first"]);

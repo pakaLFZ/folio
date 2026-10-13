@@ -32,6 +32,9 @@
   a whole pack first. Reading: folio ships one neutral pack, `plain`, and a
   deck made without a template uses it.
 - Tables and the `below` flow are their own topic, `tables.md`.
+- Block styles (`blocks`: named text boxes and code blocks, the way a
+  user adds their own "component" to a pack) are their own topic,
+  `blocks.md` (user, 2026-10-13).
 - Per-slide overrides of anything a layout gives a slide are their own topic,
   `overrides.md`, as is turning them into a new layout or into the slide's
   own layout ("Design mechanism so that slide overwrite can be turned to a
@@ -63,7 +66,7 @@
   (content only). A slide names its layout; a deck names its pack and version
   (`"template": "nus-icl@2"`).
 - A slot has a box `[x, y, w, h]` in pt, a role (`title`, `subtitle`, `body`,
-  `label`, `caption`, `note`, `figure`, `table`; tables in `tables.md`) and, for text, a line limit (declared,
+  `label`, `caption`, `note`, `figure`, `table`, `shape`, `block`; tables in `tables.md`, shapes in `shapes.md`, blocks in `blocks.md`) and, for text, a line limit (declared,
   or the whole lines its box holds). The role fixes font, size, weight, line
   height, alignment, anchor, case and colour; a named style profile (`style`)
   covers an exception such as a cover title, and is still defined once in the

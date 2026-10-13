@@ -40,6 +40,8 @@ export interface ComponentSnapshot {
   hook?: { hook: string; inputs: unknown; phase?: string; lastRun?: unknown } | null;
   /** A shape slot's shape as the slide holds it. */
   shape?: unknown;
+  /** A block slot's text, code or `{code, language}` as the slide holds it. */
+  block?: unknown;
   overflow?: { lines: number; limit: number } | null;
 }
 

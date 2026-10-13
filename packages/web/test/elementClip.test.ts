@@ -55,6 +55,19 @@ describe("pasting", () => {
   });
 });
 
+describe("blocks", () => {
+  it("a pasted block keeps its style, content and draft status", () => {
+    const from = makeSlideSpec("summary-table", { overrides: { slots: { "block:a": { role: "block", style: "callout", box: [40, 60, 300, 80], draft: true } } }, "block:a": "Note" });
+    const clip = copyElement(pack, from, "block:a")!;
+    const to = makeSlideSpec("plot-note", { title: "T" });
+    const { name, ops } = pasteOps(pack, to, clip, "title", null);
+    const after = props(patched(to, ops));
+    expect(name).toBe("block:a");
+    expect((after.overrides as { slots: Record<string, unknown> }).slots["block:a"]).toEqual({ role: "block", style: "callout", box: [52, 72, 300, 80], draft: true });
+    expect(after["block:a"]).toBe("Note");
+  });
+});
+
 describe("deleting", () => {
   it("an added slot goes; a layout slot is only cleared", () => {
     const added = removeOps(pack, source, "shape:a");

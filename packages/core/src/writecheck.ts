@@ -26,6 +26,7 @@ const SHAPES: Record<string, { shape: string; example: string }> = {
   figure: { shape: 'a file path relative to the deck, a hook call {"hook": "<name>", "inputs": {...}}, or null', example: '"figures/plot.png"' },
   table: { shape: '{"columns": [...], "rows": [[...]]} with one string per cell, or {"src": "<subject>.table.json"}', example: '{"columns": ["Run", "E / eV"], "rows": [["a", "0.12"]]}' },
   shape: { shape: '{"kind": "rect"|"ellipse"|"arrow"|"line", ...} or null', example: '{"kind": "rect", "fill": "#f5f5f5", "text": "Step 1"}' },
+  block: { shape: 'text with markup for a text block; a string of code or {"code": "...", "language": "python"} for a code block; or null', example: '"**Point**: one line"' },
 };
 
 /**

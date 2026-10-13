@@ -9,6 +9,7 @@ import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, reques
 import { at } from "../boot";
 import { useSlideEnv } from "./env";
 import { DraftMark, draftShown } from "./DraftMark";
+import { BlockSlot } from "./BlockSlot";
 import { FigureSlot } from "./FigureSlot";
 import { ShapeSlot } from "./ShapeSlot";
 import { TableSlot } from "./TableSlot";
@@ -57,6 +58,7 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
 function slotView(name: string, slot: ResolvedLayout["slots"][string], value: unknown, box: Box, text: ResolvedTextSlot | undefined, ink: string, report?: (pt: number) => void) {
   if (text) return <TextSlot key={name} text={text} box={box} value={typeof value === "string" ? value : null} ink={ink} onReach={report} />;
   if (slot.role === "shape") return <ShapeSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={ink} />;
+  if (slot.role === "block") return <BlockSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={ink} onReach={report} />;
   if (slot.role === "table") return <TableSlot key={name} name={name} slot={slot} box={box} value={value ?? null} ink={ink} onReach={report} />;
   return slot.role === "figure" ? <FigureSlot key={name} name={name} slot={slot} box={box} value={value ?? null} /> : null;
 }
