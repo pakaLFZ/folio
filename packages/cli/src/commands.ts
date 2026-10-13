@@ -18,6 +18,7 @@ import { boxCommand } from "./boxcmd.js";
 import { pyCommand } from "./pycmd.js";
 import { doctorCommand } from "./doctor.js";
 import { serveCommand } from "./serve.js";
+import { openCommand, restartCommand } from "./opencmd.js";
 import { shapeCommand } from "./shapecmd.js";
 import { textCommand } from "./textcmd.js";
 import { shotCommand } from "./shot.js";
@@ -31,6 +32,8 @@ export type Command = (args: string[]) => Promise<number>;
 
 export const COMMANDS: Record<string, Command> = {
   serve: serveCommand,
+  restart: restartCommand,
+  open: openCommand,
   doctor: doctorCommand,
   "init-deck": initDeckCommand,
   new: newCommand,
@@ -81,7 +84,11 @@ export function usage(): string {
     "",
     "  doctor [path] [--json]                         check this machine: Node, web build, Chromium, Python and matplotlib,",
     "                                                 workspace, port; each failure with the command that fixes it (exit 1)",
-    "  serve [workspace|deck] [--port N] [--expose]   serve every deck of the workspace",
+    "  serve [workspace|deck] [--port N] [--expose] [--open]  serve every deck of the workspace; the port is held",
+    "                                                 across restarts; --open asks VS Code to forward it and open the deck list",
+    "  restart [workspace]                            reload the app behind the running server's port; the port never closes",
+    "  open [deck]                                    ask VS Code to forward the server's port and open the deck (or the list)",
+    "                                                 on the user's machine; exit 1 with the manual step when no VS Code answers",
     "  init-deck <dir> [--template PACK@V] [--title T]  create a deck; without --template, the built-in pack plain@1",
     "  new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker W]",
     "                                                 add a slide with the next free id, filled from --props {slot: content} in one write",
