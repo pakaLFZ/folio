@@ -194,7 +194,8 @@
 
 ### Drawing and elements
 
-- Shapes, text boxes, alignment help and the elements' copy, cut, paste and
+- Moving and resizing any slot's box (PowerPoint placeholders), shapes, text
+  boxes, alignment help and the elements' copy, cut, paste and
   delete are `drawing.md`; drafts are `drafts.md`.
 
 ## Never
@@ -202,9 +203,13 @@
 - ~~Moving or resizing a box, or changing a font or size, on one slide.~~
   *Superseded (user, 2026-10-13, `overrides.md`): a slide may carry
   overrides, set and reset through `folio override` (CLI/HTTP; no browser
-  Overrides section, `overrides.md`), but has no drag-to-resize or font
-  controls yet. Shapes (2026-10-13) are the exception: they are drawn, moved
-  and resized on the slide.*
+  Overrides section, `overrides.md`).* ~~No drag-to-resize: only shapes and
+  text boxes are moved and resized on the slide.~~ *Superseded (user,
+  2026-10-13): "for the text box, I couldnt change its size nor move it, can
+  u make them like regular textbox? pls design it following industry standard
+  (e.g. ppt". Every layout slot now moves and resizes like a PowerPoint
+  placeholder, written as its box override (`drawing.md`, "Layout slots as
+  boxes"). Font controls for layout slots are still not in the editor.*
 - Saving against the revision the slide had at save time: a worker's edit that
   arrived during typing was silently overwritten that way.
 - Unrecognized formatting from arbitrary pasted HTML stays out of the slide;

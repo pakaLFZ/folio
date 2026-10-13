@@ -44,8 +44,8 @@ const mod = process.platform === "darwin" ? "Meta" : "Control";
 
 await page.goto(`${editor}s001`, { waitUntil: "load" });
 await still(page);
-await page.locator('main [data-slot="table:a"]').click({ position: { x: 20, y: 8 } });
-check("a click selects a table and frames it", (await page.locator('[data-element-selected="table:a"]').count()) === 1, "frame");
+await page.locator('[data-shape-hit="table:a"]').click({ position: { x: 20, y: 8 } });
+check("a click selects a table and frames it with handles, as every slot (2026-10-13)", (await page.locator('[data-shape-selected="table:a"] [data-shape-handle]').count()) === 8, "frame");
 await page.keyboard.press(`${mod}+c`);
 await page.goto(`${editor}s002`, { waitUntil: "load" });
 await still(page);
@@ -55,7 +55,7 @@ const source = JSON.parse(readFileSync(join(root, "decks/d/slides/s001.json"), "
 check("Ctrl+V on another slide adds the copied table as an added slot, with its rows", JSON.stringify(pasted) === JSON.stringify(table) && slots("s002")["table:a"].role === "table", JSON.stringify(slots("s002")["table:a"]));
 check("the source table is left as it was", JSON.stringify(source.elements.s.props["table:a"]) === JSON.stringify(table), "s001 kept");
 
-await page.locator('main [data-slot="fig:a"]').click({ position: { x: 5, y: 5 } });
+await page.locator('[data-shape-hit="fig:a"]').click({ position: { x: 5, y: 5 } });
 await page.keyboard.press(`${mod}+x`);
 const cut = await until(() => !("fig:a" in props("s002")));
 check("Ctrl+X on a figure of the layout clears it; the slot stays in the layout", !!cut && !slots("s002")["fig:a"], JSON.stringify(Object.keys(props("s002"))));
