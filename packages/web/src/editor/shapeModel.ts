@@ -30,6 +30,8 @@ export interface Shape {
   name: string;
   box: Box;
   content: ShapeContent;
+  /** A text box: moved and resized like a rectangle, its words and look kept apart. */
+  text?: boolean;
 }
 
 /** The fields each kind takes besides `kind`, as the shape schema allows them (core `shapes.ts`). */
@@ -188,12 +190,13 @@ export function insertOps(spec: SlideSpec, name: string, box: Box, content: Shap
   return [...overridesPatch(spec, overrides), setSlotOp(spec, name, fitted(content))];
 }
 
-/** Store a shape's box, and its content when that changed with it (the ends of an arrow). */
+/** Store a shape's or text box's box, and an arrow or line's ends when they changed with it. */
 export function placeOps(spec: SlideSpec, shape: Shape): PatchOp[] {
   const overrides = setOverride(propsOf(spec).overrides, `slots.${shape.name}.box`, shape.box);
   const ops = overridesPatch(spec, overrides);
   const stored = propsOf(spec)[shape.name];
-  return JSON.stringify(stored) === JSON.stringify(shape.content) ? ops : [...ops, setSlotOp(spec, shape.name, fitted(shape.content))];
+  const moves = !shape.text && isLinear(shape.content.kind) && JSON.stringify(stored) !== JSON.stringify(shape.content);
+  return moves ? [...ops, setSlotOp(spec, shape.name, fitted(shape.content))] : ops;
 }
 
 /** Store a shape's content. */
@@ -207,8 +210,13 @@ export function deleteOps(spec: SlideSpec, name: string): PatchOp[] {
   return name in propsOf(spec) ? [...ops, { op: "remove", path: setSlotOp(spec, name, null).path }] : ops;
 }
 
-/** A shape as it stands on a slide, for telling whether someone else changed it. */
+/**
+ * A shape or text box as it stands on a slide, for telling whether someone
+ * else changed it. A text box's words are left out: they are typed in place
+ * and saved with the text slot's own conflict handling, so a save of them
+ * does not make a move or a look change a conflict.
+ */
 export function shapeStamp(spec: SlideSpec, name: string): string {
   const props = propsOf(spec);
-  return JSON.stringify([tree(tree(props.overrides).slots)[name] ?? null, props[name] ?? null]);
+  return JSON.stringify([tree(tree(props.overrides).slots)[name] ?? null, name.startsWith("text:") ? null : (props[name] ?? null)]);
 }

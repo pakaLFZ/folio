@@ -30,7 +30,7 @@ const KIND_OPTIONS = [
 ];
 
 /** A labelled row: the name at the left, the control at the right. */
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-8 items-center justify-between gap-3">
       <span className="text-[12px] text-ink-muted">{label}</span>
@@ -40,7 +40,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /** A labelled line whose control takes the rest of the width: the swatch rows. */
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-8 items-center gap-2">
       <span className="w-10 shrink-0 text-[12px] text-ink-muted">{label}</span>
@@ -50,7 +50,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 /** A one-line field that writes on Enter or when it loses focus. */
-function CommitField({ label, value, onCommit, type = "text", className, placeholder }: { label: string; value: string; onCommit: (v: string) => void; type?: string; className?: string; placeholder?: string }) {
+export function CommitField({ label, value, onCommit, type = "text", className, placeholder }: { label: string; value: string; onCommit: (v: string) => void; type?: string; className?: string; placeholder?: string }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const commit = () => draft !== value && onCommit(draft);

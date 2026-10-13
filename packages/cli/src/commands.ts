@@ -14,6 +14,7 @@ import { boxCommand } from "./boxcmd.js";
 import { pyCommand } from "./pycmd.js";
 import { serveCommand } from "./serve.js";
 import { shapeCommand } from "./shapecmd.js";
+import { textCommand } from "./textcmd.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
@@ -29,6 +30,7 @@ export const COMMANDS: Record<string, Command> = {
   override: overrideCommand,
   slide: slideCommand,
   shape: shapeCommand,
+  text: textCommand,
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
@@ -75,6 +77,8 @@ export function usage(): string {
     "  shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--text T] [--style S]",
     "                                                 add the next free shape:<letter> slot and its shape in one write; prints the slot",
     "  shape rm <deck>/<id> shape:a                   remove a shape: its added slot and its content",
+    "  text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]",
+    "                                                 add the next free text:<letter> box (a body text slot) in one write; prints the slot",
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",

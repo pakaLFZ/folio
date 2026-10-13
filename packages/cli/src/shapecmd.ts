@@ -66,7 +66,7 @@ async function shapeRmCommand(args: string[]): Promise<number> {
 type Edit = Parameters<typeof shapeAdd>;
 
 /** Make the edit against the stored slide and write it; a refusal prints each problem by path and writes nothing. */
-async function writeShape(ref: string, values: { rev?: string; worker?: string; json?: boolean }, make: (spec: Edit[0], pack: Edit[1]) => ShapeEdit): Promise<number> {
+export async function writeShape(ref: string, values: { rev?: string; worker?: string; json?: boolean }, make: (spec: Edit[0], pack: Edit[1]) => ShapeEdit): Promise<number> {
   const { deck, slide } = splitSlideRef(ref);
   const { workspace, store } = openDeck(deck);
   const loaded = workspace.packOf(store);

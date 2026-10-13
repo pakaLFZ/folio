@@ -17,7 +17,8 @@ import { CommentsTab } from "./comments/CommentsTab";
 import { useFollowNotifications } from "./inbox/notify";
 import { CommentBubble } from "./comments/CommentBubble";
 import { CommentToolbar } from "./comments/CommentToolbar";
-import { dropShapeTool, selectedShape, ShapeToolButton } from "./editor/ShapeTools";
+import { dropShapeTool, selectedItem, ShapeToolButton } from "./editor/ShapeTools";
+import { TextToolButton } from "./editor/TextTools";
 import { Sketch } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
 import { subscribe } from "./stream/client";
@@ -43,7 +44,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const [questionFocus, setQuestionFocus] = useQuestionFocus();
   const asked = (questions ?? []).filter((q) => q.status === "open");
   useArrival(store, comments.focus);
-  useOneToolAtATime(store, !!state.shapeTool, comments.tool, comments.setTool);
+  useOneToolAtATime(store, !!state.shapeTool || !!state.textTool, comments.tool, comments.setTool);
   useFollowNotifications();
   const count = warnings.totals.error + warnings.totals.warning;
   const jobs = (queue?.running.length ?? 0) + (queue?.queued.length ?? 0);
@@ -56,7 +57,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
     overlay: pack ? <Sketch model={comments} state={state} pack={pack} /> : null,
     chrome: (
       <>
-        <CommentToolbar model={comments} state={state} shape={pack ? { active: !!state.shapeTool, drop: () => dropShapeTool(store), button: <ShapeToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /> } : undefined} />
+        <CommentToolbar model={comments} state={state} shape={pack ? { active: !!state.shapeTool || !!state.textTool, drop: () => dropShapeTool(store), button: <><ShapeToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /><TextToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /></> } : undefined} />
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
@@ -109,7 +110,7 @@ function useOneToolAtATime(store: DeckStore, shapeTool: boolean, commentTool: st
     if (shapeTool) setCommentTool("cursor");
   }, [shapeTool, setCommentTool]);
   useEffect(() => {
-    if (commentTool !== "cursor") store.set((s) => (s.shapeTool || selectedShape(s) ? { ...s, shapeTool: false, selectedSlot: selectedShape(s) ? null : s.selectedSlot } : s));
+    if (commentTool !== "cursor") store.set((s) => (s.shapeTool || s.textTool || selectedItem(s) ? { ...s, shapeTool: false, textTool: false, selectedSlot: selectedItem(s) ? null : s.selectedSlot } : s));
   }, [commentTool, store]);
 }
 
