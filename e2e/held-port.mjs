@@ -92,7 +92,12 @@ else {
   rmSync(dir, { recursive: true, force: true });
 }
 
+const stream = await fetch(`${server.base}/${server.token("example")}/events`);
+stream.body.getReader().read().catch(() => {});
+const stopStart = Date.now();
 await server.stop();
+const stopMs = Date.now() - stopStart;
+check("stopping with an event stream open takes no drain timeout", stopMs < 2000, `${stopMs} ms`);
 check("stopping the holder stops the app", await until(() => !alive(after.app), 5000).then((gone) => !!gone), `app ${after.app} ${alive(after.app) ? "still running" : "gone"}`);
 await sleep(0);
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
