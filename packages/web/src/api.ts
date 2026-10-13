@@ -38,13 +38,13 @@ export async function call<T>(path: string, init: RequestInit & { json?: unknown
  *
  * @returns the saved file's name, its active warnings and its stale figures.
  */
-async function downloadPdf(path: string): Promise<{ file: string; warnings: number; stale: string[] }> {
+async function downloadFile(path: string, fallback: string): Promise<{ file: string; warnings: number; stale: string[] }> {
   const res = await fetch(at(path), { method: "POST" });
   if (!res.ok) {
     const problem = res.headers.get("content-type")?.includes("json") ? await res.json() : { detail: await res.text() };
     throw new ApiError(res.status, problem);
   }
-  const file = res.headers.get("x-folio-file") ?? "deck.pdf";
+  const file = res.headers.get("x-folio-file") ?? fallback;
   const warnings = Number(res.headers.get("x-folio-warnings") ?? "0");
   const stale = (res.headers.get("x-folio-stale") ?? "").split(",").filter(Boolean);
   const url = URL.createObjectURL(await res.blob());
@@ -67,7 +67,8 @@ export const api = {
   reorder: (deck: string, id: string, index: number) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { id, index } }),
   move: (deck: string, ids: string[], before: string | null) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { ids, before } }),
   paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
-  exportPdf: (deck: string) => downloadPdf(`${deck}/export-pdf`),
+  exportPdf: (deck: string) => downloadFile(`${deck}/export-pdf`, "deck.pdf"),
+  exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`, "deck.pptx"),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),

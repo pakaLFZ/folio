@@ -13,7 +13,7 @@ import {
 } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { importPptx } from "./pptx/importpptx.js";
-import { writePptx } from "./pptx/write.js";
+import { writePptx } from "@folio/server";
 
 const EXPORT_SKIP = /__pycache__|\/\.git(\/|$)|\/\.archive(\/|$)/;
 const say = (lines: string[]) => process.stdout.write(`${lines.join("\n")}\n`);

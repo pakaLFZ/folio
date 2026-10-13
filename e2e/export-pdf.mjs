@@ -19,7 +19,7 @@ const check = (name, ok, seen) => (results.push(ok), console.log(`${ok ? "PASS" 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 await page.goto(`${base}/${deck.token}/`, { waitUntil: "load" });
-const button = page.getByRole("button", { name: "Download PDF" });
+const button = page.getByRole("button", { name: "Download", exact: true });
 const inbox = page.locator('a[aria-label^="Inbox"]');
 await button.waitFor();
 const [b, i] = [await button.boundingBox(), await inbox.boundingBox()];
@@ -35,6 +35,7 @@ const exportOnce = async () => {
   await recordStatuses();
   const downloaded = page.waitForEvent("download", { timeout: 180_000 });
   await button.click();
+  await page.getByRole("menuitem", { name: "PDF", exact: true }).click();
   const disabled = await button.isDisabled();
   await page.locator(".notice-card").waitFor({ timeout: 3000 }).catch(() => {});
   const card = await page.locator(".notice-card").boundingBox();

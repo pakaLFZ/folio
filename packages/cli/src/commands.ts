@@ -7,6 +7,7 @@ import { checkCommand } from "./check.js";
 import { overrideCommand, slideCommand } from "./overridecmd.js";
 import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
+import { pptxCommand } from "./pptx.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
@@ -38,6 +39,7 @@ export const COMMANDS: Record<string, Command> = {
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
+  pptx: pptxCommand,
   shot: shotCommand,
   pack: packCommand,
   ack: ackCommand,
@@ -91,6 +93,7 @@ export function usage(): string {
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
+    "  pptx <deck> [--out F] [--slides ids]          write editable PowerPoint slides; report picture approximations",
     "  shot <deck> [--slides s001,s010-s020] [--pages 1-10,42] [--changed] [--warned [--notes]] [--out DIR] [--width PX]",
     "       [--sheet] [--per-sheet N] [--marks] [--wait S] [--json]",
     "                                                 one PNG per slide in <deck>/.shots/ (960 px); --changed only slides changed since",
