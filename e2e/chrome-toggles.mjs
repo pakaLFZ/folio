@@ -310,6 +310,26 @@ async function copyDeckIdCheck() {
   await page.close();
 }
 
+/** The rail and panel toggles show no tooltip on hover; the Home and Copy buttons beside them still do. */
+async function noToggleTipCheck() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.goto(editor, { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  await page.getByRole("button", { name: "Toggle slides" }).hover();
+  await page.waitForTimeout(1000);
+  expect((await page.getByRole("tooltip").count()) === 0, "rail toggle shows a tooltip on hover");
+  await page.mouse.move(0, 0);
+  await page.getByRole("button", { name: "Toggle slides" }).click();
+  await page.getByRole("button", { name: "Toggle panel" }).hover();
+  await page.waitForTimeout(1000);
+  expect((await page.getByRole("tooltip").count()) === 0, "panel toggle shows a tooltip on hover");
+  await page.mouse.move(0, 0);
+  await page.getByRole("link", { name: "All decks" }).hover();
+  await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 2000 }).catch(() => {});
+  expect((await page.getByRole("tooltip").count()) === 1, "Home button lost its tooltip");
+  await page.close();
+}
+
 await remembered(1440, 900);
 await remembered(390, 844);
 await check(1440, 900);
@@ -318,7 +338,8 @@ await zoomCheck();
 await toolbarCheck();
 await homeCheck();
 await copyDeckIdCheck();
+await noToggleTipCheck();
 await browser.close();
 await server.stop();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Home button right of the rail toggle and opening the deck list, Copy deck id right of Home and copying the deck's CLI path, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Home button right of the rail toggle and opening the deck list, Copy deck id right of Home and copying the deck's CLI path, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines, rail/panel toggles carry no hover tooltip");
 process.exit(failures.length ? 1 : 0);
