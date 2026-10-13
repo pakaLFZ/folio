@@ -116,7 +116,7 @@ function useUnread(token: string): [Record<string, number>, (cid: string) => voi
   useEffect(() => {
     const load = () =>
       void call<{ rows: { id: string; unread: number }[] }>(`api/inbox?scope=${encodeURIComponent(token)}`).then(
-        (r) => setUnread(Object.fromEntries(r.rows.map((x) => [x.id, x.unread]).filter(([, n]) => n > 0))),
+        (r) => setUnread(Object.fromEntries(r.rows.filter((x) => x.unread > 0).map((x) => [x.id, x.unread]))),
         () => {},
       );
     load();
