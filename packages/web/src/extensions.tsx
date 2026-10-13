@@ -22,7 +22,6 @@ import { TextToolButton } from "./editor/TextTools";
 import { Sketch } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
 import { subscribe } from "./stream/client";
-import { WarningsTab } from "./warnings/WarningsTab";
 import { QuestionsTab, useQuestionFocus } from "./questions/QuestionsTab";
 import { isQuestionEvent, useQuestionList } from "./questions/useQuestions";
 
@@ -46,7 +45,6 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   useArrival(store, comments.focus);
   useOneToolAtATime(store, !!state.shapeTool || !!state.textTool, comments.tool, comments.setTool);
   useFollowNotifications();
-  const count = warnings.totals.error + warnings.totals.warning;
   const jobs = (queue?.running.length ?? 0) + (queue?.queued.length ?? 0);
   const open = comments.comments.filter((c) => c.status !== "resolved").length;
   return {
@@ -62,10 +60,8 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
       </>
     ),
     focusTab: questionFocus ? `questions:${questionFocus}` : comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
-    totals: warnings.totals,
     warned: warnings.warned,
     tabs: [
-      { value: "warnings", label: "Warnings", icon: TAB_ICONS.warnings, count, body: <WarningsTab store={store} state={state} model={warnings} /> },
       ...(pack ? [{ value: "comments", label: "Comments", icon: TAB_ICONS.comments, count: open, body: <CommentsTab store={store} state={state} pack={pack} model={comments} /> }] : []),
       { value: "questions", label: "Questions", icon: TAB_ICONS.questions, count: asked.length, body: <QuestionsTab token={state.token} list={questions} focus={questionFocus} onFocus={setQuestionFocus} /> },
       { value: "queue", label: "Queue", icon: TAB_ICONS.queue, count: jobs, body: <QueueTab snap={queue} /> },

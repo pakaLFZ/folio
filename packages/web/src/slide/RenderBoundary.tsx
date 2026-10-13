@@ -1,8 +1,8 @@
 /**
  * A slide that throws while rendering shows a red error box in its place and
- * tells its environment why, so `folio check`, `pdf`, `shot` and the Warnings
- * tab report FOLIO-RND-001 instead of a blank page. json-render's own boundary
- * around each element draws nothing, so this one sits inside it.
+ * tells its environment why, so `folio check`, `pdf` and `shot` report
+ * FOLIO-RND-001 instead of a blank page. json-render's own boundary around
+ * each element draws nothing, so this one sits inside it.
  */
 import { Component, type ReactNode } from "react";
 import { SlideEnvContext, type SlideEnv } from "./env";

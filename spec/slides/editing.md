@@ -98,9 +98,10 @@
   slides apart. They never show in View mode, on the print page (PDF) or in comment screenshots, so the slide looks like
   its output.
 - The Slide tab lists no slots and prints no slide id, layout or revision. An
-  overflowing slot reaches the user through its red outline on the slide, the
-  danger dot on its rail thumbnail and the Warnings tab; agents read the id,
-  layout and revision with `folio show`.
+  overflowing slot reaches the user through its red outline on the slide and
+  the danger dot on its rail thumbnail; the full list, across every slide, is
+  `folio check` (there is no Warnings tab, removed *user, 2026-10-13*).
+  Agents read the id, layout and revision with `folio show`.
 
 ### The rail: selection, dragging, the slide menu
 
@@ -216,7 +217,9 @@
   hover tooltip: the panel shows no details; usage notes are for agents
   (`folio prompt`).
 - A per-slot line list in the panel (name, role, "1/22" counters): it
-  repeated what the slide's outlines and the Warnings tab already say.
+  repeated what the slide's outlines already say (and, for the full list,
+  `folio check` — there is no Warnings tab to repeat any more, *user,
+  2026-10-13*).
 - A per-slide background picker in the panel: the background belongs to the
   deck's template.
 - The slide id/layout/rev text in the panel: agents' bookkeeping, read with

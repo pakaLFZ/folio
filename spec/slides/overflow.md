@@ -62,8 +62,10 @@
 - In the editor an overflowing slot gets a thin danger outline and carries
   `data-overflow` (`lines` or `width`); nothing else is drawn on the slide.
   The numbers are in the Slide tab, which lists every slot with
-  `lines/limit`, and in the Warnings tab; the rail's thumbnail carries a red
-  dot. The print page and the PDF carry no outline.
+  `lines/limit`; the rail's thumbnail carries a red dot. The full list, across
+  every slide, is `folio check` (the panel's Warnings tab was removed, *user,
+  2026-10-13*; see `spec/warnings/warning-model.md`). The print page and the
+  PDF carry no outline.
 - The same routine measures in the live view, in `folio check` (headless
   Chromium on the server, the print page) and in `folio pdf`, with the same
   webfonts, so all three break lines identically. The live view does not draw
