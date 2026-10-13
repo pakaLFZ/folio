@@ -265,6 +265,38 @@ const penCursor = await cursorOnSlide();
 await page.keyboard.press("v");
 check("a column slide shows the arrow with Select and the pen with Pen, never the hand", ["auto", "default"].includes(selectCursor) && penCursor.startsWith("url("), `${selectCursor} / ${penCursor.slice(0, 60)}`);
 
+// The current slide in the column is live, so the tools work there ("at < 100% zoom the tools are not
+// working and they directly select stuff", user, 2026-10-13): a click on another slide in view makes it
+// current where it sits, Region draws a box on it, and the Cursor tool edits its text.
+const neighbour = railIds[7];
+const topBefore = await page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);
+await page.locator(`main [data-column-slide="${neighbour}"]`).click({ position: { x: 20, y: 20 } });
+await settle(page);
+const topAfter = await page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);
+check("a click on a slide in the column makes it current without scrolling", urlSlide() === neighbour && topAfter === topBefore, `${urlSlide()}, scrollTop ${topBefore} -> ${topAfter}`);
+const live = page.locator(`main [data-column-slide="${neighbour}"]`);
+const liveBox = await live.boundingBox();
+await page.keyboard.press("r");
+await page.mouse.move(liveBox.x + liveBox.width * 0.2, liveBox.y + liveBox.height * 0.3);
+await page.mouse.down();
+await page.mouse.move(liveBox.x + liveBox.width * 0.5, liveBox.y + liveBox.height * 0.6, { steps: 6 });
+await page.mouse.up();
+await settle(page);
+const drawn = await live.locator("svg rect[stroke-dasharray]").count();
+const textPicked = await page.evaluate(() => getSelection()?.toString() ?? "");
+check("Region draws a box on the current column slide, and selects no text", drawn > 0 && textPicked === "", `${drawn} region boxes, selection "${textPicked.slice(0, 30)}"`);
+await page.keyboard.press("Escape");
+await page.keyboard.press("v");
+await settle(page);
+await live.locator('[data-slot="note"] .folio-text').click();
+await page.keyboard.press("End");
+await page.keyboard.type("Q7");
+await settle(page);
+const typed = await live.locator('[data-slot="note"] .folio-text').innerText();
+check("the Cursor tool edits text on the current column slide", typed.includes("Q7"), typed.slice(-40));
+await page.evaluate(() => document.activeElement?.blur());
+await settle(page);
+
 // A wheel scroll in the column is never pulled back to centre a slide ("when I scroll in this mode,
 // the main page jump", user, 2026-10-13): each step leaves the column where the wheel put it.
 const columnTop = () => page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);

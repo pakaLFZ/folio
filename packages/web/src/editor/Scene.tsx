@@ -80,7 +80,7 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
     <main ref={ref} className="fixed inset-0 z-[0] flex overflow-hidden" style={room} data-pan-x={pan.x} data-pan-y={pan.y} onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))} onDoubleClick={(e) => e.target === e.currentTarget && reset()}>
       {columnMode ? (
         state.manifest.length ? (
-          <ColumnScene store={store} state={state} pack={pack} figure={figure} scale={fit * zoom} cursor={cursor} containerRef={column} />
+          <ColumnScene store={store} state={state} pack={pack} figure={figure} scale={fit * zoom} cursor={cursor} overlay={overlay} containerRef={column} />
         ) : (
           <p className="m-auto text-ink-faint">This deck has no slides yet. Agents add them with folio new.</p>
         )

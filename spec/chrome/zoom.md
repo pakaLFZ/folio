@@ -173,18 +173,18 @@
     100%" / "the native pointer, meaning not the tool" *(user, 2026-10-13)*.
     Read as: over the column's slides the pointer is the chosen tool's own,
     as over the single slide (an arrow with Select, the comment tools' own
-    pointers, a crosshair with Shape or Text), never the browser's hand. The
-    tools still act only at 100% or above;
-  - column slides render read-only, in the rail's own "thumb" mode: no text
-    editing, no region/shape tools, no comment pins, and never a source of
-    overflow-warning measurement (that still comes from the single-slide view
-    and the print page, so scrolling the column never triggers a re-measure).
-    **Editing a slide resumes once zoom returns to 100% or above** — by
-    Ctrl+wheel zooming in, the zoom chip, or `0` — this is the simpler of the
-    two readings offered for "editing on whichever slide is under the
-    pointer", chosen because the column has no per-slide toolbar state to
-    switch, and it keeps editing tied to the one view that already owns
-    comments, shapes and text (the single-slide view);
+    pointers, a crosshair with Shape or Text), never the browser's hand;
+  - the `current` slide in the column is live (superseded 2026-10-13, "at <
+    100% zoom the tools are not working and they directly select stuff",
+    user): it renders in the editor's own mode with the scene's overlay, so
+    text editing, the Cursor tool's selection, the comment tools and the
+    Shape and Text tools all work on it as on the single slide. Every other
+    slide renders read-only in the rail's "thumb" mode, with no text
+    selection, and is never a source of overflow-warning measurement, so
+    scrolling the column never triggers a re-measure. A click on such a slide
+    makes it `current` where it sits: the column scrolls only when the new
+    `current` is not wholly in view. The earlier rule, "editing a slide
+    resumes once zoom returns to 100% or above", is superseded;
   - **virtualized**, reusing `Rail.tsx`'s own windowing rather than a new
     mechanism: only the slides within one screen's height of the viewport
     (above or below) are mounted with their real content; the rest are

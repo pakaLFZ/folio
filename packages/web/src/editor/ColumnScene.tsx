@@ -7,12 +7,13 @@
  * viewport are drawn with their real content; the rest are same-size
  * placeholders, the windowing `Rail.tsx` already uses for its thumbnails, so
  * a long deck never mounts more than a window's worth of slides at once.
- * Column slides render in "thumb" mode: read-only, and never a source of
- * overflow measurement (that comes from the single-slide view and the print
- * page), so scrolling the column never triggers a re-measure. A click makes
- * a slide `current`; editing it resumes once zoom returns to 100%+.
+ * The `current` slide is live, drawn in the editor's mode with the scene's
+ * overlay (comment tools, shapes), so every tool works on it as on the single
+ * slide; the others render in "thumb" mode: read-only, unselectable, and never
+ * a source of overflow measurement, so scrolling the column never triggers a
+ * re-measure. A click on one makes it `current` where it sits.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Pack } from "@folio/core";
 import { SlideView } from "../slide/SlideView";
 import { PX_PER_PT } from "../slide/measure";
@@ -28,12 +29,13 @@ export function columnPitch(pack: Pack, scale: number): number {
 }
 
 /** One slide, drawn with its real content; the window around it decides whether it is mounted at all (a placeholder stands in otherwise). */
-function Slot({ store, state, pack, figure, id, width, height, cursor }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; width: number; height: number; cursor?: string }) {
+function Slot({ store, state, pack, figure, id, width, height, cursor, overlay }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; width: number; height: number; cursor?: string; overlay?: ReactNode }) {
   const record = state.slides[id];
+  const live = state.current === id;
   useEffect(() => void store.ensure(id), [id, store]);
   return (
-    <div data-column-slide={id} data-current={state.current === id || undefined} className="mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line" style={{ width, height, marginBottom: GAP, cursor: cursor ?? "default" }} onClick={() => store.set((s) => ({ ...s, current: id }))}>
-      {record ? <SlideView spec={record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : null}
+    <div data-column-slide={id} data-current={live || undefined} className={`mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line${live ? "" : " select-none"}`} style={{ width, height, marginBottom: GAP, cursor: live ? undefined : (cursor ?? "default") }} onClick={() => live || store.set((s) => ({ ...s, current: id }))}>
+      {record ? <SlideView spec={live && state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, live ? state.mode : "thumb", figure)} overlay={live ? overlay : undefined} /> : null}
     </div>
   );
 }
@@ -43,9 +45,10 @@ function Slot({ store, state, pack, figure, id, width, height, cursor }: { store
  * first and last index within `REACH_SCREENS` screens of the viewport, kept
  * only while they change, and the index most centred, which becomes `current`
  * when the user scrolls. A `current` set from outside (rail, keys, a click)
- * scrolls the column to centre that slide instead; the offset it lands on is
- * pinned, so neither that scroll nor a clamped one at either end of the deck
- * (where a slide cannot reach the middle) hands `current` to a neighbour.
+ * that is not wholly in view scrolls the column to centre it; the offset the
+ * column is left at is pinned either way, so neither that scroll nor a clamped
+ * one at either end of the deck (where a slide cannot reach the middle) hands
+ * `current` to a neighbour.
  */
 function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: string[], pitch: number, height: number, current: string | null, onCurrent: (id: string) => void) {
   const [range, setRange] = useState({ first: 0, last: -1 });
@@ -59,7 +62,8 @@ function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: strin
     const el = container.current;
     if (!el || idx < 0) return;
     if (middle(el) === idx && pinned.current === null) return;
-    el.scrollTop = idx * pitch + height / 2 - el.clientHeight / 2;
+    const top = idx * pitch - el.scrollTop;
+    if (top < 0 || top + height > el.clientHeight) el.scrollTop = idx * pitch + height / 2 - el.clientHeight / 2;
     pinned.current = el.scrollTop;
   }, [idx, container, pitch, height]);
   useLayoutEffect(() => {
@@ -92,7 +96,7 @@ function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: strin
  * @param containerRef - exposed so Scene.tsx can read `scrollTop` from it
  *   when picking the slide under the pointer on a ctrl+wheel step.
  */
-export function ColumnScene({ store, state, pack, figure, scale, cursor, containerRef }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; cursor?: string; containerRef: RefObject<HTMLDivElement | null> }) {
+export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay, containerRef }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; cursor?: string; overlay?: ReactNode; containerRef: RefObject<HTMLDivElement | null> }) {
   const width = pack.canvas.w * PX_PER_PT * scale;
   const height = pack.canvas.h * PX_PER_PT * scale;
   const pitch = columnPitch(pack, scale);
@@ -105,7 +109,7 @@ export function ColumnScene({ store, state, pack, figure, scale, cursor, contain
         i < range.first || i > range.last ? (
           <div key={id} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
         ) : (
-          <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} width={width} height={height} cursor={cursor} />
+          <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} width={width} height={height} cursor={cursor} overlay={overlay} />
         ),
       )}
     </div>
