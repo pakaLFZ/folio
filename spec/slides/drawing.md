@@ -30,6 +30,14 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   *(user, 2026-10-13)*. Reading: every slot on a slide, of the template or
   added, is an element the Cursor selects, with Copy, Cut, Paste and Delete
   on keys and on a right-click menu.
+- "for the select icon, when it single click anything, even on the page,
+  its selection state cancels" *(user, 2026-10-13)*. Of the two readings,
+  (a) the Cursor tool's selection cancelling was real: a second click inside
+  a text box (or block) that already held the caret dropped its selection,
+  frame and popover, because every press on the slide outside a shape's hit
+  area deselected and no new focus selected it again. (b) The Region tool
+  dropping back to Cursor on a single click did not reproduce; it stays
+  chosen. Fixed: only a press outside every element deselects.
 - "ask textbox drawing auto have align help" *(user, 2026-10-13)*. Reading:
   snapping with guides while drawing, moving and resizing text boxes and
   shapes alike.
@@ -157,7 +165,12 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 
 ### Elements: copy, cut, paste, delete
 
-- **Selecting.** With the Cursor tool every slot on the slide is an
+- **Selecting.** A click on an element selects it and it stays selected,
+  however often it is clicked again (inside a text, a click moves the caret
+  and keeps the selection); a left press on the slide outside every element
+  (no slot, shape hit area or handle) deselects, and so does a click outside
+  the slide. Tools stay chosen until another tool is picked, or Escape or V.
+- With the Cursor tool every slot on the slide is an
   element: template text slots (titles, labels, captions, notes), figures,
   tables, and added slots (shapes, text boxes, blocks). A click selects it
   (inside a text slot it also puts the caret there); the selected element
