@@ -285,9 +285,9 @@
   press-then-check never gets the chance to tell a click from a drag — the
   native menu already opened and blocked the pan. The scene now suppresses
   `contextmenu` unconditionally.
-- Editing, comment tools or shape tools running on a column slide: the column
-  is read-only; a click only changes which slide is `current`, and editing
-  resumes once zoom is back at 100% or above.
+- Editing, comment tools or shape tools running on a column slide other than
+  `current`: those are read-only thumbnails; a click only makes one `current`,
+  and then it is live.
 - Mounting every slide's real content in the column at once: only the window
   near the viewport is drawn; the rest are placeholders of the right size.
 - Re-measuring overflow from a slide mounting or unmounting in the column.
