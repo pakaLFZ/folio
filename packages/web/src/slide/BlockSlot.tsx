@@ -62,7 +62,7 @@ export function BlockSlot({ name, slot, box, value, ink, onReach }: { name: stri
     setOver(empty ? undefined : needed > h + 0.5 ? "block" : wide.length ? "code-width" : undefined);
   });
   if (empty && !chrome && env.mode !== "thumb") return null;
-  const outline = chrome ? (over ? "1px solid var(--color-danger)" : env.selectedSlot === name ? "1px solid rgb(0 0 0 / 0.35)" : empty ? "1px dashed rgb(0 0 0 / 0.14)" : undefined) : undefined;
+  const outline = chrome ? (over ? "1px solid var(--color-danger)" : empty ? "1px dashed rgb(0 0 0 / 0.14)" : undefined) : undefined;
   return (
     <div className="folio-slot" data-slot={name} data-block={block.kind} data-block-style={block.styleName} data-overflow={over} onClick={() => chrome && env.onSelectSlot?.(name)} style={{ ...frameStyle(block, box, block.grow ? null : h), outline, outlineOffset: 2 }}>
       {block.kind === "code" ? <CodeBlock name={name} block={block} value={value} contentRef={contentRef} innerPt={h - frameExtra(block)} /> : <BlockText name={name} slot={slot} block={block} contentRef={contentRef} innerPt={h - frameExtra(block)} />}

@@ -67,7 +67,7 @@ export function TextSlot({ text: declared, value, ink, box, onReach }: { text: R
   const overflowing = squeezed || (!!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5)));
   const overflow = !overflowing ? undefined : squeezed ? "flow" : over!.lines > text.lineLimit ? "lines" : "width";
   const sample = env.mode === "edit" || env.mode === "thumb" ? placeholderOf(text.name, text.slot) : undefined;
-  const outline = env.mode === "print" || env.mode === "thumb" || env.mode === "view" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
+  const outline = env.mode === "print" || env.mode === "thumb" || env.mode === "view" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
   return (
     <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, padding: text.slot.padding ? `${text.slot.padding}pt` : undefined, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
       <BoxBackdrop fill={text.slot.fill ?? null} border={text.slot.border ?? null} w={w} h={h} palette={env.pack.colors} ink={ink} />

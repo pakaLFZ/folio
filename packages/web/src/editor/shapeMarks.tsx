@@ -14,6 +14,8 @@ const GUIDE_INK = "#0a84ff";
 const HANDLE_PX = 8;
 const HIT_PX = 12;
 const EDGE_PX = 6;
+/** How far outside a text's box its frame, edge band and handles sit, so none of them covers the text. */
+export const TEXT_GAP_PX = 4;
 const CURSORS: Record<Handle, string> = { nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize", n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize" };
 
 /** The invisible body that takes a press on a shape. */
@@ -47,6 +49,14 @@ function Grip({ at, unit, name, cursor, onDown }: { at: Pt; unit: number; name: 
 }
 
 /** Where each box handle sits. */
+/** The box a selection is drawn around: a text's box grown by TEXT_GAP_PX on every side, any other box as it is. */
+export function framed(shape: Shape, unit: number): Shape["box"] {
+  if (!shape.text) return shape.box;
+  const [x, y, w, h] = shape.box;
+  const gap = TEXT_GAP_PX * unit;
+  return [x - gap, y - gap, w + 2 * gap, Math.max(0, h) + 2 * gap];
+}
+
 function handleAt(handle: Handle, [x, y, w, h]: Shape["box"]): Pt {
   const hx = handle.includes("w") ? x : handle.includes("e") ? x + w : x + w / 2;
   const hy = handle.includes("n") ? y : handle.includes("s") ? y + h : y + h / 2;
@@ -55,7 +65,8 @@ function handleAt(handle: Handle, [x, y, w, h]: Shape["box"]): Pt {
 
 /** The selected shape's frame and handles: eight on a box, one at each end of an arrow or line. */
 export function Selection({ shape, unit, onHandle, onEnd }: { shape: Shape; unit: number; onHandle: (e: ReactPointerEvent, h: Handle) => void; onEnd: (e: ReactPointerEvent, end: End) => void }) {
-  const [x, y, w, h] = shape.box;
+  const box = framed(shape, unit);
+  const [x, y, w, h] = box;
   if (isLinear(shape.content.kind)) {
     const { from, to } = endpoints(shape);
     return (
@@ -70,19 +81,21 @@ export function Selection({ shape, unit, onHandle, onEnd }: { shape: Shape; unit
     <g data-shape-selected={shape.name}>
       <rect x={x} y={y} width={w} height={h} fill="none" stroke={HALO} strokeWidth={3 * unit} pointerEvents="none" />
       <rect x={x} y={y} width={w} height={h} fill="none" stroke={FRAME_INK} strokeWidth={unit} pointerEvents="none" />
-      {HANDLES.map((handle) => <Grip key={handle} at={handleAt(handle, shape.box)} unit={unit} name={handle} cursor={CURSORS[handle]} onDown={(e) => onHandle(e, handle)} />)}
+      {HANDLES.map((handle) => <Grip key={handle} at={handleAt(handle, box)} unit={unit} name={handle} cursor={CURSORS[handle]} onDown={(e) => onHandle(e, handle)} />)}
     </g>
   );
 }
 
 /**
  * The edge band of a text box: a strip about EDGE_PX wide straddling its
- * outline, which moves the box; the inside stays the text's, for typing.
+ * frame, which lies TEXT_GAP_PX outside the box, so a press on the text
+ * (even its first or last character, flush with the box) is always the
+ * text's, for typing and selecting; the band moves the box.
  */
 export function EdgeBand({ shape, unit, onDown, onDouble }: { shape: Shape; unit: number; onDown: (e: ReactPointerEvent) => void; onDouble?: () => void }) {
-  const [x, y, w, h] = shape.box;
+  const [x, y, w, h] = framed(shape, unit);
   const band = EDGE_PX * unit;
-  return <rect data-shape-hit={shape.name} data-edge="" x={x} y={y} width={w} height={Math.max(0, h)} fill="none" stroke="transparent" strokeWidth={band} pointerEvents="stroke" style={{ cursor: "move" }} onPointerDown={onDown} onDoubleClick={onDouble} />;
+  return <rect data-shape-hit={shape.name} data-edge="" x={x} y={y} width={w} height={h} fill="none" stroke="transparent" strokeWidth={band} pointerEvents="stroke" style={{ cursor: "move" }} onPointerDown={onDown} onDoubleClick={onDouble} />;
 }
 
 /** The guides a drag snapped to: thin lines across the canvas. */

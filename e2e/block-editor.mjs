@@ -77,7 +77,7 @@ check("the code text area saves the code and keeps its language", saved?.code ==
 await page.evaluate(() => document.activeElement?.blur());
 await page.keyboard.press("Escape");
 const band = await screen([80, 300]);
-await page.mouse.click(band[0], band[1]);
+await page.mouse.click(band[0] - 4, band[1] - 4);
 const selected = await until(async () => (await popover.innerText().catch(() => "")).startsWith("Block b"));
 check("selecting the block shows its own popover", !!selected, await popover.innerText().catch(() => "none"));
 await pick("Block style", "Card");

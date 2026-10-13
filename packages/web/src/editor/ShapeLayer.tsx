@@ -17,7 +17,7 @@ import { useSlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
 import type { DeckState, DeckStore } from "./deckState";
 import { applyDrag, drawn, preview, type Drag, type SnapContext } from "./shapeDrag";
-import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./shapeMarks";
+import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection, TEXT_GAP_PX } from "./shapeMarks";
 import { fitted, insertOps, nextShapeName, propsOf, type Pt, type Shape } from "./shapeModel";
 import { editText } from "./ShapeTools";
 import { allItems, boxOps, drawnBox } from "./slotBoxes";
@@ -167,7 +167,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
     <svg ref={svg} data-shape-layer="" data-shape-tool={tool ?? undefined} viewBox={`0 0 ${env.pack.canvas.w} ${env.pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: tool ? "all" : "none", cursor: tool ? "crosshair" : undefined }} onPointerDown={(e) => tool && begin(e, (p) => ({ kind: "draw", tool, a: p, b: p, shift: e.shiftKey, free: e.altKey }))}>
       {tool ? null : items.map((s) => (s.text ? <EdgeBand key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} onDouble={() => editText(s.name)} /> : <HitArea key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} />))}
       {drag?.kind === "draw" && shown ? <Outline shape={shown.shape} unit={unit} /> : null}
-      {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, b: p, shift: e.shiftKey, free: e.altKey }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
+      {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, b: p, shift: e.shiftKey, free: e.altKey, gap: selected.text ? TEXT_GAP_PX * unit : 0 }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
       {!selected && state.selectedSlot ? <SlotFrame name={state.selectedSlot} boxes={boxes} unit={unit} /> : null}
       {shown?.guides.length ? <Guides guides={shown.guides} canvas={env.pack.canvas} unit={unit} /> : null}
     </svg>

@@ -161,8 +161,15 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 - **Typing versus selecting.** A click inside the box puts the caret there:
   the box is typed into in place and is also the selected box, so its
   popover and its frame with handles show. The box is moved by dragging its
-  edge (a band about 6 px wide straddling the box outline, with the move
-  cursor) and resized by its eight handles; neither starts typing. Escape
+  edge and resized by its eight handles; neither starts typing. The frame of
+  a text (a text box, a text slot, a block) is drawn 4 screen px outside its
+  box, and the edge band (about 6 px wide, the move cursor) and the handles
+  sit on that frame, so none of them covers the text: a press or a drag
+  starting on any character, even the first one flush with the box, places
+  the caret or selects text, as in PowerPoint. *Superseded 2026-10-13: the
+  band straddled the box outline itself and took a drag that began on the
+  first character (rich-text's drag-selection check).* A handle drag moves
+  the box edge, not the frame, so the 4 px never adds to the box. Escape
   while typing leaves the text (as for every slot: it reverts what was not
   saved) and keeps the box selected; then Delete or Backspace removes the box
   (its override slot and its prop, in one write), arrow keys nudge it 1 pt
