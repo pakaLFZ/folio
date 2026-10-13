@@ -41,6 +41,8 @@
   Edit and View.
 - "since we merge edit and comment, thus default in edit mode there is a
   cursor tool, so that we can select text and edit" *(user, 2026-10-12)*.
+- Written as a comment on a slide: "for input row add a shadow effect when its
+  floating" *(user, 2026-10-13)*.
 
 ## Behaviour
 
@@ -101,8 +103,11 @@
   head line, no close button and no pointer *(user, 2026-10-12; superseded: a
   small glass card with a pointer, headed by the slots the region covers)*. It
   keeps its own bordered surface and takes the floating-glass shadow
-  (`--glass-lift`) so it reads on the slide; its "Uploading" and error lines
-  sit on the same raised surface. The covered slots are no longer shown; they
+  (`--glass-lift`, `InputBar`'s `floating` prop) so it reads as lifted above
+  the slide *(user, 2026-10-13: "for input row add a shadow effect when its
+  floating")*; its "Uploading" and error lines sit on the same raised surface.
+  The bars docked in the Comments tab, a thread's reply and the inbox panel
+  pass no `floating` prop and stay flat. The covered slots are no longer shown; they
   are still stored with the comment. It sits to the right of the selection's
   top-right corner; if that runs off the scene or under the panel it flips to
   the left, then below, then above. It never covers the selection. A redrawn
@@ -245,6 +250,8 @@
   new-comment input; a pointer tail toward the region. *(user, 2026-10-12)*
 - Losing typed text or attachments on a click away: a draft that holds either
   is sent, never discarded. *(user, 2026-10-12)*
+- The `--glass-lift` shadow on a docked bar (the Comments tab, a thread's
+  reply, the inbox panel); the on-slide bubble without it. *(user, 2026-10-13)*
 
 ## Where it lives
 
@@ -252,7 +259,8 @@
 (`executionOrder`), `packages/server/src/comments/`
 (`service.ts`, `store.ts`, `shots.ts`, `routes.ts`),
 `packages/web/src/comments/` (`Sketch.tsx`, `marks.tsx`, `CommentToolbar.tsx`,
-`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`),
+`CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`,
+`Composer.tsx`), `packages/web/src/ui/InputBar.tsx` (the `floating` prop),
 `packages/web/src/print/PrintView.tsx` (the screenshot overlay),
 `packages/cli/src/commentcmds.ts`, `reshootcmd.ts`,
 `services.ts` (the table).
@@ -265,7 +273,8 @@ tool a drag draws no region and opens no bubble; an old `?mode=comment` address 
 bubble opens within 200 ms of the mouseup, beside the
 region and not over it, on screen at 1440x900 and 390x844, with its text field
 focused; it is the bare input bar (no card, head line, close button or
-pointer); a click on the sketch toolbar keeps it; Esc discards it; a click away
+pointer); its bar carries a non-`none` computed `box-shadow` (floating), while
+a thread's docked reply bar carries `none`; a click on the sketch toolbar keeps it; Esc discards it; a click away
 with an empty bar discards it and its region; a click away with text sends it;
 Send closes it; a region over the note and the figure lists both slots;
 both screenshots exist; the arrow and the attachment are kept; `folio status`
