@@ -79,4 +79,34 @@ describe("figures drawn by a script", () => {
     expect(fig().map((w) => w.args.reason)).toEqual([expect.stringContaining("a.png.trace.json dpi:")]);
     await app.close();
   });
+
+  it.each([
+    ["/home/x/outside.png", "/home/x/outside.png"],
+    ["C:/Data/a.png", "C:/Data/a.png"],
+    ["C:\\Data\\a.png", "C:\\Data\\a.png"],
+    ["\\\\share\\a.png", "\\\\share\\a.png"],
+    ["../other/a.png", "../other/a.png"],
+    ["a/../../b.png", "a/../../b.png"],
+  ])("warns FOLIO-FIG-005 for a path outside the deck (%s), never FOLIO-FIG-001", async (path) => {
+    const { root, deck } = workspaceDir();
+    writeSlide(deck, { "fig:a": path });
+    const app = new FolioApp(loadConfig(root));
+    const store = [...app.workspace.decks.values()][0]!;
+    const fig = app.warnings.slideWarnings(store, "s001", null).filter((w) => w.code.startsWith("FOLIO-FIG") && w.state !== "absent");
+    expect(fig.map((w) => w.code)).toEqual(["FOLIO-FIG-005"]);
+    expect(fig[0]!.message).toContain("<deck>/fig/");
+    expect(fig[0]!.message).toContain('fig/<name>');
+    await app.close();
+  });
+
+  it("keeps FOLIO-FIG-001 for a deck-relative path that is truly missing", async () => {
+    const { root, deck } = workspaceDir();
+    writeSlide(deck, { "fig:a": "fig/missing.png" });
+    const app = new FolioApp(loadConfig(root));
+    const store = [...app.workspace.decks.values()][0]!;
+    const fig = app.warnings.slideWarnings(store, "s001", null).filter((w) => w.code.startsWith("FOLIO-FIG") && w.state !== "absent");
+    expect(fig.map((w) => w.code)).toEqual(["FOLIO-FIG-001"]);
+    expect(fig[0]!.message).toBe("Figure file fig/missing.png does not exist.");
+    await app.close();
+  });
 });

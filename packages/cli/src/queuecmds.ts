@@ -87,7 +87,7 @@ export async function runHookCommand(args: string[]): Promise<number> {
   if (found.kind === "invalid") throw new Error(`inputs fail the schema: ${found.issues.map((i) => `${i.jsonPath} ${i.reason}`).join("; ")}`);
   if (found.kind === "mismatch") throw new Error(`hook ${found.hook} cannot fill ${slotName}: ${found.reason}`);
   const runtime = resolveRuntime(found.hook, workspace.config.runtimes);
-  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured; set it under [runtimes] in folio.local.toml`);
+  if (!runtime.ok) throw new Error(`runtime ${runtime.runtime} is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] ${runtime.runtime} = "<path to a Python 3 with matplotlib>"`);
   if (runtime.exe) {
     const unmet = await unmetRequirement(runtime.exe, found.hook.requires);
     if (unmet) process.stderr.write(`warning: ${runtime.exe} cannot import ${unmet}\n`);

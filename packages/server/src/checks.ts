@@ -28,6 +28,23 @@ interface StoredSlideWarnings {
   warnings: FolioWarning[];
 }
 
+/**
+ * Whether a figure path leaves the deck folder: a POSIX or Windows absolute
+ * path (a leading `/` or `\`, a drive letter, a UNC share), or a relative one
+ * that climbs out with `..`. A figure slot only ever takes a path relative to
+ * the deck, so this is checked before the file is looked up on disk.
+ */
+function pathOutsideDeck(path: string): boolean {
+  if (/^[a-zA-Z]:[\\/]/.test(path) || /^[\\/]/.test(path)) return true;
+  const posix = path.replace(/\\/g, "/").split("/").filter((part) => part !== "" && part !== ".");
+  let depth = 0;
+  for (const part of posix) {
+    depth += part === ".." ? -1 : 1;
+    if (depth < 0) return true;
+  }
+  return false;
+}
+
 /** A table file's JSON, or undefined when it cannot be parsed. */
 function readTableJson(file: string): unknown {
   try {
@@ -153,9 +170,10 @@ export class WarningService {
     return [...figures, ...this.tableFileWarnings(store, id, root.props, at), ...this.untracedTables(store, id, spec, at)];
   }
 
-  /** FOLIO-FIG-001 for a missing image, FIG-002 for an untraced one, FIG-003/004 for a script-drawn one. */
+  /** FOLIO-FIG-005 for a path outside the deck, FIG-001 for a missing image, FIG-002 for an untraced one, FIG-003/004 for a script-drawn one. */
   private pictureWarnings(store: DeckStore, id: string, slot: string, path: string, at: string): FolioWarning[] {
     const where = { deck: store.token, slide: id, slot };
+    if (pathOutsideDeck(path)) return [makeWarning("FOLIO-FIG-005", where, { path }, { at })];
     if (!existsSync(join(store.dir, path))) return [makeWarning("FOLIO-FIG-001", where, { path }, { at })];
     if (!hasFigureTrace(store, path)) return [makeWarning("FOLIO-FIG-002", where, { path }, { at })];
     const box = slotBox(this.workspace, store, id, slot, this.lastMeasured(store, id));

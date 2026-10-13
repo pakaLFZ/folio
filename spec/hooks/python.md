@@ -4,15 +4,23 @@
 
 - "if the package is a typescript based one, then I still wish it to enable
   executing python." *(user, 2026-10-12)*
+- A product for agents "carries its target shape as documentation and as a
+  refusal ... every refusal names what was missing and the command that fixes
+  it" (user's standing rule, applied 2026-10-13): `FOLIO-HOOK-006` must say
+  what an unconfigured runtime costs and the exact line that fixes it, not
+  just where to look.
 
 ## Behaviour
 
 - **Named runtimes.** A hook names a runtime (`"runtime": "python"`); the
   workspace maps the name to an interpreter in the git-ignored
   `folio.local.toml` (`[runtimes] python = "..."`). A missing runtime is
-  `FOLIO-HOOK-006`, naming what to set. `requires` (`matplotlib>=3.8`) is
-  checked once per interpreter by importing; an unmet one is `FOLIO-HOOK-009`.
-  folio never installs anything.
+  `FOLIO-HOOK-006`: "Runtime {runtime} is not configured: until it is, each
+  hooked slot falls back to what it was given as written (a text slot shows
+  its raw text). Add it to folio.local.toml beside folio.toml: [runtimes]
+  {runtime} = \"<path to a Python 3 with matplotlib>\"." `requires`
+  (`matplotlib>=3.8`) is checked once per interpreter by importing; an unmet
+  one is `FOLIO-HOOK-009`. folio never installs anything.
 - **`folio_hook`** (`python/`, no dependencies, on `PYTHONPATH` automatically):
   `run(draw)`, `read_request()`, `save_figure(fig, request)` at exactly the box
   size, `warn(message, field)`, `fail(message)`. One `draw(request)` function

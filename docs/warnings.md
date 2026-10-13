@@ -77,6 +77,11 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Severity: note; kind: open; source: figure
 - Message: Figure <path> has a trace that does not describe it: <reason>. Save it again with folio_hook.save_traced.
 
+## FOLIO-FIG-005
+
+- Severity: warning; kind: fail; source: figure
+- Message: Figure <path> is outside the deck; a figure slot takes a path relative to the deck. Copy the file into <deck>/fig/ and write the slot as "fig/<name>".
+
 ## FOLIO-TAB-001
 
 - Severity: warning; kind: fail; source: figure
@@ -115,7 +120,7 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 ## FOLIO-HOOK-006
 
 - Severity: error; kind: fail; source: hook
-- Message: Runtime <runtime> is not configured; set it under [runtimes] in folio.local.toml.
+- Message: Runtime <runtime> is not configured: until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text). Add it to folio.local.toml beside folio.toml: [runtimes] <runtime> = "<path to a Python 3 with matplotlib>".
 
 ## FOLIO-HOOK-007
 

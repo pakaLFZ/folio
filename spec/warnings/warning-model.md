@@ -10,6 +10,14 @@
 - "It must be easy to learn and use for agents" *(user, 2026-10-13)*: a
   slide that did not render is an error, never silence (FOLIO-RND-001, see
   `spec/slides/pdf.md`).
+- A product for agents "carries its target shape as documentation and as a
+  refusal ... every refusal names what was missing and the command that fixes
+  it" (user's standing rule, applied 2026-10-13): a figure slot holding an
+  absolute path or a path that climbs outside the deck folder must not be
+  told "does not exist" when the file is really there under a path the slide
+  cannot use. It gets its own code, `FOLIO-FIG-005`, naming the fix (copy the
+  file into `<deck>/fig/`, write the slot as `fig/<name>`); `FOLIO-FIG-001`
+  stays for a deck-relative path that is truly missing.
 
 ## Behaviour
 
