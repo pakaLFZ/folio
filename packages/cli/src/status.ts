@@ -7,6 +7,7 @@ import { summarize, summaryLine } from "@folio/core";
 import { FolioApp, findWorkspace, loadConfig, type DeckStore } from "@folio/server";
 import { printReport, reportOptions, REPORT_OPTIONS } from "./report.js";
 import { commentPreamble, configureServices, queueLine } from "./services.js";
+import { viewingStatus } from "./viewingcmd.js";
 
 /**
  * Print the status.
@@ -30,6 +31,7 @@ export async function statusCommand(args: string[]): Promise<number> {
     preamble += `${store.deck.title}  /${store.token}/  ${store.slideIds().length} slides  ${summaryLine(s)}${stale.length ? `  (${stale.length} not measured since their last edit: run folio check)` : ""}\n`;
   }
   preamble += queueLine(app);
+  preamble += await viewingStatus(app);
   const stores = new Map<string, DeckStore>(decks.map((d) => [d.token, d]));
   const code = printReport(all, stores, app.config.root, options, `${preamble}\n`);
   await app.close();

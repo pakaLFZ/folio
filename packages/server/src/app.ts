@@ -10,6 +10,7 @@ import { DeckStore } from "./deckstore.js";
 import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
+import { ViewingRegistry } from "./viewing.js";
 import { LazyWatchers, watchDeck } from "./watcher.js";
 import { Workspace } from "./workspace.js";
 
@@ -20,6 +21,8 @@ export class FolioApp {
   readonly hub = new Hub();
   readonly warnings: WarningService;
   readonly manifests = new Map<string, DeckManifest>();
+  /** What each open editor tab shows, in memory only. */
+  readonly viewing = new ViewingRegistry();
   private readonly watchers: LazyWatchers;
   private packWatcher: FSWatcher | null = null;
   private deckWatcher: FSWatcher | null = null;
@@ -35,6 +38,7 @@ export class FolioApp {
     this.warnings = new WarningService(this.workspace);
     this.watchers = new LazyWatchers((token) => this.startDeckWatcher(token));
     this.hub.onInterest = (token, watching) => this.watchers.interest(token, watching);
+    this.hub.onDetach = () => this.viewing.keepStreamed((token) => this.hub.carries(token));
   }
 
   /**
@@ -192,6 +196,7 @@ export class FolioApp {
   /** Stop watchers and streams. */
   async close(): Promise<void> {
     this.hub.close();
+    this.viewing.closeAll();
     await this.watchers.closeAll();
     await this.packWatcher?.close();
     await this.deckWatcher?.close();

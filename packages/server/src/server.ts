@@ -12,6 +12,7 @@ import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckRoutes } from "./routes-deck.js";
 import { packRoutes } from "./routes-packs.js";
+import { viewingRoutes } from "./routes-viewing.js";
 import { WEB_DIST } from "./webbuild.js";
 
 export const PORT_BAND = 4;
@@ -111,6 +112,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   });
   apiRoutes(router, app);
   packRoutes(router, app);
+  viewingRoutes(router, app);
   deckRoutes(router, app);
   options.extraRoutes?.(router, app);
   return router;

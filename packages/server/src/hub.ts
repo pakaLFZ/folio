@@ -28,6 +28,8 @@ export class Hub {
   readonly epoch = randomBytes(4).toString("hex");
   /** Called when a deck gains its first or loses its last subscriber. */
   onInterest: (token: string, watching: boolean) => void = () => {};
+  /** Called after any stream closes. */
+  onDetach: () => void = () => {};
 
   constructor() {
     this.timer = setInterval(() => this.heartbeat(), HEARTBEAT_MS);
@@ -112,6 +114,12 @@ export class Hub {
     return { streams: this.subscribers.size, decks };
   }
 
+  /** Whether some open stream carries a deck, directly or as "all". */
+  carries(token: string): boolean {
+    for (const sub of this.subscribers) if (sub.decks === "all" || sub.decks.has(token)) return true;
+    return false;
+  }
+
   /** Tokens watched by at least one browser. */
   watchedDecks(): Set<string> {
     const out = new Set<string>();
@@ -121,8 +129,8 @@ export class Hub {
 
   private unsubscribe(sub: Subscriber): void {
     this.subscribers.delete(sub);
-    if (sub.decks === "all") return;
-    for (const token of sub.decks) if (this.interestCount(token) === 0) this.onInterest(token, false);
+    if (sub.decks !== "all") for (const token of sub.decks) if (this.interestCount(token) === 0) this.onInterest(token, false);
+    this.onDetach();
   }
 
   private replay(sub: Subscriber, token: string, lastSeq: number): void {

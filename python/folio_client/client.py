@@ -38,6 +38,28 @@ def _call(url: str, method: str = "GET", body: Any = None, headers: dict[str, st
         raise (RevisionConflict if err.code == 409 else FolioError)(err.code, problem) from None
 
 
+def viewing(base: str, wait_change: bool = False, timeout: float | None = None) -> dict[str, Any]:
+    """What the user has open in the editor now: ``{"version", "tabs"}``, the tab most likely
+    in front of the user first. Each tab names ``deck`` (e.g. ``decks/example``, which
+    ``Deck.open`` and every ``folio`` command take), ``slide`` (id, position, layout),
+    ``mode`` and ``selection``. ``wait_change`` blocks until the view changes; raises
+    TimeoutError after ``timeout`` seconds."""
+    import time
+
+    url = f"{base.rstrip('/')}/api/viewing"
+    now = _call(url)
+    if not wait_change:
+        return now
+    deadline = None if timeout is None else time.monotonic() + timeout
+    while True:
+        left = 50 if deadline is None else min(50, deadline - time.monotonic())
+        if left <= 0:
+            raise TimeoutError(f"the view did not change within {timeout} s")
+        fresh = _call(f"{url}?since={now['version']}&wait={max(1, int(left))}")
+        if fresh["version"] != now["version"]:
+            return fresh
+
+
 @dataclass
 class Slide:
     """One slide: its id, its revision and its spec. ``patch`` and ``set`` send

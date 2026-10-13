@@ -40,6 +40,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | `live/` | `server-and-addresses.md` | One server per workspace, the port band, `/<deck8>/`, the bootstrap |
 | | `streams.md` | One event stream per browser, resume, events against readings |
 | | `workers.md` | Agents writing slides in parallel through the CLI and the HTTP API |
+| | `viewing.md` | Which deck, slide and selection the user has open now: `folio viewing`, `GET /api/viewing` |
 | `hooks/` | `hooks.md` | A template's script that fills any slot (text, figure, table) from what the slot receives |
 | | `queue.md` | The hook queue: derived, isolated, fair, paused, rolled out |
 | | `python.md` | Python in a TypeScript package: runtimes, `folio_hook`, warm workers, `folio_client` |

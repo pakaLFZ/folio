@@ -19,6 +19,7 @@ import { Scene } from "./Scene";
 import { ShapeLayer } from "./ShapeLayer";
 import { useShapeKeys } from "./ShapeTools";
 import { useSlideKeys } from "./slideKeys";
+import { useViewingReport } from "./viewingReport";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
 import type { Zoom } from "./useZoom";
@@ -148,6 +149,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   useKeys(store);
   useSlideKeys(store);
   useShapeKeys(store);
+  useViewingReport(store);
   return fontsReady;
 }
 
