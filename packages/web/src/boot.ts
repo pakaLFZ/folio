@@ -63,3 +63,15 @@ export const boot = readBoot();
 export function at(path: string): string {
   return `${boot.root}${path.replace(/^\/+/, "")}`;
 }
+
+/**
+ * Switch the bootstrap to another page opened in place (no reload): the same
+ * object every module reads is refilled, keeping `root`.
+ *
+ * @param next - the page's bootstrap as the server sends it.
+ */
+export function setBoot(next: Boot): void {
+  const root = boot.root;
+  for (const key of Object.keys(boot)) delete (boot as unknown as Record<string, unknown>)[key];
+  Object.assign(boot, next, { root });
+}

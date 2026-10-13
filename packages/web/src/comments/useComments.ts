@@ -158,7 +158,7 @@ function useFocus() {
     const url = new URL(location.href);
     if (cid) url.searchParams.set("comment", cid);
     else url.searchParams.delete("comment");
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
   }, []);
   return [focus, setFocus] as const;
 }

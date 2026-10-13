@@ -92,7 +92,7 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
     if (v) next.set(k, v);
     else next.delete(k);
     setFilter(next);
-    history.replaceState(null, "", `?${new URLSearchParams([...originParams(), ...next])}`);
+    history.replaceState(history.state, "", `?${new URLSearchParams([...originParams(), ...next])}`);
   };
   return [filter, update];
 }

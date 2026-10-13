@@ -3,7 +3,7 @@
  * a SharedWorker; a leader tab elected with Web Locks relaying over a
  * BroadcastChannel; or, failing both, a stream of this tab's own.
  */
-import type { StreamMessage } from "@folio/core";
+import { parseCursor, type StreamMessage } from "@folio/core";
 import { boot } from "../boot";
 import { StreamCore } from "./core";
 
@@ -14,6 +14,18 @@ const listeners = new Set<{ decks: Set<string>; fn: Listener }>();
 const statusListeners = new Set<StatusListener>();
 const tabId = Math.random().toString(36).slice(2);
 let transport: { change: (decks: string[], delta: 1 | -1) => void } | null = null;
+const RECENT_LIMIT = 512;
+const recent: StreamMessage[] = [];
+const droppedUpTo = new Map<string, number>();
+let droppedAll = false;
+
+/** Keep the tab's latest messages, so a page that starts in place can catch up from its cursor. */
+function remember(message: StreamMessage): void {
+  recent.push(message);
+  if (recent.length <= RECENT_LIMIT) return;
+  const old = recent.shift()!;
+  droppedUpTo.set(old.deck, Math.max(droppedUpTo.get(old.deck) ?? 0, old.seq));
+}
 
 /**
  * Hand a message to the listeners of its deck.
@@ -22,9 +34,14 @@ let transport: { change: (decks: string[], delta: 1 | -1) => void } | null = nul
  */
 function deliver(message: StreamMessage | { type: "status"; connected: boolean }): void {
   if (!("deck" in message)) {
+    if (!message.connected) {
+      droppedAll = true;
+      recent.length = 0;
+    }
     statusListeners.forEach((fn) => fn(message.connected));
     return;
   }
+  remember(message);
   for (const l of listeners) if (l.decks.has("*") || l.decks.has(message.deck)) l.fn(message);
 }
 
@@ -96,14 +113,33 @@ function getTransport() {
 }
 
 /**
+ * Hand a new listener what this tab received after a cursor: a page opened in
+ * place (no reload) read its slides at that cursor while the tab's stream kept
+ * running. A `resync` stands in when the kept messages no longer reach back
+ * or the stream has dropped since (another server run may have reused the numbers).
+ */
+function catchUp(decks: string[], since: string, fn: Listener): void {
+  const { seqs } = parseCursor(since);
+  for (const deck of decks) {
+    const from = seqs[deck];
+    if (from === undefined) continue;
+    if (droppedAll || (droppedUpTo.get(deck) ?? 0) > from) fn({ deck, seq: from, type: "resync", kind: "event", data: null });
+    else recent.filter((m) => m.deck === deck && m.seq > from).forEach(fn);
+  }
+}
+
+/**
  * Receive the live messages of some decks.
  *
  * @param decks - deck tokens, or `["*"]` for every deck (the inbox).
  * @param fn - called with each message for those decks.
+ * @param since - the cursor the caller's data was read at; messages this tab
+ *   already received after it are replayed first.
  * @returns a function that stops the subscription.
  */
-export function subscribe(decks: string[], fn: Listener): () => void {
+export function subscribe(decks: string[], fn: Listener, since?: string): () => void {
   const entry = { decks: new Set(decks), fn };
+  if (since) catchUp(decks, since, fn);
   listeners.add(entry);
   getTransport().change(decks, 1);
   return () => {
