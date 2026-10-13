@@ -79,10 +79,10 @@ export function Selection({ shape, unit, onHandle, onEnd }: { shape: Shape; unit
  * The edge band of a text box: a strip about EDGE_PX wide straddling its
  * outline, which moves the box; the inside stays the text's, for typing.
  */
-export function EdgeBand({ shape, unit, onDown }: { shape: Shape; unit: number; onDown: (e: ReactPointerEvent) => void }) {
+export function EdgeBand({ shape, unit, onDown, onDouble }: { shape: Shape; unit: number; onDown: (e: ReactPointerEvent) => void; onDouble?: () => void }) {
   const [x, y, w, h] = shape.box;
   const band = EDGE_PX * unit;
-  return <rect data-shape-hit={shape.name} data-edge="" x={x} y={y} width={w} height={h} fill="none" stroke="transparent" strokeWidth={band} pointerEvents="stroke" style={{ cursor: "move" }} onPointerDown={onDown} />;
+  return <rect data-shape-hit={shape.name} data-edge="" x={x} y={y} width={w} height={Math.max(0, h)} fill="none" stroke="transparent" strokeWidth={band} pointerEvents="stroke" style={{ cursor: "move" }} onPointerDown={onDown} onDoubleClick={onDouble} />;
 }
 
 /** The guides a drag snapped to: thin lines across the canvas. */

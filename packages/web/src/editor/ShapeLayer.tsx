@@ -2,7 +2,9 @@
  * The shape layer over the slide in Edit, in canvas pt: with the Shape or
  * Text tool a drag draws a shape or a text box; with the Cursor tool a shape
  * takes a press on its body and a text box on its edge (its inside is for
- * typing), and the selected one shows its frame and handles. Drags snap to
+ * typing), and the selected one shows its frame and handles. Every slot of
+ * the layout is such a box too (slotBoxes.ts): a text slot or block by its
+ * edge, a figure, table or layout shape by its body. Drags snap to
  * the slide's other slots, its edges and its centre lines unless Alt is held,
  * with guides showing what they snapped to. Pointer positions go through the
  * canvas's own transform, so zoom and pan never shift them. The slide
@@ -16,8 +18,10 @@ import { PX_PER_PT } from "../slide/measure";
 import type { DeckState, DeckStore } from "./deckState";
 import { applyDrag, drawn, preview, type Drag, type SnapContext } from "./shapeDrag";
 import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./shapeMarks";
-import { fitted, insertOps, nextShapeName, placeOps, propsOf, type Pt, type Shape } from "./shapeModel";
-import { itemsOf } from "./ShapeTools";
+import { fitted, insertOps, nextShapeName, propsOf, type Pt, type Shape } from "./shapeModel";
+import { editText } from "./ShapeTools";
+import { allItems, boxOps, drawnBox } from "./slotBoxes";
+import { writeBox } from "./boxHistory";
 import { writeShape } from "./shapeWrites";
 import { SNAP_PX, snapTargets } from "./snap";
 import { insertTextOps, nextTextBoxName } from "./textBoxModel";
@@ -73,9 +77,9 @@ function finishDraw(store: DeckStore, pack: Pack, id: string, drag: Extract<Drag
 function finish(store: DeckStore, pack: Pack, id: string, drag: Drag, ctx: SnapContext): void {
   if (drag.kind === "draw") return finishDraw(store, pack, id, drag, ctx);
   if (drag.kind === "move" && Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]) < 0.5) return;
-  void writeShape(store, id, drag.name, (now) => {
-    const item = itemsOf(propsOf(now)).find((s) => s.name === drag.name);
-    return item ? placeOps(now, applyDrag(drag, item, ctx).shape) : [];
+  void writeBox(store, id, drag.name, (now) => {
+    const item = allItems(pack, now, drawnBox).find((s) => s.name === drag.name);
+    return item ? boxOps(pack, now, applyDrag(drag, item, ctx).shape) : [];
   });
 }
 
@@ -147,7 +151,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const svg = useRef<SVGSVGElement>(null);
   const id = state.current;
   const spec = id ? state.slides[id]?.spec : null;
-  const items = useMemo(() => (spec ? itemsOf(propsOf(spec)) : []), [spec]);
+  const items = useMemo(() => (spec ? allItems(env.pack, spec, drawnBox) : []), [env.pack, spec]);
   const boxes = useSlotBoxes(env.pack, state);
   const unit = 1 / ((env.scale ?? 1) * PX_PER_PT);
   const context = (drag: Drag): SnapContext => ({ targets: snapTargets(boxes.filter(([name]) => drag.kind === "draw" || name !== drag.name).map(([, b]) => b), env.pack.canvas), tol: SNAP_PX * unit });
@@ -161,7 +165,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const moveFrom = (s: Shape) => (e: ReactPointerEvent) => (select(s.name), begin(e, (p) => ({ kind: "move", name: s.name, a: p, b: p, free: e.altKey })));
   return (
     <svg ref={svg} data-shape-layer="" data-shape-tool={tool ?? undefined} viewBox={`0 0 ${env.pack.canvas.w} ${env.pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: tool ? "all" : "none", cursor: tool ? "crosshair" : undefined }} onPointerDown={(e) => tool && begin(e, (p) => ({ kind: "draw", tool, a: p, b: p, shift: e.shiftKey, free: e.altKey }))}>
-      {tool ? null : items.map((s) => (s.text ? <EdgeBand key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} /> : <HitArea key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} />))}
+      {tool ? null : items.map((s) => (s.text ? <EdgeBand key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} onDouble={() => editText(s.name)} /> : <HitArea key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} />))}
       {drag?.kind === "draw" && shown ? <Outline shape={shown.shape} unit={unit} /> : null}
       {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, b: p, shift: e.shiftKey, free: e.altKey }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
       {!selected && state.selectedSlot ? <SlotFrame name={state.selectedSlot} boxes={boxes} unit={unit} /> : null}

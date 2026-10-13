@@ -256,10 +256,20 @@
   do. The removed components moved to
   `.archive/web-overrides-20261013/`.
 
+### Boxes set on the slide
+
+- In Edit a slot's box is moved and resized on the slide (`drawing.md`,
+  "Layout slots as boxes", user 2026-10-13); each drag end writes
+  `slots.<name>.box` (with `below: null` for a slot the layout flows below
+  another), and the element menu's "Reset position and size" clears exactly
+  those paths. The write is an ordinary override write, validated and
+  revision-checked, and everything downstream reads it as above.
+
 ## Status
 
-- No on-slide editing of overrides (drag, resize, font controls).
-- No browser UI for overrides: no list, no reset, no promote controls.
+- On-slide editing covers a slot's box only; no font controls.
+- No browser UI for listing overrides or promoting them; the one reset is a
+  slot's box, from its element menu.
 
 ## Where it lives
 

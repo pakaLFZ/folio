@@ -6,20 +6,24 @@
  * selected one. S, O, L and Shift+L turn the tool on with that kind; V drops
  * it. Escape deselects the shape, then drops the tool. With a shape selected,
  * the arrow keys nudge it (Shift: 10 pt) instead of changing the slide;
- * Delete is the element key (elementCommands.ts). Keys act only outside a text slot, an
+ * Delete is the element key (elementCommands.ts). Every slot of the layout
+ * is such a box too (slotBoxes.ts): it is nudged the same way, Enter or F2
+ * puts the caret in a selected text slot, and Ctrl+Z / Ctrl+Y undo and redo
+ * box edits (boxHistory.ts). Keys act only outside a text slot, an
  * input, a menu or the popover itself, except Escape on the popover's buttons.
  */
 import { Shapes } from "lucide-react";
 import { useEffect } from "react";
 import type { Pack } from "@folio/core";
+import { boot } from "../boot";
 import { Segmented } from "../ui/segmented";
 import type { DeckState, DeckStore } from "./deckState";
 import { ItemDraftToggle } from "./DraftToggle";
 import { ShapeOptions } from "./ShapeOptions";
-import { contentOps, moved, placeOps, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
+import { contentOps, moved, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
-import { blocksOf } from "./blockModel";
-import { textBoxesOf } from "./textBoxModel";
+import { allItems, boxOps, drawnBox } from "./slotBoxes";
+import { stepBox, writeBox } from "./boxHistory";
 
 const NUDGES: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const FIRST_SHAPE: ShapeContent = { kind: "rect" };
@@ -41,15 +45,11 @@ export function selectedShape(s: DeckState): Shape | undefined {
   return spec && s.selectedSlot ? shapesOf(propsOf(spec)).find((x) => x.name === s.selectedSlot) : undefined;
 }
 
-/** The shapes and text boxes of a slide's props: what the shape layer selects, moves and removes. */
-export function itemsOf(props: Record<string, unknown>): Shape[] {
-  return [...shapesOf(props), ...textBoxesOf(props), ...blocksOf(props)];
-}
-
-/** The shape or text box selected on the current slide, if any. */
+/** The box selected on the current slide, if any: a shape, a text box, a block or a slot of the layout. */
 export function selectedItem(s: DeckState): Shape | undefined {
   const spec = s.current ? s.slides[s.current]?.spec : null;
-  return spec && s.selectedSlot ? itemsOf(propsOf(spec)).find((x) => x.name === s.selectedSlot) : undefined;
+  const pack = s.pack ?? boot.pack;
+  return spec && pack && s.selectedSlot ? allItems(pack, spec, drawnBox).find((x) => x.name === s.selectedSlot) : undefined;
 }
 
 /** Turn the Shape tool on with a kind (or the last one), leaving any shape or text box selection. */
@@ -79,19 +79,41 @@ function kindOf(e: KeyboardEvent): ShapeKind | "text" | null | undefined {
   return ({ s: "rect", o: "ellipse", t: "text", v: null } as Record<string, ShapeKind | "text" | null>)[key];
 }
 
-/** Nudge the selected shape or text box (Delete is an element key, elementCommands.ts). Returns whether the key was taken. */
+/** Nudge the selected box, or put the caret in a selected text with Enter or F2 (Delete is an element key, elementCommands.ts). Returns whether the key was taken. */
 function actOnShape(store: DeckStore, e: KeyboardEvent): boolean {
   const s = store.get();
   const shape = selectedItem(s);
-  if (!shape || !s.current || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const pack = s.pack ?? boot.pack;
+  if (!shape || !pack || !s.current || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const onControl = e.target instanceof HTMLElement && !!e.target.closest("button,a,[role]");
+  if ((e.key === "Enter" || e.key === "F2") && shape.text && !onControl) return editText(shape.name);
   const [id, name] = [s.current, shape.name];
   const step = NUDGES[e.key];
   if (!step) return false;
   const by = e.shiftKey ? 10 : 1;
-  void writeShape(store, id, name, (now) => {
-    const current = itemsOf(propsOf(now)).find((x) => x.name === name);
-    return current ? placeOps(now, moved(current, step[0] * by, step[1] * by)) : [];
+  void writeBox(store, id, name, (now) => {
+    const current = allItems(pack, now, drawnBox).find((x) => x.name === name);
+    return current ? boxOps(pack, now, moved(current, step[0] * by, step[1] * by)) : [];
   });
+  return true;
+}
+
+/** Put the caret in a slot's text with all of it selected, as Enter on a selected placeholder does in PowerPoint. */
+export function editText(name: string): boolean {
+  const el = document.querySelector(`main [data-slot="${CSS.escape(name)}"] [contenteditable="true"]`) as HTMLElement | null;
+  if (!el) return false;
+  el.focus();
+  getSelection()?.selectAllChildren(el);
+  return true;
+}
+
+/** Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes the last box edit on the slide; undefined when the key is not one of them. */
+function historyKey(store: DeckStore, e: KeyboardEvent): boolean | undefined {
+  const key = e.key.toLowerCase();
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== "z" && key !== "y")) return undefined;
+  const id = store.get().current;
+  if (!id) return false;
+  void stepBox(store, id, key === "y" || e.shiftKey ? "redo" : "undo");
   return true;
 }
 
@@ -106,6 +128,8 @@ function onShapeKey(store: DeckStore, e: KeyboardEvent): boolean {
     if (selectedItem(s)) return store.set((x) => ({ ...x, selectedSlot: null })), true;
     return dropShapeTool(store), true;
   }
+  const history = historyKey(store, e);
+  if (history !== undefined) return history;
   const kind = kindOf(e);
   if (kind === null) dropShapeTool(store);
   if (kind === "text") chooseText(store);

@@ -41,6 +41,14 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 - "ask textbox drawing auto have align help" *(user, 2026-10-13)*. Reading:
   snapping with guides while drawing, moving and resizing text boxes and
   shapes alike.
+- On a screenshot of Edit with the title slot of a title slide selected (a
+  thin frame and a caret, no handles): "for the text box, I couldnt change its
+  size nor move it, can u make them like regular textbox? pls design it
+  following industry standard (e.g. ppt" *(user, 2026-10-13)*. Reading: every
+  slot of the layout (title, subtitle, note, label, caption, author, contact,
+  figures, tables, blocks) is a box that moves and resizes like a PowerPoint
+  placeholder, with the frame, handles, drag, snapping and nudging the text
+  boxes and shapes already have; the result is the slide's box override.
 
 ## Behaviour
 
@@ -163,6 +171,49 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 - A text box is never moved, resized or removed while its caret is in it by
   a key: only by its edge, its handles or the keys after Escape.
 
+### Layout slots as boxes (placeholders)
+
+- **Every slot is a box** (2026-10-13). With the Cursor tool a slot of the
+  layout (text, block, figure, table, shape) is selected, moved and resized
+  exactly as a text box or a shape is: the same frame with eight handles, the
+  same drag, the same alignment help, the same nudges. There is one
+  implementation, the shape layer's.
+- **Text slots and blocks** behave as text boxes do, which is how PowerPoint
+  treats a placeholder: a click inside puts the caret there and selects the
+  box (frame and handles show while typing); the edge band (the move
+  cursor) selects the box without the caret and drags it; the handles
+  (resize cursors) resize it; the text inside keeps the text cursor.
+  Escape while typing leaves the text with the box still selected; a second
+  Escape deselects. With the box selected and no caret, Enter or F2, or a
+  double-click on its edge, puts the caret in it with all its text selected,
+  as PowerPoint does.
+- **Figures, tables and layout shapes** take a press anywhere on their body
+  (the move cursor): a click selects, a drag moves.
+- **Moving and resizing.** Dragging the frame moves the box; a corner handle
+  resizes both sides it touches, a side handle one; Shift on a corner keeps
+  the proportions. Snapping and guides as above; Alt turns snapping off
+  (shapes have no from-the-centre resize, so neither do slots). With the box
+  selected and no caret, the arrow keys nudge it 1 pt, Shift+arrow 10 pt.
+  The font size never changes: the text reflows in the new box, and the line
+  limit and overflow warning are counted from it.
+- **Where it is written.** One write per drag end (or nudge) of the slot's
+  `overrides.slots.<name>.box` (`overrides.md`), through the shapes'
+  revision-checked writes. A slot the layout places `below` another also gets
+  `below: null` in the same write, so it stays where it was put; the slots
+  below a moved slot follow it.
+- **Undo.** Ctrl+Z (Cmd+Z) with no caret in a text undoes the last move,
+  resize, nudge or reset of a box on the current slide (slots, text boxes and
+  shapes alike); Ctrl+Y or Ctrl+Shift+Z redoes it. Each is one write. Inside a
+  text Ctrl+Z keeps its text meaning.
+- **Reset position and size.** The element menu of a layout slot whose box
+  is overridden has a row "Reset position and size": one write that removes
+  the slot's `box` (and a `below` this editor set) and nothing else, so the
+  slot returns to the layout's box and keeps its other overrides. Nothing is
+  added to the Slide tab.
+- Typing a letter with the box selected and no caret does not start typing
+  (unlike PowerPoint): single letters are the tool keys (S, O, L, T, V and
+  the comment tools').
+
 ### Elements: copy, cut, paste, delete
 
 - **Selecting.** A click on an element selects it and it stays selected,
@@ -174,9 +225,10 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   element: template text slots (titles, labels, captions, notes), figures,
   tables, and added slots (shapes, text boxes, blocks). A click selects it
   (inside a text slot it also puts the caret there); the selected element
-  shows the frame the shapes use, with handles only on what can be moved
-  (shapes and text boxes). Escape inside text leaves the text with the
-  element still selected.
+  shows the frame the shapes use, with its handles: every element moves and
+  resizes ("Layout slots as boxes" above; *superseded 2026-10-13: handles
+  only on shapes and text boxes*). Escape inside text leaves the text with
+  the element still selected.
 - **Keys** (Ctrl, or Cmd on macOS), on the selected element while no text
   is being typed into: C copies, X cuts, V pastes, Delete or Backspace
   deletes. Inside text they keep their text meaning (Ctrl+C copies the
@@ -210,13 +262,14 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   a slot of the layout they clear its content, since the slot belongs to the
   layout (hence "Clear" in the menu). One write each.
 - Every action is one write against the slide's revision, rebuilt on a newer
-  revision when the element itself did not change (as for shapes). The
-  editor has no undo; Delete and Cut on a template slot leave its slot, and
-  a cut element stays on the clipboard to paste back.
+  revision when the element itself did not change (as for shapes). Undo
+  covers box moves and resizes only (above) and text within a slot
+  (`rich-text.md`); Delete and Cut on a template slot leave its slot, and a
+  cut element stays on the clipboard to paste back.
 
 ### Alignment help
 
-- While a shape or text box is drawn, moved or resized, or an arrow's or
+- While a shape, text box or layout slot is drawn, moved or resized, or an arrow's or
   line's end is dragged, its edges and centre snap to the targets on the
   slide: every other slot's left, centre and right (and top, middle,
   bottom), template slots and added ones alike, and the slide's edges and
@@ -253,6 +306,14 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   is the one set, and overflow is reported, not hidden.
 - A Text tool whose box takes a press inside the text for moving: the
   inside of a text box is for typing; moving is by its edge.
+- A layout slot fixed in place while text boxes beside it move (2026-10-13,
+  replaced the same day): "I couldnt change its size nor move it".
+- A second drag-and-handle implementation for layout slots: they use the
+  shape layer's.
+- Resizing a slot changing its font size (PowerPoint's autofit): the size is
+  the role's; overflow is reported.
+- A "Reset position and size" control in the Slide tab: it is on the
+  element's own menu.
 - A shape written in two requests (override, then prop): a failure between
   them would leave an empty slot or an unknown prop.
 
@@ -260,7 +321,8 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 
 `packages/web/src/editor/ShapeTools.tsx` (the tools, popovers and keys),
 `ShapeOptions.tsx`, `ShapeColors.tsx`, `ShapeLayer.tsx`, `shapeMarks.tsx`,
-`shapeDrag.ts`, `snap.ts` (alignment help), `TextTools.tsx`,
+`shapeDrag.ts`, `snap.ts` (alignment help), `slotBoxes.ts` (layout slots as
+boxes, reset), `boxHistory.ts` (box undo and redo), `TextTools.tsx`,
 `TextOptions.tsx`, `textBoxModel.ts`, `shapeModel.ts`, `shapeWrites.ts`,
 `elementClip.ts`, `elementCommands.ts`, `ElementMenu.tsx` (elements),
 `packages/web/src/comments/CommentToolbar.tsx` (carries the tools),
@@ -284,4 +346,10 @@ with the Text tool snaps to another slot's left edge, takes typing, its
 popover sets size, font, colour, background and border; Delete after Escape
 removes it), `e2e/elements.mjs` (a table copied to another slide with keys;
 a figure cut; a shape deleted from the right-click menu; a right drag still
-pans without a menu; Ctrl+C inside text still copies the words).
+pans without a menu; Ctrl+C inside text still copies the words),
+`packages/web/test/slotBoxes.test.ts` (layout slots as items, flowed boxes,
+place and reset ops, undo snapshots), `e2e/slot-boxes.mjs` (a title slot
+selected by its edge shows eight handles, moved by a drag, resized by a corner
+handle, nudged with the arrows; the box override on disk and after a reload;
+typing inside still saves; Reset position and size restores the layout box
+and keeps the slot's other overrides; Ctrl+Z and Ctrl+Y).

@@ -6,7 +6,7 @@
  * only, pasting at that point. A right drag pans instead (useZoom), and the
  * browser's own menu stays suppressed by the scene.
  */
-import { ClipboardPaste, Copy, Eraser, Scissors, Trash2, type LucideIcon } from "lucide-react";
+import { ClipboardPaste, Copy, Eraser, RotateCcw, Scissors, Trash2, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DropdownMenu as M } from "radix-ui";
 import type { Pack } from "@folio/core";
@@ -16,6 +16,8 @@ import { isAddedSlot } from "./elementClip";
 import { copySelected, cutSelected, deleteSelected, elementClip, pasteElement, selectedElement } from "./elementCommands";
 import type { Pt } from "./shapeModel";
 import { KEY_LABELS } from "./slideKeys";
+import { boxOverridden, resetBoxOps } from "./slotBoxes";
+import { writeBox } from "./boxHistory";
 
 /** How far, in px, a right press may move and still be a click. */
 const CLICK_PX = 4;
@@ -93,6 +95,8 @@ export function ElementMenu({ store, state, pack }: { store: DeckStore; state: D
   const spec = state.current ? state.slides[state.current]?.spec : null;
   const name = open?.name && selectedElement(state) === open.name ? open.name : null;
   const added = !!(name && spec && isAddedSlot(pack, spec, name));
+  const moved = !!(name && spec && boxOverridden(pack, spec, name));
+  const reset = () => name && state.current && void writeBox(store, state.current, name, (now) => resetBoxOps(now, name));
   return (
     <M.Root open={!!open} onOpenChange={(o) => !o && setOpen(null)} modal={false}>
       <M.Trigger asChild>
@@ -110,6 +114,7 @@ export function ElementMenu({ store, state, pack }: { store: DeckStore; state: D
           {name ? <Row label="Cut" icon={Scissors} keys={KEY_LABELS.cut} onSelect={() => cutSelected(store, name)} title={added ? "Copies it, then removes it" : "Copies its content, then clears it; the slot stays in the layout"} /> : null}
           {name ? <Row label="Copy" icon={Copy} keys={KEY_LABELS.copy} onSelect={() => void copySelected(store, name)} /> : null}
           <Row label="Paste" icon={ClipboardPaste} keys={KEY_LABELS.paste} disabled={!elementClip()} onSelect={() => pasteElement(store, name ? null : (open?.at ?? null))} title={name ? "Replaces its content with a copy of the same kind, or adds the copy beside it" : "Adds the copied element here"} />
+          {name && !added ? <Row label="Reset position and size" icon={RotateCcw} keys="" disabled={!moved} onSelect={reset} title="Puts the slot back at the template's box; its other changes stay" /> : null}
           {name ? <M.Separator className="mx-2 my-1.5 h-px bg-line-soft" /> : null}
           {name ? <Row label={added ? "Delete" : "Clear"} icon={added ? Trash2 : Eraser} keys={KEY_LABELS.delete} danger onSelect={() => deleteSelected(store, name)} title={added ? "Removes it from the slide" : "Clears its content; the slot belongs to the layout"} /> : null}
         </M.Content>
