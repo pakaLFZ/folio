@@ -2,8 +2,9 @@
  * The comment layer over the slide, in canvas units, drawn only in Edit.
  * Which tool is chosen decides what a press on the slide does: with the Cursor
  * tool the layer takes no pointer at all, so text slots get every press; with
- * Region a drag sets the region (a click takes the slot under the pointer),
- * and Pen, Rectangle and Arrow draw marks. Of the existing comments only
+ * Region a drag sets the region (a click takes the slot under the pointer,
+ * the topmost one where slots overlap), and Pen, Rectangle and Arrow draw
+ * marks. Of the existing comments only
  * the selected one shows, with its region and marks, or one of its earlier
  * screenshots when a "then" step is chosen; with none selected nothing of
  * them is drawn. No pins.
@@ -40,6 +41,16 @@ function toCanvas(svg: SVGSVGElement, e: PointerEvent): [number, number] {
 /** The box spanned by two points. */
 function spanBox(a: [number, number], b: [number, number]): Box {
   return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])];
+}
+
+/** The slot under a point, picking the one painted last (topmost) where slots overlap. */
+function topmostSlotAt(layout: Layout, [x, y]: [number, number]) {
+  const slots = Object.values(layout.slots);
+  for (let i = slots.length - 1; i >= 0; i--) {
+    const s = slots[i]!;
+    if (x >= s.box[0] && x <= s.box[0] + s.box[2] && y >= s.box[1] && y <= s.box[1] + s.box[3]) return s;
+  }
+  return undefined;
 }
 
 /**
@@ -100,7 +111,7 @@ function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsM
     if (live.tool === "eraser") {
       model.editDraft((d) => eraseDraft(d, live.points));
     } else if (live.tool === "region") {
-      const hit = tiny && layout ? Object.values(layout.slots).find((s) => a[0] >= s.box[0] && a[0] <= s.box[0] + s.box[2] && a[1] >= s.box[1] && a[1] <= s.box[1] + s.box[3]) : undefined;
+      const hit = tiny && layout ? topmostSlotAt(layout, a) : undefined;
       const region = tiny ? (hit ? hit.box : null) : spanBox(a, b);
       if (region) model.editDraft((d) => ({ ...d, region: [...region] as Box }));
     } else if (!tiny || live.tool === "pen") model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points }] }));

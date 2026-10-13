@@ -47,6 +47,16 @@
   *(user, 2026-10-14)*. Reading: the dashed region border is near-black ink
   only, so it disappears on a dark slide background or figure; it must read
   on any background without the user choosing a colour.
+- "also, sometiems the selection tool can accidentally drag image. selection
+  tool single click image can quick select image, card, or other object, but
+  dont drag." *(user, 2026-10-14)*. Reading: "the selection tool" is Region.
+  A press on a picture can start the browser's own native image drag (the
+  ghost image follows the pointer) instead of drawing a region or taking the
+  slot. Wanted: a single click on a picture, card/block, table, shape or text
+  box with Region takes that slot exactly as a click on any other slot
+  already does (the bubble opens on it); and nothing on a slide is ever
+  natively dragged by the browser, in any comment tool, at any zoom including
+  the column view, and in the rail thumbnails.
 
 ## Behaviour
 
@@ -70,7 +80,11 @@
     region and marks still show, and never block a click on the slot under
     them.
   - **Region**: a drag sets the region; a click (under 4 pt of travel) takes
-    the box of the slot under the pointer. Text slots do not take the caret.
+    the box of the slot under the pointer — a picture, a card or block, a
+    table, a shape or a text box alike — and opens the bubble on it exactly
+    as a drawn region does. Overlapping slots pick the one painted on top
+    (the layout's last-declared slot at that point, since slots paint in
+    declaration order). Text slots do not take the caret.
   - **Pen, Rectangle, Arrow**: a press draws that mark. Text slots do not
     take the caret.
   The cursor shows the tool: a crosshair for Region, a cell cross for the
@@ -182,6 +196,20 @@
   dashed border itself is hidden (the region screenshot). *(Superseded
   2026-10-14: a fixed two-tone white-under-ink stroke, same on the whole
   border regardless of what was under it.)*
+- **Nothing on a slide is ever natively dragged by the browser**: no image,
+  link or text drag ghost starts from a press on the slide, whatever comment
+  tool is chosen, in the single-slide scene, the column view below 100% zoom,
+  or a rail thumbnail *(user, 2026-10-14)*. `SlideView` (the one renderer
+  Scene, ColumnScene and the rail thumbnails all draw through) clears the
+  `draggable` attribute of every `img` and `a` under it after each render and
+  on any later change (a `MutationObserver`), and a `.folio-slide img,
+  .folio-slide a { -webkit-user-drag: none }` rule backs it up for the first
+  paint. A rail thumbnail's own `<button draggable>` (reordering slides) sits
+  outside `SlideView` and is untouched, so it still drags once the browser's
+  walk-up past the now non-draggable image reaches it. The Select/Shape
+  tools' own move of a shape or text box in Edit, and the Cursor tool's text
+  selection, are unaffected: only the browser's native drag-and-drop is
+  disarmed.
 - **On the slide, only the selected issue.** In Edit, with any tool, the slide shows
   the selected issue's region (dashed) and its sketch marks, and the user's
   own draft while composing. Other issues draw nothing; with none selected,
@@ -272,6 +300,8 @@
   is sent, never discarded. *(user, 2026-10-12)*
 - The `--glass-lift` shadow on a docked bar (the Comments tab, a thread's
   reply, the inbox panel); the on-slide bubble without it. *(user, 2026-10-13)*
+- A native browser image/link drag starting from a press on the slide, in any
+  comment tool, at any zoom, or in a rail thumbnail. *(user, 2026-10-14)*
 
 ## Where it lives
 
@@ -281,6 +311,7 @@
 `packages/web/src/comments/` (`Sketch.tsx`, `marks.tsx`, `CommentToolbar.tsx`,
 `CommentBubble.tsx`, `bubblePlace.ts`, `CommentsTab.tsx`, `useComments.ts`,
 `Composer.tsx`), `packages/web/src/ui/InputBar.tsx` (the `floating` prop),
+`packages/web/src/slide/SlideView.tsx` (the drag guard every renderer shares),
 `packages/web/src/print/PrintView.tsx` (the screenshot overlay),
 `packages/cli/src/commentcmds.ts`, `reshootcmd.ts`,
 `services.ts` (the table).
@@ -311,3 +342,7 @@ no painted or bordered element wraps the button group; at 390x844 it is
 centred on the screen and above the sheet.
 `packages/core/test/pure.test.ts`: execution order (queue by rank, then
 In progress, Review, Held, Done).
+`e2e/region-click.mjs`: with Region chosen, a press-and-drag of 30 px over a
+figure fires no `dragstart` on the page and draws a region box; a single
+click on a figure sets the region to that figure slot's own box and opens the
+bubble; both hold at 50% zoom in the column view.
