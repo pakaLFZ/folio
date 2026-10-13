@@ -80,10 +80,15 @@ export function freshCommentId(): string {
 /**
  * Move a resolved comment and its screenshots into today's archive.
  *
+ * A comment already archived (a second request for the same move) stays where
+ * it is.
+ *
  * @returns the archived comment path.
  */
 export function archiveComment(store: DeckStore, cid: string): string {
   const from = join(commentsDir(store), `${cid}.json`);
+  const already = existsSync(from) ? null : commentPath(store, cid);
+  if (already) return already;
   const dayDir = join(commentsDir(store), ".archive", dayOf());
   mkdirSync(dayDir, { recursive: true });
   renameSync(from, join(dayDir, `${cid}.json`));
