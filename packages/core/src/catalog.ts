@@ -150,6 +150,7 @@ export function shapeLines(pack: Pack): string[] {
     "  Also: `circle --box x,y,d`, `arrow --from x,y --to x,y` (slide pt; the box is made round them), `--stroke C --stroke-width PT --dash solid|dash|dot --heads end|start|both|none --radius PT --style S`.",
     '  The slot holds {"kind", "style"?, "fill"?, "stroke"?, "strokeWidth"?, "dash"?, "radius"? (rect), "heads"? (arrow, default end), "from"?/"to"? (arrow, line: pt from the box\'s top-left), "text"? (rect, ellipse: centred, measured like a text slot)}.',
     `  Styles: ${shapeStyleNames(pack).join(", ")}; the slide's fields win over the style. Colours: a hex, "ink" (the background's ink)${colors.length ? `, or ${colors.join(", ")}` : ""}; null for none.`,
+    'Text boxes: `folio text add <deck>/s010 --box 100,120,300,60 --text "Note" [--size 14 --font F --color C --bold --italic --align center --fill C --border C --border-width PT --border-dash dash --padding PT]` adds the next free `text:<x>` slot (a body text slot, measured and warned about like any). Any text slot may carry `fill` (background), `border` {"color", "width", "dash"} and `padding` (pt inside the box; the line limit counts from the padded box).',
   ];
 }
 

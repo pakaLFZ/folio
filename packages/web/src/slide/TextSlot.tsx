@@ -6,11 +6,12 @@
  * raw text.
  */
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
-import { fontFamilyOf, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
+import { cssColor, fontFamilyOf, INK, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
 import { domToMarkup, markupToHtml } from "./markupDom";
 import { measureText, PX_PER_PT } from "./measure";
+import { BoxBackdrop } from "./BoxBackdrop";
 
 const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-start", middle: "center", bottom: "flex-end" };
 
@@ -20,9 +21,10 @@ const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-st
  * @param text - the resolved slot.
  * @param family - the CSS family list.
  * @param ink - the background's ink, used when the role names no colour.
+ * @param palette - the pack's `colors`, so a colour may be one of its names.
  * @returns inline styles for the text element.
  */
-export function textStyle(text: ResolvedTextSlot, family: string, ink: string): CSSProperties {
+export function textStyle(text: ResolvedTextSlot, family: string, ink: string, palette: Record<string, string> = {}): CSSProperties {
   const s = text.style;
   return {
     fontFamily: family,
@@ -33,7 +35,7 @@ export function textStyle(text: ResolvedTextSlot, family: string, ink: string): 
     textAlign: s.align,
     textAlignLast: s.align === "justify" ? "left" : undefined,
     textTransform: s.transform === "uppercase" ? "uppercase" : "none",
-    color: s.color ?? ink,
+    color: !s.color || s.color === INK ? ink : cssColor(s.color, palette, s.color),
     whiteSpace: s.wrap ? "pre-wrap" : "pre",
   };
 }
@@ -65,8 +67,9 @@ export function TextSlot({ text: declared, value, ink, box, onReach }: { text: R
   const sample = env.mode === "edit" || env.mode === "thumb" ? placeholderOf(text.name, text.slot) : undefined;
   const outline = env.mode === "print" || env.mode === "thumb" || env.mode === "view" ? undefined : overflowing ? "1px solid var(--color-danger)" : env.selectedSlot === text.name ? "1px solid rgb(0 0 0 / 0.35)" : env.mode === "edit" ? "1px dashed rgb(0 0 0 / 0.14)" : undefined;
   return (
-    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
-      <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink), minHeight: sample ? `${linePitch(text.style)}pt` : undefined, flexShrink: 0 }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
+    <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, padding: text.slot.padding ? `${text.slot.padding}pt` : undefined, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
+      <BoxBackdrop fill={text.slot.fill ?? null} border={text.slot.border ?? null} w={w} h={h} palette={env.pack.colors} ink={ink} />
+      <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink, env.pack.colors), minHeight: sample ? `${linePitch(text.style)}pt` : undefined, flexShrink: 0, position: text.slot.fill || text.slot.border ? "relative" : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
       {hooked && env.mode === "edit" ? <HookBadge figure={textHookState(hooked, raw)} /> : null}
     </div>
   );

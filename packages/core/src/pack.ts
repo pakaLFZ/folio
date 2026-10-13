@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { colorProblem, colorsSchema, INK, isPackColor } from "./colors.js";
+import { boxStyleFields, boxStyleProblems } from "./boxstyle.js";
 
 const BOX_EXAMPLE = "[40, 40, 880, 460]";
 
@@ -160,6 +161,7 @@ export const slotSchema = z.object(
       .default(null),
     tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
     below: belowSchema.nullable().default(null),
+    ...boxStyleFields,
   },
   { error: (issue) => (issue.input === undefined ? `is missing; a slot is ${SLOT_EXAMPLE}` : `must be an object; a slot is ${SLOT_EXAMPLE}`) },
 );
@@ -293,7 +295,7 @@ export function packReferenceProblems(pack: Pack): string[] {
       const at = `layouts.${layoutName}.slots.${slotName}`;
       const styleName = slot.style ?? slot.role;
       if (isTextRole(slot.role) && !pack.roles[styleName]) problems.push(`${at}: style "${styleName}" is not in roles`);
-      problems.push(...tableSlotProblems(pack, at, slotName, slot), ...shapeSlotProblems(pack, at, slotName, slot));
+      problems.push(...tableSlotProblems(pack, at, slotName, slot), ...shapeSlotProblems(pack, at, slotName, slot), ...boxStyleProblems(slot, at, isTextRole(slot.role), pack.colors));
     }
     problems.push(...belowProblems(layoutName, layout));
   }

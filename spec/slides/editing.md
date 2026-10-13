@@ -49,6 +49,13 @@
   look-alike rectangle and arrow icons confuse; one Shape tool joins the
   bottom row, and its options live in a popover that stays pinned above it,
   replacing the top-row group and the Slide tab's Shape section.
+- On a screenshot with the bottom tool row circled in blue: "can u add
+  textbox option for user into insert, which also has font size and type
+  persistent popover if its selected. also add text background and border
+  option" *(user, 2026-10-13)*, and "also color as well" *(user,
+  2026-10-13)*. Reading: a Text box tool beside the Shape tool draws an added
+  text slot; its popover, pinned like the Shape tool's, sets font size,
+  font ("type"), text colour, and the box's background and border.
 
 ## Behaviour
 
@@ -273,6 +280,50 @@
   transform, so drawing, moving and resizing land on the same pt at any zoom
   and pan (`spec/chrome/zoom.md`).
 
+### Text boxes in the editor
+
+- **What a text box is.** An added text slot `text:<x>` of role `body`
+  (the pack's first text role when it has no `body`) in the slide's
+  overrides, with its box, optionally its `text` style fields (size, font,
+  weight, italic, colour, alignment) and its box style: `fill`, `border`
+  and `padding` (`overrides.md`). Its words are the slide prop of the same name, exactly as
+  for any text slot: typed in place, measured, warned about when they
+  overflow, drawn the same in the PDF and in shots.
+- **The Text tool.** Lucide `Type`, in the bottom tool row right after the
+  Shape tool; key T (free: the comment tools keep R, B, A, P, E and V, shapes
+  S, O, L). It is one tool among the Cursor, the comment tools and the Shape
+  tool: picking any of them drops the others.
+- With the Text tool on, a drag on the slide draws the box (Shift after the
+  press keeps it square, as for shapes; under 4 pt draws nothing). Release
+  writes the added slot in one write under the next free name (`text:a` ...
+  `text:z`, then `text:aa`), with the popover's options, goes back to the
+  Cursor, selects the box and puts the caret in it, so typing starts at once.
+  The empty box shows its role's placeholder like any empty text slot.
+- **Its popover.** While the Text tool is on, or a text box is selected, a
+  popover stays pinned above the Text tool, in the same material as the
+  Shape tool's: font size (pt), font (the families the pack ships in `fonts`
+  and those its roles name; folio draws only fonts a pack carries; "Role
+  font" leaves the role's), bold and italic, text colour (`ink`, the pack's
+  named colours, any hex; "Role" leaves the role's), alignment (left,
+  centre, right, justify), background (None, `ink`, pack colours, hex),
+  border: colour (None removes it), width (pt) and dash, and padding (pt);
+  setting a background or border on a box without padding gives it 4 pt. With nothing
+  selected it is headed "Next text box" and sets the next box drawn (kept
+  in the page); with a box selected it is headed "Text box a" and each change
+  is one write of the box's overrides.
+- **Typing versus selecting.** A click inside the box puts the caret there:
+  the box is typed into in place and is also the selected box, so its
+  popover and its frame with handles show. The box is moved by dragging its
+  edge (a band about 6 px wide straddling the box outline, with the move
+  cursor) and resized by its eight handles; neither starts typing. Escape
+  while typing leaves the text (as for every slot: it reverts what was not
+  saved) and keeps the box selected; then Delete or Backspace removes the box
+  (its override slot and its prop, in one write), arrow keys nudge it 1 pt
+  (Shift: 10 pt), and a second Escape deselects it. Delete, Backspace and the
+  arrows inside the text keep their meaning for text.
+- A text box is never moved, resized or removed while its caret is in it by
+  a key: only by its edge, its handles or the keys after Escape.
+
 ## Never
 
 - ~~Moving or resizing a box, or changing a font or size, on one slide.~~
@@ -323,6 +374,10 @@
   and arrow icons, and options far from the tool.
 - A shape options popover that opens on hover or closes when a shape is
   drawn.
+- A text box that changes its font size to fit: like every slot, the size
+  is the one set, and overflow is reported, not hidden.
+- A Text tool whose box takes a press inside the text for moving: the
+  inside of a text box is for typing; moving is by its edge.
 - A shape written in two requests (override, then prop): a failure between
   them would leave an empty slot or an unknown prop.
 - The Insert heading (and its "after N") in the panel.

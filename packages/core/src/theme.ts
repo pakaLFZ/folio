@@ -37,7 +37,7 @@ export function linePitch(style: TextStyle): number {
  */
 export function lineLimitOf(slot: Slot, style: TextStyle, heightPt: number = slot.box[3]): number {
   if (slot.lines !== null) return slot.lines;
-  return Math.max(1, Math.floor((heightPt + 0.5) / linePitch(style)));
+  return Math.max(1, Math.floor((heightPt - 2 * (slot.padding ?? 0) + 0.5) / linePitch(style)));
 }
 
 /**

@@ -77,7 +77,7 @@ function ShapeText({ name, shape, w, h, ink }: { name: string; shape: ResolvedSh
     textRef.current.innerHTML = markupToHtml(shape.text ?? "");
     env.onSlotMeasured?.(measureText(name, textRef.current, boxRef.current, linePitch(style), true));
   });
-  const css = textStyle({ name, slot: {} as RefinedSlot, style, lineLimit: 0 }, fontFamilyOf(env.pack, style), ink);
+  const css = textStyle({ name, slot: {} as RefinedSlot, style, lineLimit: 0 }, fontFamilyOf(env.pack, style), ink, env.pack.colors);
   return (
     <div ref={boxRef} data-shape-text="" style={{ position: "absolute", left: `${tx}pt`, top: `${ty}pt`, width: `${tw}pt`, height: `${th}pt`, display: "flex", flexDirection: "column", justifyContent: JUSTIFY[style.anchor], pointerEvents: "none" }}>
       <div ref={textRef} className="folio-text" style={{ ...css, flexShrink: 0 }} />

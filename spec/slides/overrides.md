@@ -63,6 +63,26 @@
     `DeepPartial<TableStyle>` laid over the table's named style.
   - `background`: one of the theme's background names.
   - `decorations`: the layout's decorations list, whole.
+- **A text slot's box style** (2026-10-13, for the editor's text boxes:
+  "also add text background and border option", `editing.md`). Any text
+  slot, of the pack or added, may carry three slot fields (core
+  `boxstyle.ts`, shared with any later role that draws a box):
+  - `fill`: the background, a hex, `ink` or one of the pack's `colors`;
+    null (the default) for none;
+  - `border`: `{"color": C, "width": pt, "dash": "solid" | "dash" | "dot"}`
+    (defaults `ink`, 1, solid), drawn inside the box; null for none;
+  - `padding`: pt between the box's edge and its text (default 0). The text
+    is laid out inside the padded box, and the line limit and overflow are
+    counted from it (`lineLimitOf` takes the padding off the height, the
+    width check off the width), the same in the browser, `folio check`, the
+    PDF and shots.
+  The background and border are drawn behind the text as SVG at exact pt in
+  every view. A box style on a slot that is not a text slot is refused
+  (`overrides.slots.fig:a.fill: only a text slot takes a fill`), and so is a
+  colour the pack does not know, by path
+  (`overrides.slots.text:a.border.color: "navy" is not a colour: ...`). A
+  pack may give a layout's text slot a box style too. A text style's `color`
+  may also name a pack colour or `ink`.
 - **Added slots.** `slots.<name>` for a name the layout does not have adds a
   slot to this slide alone. It is a full slot definition, the pack's own
   `slotSchema` (at least `role` and `box`; `lines`, `style`, `hook`,
