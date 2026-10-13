@@ -87,9 +87,10 @@ function onShapeKey(store: DeckStore, e: KeyboardEvent): boolean {
   if (s.mode !== "edit" || e.defaultPrevented) return false;
   if (typingIn(e.target) && !(e.key === "Escape" && escapesPopover(e.target))) return false;
   if (e.key === "Escape") {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    if (!selectedShape(s) && !s.shapeTool) return false;
+    if (escapesPopover(e.target)) (e.target as HTMLElement).blur();
     if (selectedShape(s)) return store.set((x) => ({ ...x, selectedSlot: null })), true;
-    return s.shapeTool ? (dropShapeTool(store), true) : false;
+    return dropShapeTool(store), true;
   }
   const kind = kindOf(e);
   if (kind === null) dropShapeTool(store);
