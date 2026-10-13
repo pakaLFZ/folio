@@ -183,9 +183,20 @@
   - **Delete** (Delete or Backspace): archives the slides. The word is the
     user's; the files move to `slides/.archive/<date>/`, which the row's
     tooltip says, and nothing is erased.
-- The bindings act when focus is in the rail, or anywhere in the editor
-  outside a text slot, an input or a menu; inside a text slot Ctrl+C, Ctrl+X
-  and Ctrl+V keep their meaning for text. Paste and Duplicate are one request
+- ~~The bindings act when focus is in the rail, or anywhere in the editor
+  outside a text slot, an input or a menu~~ *Superseded (user, 2026-10-14):
+  Delete and Backspace only archive when focus is in the rail (the slide
+  strip); anywhere else they never touch slides. One Backspace after
+  clicking off a text box was archiving the current slide, and the key's
+  auto-repeat then archived the next one 0.5 s later — the user lost two
+  slides twice this way. Cut, Copy, Paste and Duplicate keep their
+  Ctrl/Cmd-held scope (anywhere in the editor outside a text slot, an input
+  or a menu); only Delete and Backspace are now rail-only.* Inside a text
+  slot Ctrl+C, Ctrl+X and Ctrl+V keep their meaning for text. A held key
+  does not repeat the archive, the cut or the duplicate — holding Delete,
+  Backspace, Ctrl/Cmd+X or Ctrl/Cmd+D acts once, on the key's first
+  keydown, and every further auto-repeated keydown is ignored *(user,
+  2026-10-14)*. Paste and Duplicate are one request
   (`POST /<deck>/slides/paste`), and Cut and Delete are each one request
   (`POST /<deck>/slides/archive`); each writes the order once under the deck
   lock.
