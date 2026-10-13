@@ -109,6 +109,24 @@ server.cli(["deck", "unarchive", "decks/example"]);
 const cliBack = await apiTitles();
 check("folio deck archive hides it from the running server's list and unarchive restores it", JSON.stringify(cliHidden) === JSON.stringify([["Group meeting", "Second deck"], ["Example deck", "Group meeting", "Second deck"]]) && cliBack.length === 3 && /archived at/.test(cliOut), JSON.stringify({ cliOut: cliOut.trim(), cliHidden, cliBack }));
 
+await page.goto(`${base}/`, { waitUntil: "load" });
+await page.locator("ul li a").first().waitFor();
+await page.getByRole("radio", { name: "Edited" }).click();
+await page.getByRole("searchbox", { name: "Search decks" }).fill("deck");
+await page.evaluate(() => (window.__sameDocument = true));
+const listIs = (want) => page.waitForFunction((w) => JSON.stringify([...document.querySelectorAll("ul li a span.font-medium")].map((s) => s.textContent)) === w, JSON.stringify(want), { timeout: 8000 }).then(() => true, () => false);
+const titlesNow = () => titles().then(JSON.stringify);
+server.cli(["init-deck", "decks/live", "--title", "Live deck"]);
+const liveAdded = await page.waitForFunction(() => document.querySelector("ul li a span.font-medium")?.textContent === "Live deck", null, { timeout: 8000 }).then(() => true, () => false);
+check("a deck made by folio init-deck appears at the top of the open page without a reload", liveAdded, await titlesNow());
+server.cli(["new", "decks/example", "--template", "title"]);
+const exampleMoved = await page.waitForFunction(() => document.querySelector("ul li a span.font-medium")?.textContent === "Example deck", null, { timeout: 8000 }).then(() => true, () => false);
+check("an edit moves its deck to the top of the Edited order", exampleMoved, await titlesNow());
+server.cli(["deck", "archive", "decks/example-b"]);
+const archivedLive = await listIs(["Example deck", "Live deck"]);
+const stayed = await page.evaluate(() => [window.__sameDocument === true, document.querySelector('input[type="search"]').value]);
+check("a deck archived by the CLI leaves the open page; the search text and the page stay", archivedLive && JSON.stringify(stayed) === '[true,"deck"]', JSON.stringify({ list: await titlesNow(), stayed }));
+
 await browser.close();
 await server.stop();
 process.exit(results.every(Boolean) ? 0 : 1);

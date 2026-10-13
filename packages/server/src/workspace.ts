@@ -93,6 +93,15 @@ export class Workspace {
   }
 
   /**
+   * Take a deck off its token, when its folder no longer holds it.
+   *
+   * @returns whether it was mounted.
+   */
+  unmount(store: DeckStore): boolean {
+    return this.decks.get(store.token) === store && this.decks.delete(store.token);
+  }
+
+  /**
    * The pack a deck uses.
    *
    * @param store - the deck.

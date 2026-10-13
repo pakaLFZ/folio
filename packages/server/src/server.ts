@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { join, relative } from "node:path";
 import { isToken, parseCursor } from "@folio/core";
+import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckExportRoutes } from "./deckexport.js";
@@ -136,7 +137,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
 function streamRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/events", (req, res, _p, url) => {
     const decks = url.searchParams.get("decks") ?? "";
-    stream(app, req, res, decks === "*" ? "all" : decks.split(",").filter(isToken), url);
+    stream(app, req, res, decks === "*" ? "all" : decks.split(",").filter((d) => isToken(d) || d === WORKSPACE_CHANNEL), url);
   });
   router.on("GET", "/inbox/events", (req, res, _p, url) => stream(app, req, res, "all", url));
   router.on("GET", "/:deck/events", (req, res, p, url) => stream(app, req, res, [p.deck!], url));
@@ -150,16 +151,11 @@ function apiRoutes(router: Router, app: FolioApp): void {
     const withArchived = url.searchParams.get("archived") === "1";
     const stores = [...app.workspace.decks.values()].filter((store) => (store.reloadDeck(), withArchived || !store.deck.archived));
     const decks = stores.map((store) => ({
-      token: store.token,
-      title: store.deck.title,
-      template: store.deck.template,
-      dir: store.dir,
-      archived: store.deck.archived === true,
-      editedAt: store.editedAt(),
+      ...deckRow(store),
       slides: app.freshManifest(store).length,
       ...app.deckSummary(store),
     }));
-    sendJson(res, 200, { decks });
+    sendJson(res, 200, { decks, cursor: app.hub.cursorOf([WORKSPACE_CHANNEL]) });
   });
 }
 

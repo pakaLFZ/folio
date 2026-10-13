@@ -4,9 +4,10 @@
  */
 import { watch, type FSWatcher } from "chokidar";
 import { summarize } from "@folio/core";
-import { dirname, join, relative } from "node:path";
+import { join, relative } from "node:path";
 import type { WorkspaceConfig } from "./config.js";
-import { DeckStore } from "./deckstore.js";
+import type { DeckStore } from "./deckstore.js";
+import { WORKSPACE_CHANNEL, watchDeckFolders } from "./deckwatch.js";
 import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
@@ -37,7 +38,7 @@ export class FolioApp {
     this.workspace = new Workspace(config);
     this.warnings = new WarningService(this.workspace);
     this.watchers = new LazyWatchers((token) => this.startDeckWatcher(token));
-    this.hub.onInterest = (token, watching) => this.watchers.interest(token, watching);
+    this.hub.onInterest = (token, watching) => token !== WORKSPACE_CHANNEL && this.watchers.interest(token, watching);
     this.hub.onDetach = () => this.viewing.keepStreamed((token) => this.hub.carries(token));
   }
 
@@ -176,19 +177,11 @@ export class FolioApp {
   }
 
   /**
-   * Mount decks created while the server runs.
+   * Mount and unmount decks as their folders come and go while the server
+   * runs, and publish each deck's row on the workspace channel.
    */
   watchDecks(): void {
-    this.deckWatcher = watch(this.config.decksDir, { ignoreInitial: true, depth: 1, ignored: (p) => /\/\.|\.tmp$/.test(p) });
-    this.deckWatcher.on("add", (path) => {
-      if (!path.endsWith("/deck.json") || relative(this.config.decksDir, path).split("/").length !== 2) return;
-      try {
-        const store = new DeckStore(dirname(path));
-        if (!this.workspace.decks.has(store.token)) this.workspace.mount(store);
-      } catch (error) {
-        process.stderr.write(`deck ${dirname(path)} not mounted: ${(error as Error).message}\n`);
-      }
-    });
+    this.deckWatcher = watchDeckFolders(this.workspace, this.hub);
   }
 
   /** Counters shown on the landing page; services replace this function. */
