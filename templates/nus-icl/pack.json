@@ -224,7 +224,7 @@
      ],
      "style": "cover-title",
      "lines": 2,
-     "placeholder": "TALK TITLE\n(QUALIFIER)",
+     "placeholder": "TALK TITLE (QUALIFIER)",
      "hook": "chem-subscripts"
     },
     "author": {
