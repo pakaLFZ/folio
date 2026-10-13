@@ -18,7 +18,16 @@ Shapes: rectangles, ellipses (a circle is an ellipse in a square box), arrows an
   folio shape add <deck>/s010 rect --box 100,120,200,80 --fill "#f5f5f5" --text "Step 1"   (prints the slot name; `folio shape rm <deck>/s010 shape:a` removes it)
   Also: `circle --box x,y,d`, `arrow --from x,y --to x,y` (slide pt; the box is made round them), `--stroke C --stroke-width PT --dash solid|dash|dot --heads end|start|both|none --radius PT --style S`.
   The slot holds {"kind", "style"?, "fill"?, "stroke"?, "strokeWidth"?, "dash"?, "radius"? (rect), "heads"? (arrow, default end), "from"?/"to"? (arrow, line: pt from the box's top-left), "text"? (rect, ellipse: centred, measured like a text slot)}.
-  Styles: default, accent; the slide's fields win over the style. Colours: a hex, "ink" (the background's ink), or magenta, red, orange, green, smoke; null for none.
+  Styles: default, accent; the slide's fields win over the style. Colours: a hex, "ink" (the background's ink), or magenta, red, orange, green, smoke, rose; null for none.
+Blocks: a text box or a code block in one of the pack's block styles, a slot of role `block` named `block:<x>`. A block with `grow` is as tall as its content (its box height is the maximum) and a slot placed `below` it moves with it; more than the maximum is a warning, text never shrinks and code never wraps.
+  folio block add <deck>/s010 --style card --box 60,120,840,200 --text "**Point**: ..."   (prints the slot name; `--code-file f.py --language python` for code, `--columns N` to override the columns; `folio block rm <deck>/s010 block:a` removes it)
+  A text block holds text with markup; a code block a string of code in its style's language, or {"code": "...", "language": "rust"}. A slide lays style fields over the style with overrides.slots.block:a.block, e.g. {"columns": 3}.
+  Styles:
+  - `default` (text, 1 column, grows)
+  - `card` (text, 2 columns, grows): A white card with a thin border; text flows over two columns and the card grows with it.
+  - `callout` (text, 1 column, grows): A tinted box with a coloured bar on its left: a key point, a definition or a caveat.
+  - `code` (code, python, grows): Source code in a monospace font, highlighted; python unless the slide names another language.
+  Languages: python, bash, shell, javascript, typescript, json, toml, yaml, c, cpp, rust, go, java, sql, r, julia, fortran, latex, markdown, text.
 Figures: use a hook when one fits (`folio hook list`). Otherwise draw it with a Python script and keep it traced:
   from folio_hook import slot_size, save_traced; size = slot_size("<deck>", "<slide>", "fig:a"); fig = plt.figure(figsize=size.figsize)
   save_traced(fig, "<deck>/fig/name.png", script=__file__, inputs=["data.csv"]); then put "fig/name.png" in the slot.

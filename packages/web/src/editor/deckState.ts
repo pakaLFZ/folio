@@ -20,7 +20,7 @@ export function modeFromUrl(value: string | null): EditorMode {
 
 export interface Conflict {
   slot: string;
-  mine: string;
+  mine: unknown;
   theirs: SlideRecord;
 }
 
@@ -173,9 +173,9 @@ export class DeckStore {
    *
    * @param id - the slide id.
    * @param slot - the slot name.
-   * @param value - the new markup, or null to clear the slot.
+   * @param value - the new markup (or a code block's value), or null to clear the slot.
    */
-  async commit(id: string, slot: string, value: string | null): Promise<void> {
+  async commit(id: string, slot: string, value: unknown): Promise<void> {
     const record = this.state.slides[id];
     if (!record?.spec) return;
     const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null };
@@ -188,7 +188,7 @@ export class DeckStore {
    *
    * @param conflictInfo - what to keep when the revision has moved.
    */
-  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: string; base?: unknown }): Promise<void> {
+  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: unknown; base?: unknown }): Promise<void> {
     try {
       const saved = await api.patch(this.state.token, id, ops, rev);
       this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));

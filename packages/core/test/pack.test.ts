@@ -68,7 +68,7 @@ describe("loadPack refusals name the expected shape", () => {
     const result = loadPack(withLayouts({ body: { role: "heading", box: [1, 1, 2, 2] } }));
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.problems).toContain('layouts.title.slots.body.role: "heading" is not a role; roles are: title, subtitle, body, label, caption, note, figure, table, shape');
+    expect(result.problems).toContain('layouts.title.slots.body.role: "heading" is not a role; roles are: title, subtitle, body, label, caption, note, figure, table, shape, block');
   });
 
   it("lists the pack's backgrounds for a layout's unknown background", () => {

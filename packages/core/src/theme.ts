@@ -98,6 +98,7 @@ export const DEFAULT_PLACEHOLDERS: Record<Role, string> = {
   figure: "Figure",
   table: "Table",
   shape: "Shape",
+  block: "Text",
 };
 
 /**

@@ -61,6 +61,8 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-OVF-003": { severity: "warning", kind: "fail", source: "overflow", template: "Table {slot} is {heightPt} pt tall with {rows} rows; its box holds {maxPt} pt." },
   "FOLIO-OVF-004": { severity: "warning", kind: "fail", source: "overflow", template: "Table {slot}: {cell} wraps onto {lines} lines; every table row is one line." },
   "FOLIO-OVF-005": { severity: "warning", kind: "fail", source: "overflow", template: "Slot {slot} sits below {above} and is left {heightPt} pt tall." },
+  "FOLIO-OVF-006": { severity: "warning", kind: "fail", source: "overflow", template: "Block {slot} needs {heightPt} pt; its box holds {maxPt} pt." },
+  "FOLIO-OVF-007": { severity: "warning", kind: "fail", source: "overflow", template: "Code block {slot}: {what} past the box; code never wraps." },
   "FOLIO-TXT-001": { severity: "warning", kind: "fail", source: "rule", template: "Slot {slot} has {chars} characters; the pack allows {limit}." },
   "FOLIO-SPEC-001": { severity: "error", kind: "fail", source: "spec", template: "Slide does not match layout {layout} at {jsonPath}: {reason}." },
   "FOLIO-SPEC-002": { severity: "error", kind: "fail", source: "spec", template: "Layout {layout} is not in pack {pack}." },

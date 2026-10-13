@@ -10,6 +10,7 @@ import { pdfCommand } from "./pdf.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
+import { blockCommand } from "./blockcmd.js";
 import { boxCommand } from "./boxcmd.js";
 import { pyCommand } from "./pycmd.js";
 import { serveCommand } from "./serve.js";
@@ -29,6 +30,7 @@ export const COMMANDS: Record<string, Command> = {
   override: overrideCommand,
   slide: slideCommand,
   shape: shapeCommand,
+  block: blockCommand,
   prompt: promptCommand,
   check: checkCommand,
   pdf: pdfCommand,
@@ -75,6 +77,9 @@ export function usage(): string {
     "  shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--text T] [--style S]",
     "                                                 add the next free shape:<letter> slot and its shape in one write; prints the slot",
     "  shape rm <deck>/<id> shape:a                   remove a shape: its added slot and its content",
+    "  block add <deck>/<id> --style S --box x,y,w,h [--text T | --code-file F --language L] [--columns N]",
+    "                                                 add the next free block:<letter> slot (a text box or code block) in one write; prints the slot",
+    "  block rm <deck>/<id> block:a                   remove a block: its added slot and its content",
     "  prompt <deck>                                  print the agent instructions for the deck's pack",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",

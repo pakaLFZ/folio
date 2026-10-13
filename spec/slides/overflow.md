@@ -51,6 +51,11 @@
 - **Flow**: a slot placed `below` another whose laid-out height is zero or
   less is `FOLIO-OVF-005` ("Slot note sits below table:a and is left -12 pt
   tall."). A flowed text slot's line limit comes from its laid-out height.
+- **Blocks** (`blocks.md`): a block whose content needs more height than
+  its box gives is `FOLIO-OVF-006` ("Block block:a needs 212 pt; its box
+  holds 180 pt."), drawn in full past its box; a code line wider than its
+  block is `FOLIO-OVF-007`, one per block naming every such line. Code
+  never wraps and text never shrinks.
 - In Edit mode an overflowing table carries `data-overflow="table"` and a
   squeezed flowed text slot `data-overflow="flow"`, with the same danger
   outline.

@@ -465,4 +465,54 @@
   .folio-text sup {
     top: -0.42em;
   }
+
+  .folio-code .hljs-keyword,
+  .folio-code .hljs-literal,
+  .folio-code .hljs-selector-tag,
+  .folio-code .hljs-doctag {
+    color: var(--syntax-keyword);
+  }
+
+  .folio-code .hljs-string,
+  .folio-code .hljs-regexp,
+  .folio-code .hljs-symbol,
+  .folio-code .hljs-char,
+  .folio-code .hljs-addition {
+    color: var(--syntax-string);
+  }
+
+  .folio-code .hljs-comment,
+  .folio-code .hljs-quote,
+  .folio-code .hljs-deletion {
+    color: var(--syntax-comment);
+    font-style: italic;
+  }
+
+  .folio-code .hljs-number {
+    color: var(--syntax-number);
+  }
+
+  .folio-code .hljs-title,
+  .folio-code .hljs-section {
+    color: var(--syntax-function);
+  }
+
+  .folio-code .hljs-type,
+  .folio-code .hljs-built_in,
+  .folio-code .hljs-title.class_,
+  .folio-code .hljs-attr,
+  .folio-code .hljs-attribute {
+    color: var(--syntax-type);
+  }
+
+  .folio-code .hljs-meta,
+  .folio-code .hljs-meta .hljs-keyword {
+    color: var(--syntax-meta);
+  }
+
+  .folio-code-gutter {
+    color: var(--syntax-comment);
+    text-align: right;
+    user-select: none;
+  }
 }
