@@ -270,9 +270,17 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 - **Keys** (Ctrl, or Cmd on macOS), on the selected element while no text
   is being typed into: C copies, X cuts, V pastes, Delete or Backspace
   deletes. Inside text they keep their text meaning (Ctrl+C copies the
-  selected words). With focus in the rail, or no element selected, the keys
-  act on slides as before; Ctrl+V pastes an element when the last thing
-  copied was an element, slides when it was slides.
+  selected words). ~~With focus in the rail, or no element selected, the
+  keys act on slides as before~~ *Superseded (user, 2026-10-14): Delete and
+  Backspace act on slides only with focus in the rail; with no element
+  selected anywhere else (for instance after clicking an empty spot on the
+  slide canvas) they do nothing — a Backspace there used to archive the
+  current slide, and the key's auto-repeat archived the next one 0.5 s
+  later, costing the user two slides twice. Ctrl/Cmd+C, X, V and D keep
+  their current scope: with no element selected they still act on slides
+  anywhere outside a text slot, an input or a menu.* Ctrl+V pastes an
+  element when the last thing copied was an element, slides when it was
+  slides.
 - **Right-click** on an element selects it and opens a small menu in the
   rail menu's glass and rows: Copy, Cut, Paste, and Delete (an added slot)
   or Clear (a slot of the layout), each with its key at the right. A

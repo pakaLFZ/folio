@@ -1,7 +1,9 @@
 // Browser check for slide actions: duplicate from the rail's right-click menu, archive with the Delete key
 // (moved, not deleted); no "This slide" section, Duplicate/Archive buttons or Insert heading in the panel; a layout
 // card showing only its preview and name, inserting a slide of its layout right after the current one and
-// selecting it; the Slide tab lists no slot rows and prints no slide id, layout or revision.
+// selecting it; the Slide tab lists no slot rows and prints no slide id, layout or revision. Also: Delete and
+// Backspace do nothing with focus off the rail and no element selected, and a held key archives only once
+// (spec/slides/drawing.md, "Elements: copy, cut, paste, delete", user 2026-10-14).
 // Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -43,6 +45,32 @@ const day = new Date().toISOString().slice(0, 10);
 await until(() => existsSync(`${deck}/slides/.archive/${day}/${copy}.json`) && !orderOf().includes(copy));
 const archived = existsSync(`${deck}/slides/.archive/${day}/${copy}.json`);
 check("archive", archived && !orderOf().includes(copy), `archived file exists ${archived}, live slides ${readdirSync(`${deck}/slides`).filter((f) => f.endsWith(".json")).join(",")}`);
+
+await page.locator("nav button[draggable]").first().click();
+await page.locator("nav button[draggable]").first().and(page.locator('[aria-current="page"]')).waitFor();
+await page.locator("main").click({ position: { x: 5, y: 5 } });
+await page.waitForFunction(() => !document.activeElement?.closest('nav[aria-label="Slides"]') && !document.activeElement?.closest("[data-slot]"));
+const beforeNoop = orderOf();
+await page.keyboard.press("Backspace");
+await page.keyboard.press("Delete");
+await page.waitForTimeout(300);
+const afterNoop = orderOf();
+check("Backspace and Delete archive nothing with focus off the rail and no element selected", JSON.stringify(afterNoop) === JSON.stringify(beforeNoop), `before ${beforeNoop.join(",")}, after ${afterNoop.join(",")}`);
+
+await page.locator("nav button[draggable]").first().click();
+await page.locator("nav button[draggable]").first().and(page.locator('[aria-current="page"]')).waitFor();
+const beforeRepeat = orderOf();
+const nav = page.locator('nav[aria-label="Slides"]');
+await nav.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true })));
+await until(() => orderOf().length === beforeRepeat.length - 1);
+const afterFirst = orderOf();
+await nav.evaluate((el) => {
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true, repeat: true }));
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true, repeat: true }));
+});
+await page.waitForTimeout(300);
+const afterRepeat = orderOf();
+check("a held key (repeat=true) archives only one slide", JSON.stringify(afterRepeat) === JSON.stringify(afterFirst), `after first delete ${afterFirst.join(",")}, after repeated keydowns ${afterRepeat.join(",")}`);
 
 const selected = async () => (await page.locator('nav button[aria-current="page"]').getAttribute("aria-label"))?.split(", ")[1];
 await page.locator("nav button[draggable]").first().click();

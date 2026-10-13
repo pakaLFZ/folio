@@ -1,7 +1,10 @@
 /**
- * Key bindings for the selected slides. They act whenever focus is not in a
- * text slot, an input or a menu, so inside a slot Ctrl+C, Ctrl+X and Ctrl+V
- * keep their meaning for text.
+ * Key bindings for the selected slides. Cut, Copy, Paste and Duplicate act
+ * whenever focus is not in a text slot, an input or a menu, so inside a slot
+ * Ctrl+C, Ctrl+X and Ctrl+V keep their meaning for text. Delete and
+ * Backspace act only when focus is in the rail: anywhere else they never
+ * touch slides (spec/slides/drawing.md, user 2026-10-14). A held key never
+ * repeats the archive, the cut or the duplicate.
  */
 import { useEffect } from "react";
 import type { DeckStore } from "./deckState";
@@ -33,12 +36,22 @@ function busyTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName) || !!target.closest('[role="menu"],[role="dialog"]');
 }
 
+/** Whether a key press's target sits inside the slide rail. */
+function inRail(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && !!target.closest('nav[aria-label="Slides"]');
+}
+
+const NO_REPEAT: Partial<Record<SlideCommand, true>> = { delete: true, cut: true, duplicate: true };
+
 /** Bind Copy, Paste, Duplicate and Delete to the selected slides. */
 export function useSlideKeys(store: DeckStore): void {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const command = e.defaultPrevented || busyTarget(e.target) ? null : commandOf(e);
-      if (!command || (command === "copy" && getSelection()?.isCollapsed === false)) return;
+      if (!command) return;
+      if (command === "delete" && !inRail(e.target)) return;
+      if (NO_REPEAT[command] && e.repeat) return;
+      if (command === "copy" && getSelection()?.isCollapsed === false) return;
       e.preventDefault();
       void COMMANDS[command](store);
     };
