@@ -220,6 +220,7 @@ await page.waitForFunction(() => new URLSearchParams(location.search).get("slide
 await still(page);
 check("zoom survives switching to the next slide", (await chip.textContent())?.trim() === beforeSwitch.zoom, `${beforeSwitch.zoom} -> ${(await chip.textContent())?.trim()}`);
 check("pan survives switching to the next slide", (await scroll()).join() === beforeSwitch.pan.join(), `${beforeSwitch.pan} -> ${await scroll()}`);
+await page.evaluate(() => document.activeElement?.blur());
 await page.keyboard.press("0");
 await still(page);
 
@@ -239,6 +240,31 @@ check("the column's slides stack vertically with a gap, not overlapping", second
 // Virtualization: not every slide in the 14-slide deck is drawn with real content at once.
 const drawnCount = await page.locator("main [data-column-slide] .folio-slide").count();
 check("the column only draws slides near the viewport, not the whole deck", drawnCount > 0 && drawnCount < 14, `${drawnCount} of 14 drawn`);
+
+// A rail click in the column lands on that slide and keeps it: the middle one centred, the first and
+// last (which cannot reach the middle) fully in view, never handed to a neighbour (user, 2026-10-13).
+const railIds = await page.locator("nav button[data-rail-slide]").evaluateAll((b) => b.map((e) => e.dataset.railSlide));
+for (const id of [railIds[6], railIds[0], railIds.at(-1), railIds[6]]) {
+  await page.locator(`nav button[data-rail-slide="${id}"]`).evaluate((b) => b.click());
+  await settle(page);
+  const scene = await page.locator("main [data-column-scene]").boundingBox();
+  const box = await page.locator(`main [data-column-slide="${id}"]`).boundingBox();
+  const inView = box && box.y >= scene.y - 1 && box.y + box.height <= scene.y + scene.height + 1;
+  check(`a rail click in the column goes to ${id} and stays there`, urlSlide() === id && inView, `slide ${urlSlide()}, ${id} at y ${box?.y.toFixed(0)}-${(box?.y + box?.height).toFixed(0)} in ${scene.y.toFixed(0)}-${(scene.y + scene.height).toFixed(0)}`);
+}
+
+// A wheel scroll in the column is never pulled back to centre a slide ("when I scroll in this mode,
+// the main page jump", user, 2026-10-13): each step leaves the column where the wheel put it.
+const columnTop = () => page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);
+await page.locator("main [data-column-scene]").hover();
+const steps = [];
+for (let i = 0; i < 6; i++) {
+  const before = await columnTop();
+  await page.mouse.wheel(0, 70);
+  await settle(page);
+  steps.push(Math.round((await columnTop()) - before));
+}
+check("each wheel step scrolls the column by the wheel, with no snap back", steps.every((d) => Math.abs(d - 70) <= 1), `steps ${steps.join(", ")} px`);
 
 const beforeScrollSlide = urlSlide();
 await page.locator("main [data-column-scene]").hover();

@@ -42,12 +42,26 @@ function Slot({ store, state, pack, figure, id, width, height }: { store: DeckSt
  * The slides near the scrolled window, like `Rail.tsx`'s `useWindow`: the
  * first and last index within `REACH_SCREENS` screens of the viewport, kept
  * only while they change, and the index most centred, which becomes `current`
- * unless this very change came from `current` itself (an external move the
- * column still has to scroll to meet).
+ * when the user scrolls. A `current` set from outside (rail, keys, a click)
+ * scrolls the column to centre that slide instead; the offset it lands on is
+ * pinned, so neither that scroll nor a clamped one at either end of the deck
+ * (where a slide cannot reach the middle) hands `current` to a neighbour.
  */
-function useColumnWindow(container: RefObject<HTMLDivElement | null>, count: number, pitch: number, height: number, current: string | null, ids: string[], onCurrent: (id: string) => void) {
+function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: string[], pitch: number, height: number, current: string | null, onCurrent: (id: string) => void) {
   const [range, setRange] = useState({ first: 0, last: -1 });
-  const movedBy = useRef(false);
+  const pinned = useRef<number | null>(null);
+  const latest = useRef({ ids, current, onCurrent });
+  latest.current = { ids, current, onCurrent };
+  const count = ids.length;
+  const middle = (el: HTMLDivElement) => Math.min(count - 1, Math.max(0, Math.round((el.scrollTop + el.clientHeight / 2 - height / 2) / pitch)));
+  const idx = ids.indexOf(current ?? "");
+  useLayoutEffect(() => {
+    const el = container.current;
+    if (!el || idx < 0) return;
+    if (middle(el) === idx && pinned.current === null) return;
+    el.scrollTop = idx * pitch + height / 2 - el.clientHeight / 2;
+    pinned.current = el.scrollTop;
+  }, [idx, container, pitch, height]);
   useLayoutEffect(() => {
     const el = container.current;
     if (!el || !count) return;
@@ -56,29 +70,18 @@ function useColumnWindow(container: RefObject<HTMLDivElement | null>, count: num
       const first = Math.max(0, Math.floor((el.scrollTop - reach) / pitch));
       const last = Math.min(count - 1, Math.ceil((el.scrollTop + el.clientHeight + reach) / pitch));
       setRange((r) => (r.first === first && r.last === last ? r : { first, last }));
-      const mid = Math.min(count - 1, Math.max(0, Math.round((el.scrollTop + el.clientHeight / 2 - height / 2) / pitch)));
-      const id = ids[mid];
-      if (id && id !== current) {
-        movedBy.current = true;
-        onCurrent(id);
-      }
+      if (pinned.current !== null && Math.abs(el.scrollTop - pinned.current) < 1) return;
+      pinned.current = null;
+      const { ids, current, onCurrent } = latest.current;
+      const id = ids[middle(el)];
+      if (id && id !== current) onCurrent(id);
     };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
     el.addEventListener("scroll", read, { passive: true });
     return () => (ro.disconnect(), el.removeEventListener("scroll", read));
-  }, [container, count, pitch, height, ids, current, onCurrent]);
-  useEffect(() => {
-    const el = container.current;
-    if (!el || movedBy.current) {
-      movedBy.current = false;
-      return;
-    }
-    const idx = ids.indexOf(current ?? "");
-    if (idx < 0) return;
-    el.scrollTop = idx * pitch + height / 2 - el.clientHeight / 2;
-  }, [current, container, pitch, height, ids]);
+  }, [container, count, pitch, height]);
   return range;
 }
 
@@ -95,7 +98,7 @@ export function ColumnScene({ store, state, pack, figure, scale, containerRef }:
   const pitch = columnPitch(pack, scale);
   const ids = state.manifest.map((m) => m.id);
   const onCurrent = (id: string) => store.set((s) => ({ ...s, current: id }));
-  const range = useColumnWindow(containerRef, ids.length, pitch, height, state.current, ids, onCurrent);
+  const range = useColumnWindow(containerRef, ids, pitch, height, state.current, onCurrent);
   return (
     <div ref={containerRef} className="size-full overflow-y-auto overflow-x-hidden" data-column-scene>
       {ids.map((id, i) =>

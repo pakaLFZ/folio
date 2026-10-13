@@ -159,6 +159,16 @@
     rail's own selection follows it, and clicking a rail thumbnail, or moving
     with the keyboard, scrolls the column to bring that slide back to the
     middle. A click on a slide in the column also makes it `current`;
+  - "in this mode, when I click the slide panel on the left, the slide cannot
+    jump to the correct page" and "when I scroll in this mode, the main page
+    jump thus scrolling is not smooth" *(user, 2026-10-13)*. Read as: only a
+    scroll by the user picks `current` from the middle of the viewport; a
+    `current` set from outside (rail, keys, a click) scrolls the column once
+    to centre that slide, and the offset it lands on is pinned, so neither
+    that scroll nor a clamped one (the first and last slides cannot reach the
+    middle) hands `current` to a neighbour. A re-render never scrolls the
+    column; it moves only when `current` changes to a slide other than the
+    one in the middle;
   - column slides render read-only, in the rail's own "thumb" mode: no text
     editing, no region/shape tools, no comment pins, and never a source of
     overflow-warning measurement (that still comes from the single-slide view
