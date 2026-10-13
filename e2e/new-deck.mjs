@@ -2,7 +2,9 @@
 // offers the workspace's pack and the built-in plain@1 (chosen by default), Create makes decks/<slug>/ on the
 // running server and lands in its editor, and a second deck of the same title is refused by name in the popover.
 // Then search narrows the rows by title or token, Edited sorts newest first (the default), Name sorts A to Z, and
-// the chosen sort survives a reload. The fixture decks are back-dated so the edited order is known.
+// the chosen sort survives a reload. The fixture decks are back-dated so the edited order is known. Last, a row's
+// Archive button (shown on hover) hides the deck without following the link, which survives a reload; Archived (N)
+// lists it and Unarchive brings it back; folio deck archive / unarchive do the same from the CLI.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync, utimesSync } from "node:fs";
 import { join } from "node:path";
@@ -77,6 +79,35 @@ const byToken = await titles();
 await search.fill("nothing like this");
 const none = [await titles(), await page.getByText("No deck matches nothing like this.").count()];
 check("search narrows by title (any case) and by token, and says when nothing matches", JSON.stringify(byTitle) === '["Second deck"]' && JSON.stringify(byToken) === '["Example deck"]' && none[0].length === 0 && none[1] === 1, JSON.stringify({ byTitle, byToken, none }));
+
+await page.reload({ waitUntil: "load" });
+await page.locator("ul li a").first().waitFor();
+await page.locator("ul li", { hasText: "Second deck" }).hover();
+const archiveButton = page.getByRole("button", { name: "Archive Second deck" });
+await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Archive Second deck"]')).opacity === "1", null, { timeout: 3000 }).catch(() => {});
+const visibleOnHover = await archiveButton.evaluate((el) => getComputedStyle(el).opacity);
+await archiveButton.click();
+await page.waitForFunction(() => ![...document.querySelectorAll("ul li")].some((li) => li.textContent.includes("Second deck")), null, { timeout: 5000 }).catch(() => {});
+const afterArchive = [await titles(), new URL(page.url()).pathname, JSON.parse(readFileSync(join(root, "decks/example-b/deck.json"), "utf8")).archived];
+check("Archive shows on hover, hides the row, stays on the page and marks deck.json", visibleOnHover === "1" && JSON.stringify(afterArchive) === JSON.stringify([["Example deck", "Group meeting"], "/", true]), JSON.stringify({ visibleOnHover, afterArchive }));
+await page.reload({ waitUntil: "load" });
+await page.locator("ul li a").first().waitFor();
+const toggle = page.getByRole("button", { name: "Archived (1)" });
+const reloaded = [await titles(), await toggle.count()];
+check("an archived deck stays hidden after a reload and is counted in Archived (1)", JSON.stringify(reloaded) === JSON.stringify([["Example deck", "Group meeting"], 1]), JSON.stringify(reloaded));
+await toggle.click();
+const archivedList = await titles();
+await page.locator("ul li", { hasText: "Second deck" }).hover();
+await page.getByRole("button", { name: "Unarchive Second deck" }).click();
+await page.waitForFunction(() => document.querySelectorAll("ul li").length === 3, null, { timeout: 5000 }).catch(() => {});
+const restored = [await titles(), await page.getByRole("button", { name: /^Archived/ }).count(), JSON.parse(readFileSync(join(root, "decks/example-b/deck.json"), "utf8")).archived ?? null];
+check("Archived lists it and Unarchive brings it back to the list", JSON.stringify(archivedList) === '["Second deck"]' && JSON.stringify(restored) === JSON.stringify([["Example deck", "Group meeting", "Second deck"], 0, null]), JSON.stringify({ archivedList, restored }));
+const apiTitles = async (q = "") => (await (await fetch(`${base}/api/decks${q}`)).json()).decks.map((d) => d.title).sort();
+const cliOut = server.cli(["deck", "archive", "decks/example"]);
+const cliHidden = [await apiTitles(), await apiTitles("?archived=1")];
+server.cli(["deck", "unarchive", "decks/example"]);
+const cliBack = await apiTitles();
+check("folio deck archive hides it from the running server's list and unarchive restores it", JSON.stringify(cliHidden) === JSON.stringify([["Group meeting", "Second deck"], ["Example deck", "Group meeting", "Second deck"]]) && cliBack.length === 3 && /archived at/.test(cliOut), JSON.stringify({ cliOut: cliOut.trim(), cliHidden, cliBack }));
 
 await browser.close();
 await server.stop();

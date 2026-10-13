@@ -109,6 +109,7 @@ export function usage(): string {
     "  deck export <deck> [--out F | --dir D] [--with-comments] [--without-cache] [--pdf]",
     "                                                 one <deck>.folio.zip: the deck, its pack, the hook cache (figures show without",
     "                                                 Python), manifest.json (every page's layout, title, slots; warnings; sha256 per file)",
+    "  deck archive <deck> | deck unarchive <deck>    hide a deck from the landing page, or bring it back (deck.json archived flag)",
     "  deck import <file.folio.zip> [--into WS] [--name N] [--pack-as P]  verify every sha256, then install the deck and its pack",
     "  shot <deck> [--slides s001,s010-s020] [--pages 1-10,42] [--changed] [--warned [--notes]] [--out DIR] [--width PX]",
     "       [--sheet] [--per-sheet N] [--marks] [--drafts] [--wait S] [--json]",

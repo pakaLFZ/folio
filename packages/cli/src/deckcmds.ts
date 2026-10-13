@@ -1,6 +1,6 @@
 /**
- * Deck and slide commands for workers: `init-deck`, `new`, `patch`, `show`,
- * `prompt`. They write files directly, with the same locks and revision checks
+ * Deck and slide commands for workers: `init-deck`, `deck archive | unarchive`,
+ * `new`, `patch`, `show`, `prompt`. They write files directly, with the same locks and revision checks
  * the server uses, so they work whether or not a server is running; a running
  * server sees the change through its file watcher.
  */
@@ -56,6 +56,21 @@ export async function initDeckCommand(args: string[]): Promise<number> {
   process.stdout.write(`created ${store.dir}, served at /${store.token}/\nlayouts and how to fill them: folio prompt ${positionals[0]}\n`);
   const hint = skillHint(config.root);
   if (hint) process.stdout.write(`${hint}\n`);
+  return 0;
+}
+
+/**
+ * `folio deck archive <deck>` / `folio deck unarchive <deck>`: hide the deck
+ * from the landing page or bring it back; nothing is moved or deleted.
+ *
+ * @param args - the deck reference.
+ * @param archived - true to archive.
+ */
+export async function archiveDeckCommand(args: string[], archived: boolean): Promise<number> {
+  if (!args[0]) throw new Error(`usage: folio deck ${archived ? "archive" : "unarchive"} <deck>`);
+  const { workspace, store } = openDeck(args[0]);
+  const deck = await store.setArchived(archived, "cli");
+  process.stdout.write(`${relative(workspace.config.root, store.dir)} ${archived ? `archived at ${deck.archivedAt}; folio deck unarchive ${args[0]} brings it back` : "unarchived"}\n`);
   return 0;
 }
 

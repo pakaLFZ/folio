@@ -271,6 +271,24 @@ export class DeckStore {
     });
   }
 
+  /**
+   * Archive or unarchive the whole deck: `archived` and `archivedAt` in
+   * `deck.json`. Nothing moves and nothing is deleted.
+   *
+   * @param archived - true to archive, false to bring it back.
+   * @returns the deck as written.
+   */
+  async setArchived(archived: boolean, worker: string): Promise<Deck> {
+    return withLock(join(this.stateDir, "locks", "deck"), () => {
+      this.reloadDeck();
+      const { archived: _was, archivedAt: _at, ...rest } = this.deck;
+      this.deck = archived ? { ...rest, archived: true, archivedAt: new Date().toISOString() } : rest;
+      atomicWrite(join(this.dir, "deck.json"), formatJson(this.deck));
+      this.log({ worker, op: archived ? "archive-deck" : "unarchive-deck" });
+      return this.deck;
+    });
+  }
+
   private writeOrder(order: string[], worker: string): void {
     this.deck = { ...this.deck, order };
     atomicWrite(join(this.dir, "deck.json"), formatJson(this.deck));

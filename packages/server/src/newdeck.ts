@@ -1,7 +1,9 @@
 /**
- * Making a deck: the one function `folio init-deck` and the landing page's New
- * deck button share, and the routes the page calls. A deck asking for a
- * built-in pack the workspace lacks gets it copied into `templates/` first.
+ * Making and archiving decks: the one function `folio init-deck` and the
+ * landing page's New deck button share, and the routes the page calls. A deck
+ * asking for a built-in pack the workspace lacks gets it copied into
+ * `templates/` first. Archiving is `DeckStore.setArchived`, shared with
+ * `folio deck archive | unarchive`.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -12,6 +14,7 @@ import type { WorkspaceConfig } from "./config.js";
 import { DeckStore } from "./deckstore.js";
 import { readJson } from "./fsutil.js";
 import { readBody, sendJson, sendProblem, type Router } from "./httpkit.js";
+import { deckOr404, workerOf } from "./routes-deck.js";
 import type { Workspace } from "./workspace.js";
 
 /**
@@ -80,4 +83,12 @@ export function newDeckRoutes(router: Router, app: FolioApp): void {
     app.workspace.mount(made.store);
     sendJson(res, 201, { token: made.store.token, dir: rel, title, template });
   });
+  for (const [verb, archived] of [["archive", true], ["unarchive", false]] as const) {
+    router.on("POST", `/api/decks/:deck/${verb}`, async (req, res, p) => {
+      const store = deckOr404(app, res, p.deck!);
+      if (!store) return;
+      const deck = await store.setArchived(archived, workerOf(req));
+      sendJson(res, 200, { token: store.token, title: deck.title, archived: deck.archived === true, archivedAt: deck.archivedAt ?? null });
+    });
+  }
 }

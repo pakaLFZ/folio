@@ -11,6 +11,9 @@
   template pack and makes the deck the way `folio init-deck` does, then opens
   it *(user, 2026-10-13)*.
 - "add search, rank by name or edited time" *(user, 2026-10-13)*.
+- Screenshot circling the empty space just left of a row's `/token/`: "when
+  hover, add a archive button here, which then makes it invisible" *(user,
+  2026-10-13)*.
 
 ## Behaviour
 
@@ -19,6 +22,34 @@
   `Inbox`, with the unread count) and the theme control.
 - **Deck rows**: one per deck, its title and its address `/<deck8>/` in mono,
   nothing else. The row links to the deck's editor.
+- **Archive**: on hover of a row, or keyboard focus inside it, a small ghost
+  icon button (lucide `Archive`, 14 px icon in a 28 px target, tooltip
+  "Archive", accessible name "Archive <title>") appears just left of the
+  token. Clicking it archives the deck and its row leaves the list at once;
+  the click never follows the row's link. Archiving never deletes or moves
+  anything: `deck.json` gains `"archived": true` and `"archivedAt"` (ISO
+  8601), and the deck's write log records `archive-deck`.
+  - Why a flag and not a move to `decks/.archive/`: the deck keeps its folder,
+    its token, its comments and hook state, so links, agents' paths and the
+    inbox keep working, and bringing it back is flipping one field.
+  - An archived deck stays mounted: its address `/<deck8>/` still opens the
+    editor, and its comments stay on the board. Only the landing list hides
+    it.
+- **Archived (N)**: a quiet ghost button at the end of the search and sort
+  row, shown while any deck is archived, toggles (`aria-pressed`) the list to
+  the archived decks only, titles in the muted ink. Their rows carry
+  **Unarchive** (lucide `ArchiveRestore`, accessible name "Unarchive
+  <title>") in the same place; it takes `archived` and `archivedAt` out of
+  `deck.json`. When the last archived deck is brought back the toggle turns
+  off and disappears. Search and sort apply to either list. With every deck
+  archived, the main list reads "Every deck is archived."
+- **Routes and CLI**: `POST /api/decks/<deck8>/archive` and
+  `/unarchive` (404 for an unknown token). `GET /api/decks` omits archived
+  decks unless `?archived=1`, and each row carries `archived`. It re-reads
+  every `deck.json` per request, so a deck archived from the CLI drops out of
+  the running server's list without a restart. `folio deck archive <deck>`
+  and `folio deck unarchive <deck>` call the same `DeckStore.setArchived` the
+  route does.
 - **Search and sort**: one row between the header and the list, shown when
   the workspace has any deck:
   - a search field (lucide `Search` inside it, placeholder "Search by title
@@ -66,22 +97,32 @@
 - A second copy of the deck-making logic in the server: the CLI and the route
   share `createDeck`.
 - Overwriting or reusing an existing deck folder from the New deck form.
+- Deleting a deck, from the page or the CLI; archive is the only way out of
+  the list.
 
 ## Where it lives
 
-`packages/web/src/landing/Landing.tsx`, `packages/web/src/landing/NewDeck.tsx`,
+`packages/web/src/landing/Landing.tsx`, `packages/web/src/landing/DeckRows.tsx`,
+`packages/web/src/landing/NewDeck.tsx`,
 `packages/server/src/newdeck.ts`, `packages/server/src/deckstore.ts`
 (`editedAt`), `packages/server/src/server.ts` (`/api/decks`),
-`packages/cli/src/deckcmds.ts`
-(`initDeckCommand`).
+`packages/cli/src/deckcmds.ts` (`initDeckCommand`, `archiveDeckCommand`),
+`packages/core/src/deck.ts` (`archived`, `archivedAt` in the deck schema).
 
 ## Checks
 
 - `packages/server/test/newdeck.test.ts`: create under the slug with the pack
   installed and the deck mounted; a duplicate title refused by name; an empty
   title and an unknown pack refused; `editedAt` is the newest of `deck.json`
-  and the slide files, other files ignored.
+  and the slide files, other files ignored; `setArchived` writes and removes
+  the two fields and leaves the rest of `deck.json` byte for byte; the
+  archive and unarchive routes, `/api/decks` with and without `?archived=1`,
+  a 404 for an unknown token, and a deck archived by another writer dropping
+  out of the list.
 - `e2e/new-deck.mjs`: rows without counts; the template list with plain@1
   chosen; Create lands in the new deck's editor; a duplicate refused in the
   popover; Edited order by default, Name order, the sort kept across a
-  reload; search by title in any case, by token, and the no-match line.
+  reload; search by title in any case, by token, and the no-match line;
+  Archive shown on hover, the row hidden without leaving `/`, hidden after a
+  reload and counted in Archived (1), Unarchive restoring it; `folio deck
+  archive` and `unarchive` against the running server.

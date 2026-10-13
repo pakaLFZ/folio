@@ -7,16 +7,15 @@ import { describe, expect, it } from "vitest";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { DeckStore } from "../src/deckstore.js";
-import { Router } from "../src/httpkit.js";
-import { deckSlug, newDeckRoutes } from "../src/newdeck.js";
+import { deckSlug } from "../src/newdeck.js";
+import { buildRouter } from "../src/server.js";
 
-/** An empty workspace served by the new-deck routes on a free port. */
+/** An empty workspace served by every route on a free port. */
 async function serveEmpty() {
   const root = mkdtempSync(join(tmpdir(), "folio-newdeck-"));
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const app = new FolioApp(loadConfig(root));
-  const router = new Router();
-  newDeckRoutes(router, app);
+  const router = buildRouter(app, { prefix: "" });
   const server = createServer((req, res) => void router.handle(req, res, new URL(req.url!, "http://x"), new URL(req.url!, "http://x").pathname));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -90,5 +89,39 @@ describe("DeckStore.editedAt", () => {
     writeFileSync(join(dir, "slides/notes.txt"), "x");
     utimesSync(join(dir, "slides/notes.txt"), at("2026-09-09T00:00:00Z"), at("2026-09-09T00:00:00Z"));
     expect(store.editedAt()).toBe("2026-03-02T10:00:00.000Z");
+  });
+});
+
+describe("archiving a deck", () => {
+  it("writes archived and archivedAt into deck.json and takes both out again, keeping the rest", async () => {
+    const dir = join(mkdtempSync(join(tmpdir(), "folio-archive-")), "talk");
+    const store = DeckStore.create(dir, "Talk", "plain@1");
+    const before = readFileSync(join(dir, "deck.json"), "utf8");
+    const archived = await store.setArchived(true, "test");
+    expect(archived).toMatchObject({ title: "Talk", archived: true, archivedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) });
+    expect(new DeckStore(dir).deck.archived).toBe(true);
+    await store.setArchived(false, "test");
+    expect(readFileSync(join(dir, "deck.json"), "utf8")).toBe(before);
+  });
+
+  it("drops an archived deck from /api/decks, lists it with ?archived=1, and brings it back on unarchive, without a restart", async () => {
+    const s = await serveEmpty();
+    try {
+      await s.post({ title: "Keep" });
+      const b = await (await s.post({ title: "Old talk" })).json();
+      const list = async (q = "") => (await (await fetch(`${s.base}/api/decks${q}`)).json()).decks.map((d: { title: string; archived: boolean }) => `${d.title}:${d.archived}`).sort();
+      const archive = await fetch(`${s.base}/api/decks/${b.token}/archive`, { method: "POST" });
+      expect([archive.status, (await archive.json()).archived]).toEqual([200, true]);
+      expect(await list()).toEqual(["Keep:false"]);
+      expect(await list("?archived=1")).toEqual(["Keep:false", "Old talk:true"]);
+      expect(existsSync(join(s.root, "decks/old-talk/deck.json"))).toBe(true);
+      await fetch(`${s.base}/api/decks/${b.token}/unarchive`, { method: "POST" });
+      expect(await list()).toEqual(["Keep:false", "Old talk:false"]);
+      expect((await fetch(`${s.base}/api/decks/ffffffff/archive`, { method: "POST" })).status).toBe(404);
+      await new DeckStore(join(s.root, "decks/keep")).setArchived(true, "cli");
+      expect(await list()).toEqual(["Old talk:false"]);
+    } finally {
+      await s.close();
+    }
   });
 });

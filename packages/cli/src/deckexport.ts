@@ -9,15 +9,16 @@ import { basename, dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EXPORT_SUFFIX, manifestWarnings, type DeckExportManifest } from "@folio/core";
 import { deckArchive, FolioApp, findWorkspace, loadConfig, printDeck, reprintIfRedrawn, writeFreshFile, type DeckStore, type LoadedPack } from "@folio/server";
-import { openDeck } from "./deckcmds.js";
+import { archiveDeckCommand, openDeck } from "./deckcmds.js";
 import { importDeckCommand } from "./deckimport.js";
 import { withFigures } from "./figures.js";
 import { configureServices } from "./services.js";
 
-const USAGE = "usage: folio deck export <deck> [--out FILE.folio.zip | --dir DIR] [--with-comments] [--without-cache] [--pdf] | folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
+const USAGE = "usage: folio deck archive <deck> | folio deck unarchive <deck> | folio deck export <deck> [--out FILE.folio.zip | --dir DIR] [--with-comments] [--without-cache] [--pdf] | folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
 
-/** `folio deck export | import` */
+/** `folio deck export | import | archive | unarchive` */
 export async function deckCommand(args: string[]): Promise<number> {
+  if (args[0] === "archive" || args[0] === "unarchive") return archiveDeckCommand(args.slice(1), args[0] === "archive");
   if (args[0] === "export") return exportDeckCommand(args.slice(1));
   if (args[0] === "import") return importDeckCommand(args.slice(1));
   throw new Error(USAGE);

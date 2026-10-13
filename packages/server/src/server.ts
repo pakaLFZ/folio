@@ -146,12 +146,15 @@ function streamRoutes(router: Router, app: FolioApp): void {
 function apiRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/api/whoami", (_req, res) => sendJson(res, 200, { root: app.config.root, epoch: app.hub.epoch }));
   router.on("GET", "/api/streams", (_req, res) => sendJson(res, 200, app.hub.stats()));
-  router.on("GET", "/api/decks", (_req, res) => {
-    const decks = [...app.workspace.decks.values()].map((store) => ({
+  router.on("GET", "/api/decks", (_req, res, _p, url) => {
+    const withArchived = url.searchParams.get("archived") === "1";
+    const stores = [...app.workspace.decks.values()].filter((store) => (store.reloadDeck(), withArchived || !store.deck.archived));
+    const decks = stores.map((store) => ({
       token: store.token,
       title: store.deck.title,
       template: store.deck.template,
       dir: store.dir,
+      archived: store.deck.archived === true,
       editedAt: store.editedAt(),
       slides: app.freshManifest(store).length,
       ...app.deckSummary(store),

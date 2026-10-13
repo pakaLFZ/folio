@@ -11,6 +11,8 @@ export const deckSchema = z.object({
   title: z.string(),
   template: z.string(),
   order: z.array(z.string()).default([]),
+  archived: z.boolean().optional(),
+  archivedAt: z.string().optional(),
 });
 export type Deck = z.infer<typeof deckSchema>;
 
