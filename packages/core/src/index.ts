@@ -50,3 +50,4 @@ export * from "./vocabulary.js";
 export * from "./vocabedit.js";
 export * from "./vocabops.js";
 export * from "./vocabwarn.js";
+export * from "./editorcli.js";

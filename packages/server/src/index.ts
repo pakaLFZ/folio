@@ -47,3 +47,5 @@ export * from "./deckwatch.js";
 export * from "./viewing.js";
 export * from "./routes-viewing.js";
 export * from "./vocab.js";
+export * from "./editoropen.js";
+export * from "./porthold.js";

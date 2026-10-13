@@ -7,7 +7,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { slideRoot } from "@folio/core";
-import { describeRuntime, findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt, type FolioApp as App } from "@folio/server";
+import { describeRuntime, findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 /**
@@ -15,7 +15,7 @@ import { openDeck, splitSlideRef } from "./deckcmds.js";
  *
  * @returns the base URL, or null when none answers.
  */
-export async function findServer(app: App): Promise<string | null> {
+export async function findServer(app: { config: { root: string; port: number } }): Promise<string | null> {
   const recorded = readJson<{ port: number; prefix: string; pid: number } | null>(join(app.config.root, ".folio", "server.json"), null);
   const candidates = recorded && isAlive(recorded.pid) ? [`http://127.0.0.1:${recorded.port}${recorded.prefix}`] : [];
   for (let port = app.config.port; port < app.config.port + PORT_BAND; port += 1) candidates.push(`http://127.0.0.1:${port}`);
