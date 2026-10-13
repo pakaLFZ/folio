@@ -109,7 +109,7 @@ export function RailToggles({ store, open, onToggle }: { store: DeckStore; open:
   const material = open ? "corner-fill" : "glass";
   return (
     <div className="corner-row corner-left" data-chrome="rail-toggles">
-      <Button size="corner" className={material} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
+      <Button size="corner" className={`${material} shadow-none`} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
       <Tip label="All decks" side="right">
         <Button asChild size="corner" className={material} aria-label="All decks"><a href={at("")}><House /></a></Button>
       </Tip>
@@ -125,7 +125,7 @@ export function RailToggles({ store, open, onToggle }: { store: DeckStore; open:
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <div className="corner-row corner-right-toggle" data-open={open} data-chrome="panel-toggle">
-      <Button size="corner" className={open ? "corner-fill bg-raised shadow-[var(--control-shadow)]" : "glass"} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
+      <Button size="corner" className={`${open ? "corner-fill bg-raised" : "glass"} shadow-none`} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
     </div>
   );
 }

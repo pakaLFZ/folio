@@ -330,6 +330,27 @@ async function noToggleTipCheck() {
   await page.close();
 }
 
+/** The rail and panel toggles carry no visible box-shadow, open or shut; the Home button beside them still does. */
+async function noToggleShadowCheck() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.goto(editor, { waitUntil: "load" });
+  await page.waitForSelector('[data-chrome="mode"]');
+  const shadow = (sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).boxShadow);
+  const invisible = (css) => css === "none" || [...css.matchAll(/rgba?\([^)]*,\s*([0-9.]+)\)/g)].every((m) => parseFloat(m[1]) === 0);
+  const railToggle = '[data-chrome="rail-toggles"] button[aria-label="Toggle slides"]';
+  const panelToggle = '[data-chrome="panel-toggle"] button';
+  const home = '[data-chrome="rail-toggles"] a[aria-label="All decks"]';
+  for (const [rail, panel] of [[false, false], [true, true]]) {
+    await setOpen(page, "Toggle slides", rail);
+    await setOpen(page, "Toggle panel", panel);
+    const railShadow = await shadow(railToggle), panelShadow = await shadow(panelToggle);
+    expect(invisible(railShadow), `rail toggle (open=${rail}) has a shadow: ${railShadow}`);
+    expect(invisible(panelShadow), `panel toggle (open=${panel}) has a shadow: ${panelShadow}`);
+    if (!rail) expect(!invisible(await shadow(home)), "Home button lost its glass shadow when the rail is shut");
+  }
+  await page.close();
+}
+
 await remembered(1440, 900);
 await remembered(390, 844);
 await check(1440, 900);
@@ -339,6 +360,7 @@ await toolbarCheck();
 await homeCheck();
 await copyDeckIdCheck();
 await noToggleTipCheck();
+await noToggleShadowCheck();
 await browser.close();
 await server.stop();
 console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Home button right of the rail toggle and opening the deck list, Copy deck id right of Home and copying the deck's CLI path, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines, rail/panel toggles carry no hover tooltip");

@@ -58,6 +58,15 @@
   tooltip; each keeps its `aria-label` ("Toggle slides", "Toggle panel") for
   accessibility. Every other corner button (Home, Copy deck id, Export PDF,
   Inbox, Theme) keeps its tooltip.
+- Screenshot, red circle on the right panel's open/close toggle at the top
+  right of the open right pane: "I see shadow effect for this button, remove
+  the shadow effect" *(user, 2026-10-13)*. The panel toggle carries no
+  box-shadow in either state (open: `corner-fill bg-raised`, shut: `glass`,
+  both with `shadow-none`). The left rail toggle gets the same `shadow-none`
+  for consistency: it is the mirror of the panel toggle and shared the same
+  `glass` shadow when shut, even though the user's screenshot only circled
+  the right one. Every other corner button (Home, Copy deck id, Export PDF,
+  Inbox, Theme) keeps its glass shadow.
 - "if the panel is closed, they are align left just next to panel open button.
   when left panel is opened, they stay to the right of the left panel" (the
   mode pill). *(user, 2026-10-12)*
@@ -532,6 +541,9 @@ Lowest text contrast: Light, faint on `ash` 5.43:1; Dark, faint on `ash`
 - A `Tip` tooltip on the rail toggle or the panel toggle. *(user, 2026-10-13:
   "get rid of tooltip for left and right panel open and close button")* Each
   keeps its `aria-label` instead.
+- A box-shadow on the rail toggle or the panel toggle, open or shut. *(user,
+  2026-10-13: "I see shadow effect for this button, remove the shadow
+  effect")* Every other corner button keeps its glass shadow.
 
 ## Where it lives
 
