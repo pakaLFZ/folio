@@ -3,8 +3,9 @@
  * the way to the inbox, and the New deck button. A search field narrows the
  * rows by title or token as it is typed; the sort, by last edit (newest
  * first) or by name, is remembered per browser. Archiving a deck hides it;
- * the Archived toggle lists the archived decks, each with Unarchive. Also the
- * page a forgotten deck address falls back to.
+ * the Archived toggle lists the archived decks, each with Unarchive. The list
+ * follows the workspace live (`liveDecks.ts`), keeping the search, the sort
+ * and the scroll. Also the page a forgotten deck address falls back to.
  */
 import { Inbox } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -13,6 +14,7 @@ import { at } from "../boot";
 import { Button } from "../ui/button";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { DeckItem, DeckToolbar, type DeckRow, type SortKey } from "./DeckRows";
+import { useLiveDecks } from "./liveDecks";
 import { NewDeck } from "./NewDeck";
 
 const SORT_KEY = "folio-landing-sort";
@@ -46,11 +48,9 @@ function shownDecks(decks: DeckRow[], query: string, sort: SortKey): DeckRow[] {
 
 /** Every deck, archived ones included, the unread count, and archiving. */
 function useWorkspace() {
-  const [decks, setDecks] = useState<DeckRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { decks, setDecks, error, setError } = useLiveDecks();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
-    void call<{ decks: DeckRow[] }>("api/decks?archived=1").then((r) => setDecks(r.decks), (e: Error) => setError(e.message));
     void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
   }, []);
   const toggleArchived = (deck: DeckRow) => {

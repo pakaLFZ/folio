@@ -14,6 +14,7 @@
 - Screenshot circling the empty space just left of a row's `/token/`: "when
   hover, add a archive button here, which then makes it invisible" *(user,
   2026-10-13)*.
+- "make the deck home page auto update to show new deck" *(user, 2026-10-13)*.
 
 ## Behaviour
 
@@ -90,6 +91,28 @@
 - `GET /api/deck-templates` returns `{ templates, default }` for the popover.
   `GET /api/decks` still carries each deck's slide count, open comments and
   warnings for agents and scripts; the page no longer shows them.
+- **Live list**: the page updates itself, with no reload and no polling,
+  when a deck appears (made by `folio init-deck`, the New deck button in any
+  tab, or a folder an agent writes into `decks/`), disappears (its
+  `deck.json` gone), is archived or unarchived, is retitled, or is edited
+  (its place in the Edited order moves). The search text, the sort, the
+  Archived toggle and the scroll position stay; rows change in place.
+  - The server keeps one watcher over `decks/` (folders, each `deck.json`,
+    and `slides/*.json`; hidden folders such as `.archive/` and `.folio/`
+    are ignored). Changes to one folder settle for 100 ms, then the folder is
+    rescanned: a new `deck.json` is mounted on the running server (no
+    restart), a vanished one unmounted, a known one re-read.
+  - Each rescan publishes one event on the existing event stream, under the
+    workspace channel (stream key `workspace`, subscribed as
+    `/events?decks=workspace`, beside any deck tokens the same browser
+    follows): `deck.added` and `deck.changed` carry the deck's light row
+    (`token`, `title`, `template`, `dir`, `archived`, `editedAt`), and
+    `deck.removed` carries `token` and `dir`. The inbox's every-deck stream
+    receives them too and ignores them.
+  - The page reads `GET /api/decks?archived=1` once, then applies each event
+    to its list: added or changed replaces the deck's row or adds it, removed
+    takes it out. Every (re)connection of the stream, and a `resync`, reads
+    the list again, so nothing made while the stream was down is missed.
 
 ## Never
 
@@ -99,10 +122,15 @@
 - Overwriting or reusing an existing deck folder from the New deck form.
 - Deleting a deck, from the page or the CLI; archive is the only way out of
   the list.
+- Polling `/api/decks` for changes, or a second event channel beside the
+  stream the editor and the inbox already use.
 
 ## Where it lives
 
 `packages/web/src/landing/Landing.tsx`, `packages/web/src/landing/DeckRows.tsx`,
+`packages/web/src/landing/liveDecks.ts`, `packages/web/src/landing/deckEvents.ts`,
+`packages/server/src/deckwatch.ts` (the `decks/` watcher and the workspace
+channel), `packages/server/src/workspace.ts` (`unmount`),
 `packages/web/src/landing/NewDeck.tsx`,
 `packages/server/src/newdeck.ts`, `packages/server/src/deckstore.ts`
 (`editedAt`), `packages/server/src/server.ts` (`/api/decks`),
@@ -125,4 +153,14 @@
   reload; search by title in any case, by token, and the no-match line;
   Archive shown on hover, the row hidden without leaving `/`, hidden after a
   reload and counted in Archived (1), Unarchive restoring it; `folio deck
-  archive` and `unarchive` against the running server.
+  archive` and `unarchive` against the running server; with the page open
+  and searched, a deck made by `folio init-deck` appearing at the top, a
+  slide added by `folio new` moving its deck to the top of Edited, and a deck
+  archived by the CLI leaving the list, with the search text kept and no
+  reload.
+- `packages/server/test/deckwatch.test.ts`: over a real
+  `/events?decks=workspace` stream, a deck folder written by another process
+  is mounted and announced (`deck.added`), its archive and a slide edit come
+  as `deck.changed`, moving the folder away unmounts it (`deck.removed`);
+  hidden folders and other files announce nothing.
+- `packages/web/test/deckEvents.test.ts`: how each event changes the list.
