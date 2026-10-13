@@ -98,7 +98,7 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
   `block` fields > the slot's `style` > `default`. The slot's `text`
   override is laid over the style's `text` last.
 - The slide's prop of a text block is its text, a string with inline markup
-  (`**bold**`, `X_{sub}`, `X^{sup}`), or null.
+  (`**bold**`, `X_{sub}`, `X^{sup}` and `rich-text.md` styled runs), or null.
 - The slide's prop of a code block is `{"code": "...", "language": "rust"}`,
   or a plain string (the style's language, python unless the style says
   otherwise). `{"code": ...}` on a text block is refused naming the block's
@@ -214,7 +214,7 @@ Both packs ship Liberation Mono (Regular and Bold, SIL Open Font License
 
 ## Status
 
-- `folio pptx` captures every block as a 3× print-page picture at its rendered box, with the block's plain content in PowerPoint alt text; the export reports it as a rendered block.
+- `folio pptx` captures code blocks as 3× print-page pictures with source in alt text. Text, card and callout blocks become editable text runs (`rich-text.md`). *Superseded 2026-10-13: every block used to be a picture.*
 - `folio pack export --pptx` and `pack merge` do not carry block styles yet.
 - A report (2026-10-13) of a code block losing its last line: the deck's
   write log shows `folio block add` storing all 22 lines and, 79 s later, a

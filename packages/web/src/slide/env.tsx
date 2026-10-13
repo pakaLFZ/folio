@@ -44,6 +44,7 @@ export interface SlideEnv {
   onRenderError?: (message: string) => void;
   /** Save a slot: text slots give their markup, a code block its value (a string or `{code, language}`). */
   onCommit?: (slot: string, value: unknown) => void;
+  onHistory?: (slot: string, direction: "undo" | "redo") => void;
   onSelectSlot?: (slot: string | null) => void;
   onEditing?: (slot: string | null) => void;
   /** Draw the user's drafts outside Edit and the rail: a shot taken with `--drafts` or `--marks`. */

@@ -12,7 +12,7 @@
 - Folio deck (.folio.zip) downloads the same archive `folio deck export <deck>` writes with its defaults (hook cache in, comments and PDF out; see `deck-export.md`), named `<deck-folder>.folio.zip`, streamed from `POST /<deck>/export-folio` and never written into the deck folder or the workspace. It waits for no hook: a hooked slot not yet drawn is a note in the manifest, as on the CLI.
 - `folio pptx <deck> [--out FILE] [--slides ids]` writes a PowerPoint deck in slide order and reports approximations.
 - The export contains the pack's master, layouts, backgrounds and decorations, plus one slide for each selected deck slide. Plain text slots, pictures, tables and shapes remain editable objects. Text retains its declared font size; it never shrinks to fit.
-- Every block slot, including code and text styles, is captured from the print page at its rendered box as a high-resolution picture. Its plain content is in the picture's PowerPoint description (alt text). Blocks are counted and named among the picture approximations.
+- Code blocks are captured from the print page as high-resolution pictures with source in PowerPoint alt text. Text, card and callout blocks export as editable text runs with run properties (`rich-text.md`). *Superseded 2026-10-13: every block used to be a picture.*
 - The server sends PPTX bytes as an attachment from `POST /<deck>/export-pptx`, without creating a deck file.
 - Any object represented by a rendered picture instead of a native object is named in the export report.
 

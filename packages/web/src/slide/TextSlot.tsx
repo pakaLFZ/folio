@@ -5,13 +5,15 @@
  * text (the raw text while the hook runs or after it fails); editing edits the
  * raw text.
  */
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { cssColor, fontFamilyOf, INK, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
-import { domToMarkup, markupToHtml } from "./markupDom";
+import { domToMarkup, markupToHtml, pasteMarkup } from "./markupDom";
 import { measureText, PX_PER_PT } from "./measure";
 import { BoxBackdrop } from "./BoxBackdrop";
+import { RichTextToolbar } from "./RichTextToolbar";
+import { characterShortcut } from "./characterFormatting";
 
 const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-start", middle: "center", bottom: "flex-end" };
 
@@ -59,7 +61,7 @@ export function TextSlot({ text: declared, value, ink, box, onReach }: { text: R
   const text = { ...declared, lineLimit: lineLimitOf(declared.slot, declared.style, Math.max(0, h)) };
   const raw = value ?? "";
   const hooked = text.slot.hook && raw ? env.figure(text.name, { hook: text.slot.hook, input: raw }) : null;
-  const edit = useSlotEditing(text, raw, hookedTextOf(raw, hooked?.output), textRef, boxRef, declared.slot.below ? h : undefined, onReach);
+  const edit = useSlotEditing(text, raw, hookedTextOf(raw, hooked?.output), textRef, boxRef, ink, declared.slot.below ? h : undefined, onReach);
   const over = env.overflow[text.name];
   const squeezed = !!declared.slot.below && h <= 0;
   const overflowing = squeezed || (!!over && (over.lines > text.lineLimit || (!text.style.wrap && over.overPt > 0.5)));
@@ -70,6 +72,7 @@ export function TextSlot({ text: declared, value, ink, box, onReach }: { text: R
     <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, padding: text.slot.padding ? `${text.slot.padding}pt` : undefined, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: 2 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
       <BoxBackdrop fill={text.slot.fill ?? null} border={text.slot.border ?? null} w={w} h={h} palette={env.pack.colors} ink={ink} />
       <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink, env.pack.colors), minHeight: sample ? `${linePitch(text.style)}pt` : undefined, flexShrink: 0, position: text.slot.fill || text.slot.border ? "relative" : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
+      {env.mode === "edit" ? <RichTextToolbar root={textRef} pack={env.pack} size={text.style.size} color={text.style.color ?? ink} font={text.style.font ?? env.pack.fonts[0]?.family} onChange={(next) => env.onCommit?.(text.name, next)} onDone={edit.onDone} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={textHookState(hooked, raw)} /> : null}
     </div>
   );
@@ -96,7 +99,7 @@ function textHookState(hooked: FigureState, raw: string): FigureState {
  * @returns the event handlers for the editable element. While it has focus,
  *   the DOM is the user's and is not overwritten by a re-render.
  */
-function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>, flowedPt?: number, onReach?: (pt: number) => void) {
+function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>, ink: string, flowedPt?: number, onReach?: (pt: number) => void) {
   const env = useSlideEnv();
   const [editing, setEditing] = useState(false);
   const measure = () => {
@@ -108,28 +111,34 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     onReach?.(el.hasAttribute("data-empty") ? 0 : (el.offsetTop + el.offsetHeight) / PX_PER_PT);
   };
   useLayoutEffect(() => {
-    if (!editing && textRef.current) textRef.current.innerHTML = markupToHtml(shown);
+    if (!editing && textRef.current) textRef.current.innerHTML = markupToHtml(shown, env.pack.colors, ink);
     measure();
   });
-  const onBlur = () => {
+  const onDone = () => {
     setEditing(false);
     env.onEditing?.(null);
     const next = textRef.current ? domToMarkup(textRef.current) : raw;
     if (next !== raw) env.onCommit?.(text.name, next);
   };
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest("[data-rich-text-toolbar]")) return;
+    onDone();
+  };
   const onFocus = () => {
-    if (shown !== raw && textRef.current) textRef.current.innerHTML = markupToHtml(raw);
+    if (shown !== raw && textRef.current) textRef.current.innerHTML = markupToHtml(raw, env.pack.colors, ink);
     setEditing(true);
     env.onEditing?.(text.name);
     env.onSelectSlot?.(text.name);
   };
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
+    const html = e.clipboardData.getData("text/html");
+    if (pasteMarkup(html, env.pack.colors)) return;
     const plain = e.clipboardData.getData("text/plain");
     document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
   };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, raw, textRef.current, env.overflow[text.name]?.lines ?? 0);
-  return { onFocus, onBlur, onInput: measure, onPaste, onKeyDown };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, raw, textRef.current, env.overflow[text.name]?.lines ?? 0, env.pack.colors, env.onHistory);
+  return { onFocus, onBlur, onDone, onInput: measure, onPaste, onKeyDown };
 }
 
 /**
@@ -157,9 +166,14 @@ function caretAtStart(e: MouseEvent<HTMLDivElement>, el: HTMLDivElement | null):
  * Ctrl+Shift+= toggle sub- and superscript, Enter is refused in a one-line
  * slot, and an enforced slot refuses typing past its limit.
  */
-function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown: string, el: HTMLDivElement | null, lines: number): void {
+function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown: string, el: HTMLDivElement | null, lines: number, palette: Record<string, string>, onHistory?: (slot: string, direction: "undo" | "redo") => void): void {
+  if (el && characterShortcut(e.nativeEvent, el, text.style.size, palette)) return;
   const mod = e.ctrlKey || e.metaKey;
-  if (e.key === "Escape") {
+  if (mod && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y") && el && domToMarkup(el) === shown) {
+    e.preventDefault();
+    el.blur();
+    onHistory?.(text.name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
+  } else if (e.key === "Escape") {
     if (el) el.innerHTML = markupToHtml(shown);
     el?.blur();
   } else if (mod && e.key.toLowerCase() === "s") {
@@ -168,9 +182,15 @@ function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown
   } else if (mod && (e.key === "=" || e.key === "+")) {
     e.preventDefault();
     toggleScript(e.shiftKey ? "SUP" : "SUB");
+  } else if (mod && ["b", "i", "u"].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    document.execCommand(({ b: "bold", i: "italic", u: "underline" } as Record<string, string>)[e.key.toLowerCase()]!);
+  } else if (mod && e.shiftKey && (e.key === ">" || e.key === "<")) {
+    e.preventDefault();
   } else if (!text.style.wrap && e.key === "Enter") e.preventDefault();
   else if (text.slot.enforce && e.key.length === 1 && lines >= text.lineLimit && atLimit(el, text)) e.preventDefault();
 }
+
 
 /**
  * Toggle subscript or superscript. With a selection, the selection is wrapped

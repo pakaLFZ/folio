@@ -26,6 +26,14 @@ describe("deck PowerPoint writer", () => {
     expect(runs).toContain('baseline="30000"');
     expect(runs).toContain("<a:t xml:space=\"preserve\">bold</a:t>");
   });
+  it("writes every mixed character run with editable properties", () => {
+    const runs = textRuns("A [[size=24;color=magenta;font=Liberation Sans;bold;italic;underline;strike;sup;highlight=#ffee00|B]] C", pack, pack.roles.body!, "#000000");
+    expect(runs.match(/<a:r>/g)).toHaveLength(3);
+    expect(runs).toContain('sz="2400"');
+    expect(runs).toContain('b="1" i="1" u="sng" strike="sngStrike" baseline="30000"');
+    expect(runs).toContain('<a:highlight>');
+    expect(runs).toContain('typeface="Liberation Sans"');
+  });
   it("links slides to layouts and writes an editable table", () => {
     const layout = Object.entries(pack.layouts).find(([, l]) => Object.values(l.slots).some((s) => s.role === "table"));
     if (!layout) throw new Error("fixture pack has no table layout");
@@ -61,20 +69,24 @@ describe("deck PowerPoint writer", () => {
   it("escapes picture descriptions without losing code line breaks or indentation", () => {
     expect(pictureDescription('a & <b> "x"\n\treturn 1')).toBe('a &amp; &lt;b&gt; &quot;x&quot;&#10;&#9;return 1');
   });
-  it.each(["code", "card"])("writes a %s block only as a described picture", (style) => {
+  it.each(["code", "card"])("writes a %s block in its appropriate editable form", (style) => {
     const content = 'print("A&B < C")\n  return 1';
     const slide = makeSlideSpec("blank", { overrides: { slots: { "block:a": { role: "block", box: [60, 100, 400, 200], style } } }, "block:a": style === "code" ? { code: content, language: "python" } : content });
     const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=", "base64"));
     const result = writeDeckPptx(pack, packDir, root, [{ id: "s003", spec: slide }], { "s003/block:a": { png, text: content, box: [60, 100, 400, 80] } });
     const part = xml(unzipSync(result.bytes), "ppt/slides/slide1.xml");
-    expect(part).toContain(`<p:pic><p:nvPicPr><p:cNvPr id="2" name="block:a" descr="${pictureDescription(content)}"/>`);
+    if (style === "code") expect(part).toContain(`<p:pic><p:nvPicPr><p:cNvPr id="2" name="block:a" descr="${pictureDescription(content)}"/>`);
+    else expect(part).toContain('name="block:a"');
     expect(part).toContain(`<a:ext cx="${emu(400)}" cy="${emu(80)}"/>`);
-    expect(part).not.toMatch(/<p:sp>[^]*?name="block:a"/);
-    expect(result.approximations).toEqual([{ slide: "s003", slot: "block:a", reason: "rendered block" }]);
+    if (style === "code") expect(result.approximations).toEqual([{ slide: "s003", slot: "block:a", reason: "rendered block" }]);
+    else { expect(part).toContain('<a:r>'); expect(result.approximations).toEqual([]); }
   });
 });
 
 describe("htmlToMarkup", () => {
+  it("retains an inline size and italic style around a chemical subscript", () => {
+    expect(htmlToMarkup('<span data-run-size="24" data-run-color="magenta"><i>CO<sub>2</sub></i></span>')).toBe('[[size=24;color=magenta;italic|CO_{2}]]');
+  });
   it("restores bold, sub- and superscript markup from rendered HTML", () => {
     expect(htmlToMarkup("A <strong>bold</strong> X<sub>2</sub> Y<sup>3</sup>")).toBe("A **bold** X_{2} Y^{3}");
   });

@@ -67,6 +67,8 @@ export class DeckStore {
   private readonly subs = new Set<() => void>();
   private readonly loading = new Map<string, Promise<void>>();
   private readonly editStart = new Map<string, { rev: string; value: unknown }>();
+  private readonly commits = new Map<string, Promise<void>>();
+  private readonly slotHistory = new Map<string, { undo: unknown[]; redo: unknown[] }>();
 
   constructor(initial: DeckState) {
     this.state = initial;
@@ -186,11 +188,44 @@ export class DeckStore {
    * @param value - the new markup (or a code block's value), or null to clear the slot.
    */
   async commit(id: string, slot: string, value: unknown): Promise<void> {
+    const key = `${id}/${slot}`;
+    const previous = this.commits.get(key) ?? Promise.resolve();
+    const next = previous.then(() => this.commitNow(id, slot, value));
+    this.commits.set(key, next);
+    try { await next; } finally { if (this.commits.get(key) === next) this.commits.delete(key); }
+  }
+
+  private async commitNow(id: string, slot: string, value: unknown, recordHistory = true): Promise<void> {
     const record = this.state.slides[id];
     if (!record?.spec) return;
+    const before = record.spec.elements[record.spec.root]?.props[slot] ?? null;
+    if (JSON.stringify(before) === JSON.stringify(value ?? null)) return;
     const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null };
     this.editStart.delete(`${id}/${slot}`);
-    return this.patch(id, [setSlotOp(record.spec, slot, value)], start.rev, { slot, mine: value ?? "", base: start.value });
+    await this.patch(id, [setSlotOp(record.spec, slot, value)], start.rev, { slot, mine: value ?? "", base: start.value });
+    const saved = this.state.slides[id]?.spec?.elements[this.state.slides[id]!.spec!.root]?.props[slot] ?? null;
+    if (recordHistory && JSON.stringify(saved) === JSON.stringify(value ?? null)) {
+      const history = this.slotHistory.get(`${id}/${slot}`) ?? { undo: [], redo: [] };
+      history.undo.push(before);
+      if (history.undo.length > 50) history.undo.shift();
+      history.redo.length = 0;
+      this.slotHistory.set(`${id}/${slot}`, history);
+    }
+  }
+
+  /** Undo or redo a saved slot edit through the same revision-checked write path. */
+  async historySlot(id: string, slot: string, direction: "undo" | "redo"): Promise<void> {
+    const key = `${id}/${slot}`;
+    await this.commits.get(key);
+    const history = this.slotHistory.get(key);
+    const stack = history?.[direction];
+    if (!stack?.length) return;
+    const current = this.state.slides[id]?.spec?.elements[this.state.slides[id]!.spec!.root]?.props[slot] ?? null;
+    const target = stack.pop();
+    await this.commitNow(id, slot, target, false);
+    const saved = this.state.slides[id]?.spec?.elements[this.state.slides[id]!.spec!.root]?.props[slot] ?? null;
+    if (JSON.stringify(saved) === JSON.stringify(target ?? null)) history![direction === "undo" ? "redo" : "undo"].push(current);
+    else stack.push(target);
   }
 
   /**
