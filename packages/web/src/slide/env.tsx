@@ -45,6 +45,8 @@ export interface SlideEnv {
   onCommit?: (slot: string, value: string) => void;
   onSelectSlot?: (slot: string | null) => void;
   onEditing?: (slot: string | null) => void;
+  /** Draw the user's drafts outside Edit and the rail: a shot taken with `--drafts` or `--marks`. */
+  showDrafts?: boolean;
 }
 
 export const SlideEnvContext = createContext<SlideEnv | null>(null);

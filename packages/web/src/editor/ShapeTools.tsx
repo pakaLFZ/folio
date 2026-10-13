@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import type { Pack } from "@folio/core";
 import { Segmented } from "../ui/segmented";
 import type { DeckState, DeckStore } from "./deckState";
+import { ItemDraftToggle } from "./DraftToggle";
 import { ShapeOptions } from "./ShapeOptions";
 import { contentOps, deleteOps, moved, placeOps, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
@@ -142,11 +143,11 @@ function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckStat
         const current = shapesOf(propsOf(now)).find((x) => x.name === name);
         return current ? contentOps(now, name, { ...current.content, ...change }) : [];
       });
-    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name}><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
+    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
   }
   const next = state.shapeNext ?? FIRST_SHAPE;
   const set = (change: Partial<ShapeContent>) => store.set((s) => ({ ...s, shapeNext: { ...(s.shapeNext ?? FIRST_SHAPE), ...change } }));
-  return <Body title="Next shape"><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
+  return <Body title="Next shape"><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
 }
 
 /** The popover's frame: a title over the controls. */

@@ -44,11 +44,12 @@ describe("names", () => {
 });
 
 describe("writes", () => {
-  it("insert writes the slot and its content in one patch", () => {
+  it("insert writes the slot, a draft unless asked final, and its content in one patch", () => {
     const spec = slide({ title: "T" });
     const ops = insertOps(spec, "shape:a", [10, 20, 30, 40], { kind: "ellipse" });
     const after = propsOf(patched(spec, ops));
-    expect(after.overrides).toEqual({ slots: { "shape:a": { role: "shape", box: [10, 20, 30, 40] } } });
+    expect(after.overrides).toEqual({ slots: { "shape:a": { role: "shape", box: [10, 20, 30, 40], draft: true } } });
+    expect(propsOf(patched(spec, insertOps(spec, "shape:a", [10, 20, 30, 40], { kind: "ellipse" }, false))).overrides).toEqual({ slots: { "shape:a": { role: "shape", box: [10, 20, 30, 40] } } });
     expect(after["shape:a"]).toEqual({ kind: "ellipse" });
     expect(after.title).toBe("T");
   });

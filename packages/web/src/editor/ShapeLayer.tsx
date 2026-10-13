@@ -43,12 +43,14 @@ function finishDraw(store: DeckStore, pack: Pack, id: string, drag: Extract<Drag
   if (drag.tool === "text") {
     const name = nextTextBoxName(spec);
     const look = store.get().textNext ?? {};
-    void writeShape(store, id, name, (now) => insertTextOps(now, pack, name, made.box, look)).then(() => caretInto(name));
+    const draft = !store.get().nextFinal;
+    void writeShape(store, id, name, (now) => insertTextOps(now, pack, name, made.box, look, draft)).then(() => caretInto(name));
     return store.set((s) => ({ ...s, textTool: false, selectedSlot: name }));
   }
   const name = nextShapeName(propsOf(spec));
   const content = fitted({ ...store.get().shapeNext, ...made.content });
-  void writeShape(store, id, name, (now) => insertOps(now, name, made.box, content));
+  const draft = !store.get().nextFinal;
+  void writeShape(store, id, name, (now) => insertOps(now, name, made.box, content, draft));
   store.set((s) => ({ ...s, shapeTool: false, selectedSlot: name }));
 }
 

@@ -52,6 +52,8 @@ function promoteProblems(pack: Pack, layoutName: string, props: Tree, target: Pr
   const resolved = resolveOverrides(pack, layoutName, props.overrides);
   if (!pack.layouts[layoutName]) return [`layout ${layoutName} is not in pack ${pack.name}`];
   if (resolved.problems.length) return resolved.problems.map(formatOverrideProblem);
+  const drafts = Object.entries(resolved.layout?.slots ?? {}).filter(([, s]) => s.draft).map(([n]) => n);
+  if (drafts.length) return [`the slide has drafts (${drafts.join(", ")}): a template holds no sketches; draw them for real or remove them first`];
   if ("as" in target) {
     const clash = newLayoutNameProblem(pack, target.as);
     return clash ? [clash] : [];

@@ -243,6 +243,9 @@
   on with that kind; V drops it. They are live where the comment tool keys
   are (Edit, focus outside a text slot, an input, a menu or the popover).
   The comment tools keep R, B, A, P, E and V.
+- Everything the Shape and Text box tools draw is a **draft** by default,
+  the user's sketch of intent for an agent, with a Draft / Final toggle at
+  the top of each popover (`drafts.md`).
 - With the Shape tool on, a drag on the slide draws the shape; Shift keeps
   a rectangle or ellipse square (a circle) and snaps an arrow or line to 45
   degrees. Shift counts once the drag has begun: Shift held before the

@@ -157,6 +157,12 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Severity: error; kind: fail; source: render
 - Message: Slide <slide> did not render: <reason>. Its picture and PDF page show an error box, and nothing on it was measured. If the web app is older than its sources, run pnpm build:web.
 
+## FOLIO-DRF-001
+
+- Severity: note; kind: open; source: draft
+- Message: Slot <slot> is <what>, drawn by the user in the editor: a sketch of intent, left out of the PDF and shots. Treat it as an instruction: draw the real element (<add>, with the template's styles, sized and aligned to the layout) or ask the user, then remove the draft (<rm>). Never just mark a draft final without making it right.
+- Shows in Edit only (dashed, translucent, tagged "Draft"); not in View, the PDF or `folio shot` unless `--drafts` or `--marks`. Make one final yourself only when it already is the real thing: `folio override <deck>/<id> slots.<name>.draft=false`.
+
 ## FOLIO-ORD-001
 
 - Severity: note; kind: open; source: order

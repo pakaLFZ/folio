@@ -61,10 +61,10 @@ function split(look: TextLook): { style: Partial<TextStyle>; box: Record<string,
   return { style, box };
 }
 
-/** Insert a text box: its added slot, with the look, in one patch; no words yet. */
-export function insertTextOps(spec: SlideSpec, pack: Pack, name: string, box: Box, look: TextLook): PatchOp[] {
+/** Insert a text box: its added slot (a draft unless `draft` is false), with the look, in one patch; no words yet. */
+export function insertTextOps(spec: SlideSpec, pack: Pack, name: string, box: Box, look: TextLook, draft = true): PatchOp[] {
   const { style, box: boxStyle } = split(withChange({}, look));
-  return overridesPatch(spec, setOverride(propsOf(spec).overrides, `slots.${name}`, textBoxSlot(pack, box, style, boxStyle)));
+  return overridesPatch(spec, setOverride(propsOf(spec).overrides, `slots.${name}`, { ...textBoxSlot(pack, box, style, boxStyle), ...(draft ? { draft: true } : {}) }));
 }
 
 /** The next free text box name on a slide. */

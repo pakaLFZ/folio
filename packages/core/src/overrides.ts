@@ -161,6 +161,7 @@ function slotProblems(layoutName: string, layout: Layout, merged: ResolvedLayout
       out.push(...addedSlotProblems(layoutName, layout, name, over));
       continue;
     }
+    if (layout.slots[name] && over.draft !== undefined) out.push({ path: ["slots", name, "draft"], message: `only an added slot can be a draft; ${name} is a slot of layout ${layoutName}` });
     const role = merged?.slots[name]?.role ?? layout.slots[name]?.role;
     if (!role) continue;
     if (over.text && !isTextRole(role) && role !== "shape") out.push({ path: ["slots", name, "text"], message: `only a text or shape slot takes text style fields; slot ${name} is a ${role}` });

@@ -13,6 +13,7 @@ import { chooseText, ToolPopover } from "./ShapeTools";
 import { writeShape } from "./shapeWrites";
 import { lookOf, lookOps, textBoxesOf, withChange, type TextLook } from "./textBoxModel";
 import { TextOptions } from "./TextOptions";
+import { ItemDraftToggle } from "./DraftToggle";
 
 /** The text box selected on the current slide, if any. */
 export function selectedTextBox(s: DeckState): string | undefined {
@@ -30,6 +31,7 @@ function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckStat
     const edit = (change: Partial<TextLook>) => void writeShape(store, id, name, (now) => lookOps(now, name, withChange(lookOf(propsOf(now), name), change)));
     return (
       <ToolPopover label="Text box options" kind="text" title={`Text box ${name.slice("text:".length)}`} name={name}>
+        <ItemDraftToggle store={store} state={state} name={name} />
         <TextOptions look={lookOf(propsOf(spec), name)} base={base} pack={pack} onChange={edit} />
       </ToolPopover>
     );
@@ -37,6 +39,7 @@ function TextPopover({ store, state, pack }: { store: DeckStore; state: DeckStat
   const set = (change: Partial<TextLook>) => store.set((s) => ({ ...s, textNext: withChange(s.textNext ?? {}, change) }));
   return (
     <ToolPopover label="Text box options" kind="text" title="Next text box">
+      <ItemDraftToggle store={store} state={state} />
       <TextOptions look={state.textNext ?? {}} base={base} pack={pack} onChange={set} />
     </ToolPopover>
   );

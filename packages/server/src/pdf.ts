@@ -30,9 +30,9 @@ export const FIGURE_WAIT_MS = 120_000;
  * @param pageOptions - Playwright page options, such as a device scale factor for screenshots.
  * @returns the open page and the measurements it published.
  */
-export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}): Promise<{ page: Page; measured: Measured }> {
+export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}, drafts = false): Promise<{ page: Page; measured: Measured }> {
   const page = await browser.newPage(pageOptions);
-  const query = slides?.length ? `&slides=${slides.join(",")}` : "";
+  const query = `${slides?.length ? `&slides=${slides.join(",")}` : ""}${drafts ? "&drafts=1" : ""}`;
   await page.goto(`${base}/${token}/?print=1${query}`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs });
   const error = await page.evaluate(() => window.__FOLIO_ERROR__);

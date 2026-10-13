@@ -51,6 +51,8 @@ export interface DeckState {
   textTool?: boolean;
   /** The look the next text box is drawn with. */
   textNext?: TextLook;
+  /** The next shape or text box is drawn final rather than as a draft. */
+  nextFinal?: boolean;
   /** How often each `.table.json` file changed while open, so a table reads it again. */
   files?: Record<string, number>;
 }
