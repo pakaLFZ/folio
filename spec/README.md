@@ -34,6 +34,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
 | | `shapes.md` | Shape slots: rectangles, ellipses and circles, arrows and lines; named shape styles and colours; text inside a shape; `folio shape add` |
 | | `drawing.md` | Drawing on the slide: the Shape and Text box tools and popovers, alignment help, and every element's copy, cut, paste and delete |
+| | `undo.md` | Ctrl+Z and Ctrl+Y over every editor operation, a per-deck history of the user's writes on the server, `folio undo`, `folio redo`, `folio slide restore` |
 | | `drafts.md` | Drafts: what the user draws in the editor is a sketch for agents, shown in Edit only; FOLIO-DRF-001 tells agents to draw the real thing |
 | | `blocks.md` | Block slots: text boxes and code blocks styled by the pack's named block styles; columns, grow, highlighted code in popular languages; `folio block add` |
 | | `overrides.md` | A slide overriding any value its template gives it, validated by the template's own types |
