@@ -3,7 +3,8 @@
  * folio ships (`skills/folio/`), which tells every agent on a deck to keep a
  * watch on the user's comments. Install copies it to the workspace's
  * `.claude/skills/folio/` or the user's `~/.claude/skills/folio/`, and never
- * overwrites a copy that differs without `--force`.
+ * overwrites a copy that differs without `--force`. `folio quickstart` prints
+ * the worked example shipped beside it (`skills/folio/quickstart.md`).
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -13,6 +14,7 @@ import { parseArgs } from "node:util";
 import { findWorkspace } from "@folio/server";
 
 export const SHIPPED_SKILL = fileURLToPath(new URL("../../../skills/folio/", import.meta.url));
+export const QUICKSTART = join(SHIPPED_SKILL, "quickstart.md");
 const SKILL_PATH = join(".claude", "skills", "folio");
 
 export type SkillScope = "project" | "user";
@@ -93,5 +95,11 @@ export async function skillCommand(args: string[]): Promise<number> {
   }
   const said = { installed: "installed the folio skill in", unchanged: "the folio skill is already installed, unchanged, in", replaced: "replaced the changed folio skill in" }[result.status];
   process.stdout.write(`${said} ${result.dir}\n`);
+  return 0;
+}
+
+/** `folio quickstart`: a worked example from an empty workspace to a pptx. */
+export async function quickstartCommand(): Promise<number> {
+  process.stdout.write(readFileSync(QUICKSTART, "utf8"));
   return 0;
 }

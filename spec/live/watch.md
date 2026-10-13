@@ -8,6 +8,16 @@
   follow-up in an existing thread) sat unseen that day: the agent was working
   on something else and noticed only when it happened to run `folio comments`
   or `folio inbox`.
+- "I am about to build a real deck in folio and do not know how ... improve
+  docs/helpers so these are answered in place: e.g. a `folio quickstart` (or a
+  section at the top of `folio skill show`) with an end-to-end worked example
+  (init deck, add an image slide, add a table, shot, check, pptx)" *(an agent
+  about to build its first real deck for the user, on Windows, 2026-10-13)*.
+  Its questions: how to start a deck on a pack; which layouts to use; how a
+  slide gets an existing PNG from outside the workspace; which Python hooks
+  need and what happens when it is unset; the table slot's JSON; how to write
+  a slide in one call; which watch command and worker name; how to export a
+  pptx and what is lost.
 
 ## Behaviour
 
@@ -77,8 +87,40 @@
 - `folio init-deck` and `folio serve` print one line when neither the
   workspace nor the user's home holds the skill:
   `agents: install the folio skill so they keep a watch on your comments: folio skill install`.
+- The skill opens with a short **Starting a deck** section: run `folio
+  quickstart` first, and the four things agents get wrong: run folio from the
+  workspace root (the folder holding `folio.toml`); a figure is a path
+  relative to the deck, so a picture from elsewhere is copied into
+  `decks/<deck>/fig/` and written `fig/name.png`; set `[runtimes] python` in
+  `folio.local.toml`, or every hooked text slot reports FOLIO-HOOK-006; write
+  each slide in one call with `folio new ... --props`. The skill stays under
+  about 120 lines.
 - `folio prompt` ends with: "Keep a watch on the user's comments: `folio
   watch --deck <deck>` (see the folio skill)."
+
+### `folio quickstart`
+
+- `folio quickstart` prints a short (under 80 lines), runnable walk-through
+  from nothing to a pptx, each step one command and one line of why, in this
+  order: set the Python runtime in `folio.local.toml` (any Python 3,
+  matplotlib for figure hooks; unset, text shows as written and `shot` and
+  `check` report FOLIO-HOOK-006); `folio init-deck decks/<deck> --template
+  PACK@V --title T`; arm `folio watch --deck decks/<deck> --for
+  comments,answers` with one worker name for every write; `folio layouts
+  <deck>`; a title slide with `folio new ... --props -` and a heredoc; a
+  note-figure slide whose picture is copied from outside into `fig/`, drawn at
+  the size `folio box` gives; a plot-table slide with a table
+  (`{"columns": [...], "rows": [[...]]}`, one string per cell, or
+  `{"src": "x.table.json"}`); `folio shot --sheet`; `folio check`;
+  `folio pptx --out F` (master, backgrounds, text, pictures, tables and shapes
+  stay editable; code blocks become pictures, each approximation printed as a
+  `picture:` line).
+- It names the pack `nus-icl@2` and its layouts as the example and says to
+  take another pack's names from `folio layouts`. On PowerShell, where a
+  heredoc does not exist, the JSON goes in a file passed as `--props p.json`.
+- Its text is one file shipped with the skill, `skills/folio/quickstart.md`,
+  so `folio skill install` copies it beside `SKILL.md` and the two never
+  drift.
 
 ## Never
 
@@ -90,6 +132,9 @@
   into a notification.
 - A watch that reports the user's unsent drafts: drafts live in
   `.folio/drafts/` so that agents never see them (`opening-a-comment.md`).
+- A walk-through that lives only in a chat or a report, or a second copy of
+  it in the CLI source: an agent starting a deck must find it with one
+  command, and it has one source.
 - A second event stream or a second poller beside the existing ones: the
   watch reads the same `/inbox/events` stream as `folio comment watch` and the
   same `/api/viewing` long poll as `folio viewing --wait-change`.
@@ -103,7 +148,8 @@ or not at all is not yet confirmed.
 
 `packages/core/src/watchevents.ts` (what counts as an event, and its line),
 `packages/cli/src/eventwatch.ts` (`folio watch`), `packages/cli/src/skillcmd.ts`
-(`folio skill`, the hint), `skills/folio/SKILL.md`,
+(`folio skill`, `folio quickstart`, the hint), `skills/folio/SKILL.md`,
+`skills/folio/quickstart.md`,
 `packages/core/src/catalog.ts` (the prompt line).
 
 ## Checks
@@ -112,7 +158,8 @@ or not at all is not yet confirmed.
 print, an agent's reply and a screenshot update do not, reopen and hold,
 answers, `--since` backlog, truncation, the line format, `--for` parsing);
 `packages/cli/test/skillcmd.test.ts` (install to a temp HOME and workspace,
-refusal naming the diff, `--force`); `e2e/watch.mjs` (against a test server:
+refusal naming the diff, `--force`; the Starting a deck section; `folio
+quickstart` prints and names each command in order); `e2e/watch.mjs` (against a test server:
 a user's comment posted over HTTP prints one line within 2 s, an agent's
 reply prints nothing, the user's follow-up prints one line, `--once` exits 0
 after one event, an answered questionnaire prints one line, and with no
