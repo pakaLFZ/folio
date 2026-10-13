@@ -24,7 +24,7 @@ export function ExportPdfButton({ store }: { store: DeckStore }) {
     } finally { setBusy(false); }
   };
   return (
-    <M.Root>
+    <M.Root modal={false}>
       <Tip label="Download">
         <M.Trigger disabled={busy} aria-busy={busy} aria-label="Download" className="corner-fill flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip text-ink hover:bg-whisper disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4">
           <Download />

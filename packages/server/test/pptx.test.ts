@@ -5,6 +5,7 @@ import { makeSlideSpec } from "@folio/core";
 import { loadPackDir } from "../src/workspace.js";
 import { emu } from "../src/pptx/parts.js";
 import { textRuns, writeDeckPptx } from "../src/pptx/deck.js";
+import { htmlToMarkup } from "../src/pptx.js";
 
 const root = join(import.meta.dirname, "../../..");
 const packDir = join(root, "templates/nus-icl");
@@ -53,5 +54,17 @@ describe("deck PowerPoint writer", () => {
     expect(Object.keys(files).some((p) => p.startsWith("ppt/media/deck-s002-"))).toBe(true);
     expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).toContain("/image");
     expect(result.approximations).toEqual([{ slide: "s002", slot: figure, reason: "rendered figure" }]);
+  });
+});
+
+describe("htmlToMarkup", () => {
+  it("restores bold, sub- and superscript markup from rendered HTML", () => {
+    expect(htmlToMarkup("A <strong>bold</strong> X<sub>2</sub> Y<sup>3</sup>")).toBe("A **bold** X_{2} Y^{3}");
+  });
+  it("turns a line break into a newline and decodes entities", () => {
+    expect(htmlToMarkup("CO<sub>2</sub> &amp; H<br>N<sub>2</sub>")).toBe("CO_{2} & H\nN_{2}");
+  });
+  it("leaves plain text alone", () => {
+    expect(htmlToMarkup("plain text")).toBe("plain text");
   });
 });

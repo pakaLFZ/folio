@@ -1,6 +1,10 @@
-/** What the notice says once the PDF is written. */
-export function savedText(r: { file: string; warnings: number; stale: string[] }): string {
+/** What the notice says once the PDF or PowerPoint is written. */
+export function savedText(r: { file: string; warnings: number; stale: string[]; approximations?: number }): string {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const extras = [r.warnings ? plural(r.warnings, "warning") : "", r.stale.length ? `${plural(r.stale.length, "figure")} still drawing` : ""].filter(Boolean);
+  const extras = [
+    r.warnings ? plural(r.warnings, "warning") : "",
+    r.stale.length ? `${plural(r.stale.length, "figure")} still drawing` : "",
+    r.approximations ? `${plural(r.approximations, "object")} drawn as pictures` : "",
+  ].filter(Boolean);
   return `Saved ${r.file}${extras.length ? `, ${extras.join(", ")}` : ""}`;
 }

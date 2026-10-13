@@ -38,7 +38,7 @@ export async function call<T>(path: string, init: RequestInit & { json?: unknown
  *
  * @returns the saved file's name, its active warnings and its stale figures.
  */
-async function downloadFile(path: string, fallback: string): Promise<{ file: string; warnings: number; stale: string[] }> {
+async function downloadFile(path: string, fallback: string): Promise<{ file: string; warnings: number; stale: string[]; approximations: number }> {
   const res = await fetch(at(path), { method: "POST" });
   if (!res.ok) {
     const problem = res.headers.get("content-type")?.includes("json") ? await res.json() : { detail: await res.text() };
@@ -47,13 +47,14 @@ async function downloadFile(path: string, fallback: string): Promise<{ file: str
   const file = res.headers.get("x-folio-file") ?? fallback;
   const warnings = Number(res.headers.get("x-folio-warnings") ?? "0");
   const stale = (res.headers.get("x-folio-stale") ?? "").split(",").filter(Boolean);
+  const approximations = Number(res.headers.get("x-folio-approximations") ?? "0");
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
   a.download = file;
   a.click();
   URL.revokeObjectURL(url);
-  return { file, warnings, stale };
+  return { file, warnings, stale, approximations };
 }
 
 export const api = {

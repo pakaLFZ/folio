@@ -20,7 +20,7 @@
 
 ## Status
 
-- Implemented. The editor and CLI use the same writer. Browser checks require a loopback listener, which this sandbox refuses with `EPERM`; LibreOffice is not installed here, so round-trip conversion remains unchecked.
+- Implemented and browser-checked (`e2e/pptx-export.mjs`). The editor and CLI use the same writer. A hooked text slot (title, note, caption) is read back through `innerHTML()` and converted to markup in Node (`htmlToMarkup`, unit-tested), never through a Playwright `evaluate` callback with an inner named helper: tsx transpiles with `keepNames`, and a callback's serialized source then calls an `__name` helper that does not exist in the page. The Download menu's `DropdownMenu.Root` needs `modal={false}`, as `RailMenu` already uses, or Radix's modal focus guard blocks pointer events on the rest of the page and the next click (e.g. clicking away to close the menu) hangs. LibreOffice and python-pptx are not installed here, so conversion was checked by hand: unzipped, `[Content_Types].xml`, `presentation.xml`'s slide list, every slide's rels and referenced media checked to resolve, and the exported runs read back to confirm `CO_{2}`-style markup became real subscript runs, not flattened text.
 - Slide-specific decoration overrides are not yet baked into a separate PowerPoint layout. A layout's pack decorations are retained.
 
 ## Where it lives

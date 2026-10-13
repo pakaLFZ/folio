@@ -1,7 +1,7 @@
 /** Deck PowerPoint export: gather rendered fallbacks and stream OOXML bytes. */
 import { basename } from "node:path";
 import { resolveAliases, slideLayout, slideRoot, type Pack } from "@folio/core";
-import { writeDeckPptx, type DeckSlide, type RenderedSlots } from "./pptx/deck.js";
+import { writeDeckPptx, type DeckSlide, type RenderedSlot, type RenderedSlots } from "./pptx/deck.js";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { deckOr404 } from "./routes-deck.js";
@@ -9,6 +9,92 @@ import { sendProblem, type Router } from "./httpkit.js";
 import { openPrintPage } from "./pdf.js";
 
 export interface PptxExport { bytes: Uint8Array; file: string; slides: number; approximations: string[] }
+
+type Locator = import("playwright").Locator;
+type SlotProps = Pack["layouts"][string]["slots"][string];
+
+/** The slot's rendered rect, in points, relative to the slide. */
+async function slotBox(target: Locator) {
+  return target.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const slide = el.closest(".folio-slide")!.getBoundingClientRect();
+    return [(rect.left - slide.left) * 0.75, (rect.top - slide.top) * 0.75, rect.width * 0.75, rect.height * 0.75] as [number, number, number, number];
+  });
+}
+
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Decode the handful of HTML entities a hook's rendered text can carry. */
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+    if (entity[0] !== "#") return NAMED_ENTITIES[entity.toLowerCase()] ?? match;
+    const code = entity[1]!.toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+    return Number.isNaN(code) ? match : String.fromCodePoint(code);
+  });
+}
+
+/**
+ * Restore bold, sub- and superscript markup from a hook's rendered HTML.
+ *
+ * Runs in Node, never in the page: a Playwright `evaluate` callback is
+ * serialized to source text and re-run in the browser, where tsx's injected
+ * `__name` helper (used to preserve a transpiled function's `.name`) does not
+ * exist, so any evaluate callback with an inner named helper throws
+ * `ReferenceError: __name is not defined`.
+ */
+export function htmlToMarkup(html: string): string {
+  let i = 0;
+  const parse = (): string => {
+    let out = "";
+    while (i < html.length) {
+      const lt = html.indexOf("<", i);
+      if (lt === -1) { out += decodeEntities(html.slice(i)); i = html.length; break; }
+      if (lt > i) out += decodeEntities(html.slice(i, lt));
+      if (html.startsWith("</", lt)) { i = lt; break; }
+      const open = /^<([a-z0-9]+)[^>]*\/?>/i.exec(html.slice(lt));
+      if (!open) { out += "<"; i = lt + 1; continue; }
+      i = lt + open[0].length;
+      const tag = open[1]!.toLowerCase();
+      if (tag === "br") { out += "\n"; continue; }
+      const inner = parse();
+      if (html.startsWith(`</${tag}`, i)) i = html.indexOf(">", i) + 1;
+      out += tag === "strong" || tag === "b" ? `**${inner}**` : tag === "sub" ? `_{${inner}}` : tag === "sup" ? `^{${inner}}` : inner;
+    }
+    return out;
+  };
+  return parse();
+}
+
+/** A hook's rendered text, with bold, sub- and superscript markup restored. */
+async function hookText(target: Locator): Promise<string> {
+  return htmlToMarkup(await target.locator(".folio-text").first().innerHTML());
+}
+
+/** A table slot's rendered cells, falling back to the declared columns when the DOM has none. */
+async function tableData(target: Locator, value: unknown): Promise<RenderedSlot["table"]> {
+  const table = target.locator("table");
+  if (!await table.count()) return undefined;
+  const data = await table.evaluate((el) => ({
+    columns: [...el.querySelectorAll("thead th")].map((cell) => cell.textContent ?? ""),
+    rows: [...el.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent ?? "")),
+  }));
+  const source = value && typeof value === "object" && "columns" in value ? value.columns : null;
+  const columns = data.columns.length ? data.columns : Array.isArray(source) ? source.filter((s): s is string => typeof s === "string") : [];
+  return columns.length ? { columns, rows: data.rows } : undefined;
+}
+
+/** Fill in text, table or figure content for one rendered slot, in place. */
+async function fillSlot(slot: RenderedSlot, target: Locator, spec: SlotProps, value: unknown, key: string): Promise<void> {
+  if (spec.hook && typeof value === "string" && spec.role !== "figure" && spec.role !== "table") {
+    slot.text = await hookText(target);
+  } else if (spec.role === "table") {
+    slot.table = await tableData(target, value);
+    slot.png = await target.screenshot({ animations: "disabled" });
+  } else if (spec.role === "figure") {
+    if (!await target.locator("img").count()) throw new Error(`${key} has no rendered figure to export`);
+    slot.png = await target.screenshot({ animations: "disabled" });
+  }
+}
 
 /** Capture only slot content that needs browser rendering; these images never enter the workspace. */
 export async function renderedSlots(page: import("playwright").Page, pack: Pack, slides: DeckSlide[]): Promise<RenderedSlots> {
@@ -23,43 +109,10 @@ export async function renderedSlots(page: import("playwright").Page, pack: Pack,
       if (value === null || value === undefined || value === "") continue;
       const target = page.locator(`section[data-slide="${slide.id}"] [data-slot="${name}"]`);
       if (!await target.count()) continue;
-      const box = await target.evaluate((el) => {
-        const rect = el.getBoundingClientRect();
-        const slide = el.closest(".folio-slide")!.getBoundingClientRect();
-        return [(rect.left - slide.left) * 0.75, (rect.top - slide.top) * 0.75, rect.width * 0.75, rect.height * 0.75] as [number, number, number, number];
-      });
-      rendered[`${slide.id}/${name}`] = { box };
-      if (slot.hook && typeof value === "string" && slot.role !== "figure" && slot.role !== "table") {
-        const text = await target.locator(".folio-text").first().evaluate((root) => {
-          const walk = (node: Node): string => {
-            if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
-            if (!(node instanceof HTMLElement)) return "";
-            const content = [...node.childNodes].map(walk).join("");
-            if (node.tagName === "STRONG" || node.tagName === "B") return `**${content}**`;
-            if (node.tagName === "SUB") return `_{${content}}`;
-            if (node.tagName === "SUP") return `^{${content}}`;
-            if (node.tagName === "BR") return "\n";
-            return content;
-          };
-          return [...root.childNodes].map(walk).join("");
-        });
-        rendered[`${slide.id}/${name}`]!.text = text;
-      } else if (slot.role === "table") {
-        const table = target.locator("table");
-        if (await table.count()) {
-          const data = await table.evaluate((el) => ({
-            columns: [...el.querySelectorAll("thead th")].map((cell) => cell.textContent ?? ""),
-            rows: [...el.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent ?? "")),
-          }));
-          const source = value && typeof value === "object" && "columns" in value ? value.columns : null;
-          const columns = data.columns.length ? data.columns : Array.isArray(source) ? source.filter((s): s is string => typeof s === "string") : [];
-          if (columns.length) rendered[`${slide.id}/${name}`]!.table = { columns, rows: data.rows };
-        }
-        rendered[`${slide.id}/${name}`]!.png = await target.screenshot({ animations: "disabled" });
-      } else if (slot.role === "figure") {
-        if (!await target.locator("img").count()) throw new Error(`${slide.id}/${name} has no rendered figure to export`);
-        rendered[`${slide.id}/${name}`]!.png = await target.screenshot({ animations: "disabled" });
-      }
+      const key = `${slide.id}/${name}`;
+      const entry: RenderedSlot = { box: await slotBox(target) };
+      await fillSlot(entry, target, slot, value, key);
+      rendered[key] = entry;
     }
   }
   return rendered;
