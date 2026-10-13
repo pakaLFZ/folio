@@ -17,7 +17,7 @@ import { PaneGrips } from "./ResizeHandle";
 import { NO_SELECTION } from "./railSelection";
 import { Scene } from "./Scene";
 import { ShapeLayer } from "./ShapeLayer";
-import { ShapeTools, useShapeKeys } from "./ShapeTools";
+import { useShapeKeys } from "./ShapeTools";
 import { useSlideKeys } from "./slideKeys";
 import { SlideTab } from "./SlideTab";
 import { staticFigure, type FigureResolver } from "./slideEnv";
@@ -115,7 +115,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} questions={ext.questions} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
-      <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom}><ShapeTools store={store} state={state} /></ModePill>
+      <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />
       <div className="contents" style={sceneInsetVars(inset)}>
         {ext.chrome}
         <Notice notice={state.notice} />

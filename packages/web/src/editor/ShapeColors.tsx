@@ -17,7 +17,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 function Swatch({ name, fill, pressed, onPick, label }: { name: string; fill: string; pressed: boolean; onPick: () => void; label: string }) {
   return (
     <Tip label={label}>
-      <button type="button" aria-label={label} aria-pressed={pressed} data-color={name} onClick={onPick} className={cn("size-6 shrink-0 rounded-chip border border-line p-[3px] transition-colors duration-[120ms] hover:border-line-strong", pressed && "border-ink")}>
+      <button type="button" aria-label={label} aria-pressed={pressed} data-color={name} onClick={onPick} className={cn("size-5 shrink-0 rounded-chip border border-line p-[2px] transition-colors duration-[120ms] hover:border-line-strong", pressed && "border-ink")}>
         <span className="block size-full rounded-[2px]" style={{ background: fill }} />
       </button>
     </Tip>
@@ -35,7 +35,7 @@ function HexWell({ label, value, onCommit }: { label: string; value: string; onC
     el?.addEventListener("change", on);
     return () => el?.removeEventListener("change", on);
   }, []);
-  return <input ref={ref} type="color" aria-label={label} title={label} defaultValue={value} key={value} className="h-6 w-8 shrink-0 cursor-pointer rounded-chip border border-line bg-raised p-0.5" />;
+  return <input ref={ref} type="color" aria-label={label} title={label} defaultValue={value} key={value} className="h-5 w-7 shrink-0 cursor-pointer rounded-chip border border-line bg-raised p-px" />;
 }
 
 /**
@@ -49,9 +49,9 @@ export function ShapeColor({ label, value, palette, allowNone, onPick }: { label
   const hex = value && HEX.test(value) ? value : value && palette[value] && HEX.test(palette[value]) ? palette[value] : "#000000";
   const custom = !!value && HEX.test(value);
   return (
-    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1" role="group" aria-label={label}>
       {allowNone ? (
-        <button type="button" aria-pressed={value === null} onClick={() => onPick(null)} className={cn("h-6 shrink-0 rounded-chip border border-line px-1.5 text-[11px] text-ink-muted transition-colors duration-[120ms] hover:text-ink", value === null && "border-ink text-ink")}>
+        <button type="button" aria-pressed={value === null} onClick={() => onPick(null)} className={cn("h-5 shrink-0 rounded-chip border border-line px-1.5 text-[11px] leading-none text-ink-muted transition-colors duration-[120ms] hover:text-ink", value === null && "border-ink text-ink")}>
           None
         </button>
       ) : null}

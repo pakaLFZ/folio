@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { useSlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
 import type { DeckState, DeckStore } from "./deckState";
-import { drawnShape, endDragged, endpoints, HANDLES, insertOps, isLinear, moved, nextShapeName, placeOps, propsOf, resized, shapesOf, type End, type Handle, type Pt, type Shape, type ShapeKind } from "./shapeModel";
+import { drawnShape, endDragged, endpoints, fitted, HANDLES, insertOps, isLinear, moved, nextShapeName, placeOps, propsOf, resized, shapesOf, type End, type Handle, type Pt, type Shape, type ShapeKind } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
 
 type Drag =
@@ -57,8 +57,9 @@ function finish(store: DeckStore, id: string, drag: Drag): void {
     const spec = store.get().slides[id]?.spec;
     if (!made || !spec) return;
     const name = nextShapeName(propsOf(spec));
-    void writeShape(store, id, name, (now) => insertOps(now, name, made.box, made.content));
-    return store.set((s) => ({ ...s, shapeTool: null, selectedSlot: name }));
+    const content = fitted({ ...store.get().shapeNext, ...made.content });
+    void writeShape(store, id, name, (now) => insertOps(now, name, made.box, content));
+    return store.set((s) => ({ ...s, shapeTool: false, selectedSlot: name }));
   }
   if (drag.kind === "move" && Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]) < 0.5) return;
   const apply = change(drag);
@@ -129,7 +130,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const { drag, begin } = useShapeDrag(svg, store, id);
   useDeselectOutside(store, state.selectedSlot !== null && shapes.some((s) => s.name === state.selectedSlot));
   if (state.mode !== "edit" || !id) return null;
-  const tool = state.shapeTool ?? null;
+  const tool = state.shapeTool ? (state.shapeNext?.kind ?? "rect") : null;
   const unit = 1 / ((env.scale ?? 1) * PX_PER_PT);
   const outline = drag ? dragged(drag, shapes) : null;
   const selected = (drag && drag.kind !== "draw" ? outline : null) ?? shapes.find((s) => s.name === state.selectedSlot);

@@ -7,7 +7,7 @@
  * (`[editor] show_deck_list = true` in folio.toml).
  */
 import { Eye, LayoutGrid, PanelLeft, PanelRight, Pen } from "lucide-react";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
@@ -123,8 +123,8 @@ function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
   );
 }
 
-/** Edit (text and comments) and View, then `children` (the Insert shape group), with the zoom chip beside them once zoomed. */
-export function ModePill({ store, state, railOpen, zoom, children }: { store: DeckStore; state: DeckState; railOpen: boolean; zoom: Zoom; children?: ReactNode }) {
+/** Edit (text and comments) and View, with the zoom chip beside it once zoomed. */
+export function ModePill({ store, state, railOpen, zoom }: { store: DeckStore; state: DeckState; railOpen: boolean; zoom: Zoom }) {
   const [hover, setHover] = useState(false);
   return (
     <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} data-deck-list={showDeckList || undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
@@ -132,7 +132,6 @@ export function ModePill({ store, state, railOpen, zoom, children }: { store: De
         { value: "edit", label: <><Pen /><span className="hidden md:inline">Edit</span></>, name: "Edit", title: "Type into text slots and comment on the slide" },
         { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, name: "View", title: "Look without changing anything" },
       ]} />
-      {children}
       {zoom.zoom !== 1 ? <ZoomChip zoom={zoom} hover={hover} /> : null}
     </div>
   );

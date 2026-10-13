@@ -249,7 +249,7 @@ async function toolbarCheck() {
     const box = button.getBoundingClientRect();
     return [box.width, box.height];
   }));
-  expect(squares.length === 7 && squares.every(([w, h]) => Math.abs(w - 32) < 0.5 && Math.abs(h - 32) < 0.5), `sketch buttons are not all 32 px squares: ${JSON.stringify(squares)}`);
+  expect(squares.length === 8 && squares.every(([w, h]) => Math.abs(w - 32) < 0.5 && Math.abs(h - 32) < 0.5), `sketch buttons are not all 32 px squares: ${JSON.stringify(squares)}`);
   const lowerSizes = await Promise.all([
     '[data-chrome="sketch-toolbar"] [role="toolbar"] button',
     'aside[aria-label="Deck panel"] [role="tablist"] button',

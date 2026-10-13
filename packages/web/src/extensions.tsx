@@ -17,6 +17,7 @@ import { CommentsTab } from "./comments/CommentsTab";
 import { useFollowNotifications } from "./inbox/notify";
 import { CommentBubble } from "./comments/CommentBubble";
 import { CommentToolbar } from "./comments/CommentToolbar";
+import { dropShapeTool, selectedShape, ShapeToolButton } from "./editor/ShapeTools";
 import { Sketch } from "./comments/Sketch";
 import { useComments } from "./comments/useComments";
 import { subscribe } from "./stream/client";
@@ -42,7 +43,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   const [questionFocus, setQuestionFocus] = useQuestionFocus();
   const asked = (questions ?? []).filter((q) => q.status === "open");
   useArrival(store, comments.focus);
-  useOneToolAtATime(store, state.shapeTool ?? null, comments.tool, comments.setTool);
+  useOneToolAtATime(store, !!state.shapeTool, comments.tool, comments.setTool);
   useFollowNotifications();
   const count = warnings.totals.error + warnings.totals.warning;
   const jobs = (queue?.running.length ?? 0) + (queue?.queued.length ?? 0);
@@ -55,7 +56,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
     overlay: pack ? <Sketch model={comments} state={state} pack={pack} /> : null,
     chrome: (
       <>
-        <CommentToolbar model={comments} state={state} />
+        <CommentToolbar model={comments} state={state} shape={pack ? { active: !!state.shapeTool, drop: () => dropShapeTool(store), button: <ShapeToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /> } : undefined} />
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
@@ -99,16 +100,16 @@ function useUnread(): { unread: number; questions: number } {
 }
 
 /**
- * A shape tool and a comment tool are never chosen together: picking a shape
- * tool puts the comment tool back to Cursor, picking a comment tool drops the
- * shape tool.
+ * The Shape tool and a comment tool are never chosen together: picking the
+ * Shape tool puts the comment tool back to Cursor; picking a comment tool
+ * drops the Shape tool and deselects a shape, which closes its popover.
  */
-function useOneToolAtATime(store: DeckStore, shapeTool: string | null, commentTool: string, setCommentTool: (t: "cursor") => void): void {
+function useOneToolAtATime(store: DeckStore, shapeTool: boolean, commentTool: string, setCommentTool: (t: "cursor") => void): void {
   useEffect(() => {
     if (shapeTool) setCommentTool("cursor");
   }, [shapeTool, setCommentTool]);
   useEffect(() => {
-    if (commentTool !== "cursor") store.set((s) => (s.shapeTool ? { ...s, shapeTool: null } : s));
+    if (commentTool !== "cursor") store.set((s) => (s.shapeTool || selectedShape(s) ? { ...s, shapeTool: false, selectedSlot: selectedShape(s) ? null : s.selectedSlot } : s));
   }, [commentTool, store]);
 }
 

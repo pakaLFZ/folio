@@ -41,6 +41,14 @@
   *(user, 2026-10-13)*. Read with the shape model (`shapes.md`, written
   beside this): the editor inserts and edits shapes; it is the one on-slide
   geometry control, and it touches shapes only.
+- On a screenshot with blue circles around the top row's shape group and
+  around the bottom toolbar's Rect and Arrow sketch tools: "for folio, there
+  are top and bottom icon thing, consider when its in the shape tool, just
+  show a consistently showing poper next to the tool icon, e..g on top, and
+  show the option instead" *(user, 2026-10-13)*. Reading: two rows of
+  look-alike rectangle and arrow icons confuse; one Shape tool joins the
+  bottom row, and its options live in a popover that stays pinned above it,
+  replacing the top-row group and the Slide tab's Shape section.
 
 ## Behaviour
 
@@ -202,23 +210,38 @@
   "stroke", "strokeWidth", "dash", "heads", "from", "to", "text"}`, with
   `from` and `to` in pt from the box's top-left corner. A circle is an
   ellipse in a square box. The model and the drawing are `shapes.md`'s.
-- **Insert.** In Edit, the top row carries an Insert shape group one gutter
-  right of the mode switch: Rectangle, Ellipse, Arrow, Line (Lucide `Square`,
-  `Circle`, `MoveRight`, `Minus`). Keys: S rectangle, O ellipse, L line,
-  Shift+L arrow, live where the comment tool keys are (Edit, focus outside a
-  text slot, an input or a menu). The comment tools keep R, B, A, P, E and V,
-  and their own toolbar at the foot of the scene: a comment sketch is a mark
-  on a comment, a shape is slide content. Picking a shape tool puts the
-  comment tool back to Cursor, and picking a comment tool drops the shape
-  tool.
-- With a shape tool chosen, a drag on the slide draws the shape; Shift keeps
+- **The Shape tool** (superseding the top-row group, 2026-10-13). One tool
+  in the bottom tool row, Lucide `Shapes`, after the comment tools and the
+  eraser behind a divider; the top row holds only Edit and View again. The
+  comment tools (Region, Pen, Rectangle, Arrow, Eraser) stay: they draw
+  comment marks, the Shape tool draws slide content. Picking the Shape tool
+  puts the comment tool back to Cursor (no comment tool shows chosen while
+  it is on); picking Cursor or a comment tool drops it.
+- **Its popover.** While the Shape tool is on, a popover in the toolbar's
+  glass stays open, pinned one gutter above the tool's button: not on hover,
+  and not closed by drawing. It holds the options: the kind (Rectangle,
+  Ellipse, Arrow, Line, Lucide `Square`, `Circle`, `MoveRight`, `Minus`),
+  the style, fill, stroke colour, stroke width, dash and heads described
+  below. With nothing selected, it is headed "Next shape" and sets the shape
+  the next drag draws (kept in the page, not written). While a shape is
+  selected, the same popover shows over the Shape tool, headed "Shape a",
+  edits that shape, and adds the text inside a rectangle or ellipse; picking
+  another kind there changes the shape's kind and drops the fields the new
+  kind does not take. The popover closes when another tool is picked, on V,
+  or on Escape: the first Escape deselects the shape, the next drops the tool.
+- **Keys.** S rectangle, O ellipse, L line, Shift+L arrow turn the Shape tool
+  on with that kind; V drops it. They are live where the comment tool keys
+  are (Edit, focus outside a text slot, an input, a menu or the popover).
+  The comment tools keep R, B, A, P, E and V.
+- With the Shape tool on, a drag on the slide draws the shape; Shift keeps
   a rectangle or ellipse square (a circle) and snaps an arrow or line to 45
   degrees. Shift counts once the drag has begun: Shift held before the
   press is the pan mode (`spec/chrome/zoom.md`), so it still pans, as it
-  does over a comment region. Release writes the slot and its content in one write, under the
-  next free name (`shape:a` ... `shape:z`, then `shape:aa`), selects the new
-  shape and goes back to the Cursor. A drag under 4 pt draws nothing.
-  Escape cancels the drag, then the tool.
+  does over a comment region. Release writes the slot and its content (the
+  popover's options, kept to the fields the kind takes) in one write, under
+  the next free name (`shape:a` ... `shape:z`, then `shape:aa`), selects the
+  new shape and goes back to the Cursor, the popover now editing the new
+  shape. A drag under 4 pt draws nothing. Escape cancels the drag.
 - **Select and edit** (Cursor tool). Clicking a shape selects it: its box
   shows a 1 px ink outline with eight square handles (rectangle, ellipse), or
   a handle at each end (arrow, line). Dragging the shape moves it; a handle
@@ -227,11 +250,12 @@
   shape: its override slot and its prop, in one write; the slide is not
   archived. Arrow keys nudge it 1 pt, Shift+arrow 10 pt, instead of moving
   between slides. Escape or a click on the empty slide deselects it.
-- **The Shape section** of the Slide tab, while a shape is selected: its
-  style (one of the pack's shape styles, or the slot's), fill (rectangle and
-  ellipse), stroke colour, stroke width (pt), dash (solid, dashed, dotted),
-  heads for an arrow (none, end, start, both) and the text inside a
-  rectangle or ellipse. Each change is one write.
+- **The options**, in the popover: the style (one of the pack's shape
+  styles, or the slot's), fill (rectangle and ellipse), stroke colour,
+  stroke width (pt), dash (solid, dashed, dotted), heads for an arrow (none,
+  end, start, both) and, for a selected rectangle or ellipse, its text. For
+  a selected shape each change is one write. The Slide tab has no Shape
+  section.
   - A colour is picked from swatches: None (no paint), `ink` (the slide
     background's ink), each of the pack's named `colors` (written by name, so
     the pack's palette stays the one source), and a well for any hex.
@@ -292,6 +316,12 @@
   buttons: they live in the rail's right-click menu and key bindings.
 - Shape tools inside the comment toolbar, or sharing its keys: a shape is
   slide content, a sketch is a comment mark.
+- An Insert shape group of four kind buttons in the top row beside Edit and
+  View, and a Shape section in the Slide tab (2026-10-13, replaced the same
+  day by the Shape tool and its popover): two rows of look-alike rectangle
+  and arrow icons, and options far from the tool.
+- A shape options popover that opens on hover or closes when a shape is
+  drawn.
 - A shape written in two requests (override, then prop): a failure between
   them would leave an empty slot or an unknown prop.
 - The Insert heading (and its "after N") in the panel.
@@ -304,7 +334,8 @@
 `SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `railSelection.ts`,
 `RailDrop.tsx`, `railGap.ts` (the slots during a drag), `.rail-thumb` in
 `styles.css`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
-`ShapeTools.tsx`, `ShapeLayer.tsx`, `ShapeSection.tsx`, `shapeModel.ts`,
+`ShapeTools.tsx` (the tool, popover and keys), `ShapeOptions.tsx`, `ShapeColors.tsx`, `ShapeLayer.tsx`,
+`packages/web/src/comments/CommentToolbar.tsx` (carries the tool), `shapeModel.ts`,
 `shapeWrites.ts`, `packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
 `insertSlides`), `packages/server/src/deckstore.ts` (`moveSlides`,
 `pasteSlides`, `archiveSlides`), `routes-deck.ts`.
