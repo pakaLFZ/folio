@@ -65,6 +65,7 @@ Worked example, slide 347 (the user's text):
 
 ## Content
 
+- Every page that pictures a structure carries the element legend (the colour of each element, and of net 1 / net 2 where drawn), placed under the pictures it describes (2026-10-13, user: "always add element legend to all page").
 - An abstract states the question, the results and what they mean; checks such as "VASP gives the same picture" stay on their own pages (2026-10-09, 347).
 - A figure on a summary page carries a panel title like every other plot ("(a) Barrier against ..."); the text does not point at it with "(right)" (2026-10-09).
 
