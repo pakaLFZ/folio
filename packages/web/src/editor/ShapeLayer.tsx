@@ -15,7 +15,7 @@ import { useSlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
 import type { DeckState, DeckStore } from "./deckState";
 import { applyDrag, drawn, preview, type Drag, type SnapContext } from "./shapeDrag";
-import { EdgeBand, Guides, HitArea, Outline, Selection } from "./shapeMarks";
+import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./shapeMarks";
 import { fitted, insertOps, nextShapeName, placeOps, propsOf, type Pt, type Shape } from "./shapeModel";
 import { itemsOf } from "./ShapeTools";
 import { writeShape } from "./shapeWrites";
@@ -149,6 +149,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
       {tool ? null : items.map((s) => (s.text ? <EdgeBand key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} /> : <HitArea key={s.name} shape={s} unit={unit} onDown={moveFrom(s)} />))}
       {drag?.kind === "draw" && shown ? <Outline shape={shown.shape} unit={unit} /> : null}
       {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, b: p, shift: e.shiftKey, free: e.altKey }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
+      {!selected && state.selectedSlot ? <SlotFrame name={state.selectedSlot} boxes={boxes} unit={unit} /> : null}
       {shown?.guides.length ? <Guides guides={shown.guides} canvas={env.pack.canvas} unit={unit} /> : null}
     </svg>
   );
@@ -165,4 +166,10 @@ function useDeselectOutside(store: DeckStore, itemSelected: boolean): void {
     addEventListener("pointerdown", down, true);
     return () => removeEventListener("pointerdown", down, true);
   }, [store, itemSelected]);
+}
+
+/** The frame of a selected slot that is not a shape or text box. */
+function SlotFrame({ name, boxes, unit }: { name: string; boxes: [string, Box][]; unit: number }) {
+  const box = boxes.find(([n]) => n === name)?.[1];
+  return box ? <ElementFrame name={name} box={box} unit={unit} /> : null;
 }

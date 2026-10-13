@@ -1,7 +1,7 @@
 /**
  * Shapes as the editor reads and writes them: an added slot `shape:<x>` of
  * role `shape` in the slide's overrides, holding the box, and the slide prop
- * of the same name, holding what is drawn (spec/slides/editing.md, "Shapes in
+ * of the same name, holding what is drawn (spec/slides/drawing.md, "Shapes in
  * the editor"). Every length is pt on the canvas; `from` and `to` are pt from
  * the box's top-left corner.
  */

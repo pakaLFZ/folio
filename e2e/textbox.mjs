@@ -1,4 +1,4 @@
-// Browser check for text boxes in the editor (spec/slides/editing.md, "Text boxes in the editor" and
+// Browser check for text boxes in the editor (spec/slides/drawing.md, "Text boxes in the editor" and
 // "Alignment help"), on its own workspace with one canvas slide on the built-in plain pack and one text box an
 // agent added with `folio text add`: the Text box tool opens its popover above it; the options set there (size,
 // colour, background, border) go into the next box drawn; a box drawn 2 pt right of the agent's box's left edge

@@ -32,6 +32,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
 | | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
 | | `shapes.md` | Shape slots: rectangles, ellipses and circles, arrows and lines; named shape styles and colours; text inside a shape; `folio shape add` |
+| | `drawing.md` | Drawing on the slide: the Shape and Text box tools and popovers, alignment help, and every element's copy, cut, paste and delete |
 | | `drafts.md` | Drafts: what the user draws in the editor is a sketch for agents, shown in Edit only; FOLIO-DRF-001 tells agents to draw the real thing |
 | | `overrides.md` | A slide overriding any value its template gives it, validated by the template's own types |
 | | `pack-tools.md` | Import a pptx as a draft pack, merge, scripted edits, export as a zip or a pptx, the version rule, `folio pack guide` |

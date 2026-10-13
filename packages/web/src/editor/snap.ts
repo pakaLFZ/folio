@@ -2,7 +2,7 @@
  * Alignment help for drawing, moving and resizing shapes and text boxes: an
  * edge or centre within a few screen px of another slot's edge or centre, of
  * the slide's edges or of its centre lines, snaps onto it, and a guide line
- * shows what it snapped to (spec/slides/editing.md, "Alignment help"). Pure:
+ * shows what it snapped to (spec/slides/drawing.md, "Alignment help"). Pure:
  * pt in, pt out.
  */
 import type { Box } from "@folio/core";

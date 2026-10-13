@@ -1,7 +1,7 @@
 /**
  * The Text tool in the bottom tool row and its options popover, pinned above
  * its button while the tool is on or a text box is selected: it sets the next
- * box drawn, or edits the selected one (spec/slides/editing.md, "Text boxes
+ * box drawn, or edits the selected one (spec/slides/drawing.md, "Text boxes
  * in the editor"). T turns the tool on; its other keys are the shape keys'.
  */
 import { Type } from "lucide-react";

@@ -1,7 +1,7 @@
 /**
  * What a drag on the shape layer does to a shape or text box, with alignment
  * help: drawing, moving, resizing and dragging an end, each snapped to the
- * slide's targets unless Alt is held (spec/slides/editing.md, "Alignment
+ * slide's targets unless Alt is held (spec/slides/drawing.md, "Alignment
  * help"). Pure: the layer feeds it pointer positions in pt.
  */
 import { drawnShape, endDragged, moved, resized, type End, type Handle, type Pt, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";

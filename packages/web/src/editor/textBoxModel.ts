@@ -2,7 +2,7 @@
  * Text boxes as the editor reads and writes them: an added text slot
  * `text:<x>` in the slide's overrides, its look being its `text` style fields
  * and its box style (`fill`, `border`, `padding`), its words the slide prop of
- * the same name (spec/slides/editing.md, "Text boxes in the editor").
+ * the same name (spec/slides/drawing.md, "Text boxes in the editor").
  */
 import { clearOverride, isTextBox, nextTextName, overridesPatch, setOverride, textBoxSlot, type Border, type Box, type Pack, type PatchOp, type SlideSpec, type TextStyle } from "@folio/core";
 import { propsOf, type Shape } from "./shapeModel";

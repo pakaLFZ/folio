@@ -17,6 +17,8 @@ import { PaneGrips } from "./ResizeHandle";
 import { NO_SELECTION } from "./railSelection";
 import { Scene } from "./Scene";
 import { ShapeLayer } from "./ShapeLayer";
+import { useElementKeys } from "./elementCommands";
+import { ElementMenu } from "./ElementMenu";
 import { useShapeKeys } from "./ShapeTools";
 import { useSlideKeys } from "./slideKeys";
 import { useViewingReport } from "./viewingReport";
@@ -112,6 +114,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
   return (
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} onZoom={onZoom} />
+      <ElementMenu store={store} state={state} pack={pack} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} asked={ext.asked} open={railOpen} thumbWidth={sizing.thumb} />
       <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} questions={ext.questions} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
@@ -149,6 +152,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   useKeys(store);
   useSlideKeys(store);
   useShapeKeys(store);
+  useElementKeys(store);
   useViewingReport(store);
   return fontsReady;
 }
