@@ -72,7 +72,7 @@
 
 ### Export button
 
-- The newer PowerPoint export demand makes Download open a two-choice popover, PDF and PowerPoint (.pptx), with tooltip "Download". Choosing PDF still uses this section's PDF route and downloads through the browser. See `pptx-export.md`. *(user, 2026-10-13)*
+- The newer PowerPoint export demand makes Download open a two-choice popover, PDF and PowerPoint (.pptx), with tooltip "Download". Choosing PDF still uses this section's PDF route and downloads through the browser. See `pptx-export.md`. *(user, 2026-10-13)* A third choice, Folio deck (.folio.zip), was added the same day (`pptx-export.md`, `deck-export.md`).
 
 - An icon button (lucide `Download`, the inbox button's size and hover, the
   shared tooltip "Download PDF") stands in the panel header immediately left

@@ -1,4 +1,4 @@
-/** What the notice says once the PDF or PowerPoint is written. */
+/** What the notice says once the PDF, PowerPoint or folio deck is downloaded. */
 export function savedText(r: { file: string; warnings: number; stale: string[]; approximations?: number }): string {
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const extras = [

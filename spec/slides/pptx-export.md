@@ -4,10 +4,12 @@
 
 - "implement a pptx export mode, so that download default show a popover asking pdf or pptx" *(user, 2026-10-13)*.
 - "ask codex so that special block export as image in ppt" *(user, 2026-10-13)*.
+- "add a option to the download button so that user can download folio deck copies as well" *(user, 2026-10-13)*.
 
 ## Behaviour
 
-- The editor's Download control opens a two-choice popover: PDF and PowerPoint (.pptx). Choosing either starts a browser download; Escape and clicking away close it.
+- The editor's Download control opens a popover of three choices, in this order: PDF, PowerPoint (.pptx) and Folio deck (.folio.zip) (lucide `FileArchive`, the same row style). Choosing any starts a browser download; Escape and clicking away close it. ~~two-choice popover: PDF and PowerPoint (.pptx)~~ (superseded by the folio deck item, 2026-10-13).
+- Folio deck (.folio.zip) downloads the same archive `folio deck export <deck>` writes with its defaults (hook cache in, comments and PDF out; see `deck-export.md`), named `<deck-folder>.folio.zip`, streamed from `POST /<deck>/export-folio` and never written into the deck folder or the workspace. It waits for no hook: a hooked slot not yet drawn is a note in the manifest, as on the CLI.
 - `folio pptx <deck> [--out FILE] [--slides ids]` writes a PowerPoint deck in slide order and reports approximations.
 - The export contains the pack's master, layouts, backgrounds and decorations, plus one slide for each selected deck slide. Plain text slots, pictures, tables and shapes remain editable objects. Text retains its declared font size; it never shrinks to fit.
 - Every block slot, including code and text styles, is captured from the print page at its rendered box as a high-resolution picture. Its plain content is in the picture's PowerPoint description (alt text). Blocks are counted and named among the picture approximations.
@@ -29,8 +31,8 @@
 
 ## Where it lives
 
-`packages/server/src/pptx/` (shared OOXML writer), `packages/server/src/pptx.ts` (rendering and route), `packages/cli/src/pptx.ts`, `packages/web/src/editor/ExportPdf.tsx`, `packages/web/src/api.ts`.
+`packages/server/src/pptx/` (shared OOXML writer), `packages/server/src/pptx.ts` (rendering and route), `packages/server/src/deckexport.ts` (the folio deck archive and its route), `packages/cli/src/pptx.ts`, `packages/web/src/editor/ExportPdf.tsx`, `packages/web/src/api.ts`.
 
 ## Checks
 
-PPTX unit and structural tests; `e2e/pptx-export.mjs`; `pnpm -s typecheck`, `pnpm test`, `pnpm build:web`, and `bash e2e/run-all.sh pptx-export export-pdf chrome-toggles`.
+PPTX unit and structural tests; `packages/cli/test/deck-download.test.ts` (the folio deck route's zip writes nothing into the workspace and `folio deck import` accepts it); `e2e/pptx-export.mjs` (also clicks Folio deck and reads `deck.json`, the pack and the manifest from the download); `pnpm -s typecheck`, `pnpm test`, `pnpm build:web`, and `bash e2e/run-all.sh pptx-export export-pdf chrome-toggles`.

@@ -10,8 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
 import { DECK_EXPORT_FORMAT, EXPORT_FOLIO_TOML, MANIFEST_FILE, packDifferences, packFileKept, parsePackRef, verifyExport, type DeckExportManifest } from "@folio/core";
-import { findWorkspace, loadConfig, readJson, Workspace } from "@folio/server";
-import { listFiles, sha256 } from "./deckexport.js";
+import { findWorkspace, listFiles, loadConfig, readJson, sha256, Workspace } from "@folio/server";
 
 const USAGE = "usage: folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
 

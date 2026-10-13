@@ -70,6 +70,7 @@ export const api = {
   paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
   exportPdf: (deck: string) => downloadFile(`${deck}/export-pdf`, "deck.pdf"),
   exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`, "deck.pptx"),
+  exportFolio: (deck: string) => downloadFile(`${deck}/export-folio`, "deck.folio.zip"),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),

@@ -5,6 +5,9 @@
 - "can we also export the folio deck , e.g. as a exported file with all
   templates it used and its page details, in this case build it and then
   export decks/coni-site-ordering to experiment 56" *(user, 2026-10-13)*
+- "add a option to the download button so that user can download folio deck
+  copies as well" *(user, 2026-10-13)*: the editor's Download menu offers the
+  same archive (see `pptx-export.md`).
 - One file carries the whole deck: its slides, its own files, the template
   pack it is pinned to, and a description of every page, so it can be
   archived beside an experiment and opened again elsewhere exactly as it was.
@@ -62,6 +65,11 @@
   two ways to open it: `folio deck import <file>` into a workspace, or
   unzip and `folio serve <folder>`.
 
+- The editor's Download menu item "Folio deck (.folio.zip)" streams the
+  archive `folio deck export <deck>` makes with no options from
+  `POST /<deck>/export-folio`, as a browser download named
+  `<deck-folder>.folio.zip`. Nothing is written into the workspace.
+
 ### Import
 
 - `folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME]
@@ -101,7 +109,8 @@
 ## Where it lives
 
 Selection rules, the manifest, the README text and the comparisons in
-`packages/core/src/deckexport.ts`; zip writing in
+`packages/core/src/deckexport.ts`; building the zip and the editor's route in
+`packages/server/src/deckexport.ts`; writing it to a file in
 `packages/cli/src/deckexport.ts`, unpacking and installing in
 `packages/cli/src/deckimport.ts`; the free file name is `writeFreshFile` in
 `packages/server/src/pdf.ts`.

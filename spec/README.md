@@ -39,7 +39,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `pack-tools.md` | Import a pptx as a draft pack, merge, scripted edits, export as a zip or a pptx, the version rule, `folio pack guide` |
 | | `editing.md` | What the user may change in the browser, and how a save meets a worker's edit |
 | | `pdf.md` | `folio pdf`: same renderer, canvas size, waiting for figures |
-| | `pptx-export.md` | Editable PowerPoint deck export and the Download format menu |
+| | `pptx-export.md` | Editable PowerPoint deck export and the Download format menu (PDF, PowerPoint, folio deck) |
 | | `shots.md` | `folio shot`: one PNG per slide by id, range, page, change or warning; paginated contact sheets; a slot-box overlay |
 | | `deck-export.md` | `folio deck export`: one zip with the deck, its pack, its hook cache and a manifest of every page; `folio deck import` with sha256 checks |
 | | `vocabulary.md` | The vocabulary bank: the user's words for slide text, one bank per deck inheriting the pack's; FOLIO-VOC-001; user edits recorded; `folio vocab` |

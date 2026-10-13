@@ -10,6 +10,7 @@ import { join, relative } from "node:path";
 import { isToken, parseCursor } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
+import { deckExportRoutes } from "./deckexport.js";
 import { deckRoutes } from "./routes-deck.js";
 import { newDeckRoutes } from "./newdeck.js";
 import { packRoutes } from "./routes-packs.js";
@@ -126,6 +127,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   packRoutes(router, app);
   viewingRoutes(router, app);
   deckRoutes(router, app);
+  deckExportRoutes(router, app);
   options.extraRoutes?.(router, app);
   return router;
 }

@@ -1,4 +1,4 @@
-// The Download menu serves one PowerPoint slide per deck slide without workspace writes.
+// The Download menu serves one PowerPoint slide per deck slide, and the folio deck archive, without workspace writes.
 import { chromium } from "playwright";
 import { createRequire } from "node:module";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -22,7 +22,7 @@ try {
   await page.goto(`${server.base}/${server.token("example-b")}/`, { waitUntil: "load" });
   const trigger = page.getByRole("button", { name: "Download", exact: true });
   await trigger.click();
-  check("the menu offers both formats", await page.getByRole("menuitem", { name: "PDF", exact: true }).count() === 1 && await page.getByRole("menuitem", { name: "PowerPoint (.pptx)" }).count() === 1);
+  check("the menu offers PDF, PowerPoint and the folio deck in that order", JSON.stringify(await page.getByRole("menuitem").allTextContents()) === JSON.stringify(["PDF", "PowerPoint (.pptx)", "Folio deck (.folio.zip)"]), (await page.getByRole("menuitem").allTextContents()).join(", "));
   await page.keyboard.press("Escape");
   check("Escape closes the menu", await page.getByRole("menuitem", { name: "PDF", exact: true }).count() === 0);
   await trigger.click();
@@ -60,7 +60,15 @@ try {
   const media = mediaName && `ppt/media/${mediaName}`;
   const pixels = media ? [Buffer.from(files[media]).readUInt32BE(16), Buffer.from(files[media]).readUInt32BE(20)] : [];
   check("block image is captured at 3x device scale", pixels[0] >= box[2] / 12700 * 4 - 2 && pixels[1] >= box[3] / 12700 * 4 - 2, pixels.join("x"));
-  check("nothing was written to the workspace decks folder", JSON.stringify(readdirSync(folder).sort()) === before);
+  await trigger.click();
+  const folioPromise = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByRole("menuitem", { name: "Folio deck (.folio.zip)" }).click();
+  const folioDownload = await folioPromise;
+  const archive = unzipSync(readFileSync(await folioDownload.path()));
+  const archived = archive["manifest.json"] ? JSON.parse(strFromU8(archive["manifest.json"])) : null;
+  check("folio deck attachment has the deck name", folioDownload.suggestedFilename() === "example-b.folio.zip", folioDownload.suggestedFilename());
+  check("the folio deck zip holds deck.json, the pack and a manifest of every slide", !!archive["decks/example-b/deck.json"] && Object.keys(archive).some((p) => /^templates\/[^/]+\/pack\.json$/.test(p)) && archived?.slides.length === manifest.slides.length, `${Object.keys(archive).length} entries`);
+  check("nothing was written to the workspace decks folder", JSON.stringify(readdirSync(folder).sort()) === before && !readdirSync(server.deckDir("example-b")).some((f) => f.endsWith(".folio.zip")));
 } finally {
   await browser.close();
   await server.stop();

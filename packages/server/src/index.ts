@@ -30,6 +30,7 @@ export * from "./comments/attachments.js";
 export * from "./comments/search.js";
 export * from "./pdf.js";
 export * from "./pptx.js";
+export * from "./deckexport.js";
 export * from "./pptx/deck.js";
 export * from "./pptx/write.js";
 export * from "./questions/service.js";
