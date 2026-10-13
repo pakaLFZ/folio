@@ -268,7 +268,14 @@ check("a column slide shows the arrow with Select and the pen with Pen, never th
 // The current slide in the column is live, so the tools work there ("at < 100% zoom the tools are not
 // working and they directly select stuff", user, 2026-10-13): a click on another slide in view makes it
 // current where it sits, Region draws a box on it, and the Cursor tool edits its text.
-const neighbour = railIds[7];
+const neighbour = await page.evaluate(() => {
+  const scene = document.querySelector("main [data-column-scene]").getBoundingClientRect();
+  const whole = [...document.querySelectorAll("main [data-column-slide]:not([data-current])")].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top >= scene.top && r.bottom <= scene.bottom && el.querySelector(".folio-slide");
+  });
+  return whole[0]?.dataset.columnSlide;
+});
 const topBefore = await page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);
 await page.locator(`main [data-column-slide="${neighbour}"]`).click({ position: { x: 20, y: 20 } });
 await settle(page);
