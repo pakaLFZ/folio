@@ -88,5 +88,5 @@ describe("folio pack export --pptx", () => {
     expect(after.backgrounds).toEqual(before.backgrounds);
     expect(after.tables.default).toMatchObject({ headerFill: "#000000", headerInk: "#FFFFFF", size: 14, rule: before.tables.default.rule });
     expect(after.layouts.title.decorations).toHaveLength(before.layouts.title.decorations.length);
-  });
+  }, 30_000); // zips and unzips the pack's fonts: about 2 s alone, past the 5 s default under a full parallel run
 });

@@ -2,7 +2,7 @@
  * The running server's state: workspace, hub, one manifest per deck, the lazy
  * watchers, and the publishing of every change as a stream event.
  */
-import { watch, type FSWatcher } from "chokidar";
+import { watchTree, type TreeWatcher } from "./treewatch.js";
 import { summarize } from "@folio/core";
 import { join } from "node:path";
 import { relative } from "./posixpath.js";
@@ -26,8 +26,8 @@ export class FolioApp {
   /** What each open editor tab shows, in memory only. */
   readonly viewing = new ViewingRegistry();
   private readonly watchers: LazyWatchers;
-  private packWatcher: FSWatcher | null = null;
-  private deckWatcher: FSWatcher | null = null;
+  private packWatcher: TreeWatcher | null = null;
+  private deckWatcher: TreeWatcher | null = null;
   private readonly listeners: Listener[] = [];
 
   /**
@@ -141,7 +141,7 @@ export class FolioApp {
     this.emit(store.token, "order", { order: store.slideIds(), title: store.deck.title });
   }
 
-  private startDeckWatcher(token: string): FSWatcher | null {
+  private startDeckWatcher(token: string): TreeWatcher | null {
     const store = this.workspace.decks.get(token);
     if (!store) return null;
     this.manifestOf(store);
@@ -160,7 +160,7 @@ export class FolioApp {
    * deck that uses the changed pack.
    */
   watchPacks(): void {
-    this.packWatcher = watch(this.config.templatesDir, { ignoreInitial: true, depth: 4, ignored: (p) => /__pycache__|\.tmp$/.test(p) });
+    this.packWatcher = watchTree(this.config.templatesDir, { ignoreInitial: true, depth: 4, ignored: (p) => /__pycache__|\.tmp$/.test(p) });
     let timer: NodeJS.Timeout | null = null;
     const changed = new Set<string>();
     this.packWatcher.on("all", (_event, path) => {

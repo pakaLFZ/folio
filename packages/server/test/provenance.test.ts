@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { SlideSpec } from "@folio/core";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
+import { toPosix } from "../src/posixpath.js";
 import { adoptCached, callOfTrace, directJob, dropFresh, matchesTrace, runDirect, workspaceCache } from "../src/hooks/direct.js";
 import { runSpawn } from "../src/hooks/runner.js";
 import { HookService } from "../src/hooks/service.js";
@@ -156,7 +157,7 @@ describe.skipIf(!python)("traced hook outputs", () => {
     expect(await service.idle(store.token, 20_000)).toEqual([]);
     const shown = slotTrace(store, "s001", "fig:a");
     expect(shown.trace?.box).toEqual({ w: 180, h: 90 });
-    expect(shown).toMatchObject({ state: "traced", phase: "ok", command: `folio hook run p/png --inputs ${join(store.stateDir, "hooks", `${shown.trace?.key}.json`)} --fresh --out ${shown.trace?.key}.png` });
+    expect(shown).toMatchObject({ state: "traced", phase: "ok", command: `folio hook run p/png --inputs ${toPosix(join(store.stateDir, "hooks", `${shown.trace?.key}.json`))} --fresh --out ${shown.trace?.key}.png` });
     service.close();
     await app.close();
   });

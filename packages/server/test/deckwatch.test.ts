@@ -77,6 +77,9 @@ describe("the workspace channel", () => {
       const edited = await w.next("deck.changed", (s) => s.data.title === "First");
       expect(Date.parse(edited.data.editedAt!)).toBeGreaterThan(Date.now() - 10_000);
 
+      mkdirSync(join(w.root, "decks/talk/slides"), { recursive: true });
+      writeFileSync(join(w.root, "decks/talk/slides/s001.json"), "{}");
+      await w.next("deck.changed", (s) => s.data.token === store.token);
       renameSync(join(w.root, "decks/talk"), join(w.root, "moved-away"));
       expect((await w.next("deck.removed")).data.token).toBe(store.token);
       expect(w.app.workspace.decks.has(store.token)).toBe(false);

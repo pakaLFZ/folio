@@ -64,5 +64,5 @@ describe("POST /<deck>/export-folio", () => {
       server.close();
       await app.close();
     }
-  });
+  }, 30_000); // zips the pack's fonts and unzips them again: about 3.5 s alone, past the 5 s default under a full parallel run
 });

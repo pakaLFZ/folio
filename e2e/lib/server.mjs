@@ -6,8 +6,9 @@
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const repo = new URL("../..", import.meta.url).pathname;
+export const repo = fileURLToPath(new URL("../..", import.meta.url));
 export const bin = join(repo, "packages/cli/bin/folio.mjs");
 const fixtures = join(repo, "e2e/fixtures/decks");
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

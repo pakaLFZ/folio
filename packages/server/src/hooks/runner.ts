@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { execa } from "execa";
 import { checkHookOutput, expectedPixels, parseHookStdout, pngSize, type HookDef, type Job, type RunRecord } from "@folio/core";
 import { atomicWrite, formatJson } from "../fsutil.js";
+import { killTree } from "./killtree.js";
 import { hookEnv } from "./runtime.js";
 import { figurePath, hooksDir, OUTPUT_EXT, type HookCache } from "./state.js";
 import { writeTrace, type TraceContext } from "./trace.js";
@@ -128,11 +129,7 @@ export async function runSpawn(o: RunOptions): Promise<RunRecord> {
   let ended: "timeout" | "cancelled" | null = null;
   const killGroup = (why: "timeout" | "cancelled") => {
     ended ??= why;
-    try {
-      process.kill(-child.pid!, "SIGKILL");
-    } catch {
-      /* already gone */
-    }
+    killTree(child.pid);
   };
   const timer = setTimeout(() => killGroup("timeout"), o.hook.timeout * 1000);
   o.signal.addEventListener("abort", () => killGroup("cancelled"), { once: true });

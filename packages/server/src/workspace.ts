@@ -124,9 +124,10 @@ export class Workspace {
    */
   findDeck(key: string): DeckStore | undefined {
     if (this.decks.has(key)) return this.decks.get(key);
+    const wanted = toPosix(key).replace(/\/+$/, "");
     for (const store of this.decks.values()) {
       const dir = toPosix(store.dir);
-      if (dir === key || dir.endsWith(`/${key.replace(/\/+$/, "")}`)) return store;
+      if (dir === wanted || dir.endsWith(`/${wanted}`)) return store;
     }
     return undefined;
   }

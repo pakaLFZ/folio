@@ -6,7 +6,7 @@
  * folder. The pack keeps its version: a layout added or changed in place
  * removes nothing a slide names, so every `name@version` pin stays valid.
  */
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { relative } from "./posixpath.js";
 import { applyPromoteEdits, promotedSlidePatch, promoteOverrides, slideRoot, type PromoteTarget } from "@folio/core";
 import type { DeckStore } from "./deckstore.js";
@@ -78,7 +78,7 @@ export async function promoteSlide(workspace: Workspace, store: DeckStore, id: s
   const target = targetOf(workspace, loaded, root.layout, req);
   if (typeof target === "string") return { ok: false, status: 422, reason: target };
   const users = "into" in target ? layoutUsers(workspace, loaded.pack.name, root.layout).length : 1;
-  if (!resolve(loaded.dir, "pack.json").startsWith(resolve(workspace.config.templatesDir) + "/")) return { ok: false, status: 422, reason: `pack ${loaded.pack.name} lives outside the workspace's templates folder; folio writes only inside it` };
+  if (!resolve(loaded.dir, "pack.json").startsWith(resolve(workspace.config.templatesDir) + sep)) return { ok: false, status: 422, reason: `pack ${loaded.pack.name} lives outside the workspace's templates folder; folio writes only inside it` };
   try {
     await writePack(loaded.dir, [...workspace.decks.values()], (handle) => {
       const built = promoteOverrides(handle.raw, handle.pack ?? loaded.pack, root.layout, root.props, target);

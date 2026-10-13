@@ -5,6 +5,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, normalize, resolve, sep } from "node:path";
+import { pipeline } from "node:stream";
 
 export type Handler = (req: IncomingMessage, res: ServerResponse, params: Record<string, string>, url: URL) => Promise<void> | void;
 
@@ -126,6 +127,8 @@ export function sendFile(res: ServerResponse, root: string, rel: string, immutab
     "content-length": String(statSync(full).size),
     "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
   });
-  createReadStream(full).pipe(res);
+  // pipeline, not pipe: a response closed early also closes the file, which on Windows otherwise
+  // stays open and blocks moving its folder (a resolved comment's attachments).
+  pipeline(createReadStream(full), res, () => {});
   return true;
 }

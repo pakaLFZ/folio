@@ -174,7 +174,7 @@ await card(fourth.id).locator("a").first().click();
 const chatOpen = await page.locator('aside[aria-label="Comment chat"]').isVisible();
 check("a plain click still opens the card", chatOpen, `chat open: ${chatOpen}`);
 
-const b = decks.find((d) => d.dir.endsWith("/decks/example-b"));
+const b = decks.find((d) => d.dir === server.deckDir("example-b"));
 await post(`${b.token}/comments`, { slide: "s001", region: [25, 110, 440, 100], marks: [], text: "A card from the second deck." });
 const decksOf = new Map((await (await fetch(`${base}/api/inbox?view=all`)).json()).rows.map((r) => [r.id, r.deck]));
 const boardCount = async (scope) => (await (await fetch(`${base}/api/inbox?view=board${scope ? `&scope=${scope}` : ""}`)).json()).rows.length;
