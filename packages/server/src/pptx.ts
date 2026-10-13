@@ -8,7 +8,7 @@ import { deckOr404 } from "./routes-deck.js";
 import { sendProblem, type Router } from "./httpkit.js";
 import { openPrintPage } from "./pdf.js";
 
-export interface PptxExport { bytes: Uint8Array; file: string; slides: number; approximations: string[] }
+export interface PptxExport { bytes: Uint8Array; file: string; slides: number; approximations: string[]; drafts: string[] }
 
 type Locator = import("playwright").Locator;
 type SlotProps = Pack["layouts"][string]["slots"][string];
@@ -118,7 +118,7 @@ export async function renderedSlots(page: import("playwright").Page, pack: Pack,
     const props = resolveAliases(root.props, layout.aliases);
     for (const [name, slot] of Object.entries(layout.slots)) {
       const value = props[name];
-      if (value === null || value === undefined || value === "") continue;
+      if (value === null || value === undefined || value === "" || slot.draft) continue;
       const target = page.locator(`section[data-slide="${slide.id}"] [data-slot="${name}"]`);
       if (!await target.count()) continue;
       const key = `${slide.id}/${name}`;
@@ -146,7 +146,7 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
   try {
     const rendered = await renderedSlots(page, loaded.pack, slides);
     const result = writeDeckPptx(loaded.pack, loaded.dir, store.dir, slides, rendered);
-    return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`) };
+    return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`) };
   } finally { await page.close(); }
 }
 
@@ -164,6 +164,7 @@ export function pptxRoutes(router: Router, app: FolioApp, exportPptx: (store: De
         "x-folio-file": output.file,
         "x-folio-slides": String(output.slides),
         "x-folio-approximations": String(output.approximations.length),
+        "x-folio-drafts": String(output.drafts.length),
       });
       res.end(output.bytes);
     } catch (error) { sendProblem(res, 500, "PowerPoint export failed", (error as Error).message.split("\n")[0]!); }

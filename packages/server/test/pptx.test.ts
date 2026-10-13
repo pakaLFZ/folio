@@ -51,6 +51,18 @@ describe("deck PowerPoint writer", () => {
     expect(xml(files, "[Content_Types].xml")).toContain("presentationml.slide+xml");
     expect(result.approximations).toEqual([]);
   });
+  it("leaves a draft shape out of the slide and reports it, keeping a final one", () => {
+    const slide = makeSlideSpec("blank", {
+      overrides: { slots: { "shape:a": { role: "shape", box: [100, 120, 200, 80], draft: true }, "shape:b": { role: "shape", box: [100, 220, 200, 80] } } },
+      "shape:a": { kind: "rect", text: "DRAFTBOX" },
+      "shape:b": { kind: "rect", text: "FINALBOX" },
+    });
+    const result = writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }]);
+    const part = xml(unzipSync(result.bytes), "ppt/slides/slide1.xml");
+    expect(part).not.toContain("DRAFTBOX");
+    expect(part).toContain("FINALBOX");
+    expect(result.drafts).toEqual([{ slide: "s001", slot: "shape:a" }]);
+  });
   it("embeds a rendered figure as a picture and lists the approximation", () => {
     const layout = Object.entries(pack.layouts).find(([, l]) => Object.values(l.slots).some((s) => s.role === "figure"))!;
     const figure = Object.entries(layout[1].slots).find(([, s]) => s.role === "figure")![0];

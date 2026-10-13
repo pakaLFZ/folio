@@ -27,10 +27,10 @@
 - **How a draft looks.** In Edit and in the rail's thumbnails a draft is
   drawn at 60% opacity, with a 1 px dashed grey outline 3 pt outside its box
   and a small "DRAFT" tag over its top-left corner. In View, on the print
-  page (the PDF, Export PDF) and in `folio shot` it is not drawn at all;
-  `folio shot --drafts` (or `--marks`) draws it with the draft look. A
-  draft is not measured on the print page, so it brings no overflow warning
-  to `folio check`.
+  page (the PDF, Export PDF), in `folio shot` and in `folio pptx` it is not
+  drawn at all; `folio shot --drafts` (or `--marks`) draws it with the draft
+  look. A draft is not measured on the print page, so it brings no overflow
+  warning to `folio check`.
 - **Draft or Final.** The Shape and Text box popovers open with a Draft /
   Final toggle. With an item selected it marks that item (one write: the
   field set, or removed for Final); with nothing selected it sets whether

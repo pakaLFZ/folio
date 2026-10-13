@@ -8,10 +8,11 @@ import { writePptx } from "./write.js";
 
 export interface DeckSlide { id: string; spec: SlideSpec }
 export interface Approximation { slide: string; slot: string; reason: string }
-export interface DeckPptx { bytes: Uint8Array; approximations: Approximation[] }
+export interface DraftLeftOut { slide: string; slot: string }
+export interface DeckPptx { bytes: Uint8Array; approximations: Approximation[]; drafts: DraftLeftOut[] }
 export interface RenderedSlot { png?: Uint8Array; text?: string; box?: Box; table?: { columns: string[]; rows: string[][] } }
 export type RenderedSlots = Record<string, RenderedSlot>;
-interface Context { pack: Pack; deckDir: string; files: Record<string, Uint8Array>; rels: { id: string; type: string; target: string }[]; shapes: string[]; next: number; slide: string; approximations: Approximation[]; rendered: RenderedSlots }
+interface Context { pack: Pack; deckDir: string; files: Record<string, Uint8Array>; rels: { id: string; type: string; target: string }[]; shapes: string[]; next: number; slide: string; approximations: Approximation[]; drafts: DraftLeftOut[]; rendered: RenderedSlots }
 const xfrm = (b: Box) => `<a:xfrm><a:off x="${emu(b[0])}" y="${emu(b[1])}"/><a:ext cx="${emu(b[2])}" cy="${emu(b[3])}"/></a:xfrm>`;
 const color = (v: string, pack?: Pack, ink = "#000000") => {
   const raw = pack ? cssColor(v, pack.colors, ink) : v;
@@ -119,6 +120,7 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
   for (const [name, slot] of Object.entries(layout.slots)) {
     const value = props[name];
     if (value === null || value === undefined || value === "") continue;
+    if (slot.draft) { c.drafts.push({ slide: slide.id, slot: name }); continue; }
     const rendered = c.rendered[`${slide.id}/${name}`];
     const box = rendered?.box ?? slot.box;
     const t = texts.get(name);
@@ -151,9 +153,10 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
 export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slides: DeckSlide[], rendered: RenderedSlots = {}): DeckPptx {
   const files = unzipSync(writePptx(pack, packDir));
   const approximations: Approximation[] = [];
+  const drafts: DraftLeftOut[] = [];
   const names = Object.entries(pack.layouts).flatMap(([name, l]) => [name, ...Object.keys(pack.backgrounds).filter((b) => b !== l.background).map((b) => `${name} ${b}`)]);
   for (const [i, slide] of slides.entries()) {
-    const c: Context = { pack, deckDir, files, rels: [], shapes: [], next: 2, slide: slide.id, approximations, rendered };
+    const c: Context = { pack, deckDir, files, rels: [], shapes: [], next: 2, slide: slide.id, approximations, drafts, rendered };
     const part = writeSlide(c, slide);
     files[`ppt/slides/slide${i + 1}.xml`] = strToU8(part.xml);
     files[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = strToU8(rels([{ id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${names.indexOf(part.layout) + 1}.xml` }, ...c.rels]));
@@ -164,5 +167,5 @@ export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slid
   const extensions = [...new Set(Object.keys(files).filter((p) => p.startsWith("ppt/media/")).map((p) => extname(p).slice(1)))];
   put("[Content_Types].xml", contentTypes(names.length, extensions).replace("</Types>", `${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("")}</Types>`));
   put("docProps/app.xml", strFromU8(files["docProps/app.xml"]!).replace("<Slides>0</Slides>", `<Slides>${slides.length}</Slides>`));
-  return { bytes: zipSync(files), approximations };
+  return { bytes: zipSync(files), approximations, drafts };
 }

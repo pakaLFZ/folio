@@ -15,6 +15,7 @@
 - Code blocks are captured from the print page as high-resolution pictures with source in PowerPoint alt text. Text, card and callout blocks export as editable text runs with run properties (`rich-text.md`). *Superseded 2026-10-13: every block used to be a picture.*
 - The server sends PPTX bytes as an attachment from `POST /<deck>/export-pptx`, without creating a deck file.
 - Any object represented by a rendered picture instead of a native object is named in the export report.
+- A draft (`spec/slides/drafts.md`) is left out of the pptx export, like the print page and `folio shot`: never a slide object, never an approximation. `folio pptx` reports each as `left out: <slide>/<slot> (draft)`.
 
 ## Never
 
@@ -35,4 +36,4 @@
 
 ## Checks
 
-PPTX unit and structural tests; `packages/cli/test/deck-download.test.ts` (the folio deck route's zip writes nothing into the workspace and `folio deck import` accepts it); `e2e/pptx-export.mjs` (also clicks Folio deck and reads `deck.json`, the pack and the manifest from the download); `pnpm -s typecheck`, `pnpm test`, `pnpm build:web`, and `bash e2e/run-all.sh pptx-export export-pdf chrome-toggles`.
+PPTX unit and structural tests (including a draft shape left out of the slide XML while a final one is present); `packages/cli/test/deck-download.test.ts` (the folio deck route's zip writes nothing into the workspace and `folio deck import` accepts it); `e2e/pptx-export.mjs` (also clicks Folio deck and reads `deck.json`, the pack and the manifest from the download); `pnpm -s typecheck`, `pnpm test`, `pnpm build:web`, and `bash e2e/run-all.sh pptx-export export-pdf chrome-toggles`.

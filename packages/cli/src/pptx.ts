@@ -16,6 +16,7 @@ export async function pptxCommand(args: string[]): Promise<number> {
     writeFileSync(path, output.bytes);
     process.stdout.write(`wrote ${path} (${output.slides} slides)\n`);
     for (const line of output.approximations) process.stdout.write(`picture: ${line}\n`);
+    for (const line of output.drafts) process.stdout.write(`left out: ${line} (draft)\n`);
     if (pending.length) process.stdout.write(`figures still drawing: ${pending.join(", ")}\n`);
     return 0;
   });
