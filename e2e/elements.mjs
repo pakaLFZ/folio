@@ -2,7 +2,8 @@
 // workspace with a three-slide nus-icl deck: a table selected on s001 and copied with Ctrl+C is pasted with
 // Ctrl+V on s002 as an added table 12 pt along; the figure of s002 cut with Ctrl+X is cleared (its slot stays in
 // the layout); a shape deleted from the right-click menu is gone; a right drag pans and opens no menu; Ctrl+C
-// inside text copies the words, not the element. Every step is asserted on the slide files on disk.
+// inside text copies the words, not the element; repeated clicks inside a text box keep it selected, a click on the
+// empty slide deselects, and the Region tool stays chosen through single clicks. Every step is asserted on the slide files on disk.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -27,6 +28,8 @@ folio("new", "decks/d", "--template", "plot-note");
 writeFileSync(join(root, "decks/d/plot.svg"), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect width="100" height="60" fill="#36a"/></svg>');
 patch("s002", { title: "A plot", "fig:a": "plot.svg" });
 folio("shape", "add", "decks/d/s002", "rect", "--box", "700,420,120,60");
+folio("new", "decks/d", "--template", "blank");
+folio("text", "add", "decks/d/s003", "--box", "100,100,300,80", "--text", "Words in a box");
 const props = (slide) => JSON.parse(readFileSync(join(root, `decks/d/slides/${slide}.json`), "utf8")).elements.s.props;
 const slots = (slide) => props(slide).overrides?.slots ?? {};
 
@@ -90,6 +93,26 @@ await page.keyboard.press(`${mod}+c`);
 const words = await page.evaluate(() => navigator.clipboard.readText());
 const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("folio.element-clip") ?? "null")?.name);
 check("Ctrl+C inside text copies the words, not the element", words.trim() === "A plot" && kept === "fig:a", `clipboard "${words}", element copy ${kept}`);
+
+await page.goto(`${editor}s003`, { waitUntil: "load" });
+await still(page);
+const selected = () => page.evaluate(() => [...document.querySelectorAll("[data-element-selected],[data-shape-selected]")].map((e) => e.getAttribute("data-element-selected") ?? e.getAttribute("data-shape-selected")).join(",") || "none");
+const inBox = await page.locator('main [data-slot="text:a"] .folio-text').boundingBox();
+const stays = [];
+for (let i = 0; i < 3; i++) {
+  await page.mouse.click(inBox.x + 20 + i * 20, inBox.y + 6);
+  await settle(page);
+  stays.push(await selected());
+}
+check("repeated single clicks inside a text box keep it selected (bug 2026-10-13)", stays.every((k) => k === "text:a"), stays.join(" "));
+const blank = await page.locator("main .folio-slide").boundingBox();
+await page.mouse.click(blank.x + blank.width * 0.8, blank.y + blank.height * 0.8);
+await settle(page);
+check("a click on the empty slide deselects", (await selected()) === "none", await selected());
+await page.getByRole("radio", { name: /^Region/ }).click();
+for (const [fx, fy] of [[0.7, 0.7], [0.2, 0.2], [0.6, 0.3]]) await page.mouse.click(blank.x + blank.width * fx, blank.y + blank.height * fy);
+await settle(page);
+check("the Region tool stays chosen through single clicks on the slide", (await page.locator('[aria-label="Comment tool"] [aria-checked="true"]').getAttribute("title"))?.startsWith("Region"), await page.locator('[aria-label="Comment tool"] [aria-checked="true"]').getAttribute("title"));
 
 await browser.close();
 await server.stop();

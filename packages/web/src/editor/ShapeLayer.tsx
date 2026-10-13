@@ -152,7 +152,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const unit = 1 / ((env.scale ?? 1) * PX_PER_PT);
   const context = (drag: Drag): SnapContext => ({ targets: snapTargets(boxes.filter(([name]) => drag.kind === "draw" || name !== drag.name).map(([, b]) => b), env.pack.canvas), tol: SNAP_PX * unit });
   const { drag, begin } = useShapeDrag(svg, store, env.pack, id, context);
-  useDeselectOutside(store, state.selectedSlot !== null && items.some((s) => s.name === state.selectedSlot));
+  useDeselectOutside(store, state.selectedSlot !== null);
   if (state.mode !== "edit" || !id) return null;
   const tool = state.shapeTool ? (state.shapeNext?.kind ?? "rect") : state.textTool ? "text" : null;
   const shown = drag ? preview(drag, items, context(drag)) : null;
@@ -170,17 +170,23 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   );
 }
 
-/** A press anywhere on the slide outside a shape, a text box's edge or the handles deselects the item. */
-function useDeselectOutside(store: DeckStore, itemSelected: boolean): void {
+/**
+ * A left press on the slide outside every element (no slot, shape hit area
+ * or handle) deselects the selected element. A press inside an element
+ * leaves the selection to that element: a click inside a text box that
+ * already holds the caret keeps it selected, since no new focus selects it
+ * again (the bug of 2026-10-13, spec/slides/drawing.md).
+ */
+function useDeselectOutside(store: DeckStore, selected: boolean): void {
   useEffect(() => {
-    if (!itemSelected) return;
+    if (!selected) return;
     const down = (e: PointerEvent) => {
       const target = e.target as Element | null;
-      if (target?.closest(".folio-slide") && !target.closest("[data-shape-hit],[data-shape-handle]")) store.set((s) => ({ ...s, selectedSlot: null }));
+      if (e.button === 0 && target?.closest("main .folio-slide") && !target.closest("[data-slot],[data-shape-hit],[data-shape-handle]")) store.set((s) => ({ ...s, selectedSlot: null }));
     };
     addEventListener("pointerdown", down, true);
     return () => removeEventListener("pointerdown", down, true);
-  }, [store, itemSelected]);
+  }, [store, selected]);
 }
 
 /** The frame of a selected slot that is not a shape or text box. */
