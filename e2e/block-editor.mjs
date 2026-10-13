@@ -2,8 +2,9 @@
 // slide on the built-in plain pack. The Text box tool's popover lists the pack's block styles; with Card picked a
 // drag draws block:a in style card, the caret is in it and what is typed is saved; with Code and rust picked a
 // drag draws block:b holding rust code, a click opens its text area and leaving it saves the code with its
-// language; the selected block's popover changes its style; Escape then Delete removes it. Every step is
-// asserted on the slide file on disk.
+// language; the selected block's popover changes its style; Escape then Delete removes it. With the CPU slowed
+// six times, a block and a text box each take every character typed straight after the drag's release. Every
+// step is asserted on the slide file on disk.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -86,6 +87,24 @@ await page.evaluate(() => document.activeElement?.blur());
 await page.keyboard.press("Delete");
 const gone = await until(() => !slots()["block:b"] && !("block:b" in props()));
 check("Delete removes the selected block's slot and its content", !!gone, JSON.stringify(Object.keys(slots())));
+
+const cdp = await page.context().newCDPSession(page);
+await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+for (const [label, x, prefix] of [["a block", 620, "block:"], ["a text box", 780, "text:"]]) {
+  await page.keyboard.press("Escape");
+  await page.getByRole("radio", { name: "Text box", exact: true }).click();
+  await pick("Block style", prefix === "block:" ? "Card" : "Text box");
+  const before = new Set(Object.keys(slots()));
+  await drag([x, 300], [x + 120, 400]);
+  await page.keyboard.type("Typed at once");
+  const slot = await until(() => Object.keys(slots()).find((k) => k.startsWith(prefix) && !before.has(k)), 15000);
+  const box = page.locator(`main [data-slot="${slot}"] .folio-text`);
+  await until(async () => (await box.count()) && (await box.innerText()).trim().length >= "Typed at once".length - 1, 15000);
+  await page.keyboard.press("Control+s");
+  const got = await until(() => props()[slot], 15000);
+  check(`under a 6x slower CPU, ${label} keeps every character typed straight after the release`, got === "Typed at once", JSON.stringify(got));
+}
+await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 
 await browser.close();
 await server.stop();
