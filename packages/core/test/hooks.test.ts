@@ -109,6 +109,13 @@ describe("the hook response", () => {
     expect(w?.code).toBe("FOLIO-HOOK-012");
     expect(w?.message).toContain('it printed no {"text": "..."} line');
   });
+  it("names the cost and the fix for an unconfigured runtime (FOLIO-HOOK-006)", () => {
+    const record: RunRecord = { key: "k", kind: "text", hook: "chem", stamp: "chem@1:abc", deck: "d", slide: "s001", slot: "note", inputs: "CO2", status: "runtime", exit: null, seconds: 0, stderrTail: "", warnings: [], detail: "python", at: AT };
+    const [w] = hookWarnings(record, { ...where, slot: "note" }, AT);
+    expect(w?.code).toBe("FOLIO-HOOK-006");
+    expect(w?.message).toContain("until it is, each hooked slot falls back to what it was given as written (a text slot shows its raw text)");
+    expect(w?.message).toContain('Add it to folio.local.toml beside folio.toml: [runtimes] python = "<path to a Python 3 with matplotlib>"');
+  });
 });
 
 describe("what a hooked text slot shows", () => {
