@@ -26,7 +26,7 @@ export function useQuestionFocus(): [string | null, (id: string | null) => void]
     const url = new URL(location.href);
     if (id) url.searchParams.set("question", id);
     else url.searchParams.delete("question");
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
   }, []);
   return [focus, setFocus];
 }

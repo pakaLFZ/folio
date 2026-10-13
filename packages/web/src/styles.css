@@ -314,6 +314,40 @@
     }
   }
 
+  .page {
+    transition: opacity 120ms var(--ease);
+  }
+
+  .page-away {
+    position: fixed;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 120ms var(--ease), visibility 0s linear 120ms;
+  }
+
+  .page-in {
+    animation: page-in 120ms var(--ease);
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page,
+    .page-away {
+      transition: none;
+    }
+
+    .page-in {
+      animation: none;
+    }
+  }
+
   .mode-pill[data-rail="open"] {
     left: calc(var(--panel-inset) + var(--rail-w) + var(--gutter));
   }

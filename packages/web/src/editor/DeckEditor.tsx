@@ -134,8 +134,9 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
 function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   const state = useDeck(store);
   const [fontsReady, setFontsReady] = useState(false);
+  const [since] = useState(() => boot.cursor);
   useEffect(() => void (pack && installPackFonts(pack).then(() => setFontsReady(true))), [pack]);
-  useEffect(() => subscribe([state.token], (m) => store.apply(m)), [store, state.token]);
+  useEffect(() => subscribe([state.token], (m) => store.apply(m), since), [store, state.token, since]);
   useEffect(() => {
     const off = onStatus((connected) => store.set((s) => ({ ...s, connected })));
     return () => void off();
@@ -144,7 +145,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
     if (state.current) void store.ensure(state.current);
     const url = new URL(location.href);
     if (state.current) url.searchParams.set("slide", state.current);
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
   }, [state.current, state.manifest, store]);
   useKeys(store);
   useSlideKeys(store);

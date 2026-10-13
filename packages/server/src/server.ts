@@ -40,19 +40,23 @@ function pageHtml(prefix: string, boot: Record<string, unknown>): string {
 }
 
 /**
- * The bootstrap of a deck page: manifest, pack and the first slides.
+ * The bootstrap of a deck page: manifest, pack, the first slides and the slide
+ * the address opens on.
  *
  * @param app - the server state.
  * @param token - the deck token.
+ * @param opening - the `?slide=` the page opens on, read with the first slides.
  * @returns the object, or null when no deck has that token.
  */
-function deckBoot(app: FolioApp, token: string): Record<string, unknown> | null {
+function deckBoot(app: FolioApp, token: string, opening: string | null): Record<string, unknown> | null {
   const store = app.workspace.decks.get(token);
   if (!store) return null;
   const cursor = app.hub.cursorOf([token]);
   const slides = app.freshManifest(store);
   const loaded = app.workspace.packOf(store);
-  const first = slides.slice(0, FIRST_SLIDES).map((s) => store.readSlide(s.id));
+  const ids = slides.slice(0, FIRST_SLIDES).map((s) => s.id);
+  if (opening && !ids.includes(opening) && slides.some((s) => s.id === opening)) ids.push(opening);
+  const first = ids.map((id) => store.readSlide(id));
   const hooks = loaded ? Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs }])) : {};
   const dir = relative(app.config.root, store.dir);
   return { view: "deck", cursor, deck: { token, title: store.deck.title, template: store.deck.template, slides, dir }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
@@ -97,6 +101,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   };
   router.on("GET", "/", (_req, res) => page(res, { view: "landing" }));
   router.on("GET", "/inbox", (_req, res) => page(res, inboxBoot(app)));
+  router.on("GET", "/inbox/boot", (_req, res) => sendJson(res, 200, { ...inboxBoot(app), root: `${options.prefix}/` }));
   streamRoutes(router, app);
   router.on("GET", "/assets/*rest", (_req, res, p) => {
     if (!sendFile(res, join(WEB_DIST, "assets"), p.rest!, true)) sendProblem(res, 404, "No such asset", p.rest!);
@@ -105,10 +110,15 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     res.writeHead(301, { location: `${options.prefix}/${p.deck}/` });
     res.end();
   });
-  router.on("GET", "/:deck/", (_req, res, p) => {
-    const boot = isToken(p.deck!) ? deckBoot(app, p.deck!) : null;
+  router.on("GET", "/:deck/", (_req, res, p, url) => {
+    const boot = isToken(p.deck!) ? deckBoot(app, p.deck!, url.searchParams.get("slide")) : null;
     if (boot) page(res, boot);
     else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/; open / for the list.`);
+  });
+  router.on("GET", "/:deck/boot", (_req, res, p, url) => {
+    const boot = isToken(p.deck!) ? deckBoot(app, p.deck!, url.searchParams.get("slide")) : null;
+    if (boot) sendJson(res, 200, { ...boot, root: `${options.prefix}/` });
+    else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/.`);
   });
   apiRoutes(router, app);
   packRoutes(router, app);
