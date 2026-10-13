@@ -14,6 +14,7 @@
 - "U can add a new collapsable at slide tab to show voca bank"
   *(user, 2026-10-13)*.
 - "And better the voca bank is editable by user" *(user, 2026-10-13)*.
+- "vocab check dont leave reddot on page" *(user, 2026-10-13)*.
 - The format is the bank the user already keeps: a "Use | Never | Since"
   word table, phrasing rules, an abstract structure with sentence frames and
   a worked example, and a dated log of the user's edits.
@@ -65,6 +66,11 @@
   warning flow: "s004/note uses "pocket"; the vocabulary bank says use "the
   SC the H passes through" (2026-10-10, user: "consider change pocket to
   cavity"))". It never refuses a write and never rewrites text.
+- **No red dot.** FOLIO-VOC-001 never puts the red dot on a slide in the
+  editor's rail; any other failure on the same slide still does. It stays
+  in `folio check`, `folio status`, `folio prompt` and `folio shot` for
+  agents: a shot's `--json` counts and its sheet caption count it as a
+  warning (the caption is read by agents, not the user's page).
 - **Agents read it automatically.** `folio prompt <deck>` ends with a
   "Vocabulary" section: the resolved word table, the phrasing rules and the
   abstract frames (every section but the edit log), and how to log what the
@@ -143,7 +149,8 @@ rendering, file edits), `vocabwarn.ts` (FOLIO-VOC-001, the text edits of a
 patch, coalescing), `warnings.ts`; `packages/core/src/vocabedit.ts`, `vocabops.ts` (one change, shared by the
 editor and the CLI); `packages/server/src/vocab.ts` (bank files, layers,
 edit records), `routes-vocab.ts`, `checks.ts`, `routes-deck.ts`, `app.ts`;
-`packages/web/src/editor/VocabularyBank.tsx`, `TemplateManager.tsx`;
+`packages/web/src/editor/VocabularyBank.tsx`, `TemplateManager.tsx`,
+`packages/web/src/warnings/useWarnings.ts` (`marksRail`);
 `packages/cli/src/vocabcmds.ts`, `deckcmds.ts` (prompt);
 `templates/nus-icl/vocabulary.md`, `packages/server/packs/plain/vocabulary.md`;
 `docs/warnings.md`.
@@ -156,7 +163,8 @@ and multi-word terms; edit coalescing); `e2e/vocab.mjs` (a deck inherits the
 pack bank; a slide with "pocket" gets FOLIO-VOC-001; `folio vocab add` adds a
 word and the warning follows; an editor text edit appears in `folio vocab
 edits`; `folio prompt` holds the bank; the Slide tab's section is closed
-by default and opens on a word of the nus-icl bank; a Never cell edited
+by default and opens on a word of the nus-icl bank; a slide whose only
+finding is FOLIO-VOC-001 has no rail dot, and one that also overflows has; a Never cell edited
 there changes the deck's file and the warning follows; a word added there;
 an inherited word deleted there becomes a drop line, the pack's file
 untouched).

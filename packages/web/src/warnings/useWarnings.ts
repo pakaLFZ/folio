@@ -2,7 +2,8 @@
  * Warnings in the browser: the server's list, kept live, and the live view's
  * line measurements and render failures sent back so `folio status` and
  * `check` show what the browser shows. The slide ids with an active failure
- * mark the rail; reviewing and acknowledging warnings themselves is `folio
+ * mark the rail, except a vocabulary warning (FOLIO-VOC-001), which is for
+ * agents only ("vocab check dont leave reddot on page", user 2026-10-13); reviewing and acknowledging warnings themselves is `folio
  * check` and `folio ack`.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +23,9 @@ export interface WarningsModel {
  * @returns true for active warnings.
  */
 export const active = (w: FolioWarning) => w.state !== "absent" && !w.ack;
+
+/** Whether a warning puts the red dot on its slide in the rail: an active failure that is not about vocabulary. */
+export const marksRail = (w: FolioWarning) => w.kind === "fail" && w.source !== "vocabulary";
 
 /**
  * Follow a deck's warnings.
@@ -60,7 +64,7 @@ export function useWarnings(store: DeckStore): WarningsModel {
   }, [state.overflow, state.renderErrors, state.slides, token]);
   return useMemo(() => {
     const all = Object.values(bySlide).flat().filter(active);
-    const warned = new Set(all.filter((w) => w.kind === "fail").map((w) => w.location.slide));
+    const warned = new Set(all.filter(marksRail).map((w) => w.location.slide));
     return { warned };
   }, [bySlide]);
 }

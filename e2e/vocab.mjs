@@ -4,7 +4,8 @@
 // wrote the text before; `folio prompt` ends with the bank; the Slide tab's Vocabulary bank section is closed by
 // default and opens on a word of the nus-icl bank; a Never cell edited there writes the deck's own file and the
 // warning follows; a word added there lands in the file; an inherited word deleted there becomes a drop line
-// while the pack's file stays byte for byte.
+// while the pack's file stays byte for byte. A slide whose only finding is FOLIO-VOC-001 has no red rail dot
+// (user: "vocab check dont leave reddot on page"); an overflowing slide keeps its dot.
 import { chromium } from "playwright";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,6 +43,15 @@ check("folio prompt ends with the resolved bank, without the edit log", prompt.i
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("pageerror", (e) => console.log("pageerror", e.message));
+await page.goto(`${server.base}/${token}/?slide=${slide}`, { waitUntil: "load" });
+const dotOnCurrent = () => page.locator('[aria-current="page"] [aria-label="has warnings"]').count();
+await page.locator('main [data-slot="note"] .folio-text').waitFor();
+const vocabOnly = (await vocabWarnings(slide)).length > 0 && (await (await fetch(`${server.base}/${token}/warnings`)).json()).warnings.filter((w) => w.location.slide === slide && w.state !== "absent" && w.kind === "fail" && w.source !== "vocabulary").length === 0;
+await page.waitForTimeout(800);
+const vocabDot = await dotOnCurrent();
+await page.goto(`${server.base}/${token}/?slide=s002`, { waitUntil: "load" });
+const overflowDot = await until(async () => ((await dotOnCurrent()) === 1 ? 1 : null), 8000);
+check("a slide whose only finding is FOLIO-VOC-001 has no rail dot; an overflowing slide still has one", vocabOnly && vocabDot === 0 && overflowDot === 1, `${slide}: VOC only ${vocabOnly}, dots ${vocabDot}; s002 dots ${overflowDot}`);
 await page.goto(`${server.base}/${token}/?slide=${slide}`, { waitUntil: "load" });
 const note = page.locator('main [data-slot="note"] .folio-text');
 await note.click();
