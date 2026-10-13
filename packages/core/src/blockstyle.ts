@@ -78,13 +78,12 @@ function styleColors(style: BlockStyle): [string, string | null | undefined][] {
  *
  * @param at - the style's path, e.g. `blocks.code`.
  * @returns a colour that is not a hex, `ink` or a pack colour; a code style
- *   with more than one column or without a font the pack ships.
+ *   without a font the pack ships.
  */
 export function blockStyleProblemsOf(pack: Pick<Pack, "colors" | "fonts">, at: string, style: BlockStyle): string[] {
   const problems = styleColors(style).flatMap(([key, value]) => (value && !isPackColor(value, pack.colors) ? [`${at}.${key}: ${colorProblem(value, pack.colors)}`] : []));
   if (style.kind !== "code") return problems;
   const families = [...new Set(pack.fonts.map((f) => f.family))];
-  if (style.columns > 1) problems.push(`${at}.columns: a code block is one column; remove columns or make the kind "text"`);
   if (!style.text.font || !families.includes(style.text.font)) problems.push(`${at}.text.font: a code style names a monospace font the pack ships in "fonts" (fonts: ${families.join(", ") || "none"}), e.g. "text": {"font": "Liberation Mono"}`);
   return problems;
 }

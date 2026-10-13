@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  applySlidePatch, blockAdd, blockLines, blockRemove, blockValueProblems, CODE_LANGUAGES, isLight, loadPack, makeSlideSpec, resolveBlock, slideLayout,
+  applySlidePatch, blockAdd, codeColumnSizes, blockLines, blockRemove, blockValueProblems, CODE_LANGUAGES, isLight, loadPack, makeSlideSpec, resolveBlock, slideLayout,
   slideOverflowWarnings, slideRoot, slideWriteRefusal, SYNTAX_DEFAULTS, type Pack, type RefinedSlot, type SlideSpec,
 } from "../src/index.js";
 
@@ -55,8 +55,8 @@ describe("block style refusals", () => {
     expect(problems).toEqual(expect.arrayContaining([expect.stringMatching(/^blocks\.card\.columns: columns is a whole number from 1 to 4/), expect.stringMatching(/^blocks\.callout: unknown key "shadow"; a block style is \{/)]));
     expect(problemsOf((p) => void (p.blocks.card.border.color = "navy"))).toEqual([expect.stringMatching(/^blocks\.card\.border\.color: "navy" is not a colour/)]);
   });
-  it("refuses a code style with columns, without a shipped font, or with an unknown language", () => {
-    expect(problemsOf((p) => void (p.blocks.code.columns = 2))).toEqual(["blocks.code.columns: a code block is one column; remove columns or make the kind \"text\""]);
+  it("takes a code style with columns, and refuses one without a shipped font or with an unknown language", () => {
+    expect(problemsOf((p) => void (p.blocks.code.columns = 2))).toEqual([]);
     expect(problemsOf((p) => void (p.blocks.code.text.font = "Fira Code"))).toEqual([expect.stringMatching(/^blocks\.code\.text\.font: a code style names a monospace font the pack ships in "fonts" \(fonts: Liberation Sans, Roboto, Liberation Mono\)/)]);
     expect(problemsOf((p) => void (p.blocks.code.language = "kotlin"))).toEqual([expect.stringMatching(/^blocks\.code\.language: "kotlin" is not a code language; languages: python, bash, shell/)]);
   });
@@ -93,6 +93,7 @@ describe("block values", () => {
   });
   it("defaults code to python, keeps a named language, and colours syntax readable on the fill", () => {
     expect(drawn("x = 1", { style: "code" })).toMatchObject({ kind: "code", language: "python", columns: 1, syntax: SYNTAX_DEFAULTS.light, lineNumbers: false });
+    expect(drawn("x = 1", { style: "code", block: { columns: 2 } }).columns).toBe(2);
     expect(drawn({ code: "let x = 1;", language: "rust" }, { style: "code" }).language).toBe("rust");
     expect(drawn("x", { style: "code", block: { fill: "#1e1e1e" } }).syntax).toEqual(SYNTAX_DEFAULTS.dark);
     expect(drawn("x", { style: "code", block: { syntax: { keyword: "red" } } }).syntax.keyword).toBe("#FF0000");
@@ -102,6 +103,18 @@ describe("block values", () => {
     expect(drawn("x", { block: { fill: "#000000" } }, "#000000").textStyle.color).toBe("#FFFFFF");
     expect(drawn("x", { style: null }, "#FFFFFF").textStyle.color).toBe("#FFFFFF");
     expect(isLight("#F5F5F5") && !isLight("#16181D")).toBe(true);
+  });
+});
+
+describe("code columns", () => {
+  it("balances a growing block's lines, ceil(lines / columns) to a column, in order", () => {
+    expect(codeColumnSizes(21, 2, null)).toEqual([11, 10]);
+    expect(codeColumnSizes(22, 3, null)).toEqual([8, 8, 6]);
+    expect(codeColumnSizes(2, 3, null)).toEqual([1, 1, 0]);
+  });
+  it("fills a fixed block's first column first and lets the last take the rest", () => {
+    expect(codeColumnSizes(10, 2, 8)).toEqual([8, 2]);
+    expect(codeColumnSizes(22, 2, 8)).toEqual([8, 14]);
   });
 });
 
