@@ -5,6 +5,8 @@
  * problems of a hand-edited file as FOLIO-SPEC-001.
  */
 import { layoutPropsSchema } from "./catalog.js";
+import { markupProblems } from "./markup.js";
+import { refinedBlockStyle } from "./blockstyle.js";
 import { contentKind, slotKind, type HookDef } from "./hookdef.js";
 import { validateHookInputs } from "./hookinputs.js";
 import { resolveOverrides, slideLayout, type ResolvedLayout } from "./overrides.js";
@@ -54,6 +56,12 @@ export function slidePropProblems(spec: SlideSpec, pack: Pack): SlideProblem[] {
     else out.push({ jsonPath: at(issue.path), reason: issue.path.length === 1 ? slotValueReason(pack, layout, String(issue.path[0]), issue.message) : issue.message });
   }
   for (const problem of resolveOverrides(pack, root.layout, props.overrides).problems) out.push({ jsonPath: at(["overrides", ...problem.path]), reason: problem.message });
+  for (const [name, slot] of Object.entries(layout.slots)) {
+    const value = props[name];
+    if (typeof value !== "string" || ["figure", "table", "shape"].includes(slot.role)) continue;
+    if (slot.role === "block" && refinedBlockStyle(pack, slot).style.kind === "code") continue;
+    for (const reason of markupProblems(value, Object.keys(pack.colors), [...new Set(pack.fonts.map((f) => f.family))])) out.push({ jsonPath: at([name]), reason });
+  }
   return out;
 }
 

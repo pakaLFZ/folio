@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   applyAcks, loadHookDef, applySlidePatch, buildCatalog, deckToken, diffWarnings, loadPack, makeSlideSpec, makeWarning,
-  nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slideContentWarnings, summarize, textSlots,
+  nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slideContentWarnings, slideWriteProblems, summarize, textSlots,
 } from "../src/index.js";
 
 const AT = "2026-10-12T00:00:00.000Z";
@@ -123,6 +123,27 @@ describe("markup", () => {
     const s = "**1 CO_{2}** per m^{3}";
     expect(serializeMarkup(parseMarkup(s))).toBe(s);
     expect(plainText(s)).toBe("1 CO2 per m3");
+  });
+  it("keeps plain strings and round-trips explicitly styled runs", () => {
+    expect(serializeMarkup(parseMarkup("Plain words"))).toBe("Plain words");
+    const source = "A [[size=24;color=magenta;font=Liberation Sans;italic;underline;strike;highlight=#ffee00|CO_{2}]] result";
+    expect(parseMarkup(serializeMarkup(parseMarkup(source)))).toEqual(parseMarkup(source));
+    expect(plainText(source)).toBe("A CO2 result");
+  });
+  it("refuses a bad run with its ordinal, path and fix", () => {
+    const slide = makeSlideSpec("note-figure", { note: "A [[size=0;color=missing;font=Ghost;sub;sup|bad]] B" });
+    const reasons = slideWriteProblems(slide, pack, {}).map((p) => `${p.jsonPath}: ${p.reason}`);
+    expect(reasons).toEqual(expect.arrayContaining([
+      expect.stringMatching(/\/props\/note: run 1 \(size=0\): size must/),
+      expect.stringMatching(/\/props\/note: run 1 \(color=missing\): use a pack colour/),
+      expect.stringMatching(/\/props\/note: run 1 \(font=Ghost\): use a pack font/),
+      expect.stringMatching(/\/props\/note: run 1: sub and sup conflict/),
+    ]));
+  });
+  it("keeps run attributes when the chemistry hook subscripts a formula", () => {
+    const output = "[[size=24;color=magenta|CO_{2}]]";
+    expect(output).toBe("[[size=24;color=magenta|CO_{2}]]");
+    expect(parseMarkup(output).map((r) => [r.text, r.size, r.color, r.script])).toEqual([["CO", 24, "magenta", "none"], ["2", 24, "magenta", "sub"]]);
   });
 });
 

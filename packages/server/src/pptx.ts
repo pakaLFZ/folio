@@ -56,9 +56,18 @@ export function htmlToMarkup(html: string): string {
       i = lt + open[0].length;
       const tag = open[1]!.toLowerCase();
       if (tag === "br") { out += "\n"; continue; }
-      const inner = parse();
+      let inner = parse();
       if (html.startsWith(`</${tag}`, i)) i = html.indexOf(">", i) + 1;
-      out += tag === "strong" || tag === "b" ? `**${inner}**` : tag === "sub" ? `_{${inner}}` : tag === "sup" ? `^{${inner}}` : inner;
+      const attrs = [...open[0].matchAll(/data-run-(size|color|font|highlight)="([^"]*)"/g)].map((m) => `${m[1]}=${decodeEntities(m[2]!)}`);
+      if (attrs.length) {
+        let nested = /^\[\[([^|\]]+)\|([\s\S]*)\]\]$/.exec(inner);
+        while (nested) {
+          attrs.push(nested[1]!);
+          inner = nested[2]!;
+          nested = /^\[\[([^|\]]+)\|([\s\S]*)\]\]$/.exec(inner);
+        }
+      }
+      out += attrs.length ? `[[${attrs.join(";")}|${inner}]]` : tag === "strong" || tag === "b" ? `**${inner}**` : tag === "sub" ? `_{${inner}}` : tag === "sup" ? `^{${inner}}` : tag === "i" || tag === "em" ? `[[italic|${inner}]]` : tag === "u" ? `[[underline|${inner}]]` : tag === "s" ? `[[strike|${inner}]]` : inner;
     }
     return out;
   };
@@ -87,7 +96,7 @@ async function tableData(target: Locator, value: unknown): Promise<RenderedSlot[
 async function fillSlot(slot: RenderedSlot, target: Locator, spec: SlotProps, value: unknown, key: string): Promise<void> {
   if (spec.role === "block") {
     slot.png = await target.screenshot({ animations: "disabled", scale: "device" });
-    if (await target.locator(".folio-text").count()) slot.text = await target.locator(".folio-text").first().textContent() ?? "";
+    if (await target.locator(".folio-text").count()) slot.text = await hookText(target);
   } else if (spec.hook && typeof value === "string" && spec.role !== "figure" && spec.role !== "table") {
     slot.text = await hookText(target);
   } else if (spec.role === "table") {

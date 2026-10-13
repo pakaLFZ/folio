@@ -45,8 +45,9 @@
   refused in a one-line slot. Escape reverts. Paste inserts plain text.
 - A slot is saved on blur or Ctrl+S as one small JSON Patch, against the
   revision the slide had **when typing began**.
-- The markup is minimal: `**bold**`, `X_{sub}`, `X^{sup}`; nothing else is
-  formatting.
+- The original `**bold**`, `X_{sub}`, `X^{sup}` markup remains valid. Per-character
+  formatting extends it as specified in `rich-text.md`. *Superseded 2026-10-13:
+  these three forms used to be the only formatting.*
 - If a worker changed the slide while the user typed:
   - a different slot: the user's edit is re-applied on the newer revision
     without asking;
@@ -206,7 +207,8 @@
   and resized on the slide.*
 - Saving against the revision the slide had at save time: a worker's edit that
   arrived during typing was silently overwritten that way.
-- Rich paste: pasted HTML would bring formatting the markup cannot hold.
+- Unrecognized formatting from arbitrary pasted HTML stays out of the slide;
+  copied Folio text keeps its supported run attributes (`rich-text.md`).
 - Deleting a slide: archive only.
 - A layout select plus a New button for inserting a slide: the layout is
   chosen by its picture, and the choice is the action.

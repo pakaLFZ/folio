@@ -11,9 +11,11 @@ import { borderWidth, fontFamilyOf, hookedTextOf, linePitch, placeholderOf, reso
 import { CodeBlock, measureCode } from "./CodeBlock";
 import { useSlideEnv } from "./env";
 import { HookBadge } from "./FigureSlot";
-import { domToMarkup, markupToHtml } from "./markupDom";
+import { domToMarkup, markupToHtml, pasteMarkup } from "./markupDom";
 import { PX_PER_PT } from "./measure";
 import { textStyle } from "./TextSlot";
+import { RichTextToolbar } from "./RichTextToolbar";
+import { characterShortcut } from "./characterFormatting";
 
 type Over = "block" | "code-width" | undefined;
 
@@ -91,7 +93,7 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   const shown = hookedTextOf(raw, hooked?.output);
   useLayoutEffect(() => {
     const el = contentRef.current;
-    if (!editing && el) el.innerHTML = markupToHtml(shown);
+    if (!editing && el) el.innerHTML = markupToHtml(shown, env.pack.colors);
     el?.toggleAttribute("data-empty", !el.textContent);
   });
   const style = block.textStyle;
@@ -110,17 +112,22 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   return (
     <>
       <div ref={contentRef} className="folio-text" data-placeholder={sample} style={css} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false}
-        onFocus={() => (contentRef.current && shown !== raw && (contentRef.current.innerHTML = markupToHtml(raw)), setEditing(true), env.onEditing?.(name), env.onSelectSlot?.(name))}
-        onBlur={commit} onKeyDown={(e) => blockTextKey(e, raw)} />
+        onFocus={() => (contentRef.current && shown !== raw && (contentRef.current.innerHTML = markupToHtml(raw, env.pack.colors)), setEditing(true), env.onEditing?.(name), env.onSelectSlot?.(name))}
+        onBlur={(e) => { if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest("[data-rich-text-toolbar]"))) commit(); }} onPaste={(e) => { if (pasteMarkup(e.clipboardData.getData("text/html"), env.pack.colors)) e.preventDefault(); }} onKeyDown={(e) => { if (!characterShortcut(e.nativeEvent, e.currentTarget, style.size, env.pack.colors)) blockTextKey(e, raw, name, env.onHistory); }} />
+      {env.mode === "edit" ? <RichTextToolbar root={contentRef} pack={env.pack} size={style.size} color={style.color ?? '#000000'} font={style.font ?? env.pack.fonts[0]?.family} onChange={(next) => env.onCommit?.(name, next)} onDone={commit} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={hooked} /> : null}
     </>
   );
 }
 
 /** Keys in a text block: Escape reverts and leaves, Ctrl+S leaves (saving). */
-function blockTextKey(e: KeyboardEvent<HTMLDivElement>, raw: string): void {
+function blockTextKey(e: KeyboardEvent<HTMLDivElement>, raw: string, name: string, onHistory?: (slot: string, direction: "undo" | "redo") => void): void {
   const el = e.currentTarget;
-  if (e.key === "Escape") {
+  if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y") && domToMarkup(el) === raw) {
+    e.preventDefault();
+    el.blur();
+    onHistory?.(name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
+  } else if (e.key === "Escape") {
     el.innerHTML = markupToHtml(raw);
     el.blur();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {

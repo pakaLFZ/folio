@@ -211,7 +211,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "A slide is one JSON file: {\"root\": \"s\", \"elements\": {\"s\": {\"type\": LAYOUT, \"props\": {SLOT: CONTENT}, \"children\": []}}}.",
     "Text never shrinks to fit. A slot that holds more lines than its limit is reported as a warning; shorten the text.",
     "After writing or changing slides, look at them: `folio shot <deck> --sheet` writes one PNG per slide and sheet-1.png, sheet-2.png, ... (12 slides each, labelled with layout and findings) into <deck>/.shots/; `--changed` shoots only the slides changed since the last shot, `--slides s010-s020` or `--pages 1-10` a part, and `--marks` shows every slot's box and what overflows.",
-    "Inline markup in text: **bold**, X_{sub}, X^{sup}.",
+    `Inline markup in text: **bold**, X_{sub}, X^{sup}; a styled range is [[size=24;color=${Object.keys(pack.colors)[0] ?? "#7a0019"};bold|important]]. Also use font=PACK_FAMILY, highlight=COLOUR, italic, underline, strike, sub or sup. Colour is a pack name, ink or #RRGGBB; font must be in the pack. Plain text stays plain.`,
     `Backgrounds: ${Object.keys(pack.backgrounds).join(", ")} (prop \`background\`; without it a slide takes its layout's background, named under each layout).`,
     "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...OVERRIDE_LINES,

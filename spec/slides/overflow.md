@@ -5,7 +5,8 @@
 - "Maybe allow me to edit if it's a text box, where the text box has automatic
   input restriction to avoid overflow." *(user)*
 - Overflow is reported as **warnings only**, never a build failure. *(user)*
-- **The font size is kept consistent.** Never shrink text to fit. Shrinking to
+- **The font size is kept consistent with the declared style and any character
+  run overrides (`rich-text.md`).** Never shrink text to fit. Shrinking to
   a minimum size and then refusing input was rejected. *(user)*
 - No overlap and no wrap: labels and captions are one line, limits are
   enforced, not eyeballed. *(user, 2026-10-02, from `conventions.md`)*

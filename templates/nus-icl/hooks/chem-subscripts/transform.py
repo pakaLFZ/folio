@@ -34,7 +34,22 @@ def subscript(word: str) -> str:
 
 def transform(request) -> str:
     """The slot's text with every formula's counts as subscripts."""
-    return FORMULA.sub(lambda m: subscript(m.group(0)), request.text)
+    source = request.text
+    parts = []
+    pos = 0
+    while (start := source.find("[[", pos)) >= 0:
+        parts.append(FORMULA.sub(lambda m: subscript(m.group(0)), source[pos:start]))
+        bar = source.find("|", start + 2)
+        end = source.find("]]", bar + 1) if bar >= 0 else -1
+        if end < 0:
+            parts.append(source[start:])
+            return "".join(parts)
+        parts.append(source[start:bar + 1])
+        parts.append(FORMULA.sub(lambda m: subscript(m.group(0)), source[bar + 1:end]))
+        parts.append("]]" )
+        pos = end + 2
+    parts.append(FORMULA.sub(lambda m: subscript(m.group(0)), source[pos:]))
+    return "".join(parts)
 
 
 if __name__ == "__main__":

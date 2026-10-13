@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, cssColor, parseMarkup, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type SlideSpec, type TextStyle } from "@folio/core";
 import { contentTypes, emu, esc, HEAD, NS, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
 
@@ -18,27 +18,35 @@ const color = (v: string, pack?: Pack, ink = "#000000") => {
   const hex = /^#[0-9a-f]{3}$/i.test(raw) ? `#${[...raw.slice(1)].map((x) => x + x).join("")}` : raw.slice(0, 7);
   return `<a:solidFill>${srgb(hex)}</a:solidFill>`;
 };
-const font = (p: Pack, s: TextStyle) => esc(s.font ?? p.fonts[0]?.family ?? p.fontFallback.split(",")[0]!.trim());
 const align = { left: "l", center: "ctr", right: "r", justify: "just" } as const;
 const anchor = { top: "t", middle: "ctr", bottom: "b" } as const;
 
-/** Markup runs retain bold and script, without changing the declared size. */
+/** Every visible run has its own editable DrawingML character properties. */
 export function textRuns(value: string, pack: Pack, style: TextStyle, ink: string): string {
-  const pieces = value.split(/(\*\*[^*]+\*\*|[^\s{}_]+_\{[^}]+\}|[^\s{}_]+\^\{[^}]+\})/g).filter(Boolean);
-  const run = (text: string, bold = false, script = "") => `<a:r><a:rPr lang="en-US" sz="${Math.round(style.size * 100)}"${bold || style.weight >= 600 ? ' b="1"' : ""}${style.italic ? ' i="1"' : ""}${script ? ` baseline="${script === "sub" ? -25000 : 30000}"` : ""}>${color(style.color ?? ink, pack, ink)}<a:latin typeface="${font(pack, style)}"/></a:rPr><a:t xml:space="preserve">${esc(style.transform === "uppercase" ? text.toUpperCase() : text)}</a:t></a:r>`;
-  return pieces.map((s) => {
-    if (s.startsWith("**") && s.endsWith("**")) return run(s.slice(2, -2), true);
-    const m = /^(.*?)((?:_|\^)\{([^}]+)\})$/.exec(s);
-    return m ? run(m[1]!) + run(m[3]!, false, m[2]!.startsWith("_") ? "sub" : "sup") : run(s);
+  return parseMarkup(value).map((r) => {
+    const attrs = `lang="en-US" sz="${Math.round((r.size ?? style.size) * 100)}" b="${r.bold || style.weight >= 600 ? 1 : 0}" i="${r.italic || style.italic ? 1 : 0}"${r.underline ? ' u="sng"' : ""}${r.strike ? ' strike="sngStrike"' : ""}${r.script !== "none" ? ` baseline="${r.script === "sub" ? -25000 : 30000}"` : ""}`;
+    const highlight = r.highlight ? `<a:highlight>${srgb(cssColor(r.highlight, pack.colors, ink))}</a:highlight>` : "";
+    return `<a:r><a:rPr ${attrs}>${color(r.color ?? style.color ?? ink, pack, ink)}${highlight}<a:latin typeface="${esc(r.font ?? style.font ?? pack.fonts[0]?.family ?? "Arial")}"/></a:rPr><a:t xml:space="preserve">${esc(style.transform === "uppercase" ? r.text.toUpperCase() : r.text)}</a:t></a:r>`;
   }).join("");
 }
 function textShape(c: Context, name: string, value: string, box: Box, style: TextStyle, ink: string, fill?: string | null, border?: { color: string; width: number; dash: string } | null, padding = 0, ph?: string): void {
   const id = c.next++;
   const phXml = ph === undefined ? "" : ph === "title" ? '<p:ph type="title"/>' : `<p:ph idx="${ph}"/>`;
-  const paras = value.split("\n").map((line) => `<a:p><a:pPr algn="${align[style.align]}"><a:lnSpc><a:spcPct val="${Math.round(style.lineHeight * 100000 / 1.2)}"/></a:lnSpc></a:pPr>${textRuns(line, c.pack, style, ink)}<a:endParaRPr lang="en-US"/></a:p>`).join("");
+  const paras = paragraphMarkup(value).map((line) => `<a:p><a:pPr algn="${align[style.align]}"><a:lnSpc><a:spcPct val="${Math.round(style.lineHeight * 100000 / 1.2)}"/></a:lnSpc></a:pPr>${textRuns(line, c.pack, style, ink)}<a:endParaRPr lang="en-US"/></a:p>`).join("");
   const paint = fill ? color(fill, c.pack, ink) : "<a:noFill/>";
   const stroke = border ? `<a:ln w="${emu(border.width)}">${color(border.color, c.pack, ink)}${border.dash === "dash" ? '<a:prstDash val="dash"/>' : border.dash === "dot" ? '<a:prstDash val="dot"/>' : ""}</a:ln>` : "<a:ln><a:noFill/></a:ln>";
   c.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr>${phXml}</p:nvPr></p:nvSpPr><p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${paint}${stroke}</p:spPr><p:txBody><a:bodyPr lIns="${emu(padding)}" rIns="${emu(padding)}" tIns="${emu(padding)}" bIns="${emu(padding)}" anchor="${anchor[style.anchor]}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`);
+}
+function paragraphMarkup(value: string): string[] {
+  const lines: ReturnType<typeof parseMarkup>[] = [[]];
+  for (const run of parseMarkup(value)) {
+    const parts = run.text.split("\n");
+    parts.forEach((text, i) => {
+      if (i) lines.push([]);
+      if (text) lines.at(-1)!.push({ ...run, text });
+    });
+  }
+  return lines.map(serializeMarkup);
 }
 function tableShape(c: Context, name: string, value: unknown, box: Box, slot: Parameters<typeof tableStyleOf>[1], ink: string, shown?: { columns: string[]; rows: string[][] }): boolean {
   if (!value || typeof value !== "object") return false;
@@ -117,13 +125,17 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
     const baseIndex = Object.keys(baseSlots).indexOf(name);
     const titleBefore = Object.entries(baseSlots).slice(0, baseIndex).some(([, s]) => s.role === "title");
     const ph = baseIndex < 0 ? undefined : slot.role === "title" && !titleBefore ? "title" : String(baseIndex + 10);
-    if (isBlockPictureSlot(slot)) {
+    if (isBlockPictureSlot(slot) && resolveBlock(c.pack, slot, value, bg.ink).kind === "text" && typeof value === "string") {
+      const block = resolveBlock(c.pack, slot, value, bg.ink);
+      textShape(c, name, slot.hook ? rendered?.text ?? value : value, box, block.textStyle, bg.ink, block.fill === "none" ? null : block.fill, block.border, block.padding);
+    }
+    else if (isBlockPictureSlot(slot)) {
       if (!rendered?.png) throw new Error(`${slide.id}/${name} has no rendered block picture`);
       const block = resolveBlock(c.pack, slot, value, bg.ink);
       imageBytes(c, name, rendered.png, ".png", box, block.kind === "code" ? block.content ?? "" : rendered.text ?? block.content ?? "");
       c.approximations.push({ slide: slide.id, slot: name, reason: "rendered block" });
     }
-    else if (t && typeof value === "string") textShape(c, name, rendered?.text ?? value, box, t.style, bg.ink, slot.fill, slot.border, slot.padding ?? 0, ph);
+    else if (t && typeof value === "string") textShape(c, name, slot.hook ? rendered?.text ?? value : value, box, t.style, bg.ink, slot.fill, slot.border, slot.padding ?? 0, ph);
     else if (slot.role === "table" && tableShape(c, name, value, box, slot, bg.ink, rendered?.table)) continue;
     else if (slot.role === "shape" && shapeShape(c, name, value, { ...slot, box }, bg.ink)) continue;
     else if (slot.role === "figure" && rendered?.png) { imageBytes(c, name, rendered.png, ".png", box); if (typeof value !== "string" || value.toLowerCase().endsWith(".svg")) c.approximations.push({ slide: slide.id, slot: name, reason: "rendered figure" }); }
