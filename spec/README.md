@@ -30,6 +30,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 |--------|------|-------|
 | `slides/` | `packs.md` | Portable template packs: theme, layouts, slots, roles, aliases, export and import; the Slide tab's template manager |
 | | `rich-text.md` | Per-character formatting in slide text and editable PPTX runs |
+| | `lists.md` | Bullet and numbered lists in text slots, editing keys and PPTX bullets |
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |
 | | `tables.md` | Table slots, named table styles, the `below` flow of any slot |
 | | `shapes.md` | Shape slots: rectangles, ellipses and circles, arrows and lines; named shape styles and colours; text inside a shape; `folio shape add` |

@@ -13,6 +13,10 @@ const slide = (props: Record<string, unknown>) => makeSlideSpec("plot-table", pr
 const lines = (props: Record<string, unknown>) => slideWriteProblems(slide(props), pack, hooks).map((p) => `${p.jsonPath}: ${p.reason}`);
 
 describe("slide write problems", () => {
+  it("refuses bad list indentation and title lists with a repair", () => {
+    expect(lines({ caption: "- okay\n - wrong" })).toContain('/elements/s/props/caption: line 2: list indentation must be 0, 2, or 4 spaces (levels 1–3); repair the leading spaces');
+    expect(lines({ title: "- heading" })).toContain('/elements/s/props/title: lists are not allowed in title slots; remove the list marker');
+  });
   it("lists the layout's slots for an unknown prop", () => {
     expect(lines({ foo: "bar" })).toEqual([
       '/elements/s/props/foo: "foo" is not a slot of layout plot-table; its slots: title, subtitle, label:a, fig:a, table-label:b, table:b, note, set-id, caption; also background, overrides',

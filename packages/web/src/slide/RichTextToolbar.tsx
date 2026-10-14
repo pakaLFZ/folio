@@ -1,10 +1,11 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar } from 'radix-ui';
-import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser } from 'lucide-react';
+import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered } from 'lucide-react';
 import { cssColor, type Pack, type Run } from '@folio/core';
 import { domToMarkup, selectedOffsets, styleSelection } from './markupDom';
 import { currentSelectionStyle, type SelectionStyle } from './characterFormatting';
+import { listSelectionKind, toggleList } from './listEditing';
 
 interface Place { x: number; y: number; above: boolean; range: Range; style: SelectionStyle }
 type Field = keyof Pick<Run, 'bold' | 'italic' | 'underline' | 'strike' | 'script' | 'size' | 'color' | 'highlight' | 'font'>;
@@ -29,7 +30,7 @@ function runChange(field: Field | 'clear', value: string | number | boolean | un
   return { [field]: value };
 }
 
-function Controls({ pack, style, apply }: { pack: Pack; style: SelectionStyle; apply: (field: Field | 'clear', value?: string | number | boolean) => void }) {
+function Controls({ pack, style, apply, listKind, onList }: { pack: Pack; style: SelectionStyle; apply: (field: Field | 'clear', value?: string | number | boolean) => void; listKind: string | null; onList?: (kind: 'bullet' | 'number') => void }) {
   const colors = Object.keys(pack.colors);
   const fonts = [...new Set(pack.fonts.map((f) => f.family))];
   const button = (name: string, icon: React.ReactNode, action: () => void, pressed?: boolean) => <Toolbar.Button className={iconClass} title={name} aria-label={name} aria-pressed={pressed} data-pressed={pressed || undefined} onMouseDown={(e) => e.preventDefault()} onClick={action}>{icon}</Toolbar.Button>;
@@ -48,11 +49,13 @@ function Controls({ pack, style, apply }: { pack: Pack; style: SelectionStyle; a
     <select aria-label='Font family' className={controlClass} value={style.font ?? ''} onChange={(e) => apply('font', e.target.value)}><option value=''>Font</option>{fonts.map((name) => <option key={name} value={name}>{name}</option>)}</select>
     {colorSelect('Highlight', 'highlight')}
     {button('Clear formatting', <Eraser size={14} />, () => apply('clear'))}
+    {onList && button('Bullets', <List size={14} />, () => onList('bullet'), listKind === 'bullet')}
+    {onList && button('Numbering', <ListOrdered size={14} />, () => onList('number'), listKind === 'number')}
   </>;
 }
 
 /** A toolbar for a range in one slot; buttons restore the saved range before changing it. */
-export function RichTextToolbar({ root, pack, size, color, font, onChange, onDone }: { root: RefObject<HTMLDivElement | null>; pack: Pack; size: number; color?: string; font?: string; onChange: (value: string) => void; onDone?: () => void }) {
+export function RichTextToolbar({ root, pack, size, color, font, allowLists, onChange, onDone }: { root: RefObject<HTMLDivElement | null>; pack: Pack; size: number; color?: string; font?: string; allowLists?: boolean; onChange: (value: string) => void; onDone?: () => void }) {
   const [place, setPlace] = useState<Place | null>(null);
   useEffect(() => {
     const update = () => {
@@ -73,10 +76,19 @@ export function RichTextToolbar({ root, pack, size, color, font, onChange, onDon
     if (styleSelection(el, runChange(field, value, currentSelectionStyle(el, size, color, font)!), pack.colors)) onChange(domToMarkup(el));
     setPlace(placeOf(el, size, color, font));
   };
+  const onList = (kind: 'bullet' | 'number') => {
+    const el = root.current;
+    if (!el || !place) return;
+    const sel = getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(place.range);
+    if (toggleList(el, kind)) onChange(domToMarkup(el));
+    setPlace(placeOf(el, size, color, font));
+  };
   if (!place) return null;
   return createPortal(
     <Toolbar.Root data-rich-text-toolbar='' aria-label='Character formatting' className='fixed z-[100] flex max-w-[min(96vw,720px)] flex-wrap items-center gap-1 rounded-control border border-line bg-raised p-[5px] font-sans text-[13px] text-ink shadow-[var(--sheet-lift)]' style={{ left: place.x, top: place.y, transform: `translate(-50%, ${place.above ? '-100%' : '0'})` }} onBlurCapture={(e) => { if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest('[data-rich-text-toolbar]'))) onDone?.(); }} onMouseDown={(e) => { if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) e.preventDefault(); }}>
-      <Controls pack={pack} style={place.style} apply={apply} />
+      <Controls pack={pack} style={place.style} apply={apply} listKind={allowLists && root.current ? listSelectionKind(root.current) : null} onList={allowLists ? onList : undefined} />
     </Toolbar.Root>, document.body,
   );
 }

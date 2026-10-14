@@ -55,6 +55,7 @@ await drag([80, 60], [600, 200]);
 const card = await until(() => slots()["block:a"]);
 check("a drag with Card picked draws block:a in style card", card?.role === "block" && card.style === "card", JSON.stringify(card));
 check("a block drawn in the editor is a draft (spec/slides/drafts.md), dashed and tagged", card?.draft === true && (await until(() => page.locator('main [data-draft="block:a"]').count())) === 1, JSON.stringify(card?.draft));
+await until(() => page.evaluate(() => document.activeElement?.closest('[data-slot="block:a"]') !== null));
 await page.keyboard.type("Typed into the card");
 await page.keyboard.press("ControlOrMeta+s");
 const typed = await until(() => props()["block:a"]);

@@ -104,6 +104,82 @@ export function serializeMarkup(runs: Run[]): string {
 
 export const plainText = (source: string): string => parseMarkup(source).map((r) => r.text).join("");
 
+export type ListKind = "bullet" | "number";
+export interface Paragraph {
+  runs: Run[];
+  kind: ListKind | null;
+  level: number;
+  ordinal: number;
+  marker: string;
+}
+
+function linesOf(runs: Run[]): Run[][] {
+  const lines: Run[][] = [[]];
+  for (const run of runs) for (const [index, part] of run.text.split("\n").entries()) {
+    if (index) lines.push([]);
+    if (part) lines.at(-1)!.push({ ...run, text: part });
+  }
+  return lines;
+}
+
+function withoutPrefix(runs: Run[], length: number): Run[] {
+  let remaining = length;
+  return runs.flatMap((run) => {
+    const text = run.text.slice(remaining);
+    remaining = Math.max(0, remaining - run.text.length);
+    return text ? [{ ...run, text }] : [];
+  });
+}
+
+function alphabetic(value: number): string {
+  let n = value;
+  let result = "";
+  while (n > 0) { n--; result = String.fromCharCode(97 + n % 26) + result; n = Math.floor(n / 26); }
+  return result;
+}
+
+function roman(value: number): string {
+  const symbols: [number, string][] = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+  let n = value;
+  let result = "";
+  for (const [amount, symbol] of symbols) while (n >= amount) { result += symbol; n -= amount; }
+  return result;
+}
+
+/** Parse visible paragraphs, numbering each run at its level; a nested run does not interrupt the one around it. */
+export function parseParagraphs(source: string): Paragraph[] {
+  const counters = [0, 0, 0];
+  const kinds: (ListKind | null)[] = [null, null, null];
+  let previous: Paragraph | null = null;
+  return linesOf(parseMarkup(source)).map((line) => {
+    const visible = line.map((run) => run.text).join("");
+    const match = /^( *)(- |\d+\. )/.exec(visible);
+    const valid = match && match[1]!.length % 2 === 0 && match[1]!.length <= 4;
+    const kind = valid ? match[2] === "- " ? "bullet" : "number" : null;
+    const level = kind ? match![1]!.length / 2 + 1 : 0;
+    const runs = kind ? withoutPrefix(line, match![0].length) : /^\\(?:- |\d+\. )/.test(visible) ? withoutPrefix(line, 1) : line;
+    if (!kind || kind !== kinds[level - 1]) counters.fill(0, kind ? level - 1 : 0);
+    else counters.fill(0, level);
+    kinds.fill(null, kind ? level : 0);
+    if (kind) kinds[level - 1] = kind;
+    if (kind === "number") counters[level - 1]!++;
+    const ordinal = kind === "number" ? counters[level - 1]! : 0;
+    const marker = kind === "bullet" ? ["•", "–", "▪"][level - 1]! : kind === "number" ? level === 1 ? `${ordinal}.` : level === 2 ? `${alphabetic(ordinal)}.` : `${roman(ordinal)}.` : "";
+    previous = { runs, kind, level, ordinal, marker };
+    return previous;
+  });
+}
+
+/** Invalid list indentation is reported using one-based slot line numbers. */
+export function listProblems(source: string): string[] {
+  return linesOf(parseMarkup(source)).flatMap((line, index) => {
+    const visible = line.map((run) => run.text).join("");
+    const match = /^( *)(?:- |\d+\. )/.exec(visible);
+    if (!match || (match[1]!.length % 2 === 0 && match[1]!.length <= 4)) return [];
+    return [`line ${index + 1}: list indentation must be 0, 2, or 4 spaces (levels 1–3); repair the leading spaces`];
+  });
+}
+
 /** Validate explicit runs, naming each bad run and its repair. */
 export function markupProblems(source: string, colors: string[], fonts: string[]): string[] {
   const problems: string[] = [];

@@ -1,14 +1,14 @@
 /** Slot markup to HTML and edited DOM back to markup. */
-import { cssColor, parseMarkup, serializeMarkup, type Run } from "@folio/core";
+import { cssColor, parseMarkup, parseParagraphs, serializeMarkup, type Run } from "@folio/core";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const attrs = (run: Run) => Object.entries(run).filter(([k, v]) => !["text", "bold", "script"].includes(k) && v !== undefined && v !== false);
 const data = (run: Run) => attrs(run).map(([k, v]) => ` data-run-${k}="${escapeHtml(String(v))}"`).join("");
 
 /** HTML for the common Edit, View, thumbnail and print renderer. */
-export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000"): string {
-  return parseMarkup(source).map((run) => {
-    let html = escapeHtml(run.text);
+function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string): string {
+  return runs.map((run) => {
+    let html = escapeHtml(run.text).replace(/\u2028/g, "<br>");
     if (run.script === "sub") html = `<sub>${html}</sub>`;
     if (run.script === "sup") html = `<sup>${html}</sup>`;
     if (run.bold) html = `<b>${html}</b>`;
@@ -26,16 +26,31 @@ export function markupToHtml(source: string, palette: Record<string, string> = {
   }).join("");
 }
 
+export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000"): string {
+  const paragraphs = parseParagraphs(source);
+  if (!paragraphs.some((p) => p.kind)) {
+    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink) || "<br>"}</div>`).join("");
+    return runsToHtml(parseMarkup(source), palette, ink);
+  }
+  return paragraphs.map((p) => {
+    const marker = p.kind ? ` data-list="${p.kind}" data-level="${p.level}" data-marker="${p.marker}"` : "";
+    const first = p.runs[0];
+    const color = first?.color ? cssColor(first.color, palette, ink) : "currentColor";
+    const css = p.kind ? ` style="--list-marker-color:${color};--list-marker-size:${first?.size ? `${first.size}pt` : "1em"}"` : "";
+    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink) || "<br>"}</div>`;
+  }).join("");
+}
+
 /** Walk browser HTML without admitting pasted arbitrary styles as pack attributes. */
 function walk(node: Node, state: Omit<Run, "text">, out: Run[]): void {
   if (node.nodeType === Node.TEXT_NODE) {
-    const text = (node.textContent ?? "").replace(/\u200b/g, "");
+    const text = (node.textContent ?? "").replace(/\u200b/g, "").replace(/\n/g, node.parentElement?.closest('[data-paragraph]') ? "\u2028" : "\n");
     if (text) out.push({ ...state, text });
     return;
   }
   if (!(node instanceof HTMLElement)) return;
   const tag = node.tagName;
-  if (tag === "BR") return void out.push({ ...state, text: "\n" });
+  if (tag === "BR") return void out.push({ ...state, text: node.parentElement?.closest('[data-paragraph]') ? "\u2028" : "\n" });
   const source = node.dataset;
   const next: Omit<Run, "text"> = {
     ...state,
@@ -56,9 +71,20 @@ function walk(node: Node, state: Omit<Run, "text">, out: Run[]): void {
 
 /** Convert an edited slot to its JSON string. */
 export function domToMarkup(element: HTMLElement): string {
+  const paragraphs = [...element.children].filter((child) => child instanceof HTMLElement && child.hasAttribute("data-paragraph"));
+  if (paragraphs.length) return paragraphs.map((child) => {
+    const runs: Run[] = [];
+    if (!(child.childNodes.length === 1 && child.firstChild instanceof HTMLBRElement)) child.childNodes.forEach((node) => walk(node, { bold: false, script: "none" }, runs));
+    const kind = child.getAttribute("data-list");
+    const level = Number(child.getAttribute("data-level"));
+    const prefix = kind && level >= 1 && level <= 3 ? `${"  ".repeat(level - 1)}${kind === "bullet" ? "- " : "1. "}` : "";
+    const content = serializeMarkup(runs);
+    return prefix + (kind ? content : child.hasAttribute('data-literal') && /^(?:- |\d+\. )/.test(content) ? `\\${content}` : content);
+  }).join("\n");
   const runs: Run[] = [];
   element.childNodes.forEach((child) => walk(child, { bold: false, script: "none" }, runs));
-  return serializeMarkup(runs).replace(/\n$/, "");
+  const content = serializeMarkup(runs).replace(/\n$/, "");
+  return element.hasAttribute('data-list-literal') && /^(?:- |\d+\. )/.test(content) ? `\\${content}` : content;
 }
 
 /** Insert a copied Folio HTML fragment as sanitized inline runs. */
@@ -109,9 +135,31 @@ export function styleSelection(root: HTMLElement, change: Partial<Run>, palette:
   const offsets = selectedOffsets(root);
   if (!offsets) return false;
   const source = domToMarkup(root);
+  if (root.querySelector('[data-paragraph]')) {
+    let cursor = 0;
+    const next = parseParagraphs(source).map((paragraph, index) => {
+      const runs = changeRuns(paragraph.runs, change, offsets, cursor);
+      cursor += paragraph.runs.reduce((sum, run) => sum + run.text.length, 0);
+      const prefix = paragraph.kind ? `${"  ".repeat(paragraph.level - 1)}${paragraph.kind === "bullet" ? "- " : "1. "}` : "";
+      const content = serializeMarkup(runs);
+      return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
+    }).join("\n");
+    root.innerHTML = markupToHtml(next, palette);
+    restore(root, ...offsets);
+    root.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
   const runs = parseMarkup(source);
+  const next = changeRuns(runs, change, offsets, 0);
+  root.innerHTML = markupToHtml(serializeMarkup(next), palette);
+  restore(root, ...offsets);
+  root.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
+}
+
+function changeRuns(runs: Run[], change: Partial<Run>, offsets: [number, number], origin: number): Run[] {
   const next: Run[] = [];
-  let cursor = 0;
+  let cursor = origin;
   for (const run of runs) {
     const start = Math.max(0, offsets[0] - cursor);
     const end = Math.min(run.text.length, offsets[1] - cursor);
@@ -120,8 +168,5 @@ export function styleSelection(root: HTMLElement, change: Partial<Run>, palette:
     if (end < run.text.length) next.push({ ...run, text: run.text.slice(Math.max(start, end)) });
     cursor += run.text.length;
   }
-  root.innerHTML = markupToHtml(serializeMarkup(next), palette);
-  restore(root, ...offsets);
-  root.dispatchEvent(new Event("input", { bubbles: true }));
-  return true;
+  return next;
 }

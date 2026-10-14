@@ -15,6 +15,17 @@ const pack = loaded.loaded.pack;
 const xml = (files: Record<string, Uint8Array>, path: string) => strFromU8(files[path]!);
 
 describe("deck PowerPoint writer", () => {
+  it("writes editable list paragraphs with level, indent and restart", () => {
+    const slide = makeSlideSpec('plot-table', { caption: '- first\n  - child\n4. one\n7. two\nplain\n9. again' });
+    const part = xml(unzipSync(writeDeckPptx(pack, packDir, root, [{ id: 's001', spec: slide }]).bytes), 'ppt/slides/slide1.xml');
+    expect(part).toContain('<a:buChar char="•"/>');
+    expect(part).toContain('<a:buChar char="–"/>');
+    expect(part).toContain('lvl="1"');
+    expect(part).toContain('indent="-');
+    expect(part.match(/<a:buAutoNum type="arabicPeriod" startAt="1"\/>/g)).toHaveLength(2);
+    expect(part).toContain('<a:buAutoNum type="arabicPeriod" startAt="2"/>');
+    expect(part).not.toContain('xml:space="preserve">- first');
+  });
   it("converts pt to EMU exactly", () => {
     expect(emu(1)).toBe(12700);
     expect(emu(960)).toBe(12192000);
