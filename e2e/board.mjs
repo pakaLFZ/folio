@@ -133,6 +133,7 @@ await column("Queue").locator(`li[data-card="${second.id}"]`).waitFor();
 const secondBox = await card(second.id).boundingBox();
 await lift(first.id);
 await moveTo(secondBox.x + 60, secondBox.y + secondBox.height - 10);
+await until(async () => (await gapIndex("Queue")) === 1, 3000);
 const backGap = await gapIndex("Queue");
 await page.mouse.up();
 await until(async () => (await idsIn("Queue")).join() === [second.id, first.id].join() && ranked([await comment(second.id), await comment(first.id)]) && (await comment(first.id)).status === "open");

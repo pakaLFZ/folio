@@ -66,11 +66,11 @@ function ask(path: string, message: Uint8Array, timeoutMs: number): Promise<stri
 }
 
 /**
- * Have VS Code open `url` on the user's machine, forwarding its port first.
+ * Ask VS Code to open `url` on the user's machine, forwarding its port first.
  *
  * @param url - the address to open.
  * @param places - where to look; by default this process's environment.
- * @returns the socket that opened it, or null when none did. A socket nobody
+ * @returns the socket that accepted it, or null when none did. A socket nobody
  *   listens on is passed over; the first one that answers decides.
  */
 export async function openInEditor(url: string, places: EditorPlaces = editorPlaces(), timeoutMs = EDITOR_ANSWER_MS): Promise<string | null> {

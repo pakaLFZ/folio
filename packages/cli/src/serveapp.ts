@@ -16,7 +16,7 @@ export interface AppSpec {
 }
 
 /** Holder to app. */
-export type HolderMessage = { type: "retire"; pid?: number } | { type: "restart-failed"; error: string };
+export type HolderMessage = { type: "retire"; pid?: number; forwardPort?: number } | { type: "restart-failed"; error: string };
 /** App to holder. */
 export type AppMessage = { type: "ready"; port: number; lines: string[] } | { type: "restart" };
 
@@ -30,8 +30,8 @@ function deckLines(app: FolioApp): string[] {
 }
 
 /** Stop serving: answer pending restarts, stop the queue and watchers, let open requests finish, exit. */
-async function retire(app: FolioApp, services: Services, server: Server, pending: ServerResponse[], replacement?: number): Promise<never> {
-  for (const res of pending.splice(0)) sendJson(res, 200, { pid: replacement, previous: process.pid });
+async function retire(app: FolioApp, services: Services, server: Server, pending: ServerResponse[], replacement?: number, forwardPort?: number): Promise<never> {
+  for (const res of pending.splice(0)) sendJson(res, 200, { pid: replacement, previous: process.pid, forwardPort });
   const drained = new Promise((resolve) => server.close(resolve));
   server.closeIdleConnections();
   await services.close();
@@ -72,9 +72,9 @@ export async function serveApp(spec: AppSpec): Promise<number> {
   const port = await listenPrivately(server);
   services.setBase(`http://127.0.0.1:${port}${spec.prefix}`);
   let leaving = false;
-  const leave = (replacement?: number) => void (leaving || ((leaving = true), retire(app, services, server, pending, replacement)));
+  const leave = (replacement?: number, forwardPort?: number) => void (leaving || ((leaving = true), retire(app, services, server, pending, replacement, forwardPort)));
   process.on("message", (message: HolderMessage) => {
-    if (message.type === "retire") leave(message.pid);
+    if (message.type === "retire") leave(message.pid, message.forwardPort);
     else for (const res of pending.splice(0)) sendProblem(res, 500, "Restart failed", message.error);
   });
   process.on("disconnect", () => leave());

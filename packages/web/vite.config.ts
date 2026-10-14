@@ -5,6 +5,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss()],
-  build: { outDir: "dist", emptyOutDir: true, chunkSizeWarningLimit: 2000 },
+  build: { outDir: "dist", emptyOutDir: false, chunkSizeWarningLimit: 2000 },
   worker: { format: "es" },
 });
