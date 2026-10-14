@@ -15,8 +15,9 @@
   line is a paragraph. A line starting with `- ` is a bullet item, a line
   starting with `1. ` (any number then `. `) is a numbered item. Two leading
   spaces per level nest it, up to level 3. Numbers in the string are not
-  trusted: a numbered run is renumbered from 1 on render, and a nested or
-  interrupted run restarts. Character markup (`[[...|...]]`, `**...**`) works
+  trusted: a numbered run is renumbered from 1 on render; a nested run inside it
+  does not interrupt it (1, 2, a, b, 3), while a plain line or a bullet at
+  the same level restarts it, and each nested run starts again at a. Character markup (`[[...|...]]`, `**...**`) works
   inside items. A literal leading `- ` that is not a bullet is written `\- `.
 - **Render.** Real lists with a hanging indent: the marker sits in the
   margin, wrapped lines align with the item text, not the marker. Markers
@@ -30,7 +31,7 @@
     the typed characters.
   - Enter in an item starts a new item of the same kind and level; Enter on
     an empty item ends the list (the line becomes plain). Shift+Enter breaks
-    the line inside the item.
+    the line inside the item, stored as U+2028 within that paragraph.
   - Tab indents an item one level (max 3), Shift+Tab outdents; outdenting
     level 1 makes it plain. Backspace at the start of an item removes its
     marker first.
@@ -55,7 +56,14 @@
 
 ## Status
 
-- Specified 2026-10-14; implementation in progress.
+- Implemented 2026-10-14 in core parsing and refusals, the shared slide DOM,
+  text and block editing, the floating toolbar, `folio prompt`, and native
+  editable PPTX paragraphs. No deck files were changed.
+- Checks: `pnpm -s typecheck`, `pnpm -s test` (532/532), and
+  `pnpm -s build:web` pass. `bash e2e/run-all.sh lists rich-text block-editor`
+  passes: lists 17/17, rich-text 30/30, block-editor 11/11 (58/58 total).
+  The block-editor check now waits for the new block to hold the caret before
+  typing, avoiding a parallel-run race.
 
 ## Where it lives
 

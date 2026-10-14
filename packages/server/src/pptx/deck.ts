@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, parseMarkup, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, cssColor, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type SlideSpec, type TextStyle } from "@folio/core";
 import { contentTypes, emu, esc, HEAD, NS, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
 
@@ -27,27 +27,22 @@ export function textRuns(value: string, pack: Pack, style: TextStyle, ink: strin
   return parseMarkup(value).map((r) => {
     const attrs = `lang="en-US" sz="${Math.round((r.size ?? style.size) * 100)}" b="${r.bold || style.weight >= 600 ? 1 : 0}" i="${r.italic || style.italic ? 1 : 0}"${r.underline ? ' u="sng"' : ""}${r.strike ? ' strike="sngStrike"' : ""}${r.script !== "none" ? ` baseline="${r.script === "sub" ? -25000 : 30000}"` : ""}`;
     const highlight = r.highlight ? `<a:highlight>${srgb(cssColor(r.highlight, pack.colors, ink))}</a:highlight>` : "";
-    return `<a:r><a:rPr ${attrs}>${color(r.color ?? style.color ?? ink, pack, ink)}${highlight}<a:latin typeface="${esc(r.font ?? style.font ?? pack.fonts[0]?.family ?? "Arial")}"/></a:rPr><a:t xml:space="preserve">${esc(style.transform === "uppercase" ? r.text.toUpperCase() : r.text)}</a:t></a:r>`;
+    const properties = `<a:rPr ${attrs}>${color(r.color ?? style.color ?? ink, pack, ink)}${highlight}<a:latin typeface="${esc(r.font ?? style.font ?? pack.fonts[0]?.family ?? "Arial")}"/></a:rPr>`;
+    return r.text.split("\u2028").map((part, index) => `${index ? "<a:br/>" : ""}<a:r>${properties}<a:t xml:space="preserve">${esc(style.transform === "uppercase" ? part.toUpperCase() : part)}</a:t></a:r>`).join("");
   }).join("");
 }
 function textShape(c: Context, name: string, value: string, box: Box, style: TextStyle, ink: string, fill?: string | null, border?: { color: string; width: number; dash: string } | null, padding = 0, ph?: string): void {
   const id = c.next++;
   const phXml = ph === undefined ? "" : ph === "title" ? '<p:ph type="title"/>' : `<p:ph idx="${ph}"/>`;
-  const paras = paragraphMarkup(value).map((line) => `<a:p><a:pPr algn="${align[style.align]}"><a:lnSpc><a:spcPct val="${Math.round(style.lineHeight * 100000 / 1.2)}"/></a:lnSpc></a:pPr>${textRuns(line, c.pack, style, ink)}<a:endParaRPr lang="en-US"/></a:p>`).join("");
+  const paras = parseParagraphs(value).map((paragraph) => {
+    const level = paragraph.level - 1;
+    const indent = paragraph.kind ? ` lvl="${level}" marL="${emu(22 + level * 18)}" indent="-${emu(12)}"` : "";
+    const bullet = paragraph.kind === "bullet" ? `<a:buChar char="${["•", "–", "▪"][level]}"/>` : paragraph.kind === "number" ? `<a:buAutoNum type="${["arabicPeriod", "alphaLcPeriod", "romanLcPeriod"][level]}" startAt="${paragraph.ordinal}"/>` : "";
+    return `<a:p><a:pPr algn="${align[style.align]}"${indent}><a:lnSpc><a:spcPct val="${Math.round(style.lineHeight * 100000 / 1.2)}"/></a:lnSpc>${bullet}</a:pPr>${textRuns(serializeMarkup(paragraph.runs), c.pack, style, ink)}<a:endParaRPr lang="en-US"/></a:p>`;
+  }).join("");
   const paint = fill ? color(fill, c.pack, ink) : "<a:noFill/>";
   const stroke = border ? `<a:ln w="${emu(border.width)}">${color(border.color, c.pack, ink)}${border.dash === "dash" ? '<a:prstDash val="dash"/>' : border.dash === "dot" ? '<a:prstDash val="dot"/>' : ""}</a:ln>` : "<a:ln><a:noFill/></a:ln>";
   c.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr>${phXml}</p:nvPr></p:nvSpPr><p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${paint}${stroke}</p:spPr><p:txBody><a:bodyPr lIns="${emu(padding)}" rIns="${emu(padding)}" tIns="${emu(padding)}" bIns="${emu(padding)}" anchor="${anchor[style.anchor]}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`);
-}
-function paragraphMarkup(value: string): string[] {
-  const lines: ReturnType<typeof parseMarkup>[] = [[]];
-  for (const run of parseMarkup(value)) {
-    const parts = run.text.split("\n");
-    parts.forEach((text, i) => {
-      if (i) lines.push([]);
-      if (text) lines.at(-1)!.push({ ...run, text });
-    });
-  }
-  return lines.map(serializeMarkup);
 }
 function tableShape(c: Context, name: string, value: unknown, box: Box, slot: Parameters<typeof tableStyleOf>[1], ink: string, shown?: { columns: string[]; rows: string[][] }): boolean {
   if (!value || typeof value !== "object") return false;

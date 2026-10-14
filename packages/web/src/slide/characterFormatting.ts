@@ -1,4 +1,4 @@
-import { parseMarkup, type Run } from '@folio/core';
+import { parseMarkup, parseParagraphs, type Run } from '@folio/core';
 import { domToMarkup, selectedOffsets, styleSelection } from './markupDom';
 
 export const POWERPOINT_SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 88, 96] as const;
@@ -46,7 +46,11 @@ export function selectionStyle(runs: Run[], from: number, to: number, baseSize: 
 
 export function currentSelectionStyle(root: HTMLElement, baseSize: number, baseColor?: string, baseFont?: string): SelectionStyle | null {
   const offsets = selectedOffsets(root);
-  return offsets ? selectionStyle(parseMarkup(domToMarkup(root)), ...offsets, baseSize, baseColor, baseFont) : null;
+  if (!offsets) return null;
+  const source = domToMarkup(root);
+  const paragraphs = parseParagraphs(source);
+  const runs = root.querySelector('[data-paragraph]') ? paragraphs.flatMap((paragraph) => paragraph.runs) : parseMarkup(source);
+  return selectionStyle(runs, ...offsets, baseSize, baseColor, baseFont);
 }
 
 /** Handle PowerPoint character shortcuts only while characters in this slot are selected. */

@@ -5,7 +5,7 @@
  * problems of a hand-edited file as FOLIO-SPEC-001.
  */
 import { layoutPropsSchema } from "./catalog.js";
-import { markupProblems } from "./markup.js";
+import { listProblems, markupProblems } from "./markup.js";
 import { refinedBlockStyle } from "./blockstyle.js";
 import { contentKind, slotKind, type HookDef } from "./hookdef.js";
 import { validateHookInputs } from "./hookinputs.js";
@@ -61,6 +61,9 @@ export function slidePropProblems(spec: SlideSpec, pack: Pack): SlideProblem[] {
     if (typeof value !== "string" || ["figure", "table", "shape"].includes(slot.role)) continue;
     if (slot.role === "block" && refinedBlockStyle(pack, slot).style.kind === "code") continue;
     for (const reason of markupProblems(value, Object.keys(pack.colors), [...new Set(pack.fonts.map((f) => f.family))])) out.push({ jsonPath: at([name]), reason });
+    const lists = listProblems(value);
+    for (const reason of lists) out.push({ jsonPath: at([name]), reason });
+    if (slot.role === "title" && /^(?:  )*(?:- |\d+\. )/m.test(value)) out.push({ jsonPath: at([name]), reason: "lists are not allowed in title slots; remove the list marker" });
   }
   return out;
 }

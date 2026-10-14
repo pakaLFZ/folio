@@ -5,7 +5,7 @@
  * text (the raw text while the hook runs or after it fails); editing edits the
  * raw text.
  */
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type FormEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { cssColor, fontFamilyOf, INK, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
@@ -14,6 +14,7 @@ import { measureText, PX_PER_PT } from "./measure";
 import { BoxBackdrop } from "./BoxBackdrop";
 import { RichTextToolbar } from "./RichTextToolbar";
 import { characterShortcut } from "./characterFormatting";
+import { autoConvertList, listKey } from "./listEditing";
 
 const JUSTIFY: Record<string, CSSProperties["justifyContent"]> = { top: "flex-start", middle: "center", bottom: "flex-end" };
 
@@ -72,7 +73,7 @@ export function TextSlot({ text: declared, value, ink, box, onReach }: { text: R
     <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, padding: text.slot.padding ? `${text.slot.padding}pt` : undefined, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: -1 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
       <BoxBackdrop fill={text.slot.fill ?? null} border={text.slot.border ?? null} w={w} h={h} palette={env.pack.colors} ink={ink} />
       <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink, env.pack.colors), minHeight: sample ? `${linePitch(text.style)}pt` : undefined, flexShrink: 0, position: text.slot.fill || text.slot.border ? "relative" : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
-      {env.mode === "edit" ? <RichTextToolbar root={textRef} pack={env.pack} size={text.style.size} color={text.style.color ?? ink} font={text.style.font ?? env.pack.fonts[0]?.family} onChange={(next) => env.onCommit?.(text.name, next)} onDone={edit.onDone} /> : null}
+      {env.mode === "edit" ? <RichTextToolbar root={textRef} pack={env.pack} size={text.style.size} color={text.style.color ?? ink} font={text.style.font ?? env.pack.fonts[0]?.family} allowLists={text.style.wrap && text.slot.role !== "title"} onChange={(next) => env.onCommit?.(text.name, next)} onDone={edit.onDone} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={textHookState(hooked, raw)} /> : null}
     </div>
   );
@@ -138,7 +139,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, raw, textRef.current, env.overflow[text.name]?.lines ?? 0, env.pack.colors, env.onHistory);
-  return { onFocus, onBlur, onDone, onInput: measure, onPaste, onKeyDown };
+  return { onFocus, onBlur, onDone, onInput: (e: FormEvent<HTMLDivElement>) => { if (text.style.wrap && text.slot.role !== "title" && (e.nativeEvent as InputEvent).data === " ") autoConvertList(e.currentTarget); measure(); }, onPaste, onKeyDown };
 }
 
 /**
@@ -167,6 +168,7 @@ function caretAtStart(e: MouseEvent<HTMLDivElement>, el: HTMLDivElement | null):
  * slot, and an enforced slot refuses typing past its limit.
  */
 function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown: string, el: HTMLDivElement | null, lines: number, palette: Record<string, string>, onHistory?: (slot: string, direction: "undo" | "redo") => void): void {
+  if (el && text.style.wrap && text.slot.role !== "title" && listKey(e.nativeEvent, el)) return;
   if (el && characterShortcut(e.nativeEvent, el, text.style.size, palette)) return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y") && el && domToMarkup(el) === shown) {
