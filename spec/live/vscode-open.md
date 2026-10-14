@@ -5,6 +5,11 @@
 - "folio should get its pages through VS Code's tunnel by itself, the way
   cavitas does." *(user, 2026-10-14)* The user's VS Code reaches the cluster
   over Remote-SSH; the browser is on the laptop, the server on the cluster.
+- After `folio restart` the user could not open 4310: the server answered on
+  both addresses, but VS Code's Ports panel still listed an "Auto Forwarded"
+  4310 owned by a process long gone, and since the port never closes VS Code
+  never re-forwarded. "fixed so it is automatic, never a manual step"
+  *(user via fornax-claude-3, 2026-10-14)*.
 - If no VS Code answers, folio says so, prints the address and names the one
   manual step. *(user, 2026-10-14)*
 - folio runs on Linux, Windows and macOS alike; where there is no VS Code
@@ -42,6 +47,12 @@
   - Not opened: `no VS Code window answered; open http://127.0.0.1:N/<deck8>/
     in a browser. If VS Code's Ports panel lists port N but the page does not
     load, remove that forward and forward port N again.` (exit 1).
+- **A restart re-requests the forward.** `folio restart` makes the same
+  request for `/` once the new app answers, every time, without a flag, and
+  prints the same opened / not-opened line after the restarted line. A
+  restart is only ever asked for on a server the user is looking at, so
+  this is the one automatic open; plain `folio serve` still opens nothing.
+  *(Claude, 2026-10-14)*
 - `folio serve --open` makes the same request once the app is listening, for
   `/`, and prints the same line. It runs after the address lines are printed
   and is never awaited by the start: no VS Code means one printed line, not a
@@ -54,9 +65,10 @@
 
 - Opening automatically on every `folio serve`: servers are started by
   agents, tmux and every e2e check (dozens per run), and each would pop a page
-  on the user's laptop. A restart does not need a new forward either, since
-  the port is held (`server-and-addresses.md`). Opening is asked for:
-  `folio open`, or `serve --open`.
+  on the user's laptop. Opening is asked for: `folio open`, `serve --open`,
+  or a `folio restart`.
+- Assuming a held port keeps the forward alive: VS Code's forward is its own
+  state and went stale on 4310 while the port stayed open.
 - Trusting only `VSCODE_IPC_HOOK_CLI`: a server in tmux or started by an agent
   carries a dead or no socket path.
 - Asking further windows after one answered with a refusal: a later success
