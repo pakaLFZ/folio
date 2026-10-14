@@ -14,6 +14,8 @@ export interface PortHolder {
   hosts: string[];
   /** Pass new requests to the app on this loopback port; null holds them. */
   setTarget(port: number | null): void;
+  /** Add a fresh loopback address for a new VS Code tunnel. */
+  freshForwardPort(): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -85,6 +87,7 @@ export async function holdPort(host: string, first: number): Promise<PortHolder>
   for (let i = 0; i < PORT_BAND; i += 1) {
     const got = await bindPort(make, first === 0 ? 0 : first + i, host);
     if (!got) continue;
+    const servers = [...got.servers];
     return {
       port: got.port,
       hosts: got.servers.map((s) => (s.address() as { address: string }).address),
@@ -92,9 +95,16 @@ export async function holdPort(host: string, first: number): Promise<PortHolder>
         target = port === null ? null : { port, agent: new Agent({ keepAlive: true }) };
         if (target) for (const pass of waiting.splice(0)) pass();
       },
+      freshForwardPort: async () => {
+        const bridge = make();
+        const failed = await listenOn(bridge, 0, "127.0.0.1");
+        if (failed) throw new Error(`cannot bind a fresh forward port: ${failed}`);
+        servers.push(bridge);
+        return (bridge.address() as { port: number }).port;
+      },
       close: async () => {
-        const closing = got.servers.map(closeServer);
-        for (const server of got.servers) server.closeAllConnections();
+        const closing = servers.map(closeServer);
+        for (const server of servers) server.closeAllConnections();
         await Promise.all(closing);
       },
     };

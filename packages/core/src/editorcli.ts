@@ -1,7 +1,7 @@
 /**
  * VS Code's command-line socket protocol: the open request that makes it
- * forward a port and open the page on the user's own machine, the answer that
- * means it did, and which sockets to ask in what order.
+ * request a forward and open the page on the user's own machine, the answer
+ * that means VS Code accepted the request, and which sockets to ask in order.
  */
 
 export const EDITOR_SOCKET_ENV = "VSCODE_IPC_HOOK_CLI";
@@ -37,7 +37,7 @@ export function openExternalRequest(url: string): Uint8Array {
   return message;
 }
 
-/** Whether VS Code's answer says it opened the address: its status line is `200 OK`. */
+/** Whether VS Code accepted the request: its status line is `200 OK`. */
 export function editorAccepted(answer: string): boolean {
   return /^HTTP\/1\.[01] 200 OK$/.test(answer.split("\r\n", 1)[0] ?? "");
 }

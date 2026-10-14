@@ -5,6 +5,11 @@
 - "folio should get its pages through VS Code's tunnel by itself, the way
   cavitas does." *(user, 2026-10-14)* The user's VS Code reaches the cluster
   over Remote-SSH; the browser is on the laptop, the server on the cluster.
+- After `folio restart` the user could not open 4310: the server answered on
+  both addresses, but VS Code's Ports panel still listed an "Auto Forwarded"
+  4310 owned by a process long gone, and since the port never closes VS Code
+  never re-forwarded. "fixed so it is automatic, never a manual step"
+  *(user via fornax-claude-3, 2026-10-14)*.
 - If no VS Code answers, folio says so, prints the address and names the one
   manual step. *(user, 2026-10-14)*
 - folio runs on Linux, Windows and macOS alike; where there is no VS Code
@@ -19,8 +24,8 @@
   tunnelled. The flag comes only from VS Code's command-line socket: folio
   sends `POST /` with the JSON body `{"type":"openExternal","uris":[URL]}`
   over that unix socket, and VS Code runs `_remoteCLI.openExternal`, which
-  forwards the port and opens the page on the laptop. A `200 OK` status line
-  is the only answer that counts as opened (the same protocol as
+  asks the laptop to forward the port and open the page. A `200 OK` status line
+  is the only answer that counts as accepted (the same protocol as
   `cavitas/viewer/editor.py`).
 - **Which socket.** The path a process inherits in `VSCODE_IPC_HOOK_CLI` goes
   stale: VS Code makes a new socket for every window and every SSH reconnect
@@ -37,11 +42,21 @@
   workspace without one. It needs the
   server of that workspace to be running (else: `no folio server is running
   for <root>; start one with folio serve`, exit 1).
-  - Opened: `opened http://127.0.0.1:N/<deck8>/ through VS Code, which
-    forwards port N` (exit 0).
+  - Accepted: `VS Code accepted the forward and open request for
+    http://127.0.0.1:N/<deck8>/; browser reachability was not checked`
+    (exit 0). The socket returns no laptop-side result.
   - Not opened: `no VS Code window answered; open http://127.0.0.1:N/<deck8>/
     in a browser. If VS Code's Ports panel lists port N but the page does not
     load, remove that forward and forward port N again.` (exit 1).
+- **A restart re-requests the forward.** `folio restart` makes the same
+  request for `/` once the new app answers, every time, without a flag. The
+  holder also binds a fresh loopback port that passes to the same app; restart
+  requests this fresh port because VS Code reuses a forward already registered
+  for the original port, even when it is stale. Earlier ports remain live for
+  existing tabs. The restarted line is followed by the request result. A
+  restart is only ever asked for on a server the user is looking at, so
+  this is the one automatic open; plain `folio serve` still opens nothing.
+  *(Claude, 2026-10-14)*
 - `folio serve --open` makes the same request once the app is listening, for
   `/`, and prints the same line. It runs after the address lines are printed
   and is never awaited by the start: no VS Code means one printed line, not a
@@ -49,14 +64,23 @@
 - The address sent uses `127.0.0.1`, not `localhost`, so the forward VS Code
   builds on the cluster side reaches the IPv4 listener directly; the server
   answers on `::1` too (`server-and-addresses.md`).
+- A 200 from the CLI socket only says VS Code accepted the forward and open
+  request. It does not report the laptop-side address or test the browser's
+  connection. The success line says exactly that and says reachability was
+  not checked.
+- Page HTML uses `Cache-Control: no-cache`, so a fresh load revalidates and
+  receives the new hashed asset names after `pnpm build:web`. Vite retains old
+  hashed assets across builds, so an already-open tab can still load its old
+  worker or another asset after a restart.
 
 ## Never
 
 - Opening automatically on every `folio serve`: servers are started by
   agents, tmux and every e2e check (dozens per run), and each would pop a page
-  on the user's laptop. A restart does not need a new forward either, since
-  the port is held (`server-and-addresses.md`). Opening is asked for:
-  `folio open`, or `serve --open`.
+  on the user's laptop. Opening is asked for: `folio open`, `serve --open`,
+  or a `folio restart`.
+- Assuming a held port keeps the forward alive: VS Code's forward is its own
+  state and went stale on 4310 while the port stayed open.
 - Trusting only `VSCODE_IPC_HOOK_CLI`: a server in tmux or started by an agent
   carries a dead or no socket path.
 - Asking further windows after one answered with a refusal: a later success
@@ -69,7 +93,21 @@
 
 ## Status
 
-Built 2026-10-14.
+Built and investigated 2026-10-14. The installed VS Code server's
+`server-main.js` `openExternal` dispatches only `_remoteCLI.openExternal`; its
+socket switch accepts `open`, `openExternal`, `status`, and
+`extensionManagement`, with no tunnel-close request. In the matching VS Code
+client source, `mainThreadCLICommands.ts` registers `_remoteCLI.openExternal`
+with `allowTunneling: true`; `NativeWindow.resolveExternalUri` calls
+`NativeWindow.openTunnel`, which returns `tunnelService.getExistingTunnel`
+before attempting `openTunnel`. `AbstractTunnelService.getExistingTunnel`
+increments the existing tunnel's reference count and returns it. That path
+cannot repair a stale entry for the same remote port. Its laptop-side
+`localAddress` is consumed by `resolveExternalUri` but is never sent back in
+the CLI socket response, so cluster-side end-to-end verification is unavailable.
+Source: [VS Code client at installed commit, window.ts](https://github.com/microsoft/vscode/blob/7baac39ec3ca969dab74ac12c097f6a486e46593/src/vs/workbench/electron-browser/window.ts),
+[tunnel.ts](https://github.com/microsoft/vscode/blob/7baac39ec3ca969dab74ac12c097f6a486e46593/src/vs/platform/tunnel/common/tunnel.ts),
+[mainThreadCLICommands.ts](https://github.com/microsoft/vscode/blob/7baac39ec3ca969dab74ac12c097f6a486e46593/src/vs/workbench/api/browser/mainThreadCLICommands.ts).
 
 ## Where it lives
 

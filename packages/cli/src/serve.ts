@@ -75,7 +75,11 @@ function supervise(holder: PortHolder, spec: AppSpec, first: Launched, record: (
       watch(next);
       holder.setTarget(next.port);
       record(next);
-      tell(old, { type: "retire", pid: next.child.pid });
+      const forwardPort = await holder.freshForwardPort().catch((error: Error) => {
+        process.stderr.write(`folio: could not bind a fresh VS Code forward port: ${error.message}\n`);
+        return holder.port;
+      });
+      tell(old, { type: "retire", pid: next.child.pid, forwardPort });
       process.stdout.write(restartedLine(holder.port, old.child.pid, next.child.pid));
     } catch (error) {
       process.stderr.write(`folio: restart failed, the old app keeps serving: ${(error as Error).message}\n`);

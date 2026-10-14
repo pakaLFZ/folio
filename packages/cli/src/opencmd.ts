@@ -15,13 +15,13 @@ export const restartedLine = (port: number | string, from?: number, to?: number)
 /**
  * Ask VS Code to open an address and print what happened.
  *
- * @returns whether a VS Code window opened it.
+ * @returns whether a VS Code window accepted the request.
  */
 export async function openAndSay(url: string): Promise<boolean> {
   const port = new URL(url).port;
   const opened = await openInEditor(url).catch(() => null);
   process.stdout.write(opened
-    ? `opened ${url} through VS Code, which forwards port ${port}\n`
+    ? `VS Code accepted the forward and open request for ${url}; browser reachability was not checked\n`
     : `no VS Code window answered; open ${url} in a browser. If VS Code's Ports panel lists port ${port} but the page does not load, remove that forward and forward port ${port} again.\n`);
   return opened !== null;
 }
@@ -34,7 +34,7 @@ function deckPath(workspace: Workspace, ref: string | undefined): string {
   return `${store.token}/`;
 }
 
-/** `folio open [deck]`: exit 0 when VS Code opened it, 1 when no server runs or no VS Code answered. */
+/** `folio open [deck]`: exit 0 when VS Code accepted it, 1 when no server runs or no VS Code answered. */
 export async function openCommand(args: string[]): Promise<number> {
   const { positionals } = parseArgs({ args, allowPositionals: true });
   const workspace = new Workspace(loadConfig(findWorkspace(positionals[0] ?? ".")));
@@ -57,9 +57,14 @@ export async function restartCommand(args: string[]): Promise<number> {
     return 1;
   }
   const res = await fetch(`${base}/api/restart`, { method: "POST", signal: AbortSignal.timeout(RESTART_MS) });
-  const body = (await res.json()) as { pid?: number; previous?: number; detail?: string };
+  const body = (await res.json()) as { pid?: number; previous?: number; forwardPort?: number; detail?: string };
   if (res.status === 404) process.stderr.write("this server was started before folio held its port; stop it once and run folio serve again\n");
   else if (!res.ok) process.stderr.write(`restart failed, the old app keeps serving: ${body.detail}\n`);
-  else process.stdout.write(restartedLine(new URL(base).port, body.previous, body.pid));
+  else {
+    process.stdout.write(restartedLine(new URL(base).port, body.previous, body.pid));
+    const url = new URL(base);
+    url.port = String(body.forwardPort ?? url.port);
+    await openAndSay(`${url.origin}${url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`}`);
+  }
   return res.ok ? 0 : 1;
 }

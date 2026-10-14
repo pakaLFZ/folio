@@ -34,6 +34,7 @@ await page.waitForURL(/comment=/);
 const opened = new URL(page.url());
 const plainAddress = opened.pathname === `/${a}/` && opened.search === `?slide=s002&comment=${c1.id}`;
 const threadOpen = await page.waitForSelector("text=Shortened it to two sentences.", { timeout: 5000 }).then(() => true, () => false);
+await page.locator("main svg rect[stroke-dasharray]").waitFor({ timeout: 10000 }).catch(() => {});
 const mode = await page.locator('[data-chrome="mode"]').getByRole("radio", { name: /Edit/ }).getAttribute("aria-checked");
 const pins = await page.locator("main [data-pin]").count();
 const regionsShown = await page.locator("main svg rect[stroke-dasharray]").count();

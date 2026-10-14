@@ -39,13 +39,17 @@ const loop = async (kind, request) => {
 };
 const loops = [loop("fresh", () => fresh("127.0.0.1", "/api/whoami")), loop("kept", kept)];
 await until(() => seen.fresh.length > 20 && seen.kept.length > 20);
-const restarted = await server.cliAsync(["restart"]).catch((error) => `exit ${error.code}: ${error.stderr}`);
+const folioRestart = (env) => new Promise((resolve) => {
+  execFile("node", [bin, "restart"], { cwd: server.root, env: { ...process.env, ...env } }, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, out: stdout + stderr }));
+});
+const noEditorEnv = { VSCODE_IPC_HOOK_CLI: "", XDG_RUNTIME_DIR: join(tmpdir(), `folio-no-editor-${process.pid}`) };
+const restarted = await folioRestart(noEditorEnv);
 const countAt = seen.fresh.length + seen.kept.length;
 await until(() => seen.fresh.length + seen.kept.length > countAt + 40);
 looping = false;
 await Promise.all(loops);
 const after = record();
-check("folio restart says the port stayed open", /restarted the app behind port \d+ \(pid \d+ -> \d+\); the port stayed open/.test(restarted), restarted.trim());
+check("folio restart says the port stayed open, then reports no VS Code", /restarted the app behind port \d+ \(pid \d+ -> \d+\); the port stayed open\nno VS Code window answered/.test(restarted.out), restarted.out.trim());
 check("the holder and the port stay, the app is replaced", after.pid === before.pid && after.port === before.port && after.app !== before.app && !alive(before.app), `pid ${before.pid}->${after.pid} port ${before.port}->${after.port} app ${before.app}->${after.app}`);
 for (const kind of ["fresh", "kept"]) {
   const failed = seen[kind].filter((r) => r.error || r.status !== 200);
@@ -85,9 +89,17 @@ else {
   utimesSync(join(dir, "vscode-ipc-live.sock"), new Date(), new Date(Date.now() - 60_000));
   const url = `http://127.0.0.1:${before.port}/${server.token("example")}/`;
   const opened = await folioOpen({ VSCODE_IPC_HOOK_CLI: join(dir, "vscode-ipc-dead.sock"), XDG_RUNTIME_DIR: dir });
-  check("folio open reaches the live socket past a dead inherited one", opened.code === 0 && opened.out.includes(`opened ${url} through VS Code`) && JSON.stringify(bodies) === JSON.stringify([{ type: "openExternal", uris: [url] }]), `exit ${opened.code}: ${opened.out.trim()}; bodies ${JSON.stringify(bodies)}`);
+  check("folio open reaches the live socket past a dead inherited one", opened.code === 0 && opened.out.includes(`VS Code accepted the forward and open request for ${url}`) && JSON.stringify(bodies) === JSON.stringify([{ type: "openExternal", uris: [url] }]), `exit ${opened.code}: ${opened.out.trim()}; bodies ${JSON.stringify(bodies)}`);
   const none = await folioOpen({ VSCODE_IPC_HOOK_CLI: "", XDG_RUNTIME_DIR: join(dir, "missing") });
   check("with no VS Code, folio open names the manual step", none.code === 1 && none.out.includes(`open ${url} in a browser`) && none.out.includes("remove that forward and forward port"), `exit ${none.code}: ${none.out.trim()}`);
+  const editorEnv = { VSCODE_IPC_HOOK_CLI: join(dir, "vscode-ipc-dead.sock"), XDG_RUNTIME_DIR: dir };
+  for (let run = 1; run <= 2; run += 1) {
+    const reply = await folioRestart(editorEnv);
+    const requested = bodies.at(-1)?.uris?.[0];
+    const freshPort = requested && Number(new URL(requested).port);
+    const answer = requested && await fetch(requested).catch(() => null);
+    check(`restart ${run} requests a fresh working VS Code port`, reply.code === 0 && reply.out.includes(`the port stayed open\nVS Code accepted the forward and open request for ${requested}`) && freshPort !== before.port && freshPort !== Number(new URL(bodies.at(-2)?.uris?.[0] ?? url).port) && answer?.status === 200, `exit ${reply.code}: ${reply.out.trim()}; request ${requested}; status ${answer?.status}`);
+  }
   await new Promise((resolve) => editor.close(resolve));
   rmSync(dir, { recursive: true, force: true });
 }
@@ -98,7 +110,8 @@ const stopStart = Date.now();
 await server.stop();
 const stopMs = Date.now() - stopStart;
 check("stopping with an event stream open takes no drain timeout", stopMs < 2000, `${stopMs} ms`);
-check("stopping the holder stops the app", await until(() => !alive(after.app), 5000).then((gone) => !!gone), `app ${after.app} ${alive(after.app) ? "still running" : "gone"}`);
+const finalApp = record().app;
+check("stopping the holder stops the app", await until(() => !alive(finalApp), 5000).then((gone) => !!gone), `app ${finalApp} ${alive(finalApp) ? "still running" : "gone"}`);
 await sleep(0);
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);
