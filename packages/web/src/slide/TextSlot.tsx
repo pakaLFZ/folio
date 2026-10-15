@@ -126,7 +126,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     onDone();
   };
   const onFocus = () => {
-    if (shown !== raw && textRef.current) textRef.current.innerHTML = markupToHtml(raw, env.pack.colors, ink);
+    if (textRef.current) textRef.current.innerHTML = markupToHtml(raw, env.pack.colors, ink, true);
     setEditing(true);
     env.onEditing?.(text.name);
     env.onSelectSlot?.(text.name);

@@ -59,6 +59,8 @@ export function htmlToMarkup(html: string): string {
       let inner = parse();
       if (html.startsWith(`</${tag}`, i)) i = html.indexOf(">", i) + 1;
       const attrs = [...open[0].matchAll(/data-run-(size|color|font|highlight)="([^"]*)"/g)].map((m) => `${m[1]}=${decodeEntities(m[2]!)}`);
+      const mathSource = /data-math-source="([^"]*)"/.exec(open[0]);
+      if (mathSource) { out += decodeEntities(mathSource[1]!); continue; }
       if (attrs.length) {
         let nested = /^\[\[([^|\]]+)\|([\s\S]*)\]\]$/.exec(inner);
         while (nested) {
@@ -100,7 +102,9 @@ async function fillSlot(slot: RenderedSlot, target: Locator, spec: SlotProps, va
   } else if (spec.hook && typeof value === "string" && spec.role !== "figure" && spec.role !== "table") {
     slot.text = await hookText(target);
   } else if (spec.role === "table") {
-    slot.table = await tableData(target, value);
+    slot.table = !spec.hook && value && typeof value === "object" && "rows" in value && "columns" in value
+      ? { columns: value.columns as string[], rows: value.rows as string[][] }
+      : await tableData(target, value);
     slot.png = await target.screenshot({ animations: "disabled" });
   } else if (spec.role === "figure") {
     if (!await target.locator("img").count()) throw new Error(`${key} has no rendered figure to export`);

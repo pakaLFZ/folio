@@ -41,7 +41,7 @@ function pageHtml(prefix: string, boot: Record<string, unknown>): string {
   const json = JSON.stringify({ ...boot, root: `${prefix}/` }).replace(/</g, "\\u003c");
   return readFileSync(indexPath, "utf8")
     .replace("<head>", `<head><base href="${prefix}/">`)
-    .replace("</head>", `<script>window.__FOLIO__=${json}</script></head>`);
+    .replace("</head>", () => `<script>window.__FOLIO__=${json}</script></head>`);
 }
 
 /**

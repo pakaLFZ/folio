@@ -119,6 +119,19 @@ describe("baseline and acks", () => {
 });
 
 describe("markup", () => {
+  it("keeps math atomic through parse and serialize, including escaped dollars", () => {
+    const source = 'Barrier $E_\\mathrm{B} = 0.51$ eV, $\\Delta a$ in $\\mathrm{\\AA}$; price \\$5';
+    const runs = parseMarkup(source);
+    expect(runs.filter((r) => r.math).map((r) => r.text)).toEqual(['E_\\mathrm{B} = 0.51', '\\Delta a', '\\mathrm{\\AA}']);
+    expect(serializeMarkup(runs)).toBe(source);
+    expect(plainText('Price \\$5')).toBe('Price $5');
+    expect(serializeMarkup(parseMarkup('Before $$\\frac{a}{b}$$ after'))).toBe('Before $$\\frac{a}{b}$$ after');
+    const styled = '[[size=24;color=magenta|$\\Delta a$]]';
+    expect(parseMarkup(styled)[0]).toMatchObject({ math: 'inline', text: '\\Delta a', size: 24, color: 'magenta' });
+    expect(serializeMarkup(parseMarkup(styled))).toBe(styled);
+    expect(parseMarkup('**Before $x_1$ after**').map((r) => r.bold)).toEqual([true, true, true]);
+    expect(parseMarkup('Cost $5').every((r) => !r.math)).toBe(true);
+  });
   it("round-trips bold, sub and sup", () => {
     const s = "**1 CO_{2}** per m^{3}";
     expect(serializeMarkup(parseMarkup(s))).toBe(s);

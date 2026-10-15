@@ -1,14 +1,19 @@
 /** Slot markup to HTML and edited DOM back to markup. */
-import { cssColor, parseMarkup, parseParagraphs, serializeMarkup, type Run } from "@folio/core";
+import { cssColor, parseMarkup, parseParagraphs, renderMath, serializeMarkup, type Run } from "@folio/core";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const attrs = (run: Run) => Object.entries(run).filter(([k, v]) => !["text", "bold", "script"].includes(k) && v !== undefined && v !== false);
 const data = (run: Run) => attrs(run).map(([k, v]) => ` data-run-${k}="${escapeHtml(String(v))}"`).join("");
 
 /** HTML for the common Edit, View, thumbnail and print renderer. */
-function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string): string {
+function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, editing = false): string {
   return runs.map((run) => {
-    let html = escapeHtml(run.text).replace(/\u2028/g, "<br>");
+    let html: string;
+    if (run.math && !editing) {
+      try { html = `<span data-math-source="${escapeHtml(`${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}`)}">${renderMath(run.text, run.math === "display")}</span>`; }
+      catch { html = escapeHtml(`${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}`); }
+    } else html = escapeHtml(run.math ? `${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}` : editing ? run.text : run.text.replace(/\\\$/g, "$"));
+    html = html.replace(/\u2028/g, "<br>");
     if (run.script === "sub") html = `<sub>${html}</sub>`;
     if (run.script === "sup") html = `<sup>${html}</sup>`;
     if (run.bold) html = `<b>${html}</b>`;
@@ -26,18 +31,18 @@ function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string): 
   }).join("");
 }
 
-export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000"): string {
+export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000", editing = false): string {
   const paragraphs = parseParagraphs(source);
   if (!paragraphs.some((p) => p.kind)) {
-    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink) || "<br>"}</div>`).join("");
-    return runsToHtml(parseMarkup(source), palette, ink);
+    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink, editing) || "<br>"}</div>`).join("");
+    return runsToHtml(parseMarkup(source), palette, ink, editing);
   }
   return paragraphs.map((p) => {
     const marker = p.kind ? ` data-list="${p.kind}" data-level="${p.level}" data-marker="${p.marker}"` : "";
     const first = p.runs[0];
     const color = first?.color ? cssColor(first.color, palette, ink) : "currentColor";
     const css = p.kind ? ` style="--list-marker-color:${color};--list-marker-size:${first?.size ? `${first.size}pt` : "1em"}"` : "";
-    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink) || "<br>"}</div>`;
+    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink, editing) || "<br>"}</div>`;
   }).join("");
 }
 

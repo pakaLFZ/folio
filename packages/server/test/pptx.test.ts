@@ -15,6 +15,24 @@ const pack = loaded.loaded.pack;
 const xml = (files: Record<string, Uint8Array>, path: string) => strFromU8(files[path]!);
 
 describe("deck PowerPoint writer", () => {
+  it("writes native editable inline and display Office Math", () => {
+    const source = 'Barrier $E_\\mathrm{B} = 0.51$ eV $$\\frac{a}{b}$$';
+    const slide = makeSlideSpec('plot-table', { caption: source });
+    const result = writeDeckPptx(pack, packDir, root, [{ id: 's001', spec: slide }]);
+    const part = xml(unzipSync(result.bytes), 'ppt/slides/slide1.xml');
+    expect(part).toContain('<a14:m');
+    expect(part).toContain('<m:sSub>');
+    expect(part).toContain('<m:oMathPara>');
+    expect(part).toContain('<m:f>');
+    expect(part).toContain('Barrier ');
+    expect(result.approximations).toEqual([]);
+  });
+  it("warns and retains editable LaTeX source when math conversion fails", () => {
+    const warnings: string[] = [];
+    const runs = textRuns('A $\\unknown{x}$ B', pack, pack.roles.body!, '#000000', (reason) => warnings.push(reason));
+    expect(runs).toContain('<a:t xml:space="preserve">$\\unknown{x}$</a:t>');
+    expect(warnings[0]).toContain('math conversion failed');
+  });
   it("writes editable list paragraphs with level, indent and restart", () => {
     const slide = makeSlideSpec('plot-table', { caption: '- first\n  - child\n4. one\n7. two\nplain\n9. again' });
     const part = xml(unzipSync(writeDeckPptx(pack, packDir, root, [{ id: 's001', spec: slide }]).bytes), 'ppt/slides/slide1.xml');
