@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, cssColor, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
+import { officeMath } from "./math.js";
 import { contentTypes, emu, esc, HEAD, NS, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
 
@@ -22,9 +23,29 @@ const color = (v: string, pack?: Pack, ink = "#000000") => {
 const align = { left: "l", center: "ctr", right: "r", justify: "just" } as const;
 const anchor = { top: "t", middle: "ctr", bottom: "b" } as const;
 
+function mathParagraphs(runs: Run[]): Run[][] {
+  if (!runs.length) return [[]];
+  const groups: Run[][] = [[]];
+  for (const run of runs) {
+    if (run.math === "display") {
+      if (groups.at(-1)!.length) groups.push([]);
+      groups.at(-1)!.push(run);
+      groups.push([]);
+    } else groups.at(-1)!.push(run);
+  }
+  return groups.filter((group) => group.length);
+}
+
 /** Every visible run has its own editable DrawingML character properties. */
-export function textRuns(value: string, pack: Pack, style: TextStyle, ink: string): string {
+export function textRuns(value: string, pack: Pack, style: TextStyle, ink: string, warning?: (reason: string) => void): string {
   return parseMarkup(value).map((r) => {
+    if (r.math) {
+      try { return officeMath(r.text, r.math === "display"); }
+      catch (error) {
+        warning?.(`math conversion failed: ${error instanceof Error ? error.message : String(error)}; kept editable LaTeX source`);
+        r = { ...r, text: `${r.math === "display" ? "$$" : "$"}${r.text}${r.math === "display" ? "$$" : "$"}`, math: undefined };
+      }
+    }
     const attrs = `lang="en-US" sz="${Math.round((r.size ?? style.size) * 100)}" b="${r.bold || style.weight >= 600 ? 1 : 0}" i="${r.italic || style.italic ? 1 : 0}"${r.underline ? ' u="sng"' : ""}${r.strike ? ' strike="sngStrike"' : ""}${r.script !== "none" ? ` baseline="${r.script === "sub" ? -25000 : 30000}"` : ""}`;
     const highlight = r.highlight ? `<a:highlight>${srgb(cssColor(r.highlight, pack.colors, ink))}</a:highlight>` : "";
     const properties = `<a:rPr ${attrs}>${color(r.color ?? style.color ?? ink, pack, ink)}${highlight}<a:latin typeface="${esc(r.font ?? style.font ?? pack.fonts[0]?.family ?? "Arial")}"/></a:rPr>`;
@@ -34,12 +55,14 @@ export function textRuns(value: string, pack: Pack, style: TextStyle, ink: strin
 function textShape(c: Context, name: string, value: string, box: Box, style: TextStyle, ink: string, fill?: string | null, border?: { color: string; width: number; dash: string } | null, padding = 0, ph?: string): void {
   const id = c.next++;
   const phXml = ph === undefined ? "" : ph === "title" ? '<p:ph type="title"/>' : `<p:ph idx="${ph}"/>`;
-  const paras = parseParagraphs(value).map((paragraph) => {
+  const paras = parseParagraphs(value).flatMap((paragraph) => mathParagraphs(paragraph.runs).map((runs) => {
     const level = paragraph.level - 1;
-    const indent = paragraph.kind ? ` lvl="${level}" marL="${emu(22 + level * 18)}" indent="-${emu(12)}"` : "";
-    const bullet = paragraph.kind === "bullet" ? `<a:buChar char="${["•", "–", "▪"][level]}"/>` : paragraph.kind === "number" ? `<a:buAutoNum type="${["arabicPeriod", "alphaLcPeriod", "romanLcPeriod"][level]}" startAt="${paragraph.ordinal}"/>` : "";
-    return `<a:p><a:pPr algn="${align[style.align]}"${indent}><a:lnSpc><a:spcPct val="${Math.round(style.lineHeight * 100000 / 1.2)}"/></a:lnSpc>${bullet}</a:pPr>${textRuns(serializeMarkup(paragraph.runs), c.pack, style, ink)}<a:endParaRPr lang="en-US"/></a:p>`;
-  }).join("");
+    const display = runs.length === 1 && runs[0]!.math === "display";
+    const list = paragraph.kind && !display;
+    const indent = list ? ` lvl="${level}" marL="${emu(22 + level * 18)}" indent="-${emu(12)}"` : "";
+    const bullet = list && paragraph.kind === "bullet" ? `<a:buChar char="${["•", "–", "▪"][level]}"/>` : list && paragraph.kind === "number" ? `<a:buAutoNum type="${["arabicPeriod", "alphaLcPeriod", "romanLcPeriod"][level]}" startAt="${paragraph.ordinal}"/>` : "";
+    return `<a:p><a:pPr algn="${display ? "ctr" : align[style.align]}"${indent}><a:lnSpc><a:spcPct val="${Math.round(style.lineHeight * 100000 / 1.2)}"/></a:lnSpc>${bullet}</a:pPr>${textRuns(serializeMarkup(runs), c.pack, style, ink, (reason) => c.approximations.push({ slide: c.slide, slot: name, reason }))}<a:endParaRPr lang="en-US"/></a:p>`;
+  })).join("");
   const paint = fill ? color(fill, c.pack, ink) : "<a:noFill/>";
   const stroke = border ? `<a:ln w="${emu(border.width)}">${color(border.color, c.pack, ink)}${border.dash === "dash" ? '<a:prstDash val="dash"/>' : border.dash === "dot" ? '<a:prstDash val="dot"/>' : ""}</a:ln>` : "<a:ln><a:noFill/></a:ln>";
   c.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr>${phXml}</p:nvPr></p:nvSpPr><p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${paint}${stroke}</p:spPr><p:txBody><a:bodyPr lIns="${emu(padding)}" rIns="${emu(padding)}" tIns="${emu(padding)}" bIns="${emu(padding)}" anchor="${anchor[style.anchor]}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`);
@@ -61,7 +84,7 @@ function tableShape(c: Context, name: string, value: unknown, box: Box, slot: Pa
     const cellStyle = { ...c.pack.roles.body!, size: style.size, lineHeight: style.lineHeight, align: columnAlign(style, col), color: inkCell, font: style.font } as TextStyle;
     const edge = (side: string, enabled: boolean) => enabled && style.rule.width ? `<a:ln${side} w="${emu(style.rule.width)}">${color(style.rule.color, c.pack, ink)}</a:ln${side}>` : "";
     const border = edge("L", col === 0 && style.rule.outer) + edge("R", col === data.columns.length - 1 ? style.rule.outer : style.rule.columns) + edge("T", r === 0 && style.rule.outer) + edge("B", r === rows.length - 1 ? style.rule.outer : style.rule.rows);
-    return `<a:tc><a:txBody><a:bodyPr><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="${align[cellStyle.align]}"/>${textRuns(s, c.pack, cellStyle, inkCell)}</a:p></a:txBody><a:tcPr marL="${emu(style.cellPad[3])}" marR="${emu(style.cellPad[1])}" marT="${emu(style.cellPad[0])}" marB="${emu(style.cellPad[2])}">${fill ? color(fill, c.pack, ink) : "<a:noFill/>"}${border}</a:tcPr></a:tc>`;
+    return `<a:tc><a:txBody><a:bodyPr><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="${align[cellStyle.align]}"/>${textRuns(s, c.pack, cellStyle, inkCell, (reason) => c.approximations.push({ slide: c.slide, slot: `${name}[${r},${col}]`, reason }))}</a:p></a:txBody><a:tcPr marL="${emu(style.cellPad[3])}" marR="${emu(style.cellPad[1])}" marT="${emu(style.cellPad[0])}" marB="${emu(style.cellPad[2])}">${fill ? color(fill, c.pack, ink) : "<a:noFill/>"}${border}</a:tcPr></a:tc>`;
   };
   const widths = data.columns.map(() => `<a:gridCol w="${Math.round(emu(box[2]) / data.columns.length)}"/>`).join("");
   const body = rows.map((row, i) => `<a:tr h="${emu(rowH)}">${row.map((s, j) => cell(s, i, j)).join("")}</a:tr>`).join("");

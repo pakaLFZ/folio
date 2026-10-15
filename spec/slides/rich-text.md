@@ -1,5 +1,7 @@
 # Slides: character formatting
 
+LaTeX mathematics in these same strings is specified in `latex.md`.
+
 ## Demand
 
 - "enable character font size change for individual letter this include other operation such as color and other control" *(user, 2026-10-13)*

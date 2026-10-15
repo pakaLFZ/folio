@@ -28,6 +28,8 @@ export interface FigureState {
 
 export interface SlideEnv {
   pack: Pack;
+  /** Original slide props, before json-render interprets dollar-prefixed strings. */
+  sourceProps?: Record<string, unknown>;
   slideId: string;
   mode: SlideMode;
   /** The canvas scale on screen; chrome drawn inside the slide divides by it to keep its size. */

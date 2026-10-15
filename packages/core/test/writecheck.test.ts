@@ -13,6 +13,13 @@ const slide = (props: Record<string, unknown>) => makeSlideSpec("plot-table", pr
 const lines = (props: Record<string, unknown>) => slideWriteProblems(slide(props), pack, hooks).map((p) => `${p.jsonPath}: ${p.reason}`);
 
 describe("slide write problems", () => {
+  it("refuses invalid math by slot or cell path, and check reports it on disk", () => {
+    const source = slide({ caption: 'Bad $\\unknown{x}$', 'table:b': { columns: ['A'], rows: [['$\\unknown{x}$']] } });
+    const refusal = slideWriteRefusal(pack, hooks, null, source)!;
+    expect(refusal).toMatch(/\/props\/caption: math .*KaTeX parse error.*repair the LaTeX/);
+    expect(refusal).toMatch(/\/props\/table:b\/rows\/0\/0: math/);
+    expect(slideContentWarnings({ deck: 'd', slide: 's001' }, source, pack, '').some((w) => w.code === 'FOLIO-SPEC-001')).toBe(true);
+  });
   it("refuses bad list indentation and title lists with a repair", () => {
     expect(lines({ caption: "- okay\n - wrong" })).toContain('/elements/s/props/caption: line 2: list indentation must be 0, 2, or 4 spaces (levels 1–3); repair the leading spaces');
     expect(lines({ title: "- heading" })).toContain('/elements/s/props/title: lists are not allowed in title slots; remove the list marker');

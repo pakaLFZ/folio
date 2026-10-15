@@ -5,7 +5,7 @@
  * problems of a hand-edited file as FOLIO-SPEC-001.
  */
 import { layoutPropsSchema } from "./catalog.js";
-import { listProblems, markupProblems } from "./markup.js";
+import { listProblems, markupProblems, mathProblems } from "./markup.js";
 import { refinedBlockStyle } from "./blockstyle.js";
 import { contentKind, slotKind, type HookDef } from "./hookdef.js";
 import { validateHookInputs } from "./hookinputs.js";
@@ -58,9 +58,18 @@ export function slidePropProblems(spec: SlideSpec, pack: Pack): SlideProblem[] {
   for (const problem of resolveOverrides(pack, root.layout, props.overrides).problems) out.push({ jsonPath: at(["overrides", ...problem.path]), reason: problem.message });
   for (const [name, slot] of Object.entries(layout.slots)) {
     const value = props[name];
+    if (slot.role === "table" && value && typeof value === "object" && "rows" in value) {
+      const table = value as { columns?: string[]; rows?: string[][] };
+      if (Array.isArray(table.columns)) table.columns.forEach((cell, i) => { if (typeof cell === "string") for (const reason of mathProblems(cell)) out.push({ jsonPath: at([name, "columns", i]), reason }); });
+      if (Array.isArray(table.rows)) table.rows.forEach((row, i) => { if (Array.isArray(row)) row.forEach((cell, j) => { if (typeof cell === "string") for (const reason of mathProblems(cell)) out.push({ jsonPath: at([name, "rows", i, j]), reason }); }); });
+    }
+    if (slot.role === "shape" && value && typeof value === "object" && "text" in value && typeof value.text === "string") {
+      for (const reason of mathProblems(value.text)) out.push({ jsonPath: at([name, "text"]), reason });
+    }
     if (typeof value !== "string" || ["figure", "table", "shape"].includes(slot.role)) continue;
     if (slot.role === "block" && refinedBlockStyle(pack, slot).style.kind === "code") continue;
     for (const reason of markupProblems(value, Object.keys(pack.colors), [...new Set(pack.fonts.map((f) => f.family))])) out.push({ jsonPath: at([name]), reason });
+    for (const reason of mathProblems(value)) out.push({ jsonPath: at([name]), reason });
     const lists = listProblems(value);
     for (const reason of lists) out.push({ jsonPath: at([name]), reason });
     if (slot.role === "title" && /^(?:  )*(?:- |\d+\. )/m.test(value)) out.push({ jsonPath: at([name]), reason: "lists are not allowed in title slots; remove the list marker" });

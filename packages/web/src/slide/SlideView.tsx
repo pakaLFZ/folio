@@ -47,16 +47,17 @@ function useNoNativeDrag(root: RefObject<HTMLElement | null>) {
 export const SlideView = memo(function SlideView({ spec, env, scale, overlay, error }: { spec: SlideSpec | null; env: SlideEnv; scale: number; overlay?: ReactNode; error?: string | null }) {
   const { w, h } = env.pack.canvas;
   const registry = useMemo(() => registryOf(env.pack), [env.pack]);
+  const renderSpec = useMemo(() => spec ? structuredClone(spec) : null, [spec]);
   const root = useRef<HTMLDivElement>(null);
   useNoNativeDrag(root);
   return (
     <div style={{ width: w * PX_PER_PT * scale, height: h * PX_PER_PT * scale, position: "relative", flex: "none" }}>
       <div ref={root} className="folio-slide" data-slide={env.slideId} style={{ width: `${w}pt`, height: `${h}pt`, transform: `scale(${scale})` }}>
-        <SlideEnvContext.Provider value={scale === env.scale ? env : { ...env, scale }}>
+        <SlideEnvContext.Provider value={{ ...env, scale, sourceProps: spec?.elements[spec.root]?.props }}>
           {spec ? (
             <RenderBoundary resetKey={spec}>
               <JSONUIProvider registry={registry}>
-                <Renderer spec={spec as never} registry={registry} />
+                <Renderer spec={renderSpec as never} registry={registry} />
               </JSONUIProvider>
             </RenderBoundary>
           ) : (

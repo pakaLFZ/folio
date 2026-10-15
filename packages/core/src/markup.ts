@@ -1,4 +1,5 @@
 /** Inline markup for slide text. */
+import katex from "katex";
 export interface Run {
   text: string;
   bold: boolean;
@@ -10,12 +11,13 @@ export interface Run {
   underline?: boolean;
   strike?: boolean;
   highlight?: string;
+  math?: "inline" | "display";
 }
 export type RunStyle = Omit<Run, "text">;
 const TOKEN = /\*\*|_\{([^{}]*)\}|\^\{([^{}]*)\}/g;
 const FLAGS = ["bold", "italic", "underline", "strike", "sub", "sup"];
 
-function legacy(source: string, base: Partial<RunStyle> = {}): Run[] {
+function legacyPlain(source: string, base: Partial<RunStyle> = {}): Run[] {
   const runs: Run[] = [];
   let bold = base.bold ?? false;
   let last = 0;
@@ -30,6 +32,45 @@ function legacy(source: string, base: Partial<RunStyle> = {}): Run[] {
   }
   push(source.slice(last), "none");
   return runs;
+}
+
+/** Split math before the legacy markup parser can consume TeX scripts. */
+function legacy(source: string, base: Partial<RunStyle> = {}): Run[] {
+  const runs: Run[] = [];
+  let start = 0;
+  let bold = base.bold ?? false;
+  const plain = (text: string) => {
+    runs.push(...legacyPlain(text, { ...base, bold }));
+    if ((text.match(/\*\*/g)?.length ?? 0) % 2) bold = !bold;
+  };
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] !== "$" || (i > 0 && source[i - 1] === "\\")) continue;
+    const delimiter = source.startsWith("$$", i) ? "$$" : "$";
+    let end = i + delimiter.length;
+    while ((end = source.indexOf(delimiter, end)) >= 0 && source[end - 1] === "\\") end += delimiter.length;
+    if (end < 0) continue;
+    const tex = source.slice(i + delimiter.length, end);
+    if (delimiter === "$" && tex.includes("\n")) continue;
+    plain(source.slice(start, i));
+    runs.push({ ...base, text: tex, bold, script: base.script ?? "none", math: delimiter === "$$" ? "display" : "inline" });
+    i = end + delimiter.length - 1;
+    start = i + 1;
+  }
+  plain(source.slice(start));
+  return runs;
+}
+
+/** KaTeX is a pure string transformation here; callers choose HTML or MathML. */
+export function renderMath(tex: string, display: boolean, output: "htmlAndMathml" | "mathml" = "htmlAndMathml"): string {
+  return katex.renderToString(tex, { displayMode: display, throwOnError: true, trust: false, strict: "ignore", output });
+}
+
+export function mathProblems(source: string): string[] {
+  return parseMarkup(source).flatMap((run, index) => {
+    if (!run.math) return [];
+    try { renderMath(run.text, run.math === "display"); return []; }
+    catch (error) { return [`math ${index + 1}: ${error instanceof Error ? error.message : String(error)}; repair the LaTeX between ${run.math === "display" ? "$$...$$" : "$...$"}`]; }
+  });
 }
 
 function styled(source: string): Partial<RunStyle> {
@@ -52,7 +93,7 @@ function spanAt(source: string, start: number): { end: number; attrs: string; co
   if (!attrs || attrs.includes("[")) return null;
   let content = "";
   for (let i = bar + 1; i < source.length; i++) {
-    if (source[i] === "\\" && i + 1 < source.length) content += source[++i];
+    if (source[i] === "\\" && i + 1 < source.length && "\\|]".includes(source[i + 1]!)) content += source[++i];
     else if (source.slice(i, i + 2) === "]]") return { end: i + 2, attrs, content };
     else content += source[i];
   }
@@ -90,6 +131,14 @@ export function serializeMarkup(runs: Run[]): string {
   let out = "";
   let bold = false;
   for (const run of runs) {
+    if (run.math) {
+      if (bold) out += "**", bold = false;
+      const delimiter = run.math === "display" ? "$$" : "$";
+      const math = `${delimiter}${run.text}${delimiter}`;
+      const attrs = attributes(run);
+      out += attrs.length ? `[[${attrs.join(";")}|${math.replace(/[|\]]/g, (c) => `\\${c}`)}]]` : math;
+      continue;
+    }
     const explicit = run.size !== undefined || !!(run.color || run.font || run.highlight || run.italic || run.underline || run.strike);
     if (explicit) {
       if (bold) out += "**", bold = false;
@@ -102,7 +151,7 @@ export function serializeMarkup(runs: Run[]): string {
   return bold ? `${out}**` : out;
 }
 
-export const plainText = (source: string): string => parseMarkup(source).map((r) => r.text).join("");
+export const plainText = (source: string): string => parseMarkup(source).map((r) => r.math ? r.text : r.text.replace(/\\\$/g, "$")).join("");
 
 export type ListKind = "bullet" | "number";
 export interface Paragraph {
@@ -115,7 +164,7 @@ export interface Paragraph {
 
 function linesOf(runs: Run[]): Run[][] {
   const lines: Run[][] = [[]];
-  for (const run of runs) for (const [index, part] of run.text.split("\n").entries()) {
+  for (const run of runs) for (const [index, part] of (run.math ? [run.text] : run.text.split("\n")).entries()) {
     if (index) lines.push([]);
     if (part) lines.at(-1)!.push({ ...run, text: part });
   }

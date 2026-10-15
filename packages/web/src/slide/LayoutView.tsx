@@ -24,9 +24,10 @@ import { TextSlot } from "./TextSlot";
  */
 export function LayoutView({ layout: layoutName, props: given }: { layout: string; props: Record<string, unknown> }) {
   const env = useSlideEnv();
-  const layout = useMemo(() => slideLayout(env.pack, layoutName, given), [env.pack, layoutName, given]);
-  const background = useMemo(() => requestedBackground(env.pack, layoutName, given), [env.pack, layoutName, given]);
-  return layout ? <LayoutBody layout={layout} background={background} props={resolveAliases(given, layout.aliases)} /> : <UnknownLayout name={layoutName} />;
+  const source = env.sourceProps ?? given;
+  const layout = useMemo(() => slideLayout(env.pack, layoutName, source), [env.pack, layoutName, source]);
+  const background = useMemo(() => requestedBackground(env.pack, layoutName, source), [env.pack, layoutName, source]);
+  return layout ? <LayoutBody layout={layout} background={background} props={resolveAliases(source, layout.aliases)} /> : <UnknownLayout name={layoutName} />;
 }
 
 /** The slide of a known layout. */

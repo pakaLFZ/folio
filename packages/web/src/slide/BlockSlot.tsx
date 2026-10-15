@@ -113,7 +113,7 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   return (
     <>
       <div ref={contentRef} className="folio-text" data-placeholder={sample} style={css} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} onInput={(e) => { if ((e.nativeEvent as InputEvent).data === " ") autoConvertList(e.currentTarget); }}
-        onFocus={() => (contentRef.current && shown !== raw && (contentRef.current.innerHTML = markupToHtml(raw, env.pack.colors)), setEditing(true), env.onEditing?.(name), env.onSelectSlot?.(name))}
+        onFocus={() => (contentRef.current && (contentRef.current.innerHTML = markupToHtml(raw, env.pack.colors, undefined, true)), setEditing(true), env.onEditing?.(name), env.onSelectSlot?.(name))}
         onBlur={(e) => { if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest("[data-rich-text-toolbar]"))) commit(); }} onPaste={(e) => { if (pasteMarkup(e.clipboardData.getData("text/html"), env.pack.colors)) e.preventDefault(); }} onKeyDown={(e) => { if (!listKey(e.nativeEvent, e.currentTarget) && !characterShortcut(e.nativeEvent, e.currentTarget, style.size, env.pack.colors)) blockTextKey(e, raw, name, env.onHistory); }} />
       {env.mode === "edit" ? <RichTextToolbar root={contentRef} pack={env.pack} size={style.size} color={style.color ?? '#000000'} font={style.font ?? env.pack.fonts[0]?.family} allowLists onChange={(next) => env.onCommit?.(name, next)} onDone={commit} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={hooked} /> : null}
