@@ -451,7 +451,9 @@
     overflow: hidden;
     transform-origin: 0 0;
     font-kerning: normal;
-    font-feature-settings: normal;
+    /* Pack fonts may turn panel labels such as (c) into symbol ligatures. */
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" off, "clig" off, "calt" off, "dlig" off, "hlig" off;
     letter-spacing: 0;
     -webkit-font-smoothing: subpixel-antialiased;
   }

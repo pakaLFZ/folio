@@ -1,5 +1,7 @@
 # folio: an agent-first slide framework (plan and hand-over)
 
+**2026-10-18, literal panel labels.** Preserve `(c)`, `(C)`, `(r)` and `(tm)` in slide text and tables. Manrope's default common ligature substitutes `(c)` with a copyright glyph; disable slide-content ligatures while preserving kerning, explicit symbols and editor chrome. See `spec/slides/rich-text.md`. Regression covers Edit, View and print typography and unchanged source strings.
+
 **2026-10-15, LaTeX in text slots.** "ask codex to give folio latex rendering, just like markdown" adds inline `$...$` and display `$$...$$` math to prose markup. KaTeX 0.19.0 (MIT) renders bundled HTML/CSS/fonts; `mathml2omml-plus` 0.6.4 (LGPL-3.0-or-later) converts MathML to native editable Office Math, with a named warning and editable source fallback if conversion fails. The server's HTML bootstrap needs a replacement callback to preserve `$$`. See `spec/slides/latex.md`. Status: implemented on `latex`.
 
 This file is the full hand-over. A new agent can start from here without the conversation that produced it. Nothing has been built yet. The folder holds only this plan and `reference/`.
