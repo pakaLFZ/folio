@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar } from 'radix-ui';
 import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered } from 'lucide-react';
@@ -6,6 +6,7 @@ import { cssColor, type Pack, type Run } from '@folio/core';
 import { domToMarkup, selectedOffsets, styleSelection } from './markupDom';
 import { currentSelectionStyle, type SelectionStyle } from './characterFormatting';
 import { listSelectionKind, toggleList } from './listEditing';
+import { toolbarPlace } from './toolbarPlace';
 
 interface Place { x: number; y: number; above: boolean; range: Range; style: SelectionStyle }
 type Field = keyof Pick<Run, 'bold' | 'italic' | 'underline' | 'strike' | 'script' | 'size' | 'color' | 'highlight' | 'font'>;
@@ -15,9 +16,9 @@ function placeOf(root: HTMLElement, size: number, color?: string, font?: string)
   const sel = getSelection();
   if (!sel?.rangeCount) return null;
   const range = sel.getRangeAt(0).cloneRange();
-  const rect = range.getBoundingClientRect();
-  const margin = Math.min(innerWidth / 2, 360);
-  return { x: Math.max(margin, Math.min(innerWidth - margin, rect.left + rect.width / 2)), y: rect.top > 88 ? rect.top - 8 : rect.bottom + 8, above: rect.top > 88, range, style: currentSelectionStyle(root, size, color, font)! };
+  const place = toolbarPlace(Array.from(range.getClientRects()), innerWidth);
+  if (!place) return null;
+  return { ...place, range, style: currentSelectionStyle(root, size, color, font)! };
 }
 
 const iconClass = 'size-[28px] rounded-control flex items-center justify-center hover:bg-whisper focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
@@ -57,7 +58,7 @@ function Controls({ pack, style, apply, listKind, onList }: { pack: Pack; style:
 /** A toolbar for a range in one slot; buttons restore the saved range before changing it. */
 export function RichTextToolbar({ root, pack, size, color, font, allowLists, onChange, onDone }: { root: RefObject<HTMLDivElement | null>; pack: Pack; size: number; color?: string; font?: string; allowLists?: boolean; onChange: (value: string) => void; onDone?: () => void }) {
   const [place, setPlace] = useState<Place | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => {
       if (document.activeElement?.closest('[data-rich-text-toolbar]')) return;
       setPlace(root.current ? placeOf(root.current, size, color, font) : null);
