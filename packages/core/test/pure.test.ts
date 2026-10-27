@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   breakerState, canonicalJson, coalesce, commentLink, commentTurn, encodeCursor, executionOrder, expectedPixels, filterInbox, hookCacheKey,
   clearable, inboxIndex, intersectingSlots, onBoard, marksBounds, nextJobs, parseCommentLink, parseCursor, pngSize, rankBetween, replayFrom, resolveAliases,
-  revisionSteps, rolloutStep, validateHookInputs, viewOf, withFollower, type FolioComment, type Job, type StreamMessage,
+  revisionSteps, rolloutStep, safeFileName, validateHookInputs, viewOf, withFollower, type FolioComment, type Job, type StreamMessage,
 } from "../src/index.js";
 
 const layout = { description: "", background: "plain", usage: null, decorations: [], aliases: {}, slots: {
@@ -39,6 +39,14 @@ describe("comments", () => {
     expect(rankBetween(undefined, 20)).toBeLessThan(20);
     expect(withFollower(["user"], "user")).toEqual(["user"]);
     expect(withFollower(["user", "w1"], "w1", false)).toEqual(["user"]);
+  });
+  it("makes an attachment name safe and never starting with a dot, even after truncation", () => {
+    expect(safeFileName(".bashrc")).toBe("bashrc");
+    expect(safeFileName("report 2026 (final).csv")).toBe("report_2026_final_.csv");
+    expect(safeFileName("a/b/../c.txt")).toBe("c.txt");
+    expect(safeFileName("a" + ".".repeat(100) + "b")).not.toMatch(/^\./);
+    expect(safeFileName("x" + ".".repeat(90))).not.toMatch(/^\./);
+    expect(safeFileName(".".repeat(90))).toBe("file");
   });
 });
 
