@@ -371,6 +371,10 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   the text being edited (the original popover, 2026-10-28): the panel floats
   beside the selection or tool, on whichever side does not cover the selected
   element or the text being edited.
+- A floating options panel that steals the pointer during a draw, move or
+  resize drag: while a drag runs the panel lets the pointer through
+  (`data-shape-drag` drops its pointer-events), so a draw or a resize can
+  pass over it and the pointer keeps driving the drag.
 - A right-click that opens the element menu at the end of a right drag:
   a right drag pans.
 - Delete on a template slot removing the slot itself: the slot belongs to
