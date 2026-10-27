@@ -4,7 +4,7 @@
 // shows its layouts as previews with a note and no insert button, and writes nothing; the deck's cards still
 // insert; a collapsed section folds to nothing, is inert, and stays collapsed after a reload. The third section,
 // the Vocabulary bank (closed by default), is checked in vocab.mjs.
-// Serves its own copy of decks/example-b, with a second pack "plain" (nus-icl renamed, one layout).
+// Serves its own copy of decks/example-b, adding a "plain" pack (nus-icl renamed, one layout) beside the nus-icl and lectern packs.
 import { chromium } from "playwright";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,8 +22,10 @@ const deckJson = () => readFileSync(join(server.deckDir("example-b"), "deck.json
 const results = [];
 const check = (name, ok, detail) => (results.push(ok), console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${detail}`));
 
-const listed = (await (await fetch(`${server.base}/api/packs`)).json()).packs.map((p) => `${p.name}:${Object.keys(p.layouts).length}`);
-check("GET /api/packs lists both packs", listed.join() === `nus-icl:${deckLayouts},plain:1`, listed.join());
+const packs = (await (await fetch(`${server.base}/api/packs`)).json()).packs;
+const listed = packs.map((p) => `${p.name}:${Object.keys(p.layouts).length}`);
+const sizes = Object.fromEntries(packs.map((p) => [p.name, Object.keys(p.layouts).length]));
+check("GET /api/packs lists nus-icl and plain", sizes["nus-icl"] === deckLayouts && sizes["plain"] === 1, listed.join());
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -36,7 +38,7 @@ const inserts = () => panel.getByRole("button", { name: /^Insert .* slide$/ }).c
 const group = (name) => panel.locator("button[aria-pressed]").filter({ hasText: name });
 await page.getByRole("button", { name: "Insert title slide" }).waitFor();
 const rows = panel.locator("button[aria-pressed]");
-await until(async () => (await rows.count()) === 2);
+await until(async () => (await group("nus-icl").count()) === 1 && (await group("plain").count()) === 1);
 
 const bank = await headerState("Template bank");
 const templates = await headerState("Templates");
