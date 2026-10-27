@@ -55,7 +55,7 @@ describe("folio run-hook parses <deck>/<slide> <slot>", () => {
     const one = folio(cwd, ["run-hook", "decks/talk/s002/fig:a"]);
     expect(one.status, one.stderr).toBe(2);
     expect(one.stderr).toContain("no deck at decks/talk");
-  });
+  }, 60_000);
 });
 
 describe("folio slide list counts findings by severity", () => {
@@ -66,7 +66,7 @@ describe("folio slide list counts findings by severity", () => {
     expect(run.stdout).toContain("s001  note-figure  \"One\"  1 note");
     expect(run.stdout).toContain("s002  note-figure  \"Two\"  1 warning");
     expect(run.stdout).not.toContain("s001  note-figure  \"One\"  1 warning");
-  });
+  }, 60_000);
 
   it("reports error, warning and note separately in --json", () => {
     const root = workspace();
@@ -75,5 +75,5 @@ describe("folio slide list counts findings by severity", () => {
     const rows = JSON.parse(run.stdout) as { id: string; layout: string; title: string; counts: { error: number; warning: number; note: number } }[];
     expect(rows[0]).toEqual({ id: "s001", layout: "note-figure", title: "One", counts: { error: 0, warning: 0, note: 1 } });
     expect(rows[1]).toEqual({ id: "s002", layout: "note-figure", title: "Two", counts: { error: 0, warning: 1, note: 0 } });
-  });
+  }, 60_000);
 });

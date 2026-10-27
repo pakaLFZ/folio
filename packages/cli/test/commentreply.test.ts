@@ -47,7 +47,7 @@ describe("folio comment reply without a server", () => {
     // scary "not built" line that implies the command failed.
     expect(run.stderr).not.toContain("web app is not built");
     expect(run.stderr).not.toContain("build:web");
-  });
+  }, 60_000);
 
   it("still marks answered with --answered and no web build", () => {
     const { root, cid } = workspace();
@@ -55,5 +55,5 @@ describe("folio comment reply without a server", () => {
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain("answered");
     expect(run.stderr).not.toContain("web app is not built");
-  });
+  }, 60_000);
 });

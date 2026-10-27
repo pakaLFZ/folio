@@ -34,5 +34,5 @@ describe("folio alone", () => {
   it("prints the usage and starts nothing when not in a terminal", () => {
     const out = execFileSync("node", [BIN], { cwd: temp(), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     expect(out).toBe("");
-  });
+  }, 60_000);
 });

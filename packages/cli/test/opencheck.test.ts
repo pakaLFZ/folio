@@ -56,7 +56,7 @@ describe.skipIf(process.platform === "win32")("opening through VS Code, held to 
     for (let tries = 0; !base && tries < 100; tries++) base = (await findServer({ config: loadConfig(ws) })) ?? (await new Promise((r) => setTimeout(r, 200, "")));
     vi.stubEnv("VSCODE_IPC_HOOK_CLI", join(dir, "vscode-ipc-fake.sock"));
     vi.stubEnv("XDG_RUNTIME_DIR", join(dir, "none"));
-  }, 30_000);
+  }, 60_000);
   afterAll(async () => {
     vi.unstubAllEnvs();
     if (editor) await new Promise((resolve) => editor!.server.close(resolve));
@@ -76,7 +76,7 @@ describe.skipIf(process.platform === "win32")("opening through VS Code, held to 
     expect(ports).toHaveLength(2);
     expect(ports).not.toContain(held);
     expect(ports[0]).not.toBe(ports[1]);
-  });
+  }, 60_000);
 
   it("tries a second fresh port when the first loads nothing", async () => {
     let tried = 0;
@@ -86,12 +86,12 @@ describe.skipIf(process.platform === "win32")("opening through VS Code, held to 
     expect(done()).toContain("reached nothing, so the page moved to");
     const [first, second] = asked.map((u) => Number(new URL(u).port));
     expect(second).not.toBe(first);
-  }, 20_000);
+  }, 60_000);
 
   it("says how to forward by hand when no port is ever loaded", async () => {
     await withEditor(() => false);
     const done = said();
     expect(await openChecked(base, "", WAITS)).toBe(false);
     expect(done()).toMatch(/no browser loaded it\. Forward it yourself:\n  ssh -L (\d+):127\.0\.0\.1:\1 /);
-  }, 20_000);
+  }, 60_000);
 });

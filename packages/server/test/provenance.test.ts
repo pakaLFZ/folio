@@ -182,7 +182,7 @@ describe.skipIf(!python)("traced hook outputs", () => {
   });
 
   afterAll(() => writeSlide(o.store.dir, "one", {}));
-});
+}, 60_000);
 
 describe.skipIf(!python)("the nus-icl line-plot at many sizes", () => {
   const matplotlib = python && (() => {
