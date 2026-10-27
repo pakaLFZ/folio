@@ -68,18 +68,29 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   comment marks, the Shape tool draws slide content. Picking the Shape tool
   puts the comment tool back to Cursor (no comment tool shows chosen while
   it is on); picking Cursor or a comment tool drops it.
-- **Its popover.** While the Shape tool is on, a popover in the toolbar's
-  glass stays open, pinned one gutter above the tool's button: not on hover,
-  and not closed by drawing. It holds the options: the kind (Rectangle,
-  Ellipse, Arrow, Line, Lucide `Square`, `Circle`, `MoveRight`, `Minus`),
-  the style, fill, stroke colour, stroke width, dash and heads described
-  below. With nothing selected, it is headed "Next shape" and sets the shape
-  the next drag draws (kept in the page, not written). While a shape is
-  selected, the same popover shows over the Shape tool, headed "Shape a",
+- **Its popover.** While the Shape tool is on, or a shape is selected, a
+  compact floating panel stays open in the popover's glass (`glass
+  bg-surface rounded-menu section-title`, the same material as every menu).
+  It floats over the scene (absolute, no layout shift), so the slide keeps
+  its size: it never reflows or resizes the slide. It sits beside what it
+  edits — beside the Shape tool's button while nothing is selected, beside
+  the selected shape while one is — on whichever side leaves room in the
+  viewport and does not cover the selected shape or the text being edited
+  (the chosen side is computed from the selection's box and the viewport;
+  the panel is clamped inside the viewport). Not on hover, and not closed by
+  drawing. It holds the options: the kind (Rectangle, Ellipse, Arrow, Line,
+  Lucide `Square`, `Circle`, `MoveRight`, `Minus`), the style, fill, stroke
+  colour, stroke width, dash and heads described below; the panel is compact
+  — narrower than the old 19.5rem popover and shorter than the 256px drawer it
+  replaced — and scrolls what does not fit. A chevron on its header collapses
+  it to that header row and back. With nothing selected, it is headed
+  "Next shape" and sets the shape the next drag draws (kept in the page, not
+  written). While a shape is selected, the same panel shows, headed "Shape a",
   edits that shape, and adds the text inside a rectangle or ellipse; picking
   another kind there changes the shape's kind and drops the fields the new
-  kind does not take. The popover closes when another tool is picked, on V,
-  or on Escape: the first Escape deselects the shape, the next drops the tool.
+  kind does not take. It closes on its X, on Escape, on a click outside it
+  and its button, when another tool is picked, or on V; Escape closes it
+  first (drops the tool and deselects the shape).
 - **Keys.** S rectangle, O ellipse, L line, Shift+L arrow turn the Shape tool
   on with that kind; V drops it. They are live where the comment tool keys
   are (Edit, focus outside a text slot, an input, a menu or the popover).
@@ -162,17 +173,21 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   Cursor, selects the box and puts the caret in it, so typing starts at once.
   The empty box shows its role's placeholder like any empty text slot.
 - **Its popover.** While the Text tool is on, or a text box is selected, a
-  popover stays pinned above the Text tool, in the same material as the
-  Shape tool's: font size (pt), font (the families the pack ships in `fonts`
-  and those its roles name; folio draws only fonts a pack carries; "Role
-  font" leaves the role's), bold and italic, text colour (`ink`, the pack's
-  named colours, any hex; "Role" leaves the role's), alignment (left,
-  centre, right, justify), background (None, `ink`, pack colours, hex),
-  border: colour (None removes it), width (pt) and dash, and padding (pt);
-  setting a background or border on a box without padding gives it 4 pt. With nothing
-  selected it is headed "Next text box" and sets the next box drawn (kept
-  in the page); with a box selected it is headed "Text box a" and each change
-  is one write of the box's overrides.
+  compact floating panel stays open in the same material and size as the Shape
+  tool's: it floats over the scene (no layout shift, the slide keeps its
+  size), beside the Text tool's button or the selected box, on whichever side
+  does not cover the text being edited, with the same chevron collapse and the
+  same X, Escape and click-outside close (another tool or V closes it too).
+  It sets: font size (pt), font (the families the
+  pack ships in `fonts` and those its roles name; folio draws only fonts a
+  pack carries; "Role font" leaves the role's), bold and italic, text colour
+  (`ink`, the pack's named colours, any hex; "Role" leaves the role's),
+  alignment (left, centre, right, justify), background (None, `ink`, pack
+  colours, hex), border: colour (None removes it), width (pt) and dash, and
+  padding (pt); setting a background or border on a box without padding gives
+  it 4 pt. With nothing selected it is headed "Next text box" and sets the
+  next box drawn (kept in the page); with a box selected it is headed
+  "Text box a" and each change is one write of the box's overrides.
 - **Typing versus selecting.** A click inside the box puts the caret there:
   the box is typed into in place and is also the selected box, so its
   popover and its frame with handles show. The box is moved by dragging its
@@ -347,6 +362,15 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   and arrow icons, and options far from the tool.
 - A shape options popover that opens on hover or closes when a shape is
   drawn.
+- A shape or text options popover that reflows or resizes the slide: a
+  bottom drawer docked under the toolbar that re-fits the slide above it
+  (2026-10-28) shrinks the slide on every selection and tool pick, so it was
+  replaced the same day by a compact floating panel that sits beside the
+  selection or tool without moving the slide.
+- A shape or text options popover pinned above the tool button and covering
+  the text being edited (the original popover, 2026-10-28): the panel floats
+  beside the selection or tool, on whichever side does not cover the selected
+  element or the text being edited.
 - A right-click that opens the element menu at the end of a right drag:
   a right drag pans.
 - Delete on a template slot removing the slot itself: the slot belongs to
@@ -370,6 +394,7 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 ## Where it lives
 
 `packages/web/src/editor/ShapeTools.tsx` (the tools, popovers and keys),
+`packages/web/src/editor/popoverPlace.ts` (the floating panel's side and clamp),
 `ShapeOptions.tsx`, `ShapeColors.tsx`, `ShapeLayer.tsx`, `shapeMarks.tsx`,
 `shapeDrag.ts`, `snap.ts` (alignment help), `slotBoxes.ts` (layout slots as
 boxes, reset), `shapeWrites.ts` (box writes), `boxPreview.ts` (live preview while dragging), `TextTools.tsx`,
@@ -389,9 +414,12 @@ with a frame, fonts), `packages/web/test/elementClip.test.ts` (what a copy
 holds; paste onto a compatible slot replaces, onto another kind or nothing
 adds the next free slot offset 12 pt or at a point; delete versus clear),
 `packages/core/test/textbox.test.ts` (box style accepted and refused by path,
-line limit from the padded box, `folio text add`), `e2e/shape-editor.mjs` (a
+line limit from the padded box, `folio text add`), `packages/web/test/popoverPlace.test.ts` (the floating panel's side and clamp), `e2e/shape-editor.mjs` (the
+Shape tool's panel opens beside the tool without resizing the slide; a
 rectangle, a Shift circle and an arrow drawn; one moved; one deleted; the
-slide file holds exactly what was drawn), `e2e/textbox.mjs` (a text box drawn
+slide file holds exactly what was drawn), `e2e/text-popover.mjs` (the panel
+floats without resizing the slide, never covers the selected element, closes
+on X/Escape/outside and collapses to its header), `e2e/textbox.mjs` (a text box drawn
 with the Text tool snaps to another slot's left edge, takes typing, its
 popover sets size, font, colour, background and border; Delete after Escape
 removes it), `e2e/elements.mjs` (a table copied to another slide with keys;

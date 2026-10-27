@@ -2,7 +2,7 @@
  * The deck editor page at `/<deck8>/`: scene, rail, panel and their corner
  * controls, wired to the live stream.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
@@ -53,14 +53,6 @@ function useViewportWidth(): number {
   return width;
 }
 
-/**
- * The room the panes take from the scene, as CSS variables for the chrome
- * that floats over the scene: the same numbers the scene fits the slide to.
- */
-function sceneInsetVars(inset: { left: number; right: number; bottom: number }): CSSProperties {
-  return { "--scene-left": `${inset.left}px`, "--scene-right": `${inset.right}px`, "--scene-bottom": `${inset.bottom}px` } as CSSProperties;
-}
-
 export interface EditorExtensions {
   figure?: FigureResolver;
   tabs?: PanelTab[];
@@ -105,11 +97,17 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
     setTab(ext.focusTab.split(":")[0]!);
     setPanelOpen(true);
   }, [ext.focusTab]);
+  const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--scene-left", `${inset.left}px`);
+    root.style.setProperty("--scene-right", `${inset.right}px`);
+    root.style.setProperty("--scene-bottom", `${inset.bottom}px`);
+  }, [inset.left, inset.right, inset.bottom]);
   if (!pack) return <p className="p-6 text-danger">The pack {boot.deck?.template} is not installed in this workspace.</p>;
   if (!fontsReady) return null;
   const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value, state.files));
   const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
-  const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} cursor={ext.cursor} onZoom={onZoom} />
@@ -119,7 +117,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles store={store} open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />
-      <div className="contents" style={sceneInsetVars(inset)}>
+      <div className="contents">
         {ext.chrome}
         <Notice notice={state.notice} />
       </div>
