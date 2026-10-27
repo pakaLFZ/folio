@@ -228,6 +228,11 @@
   - `folio init-deck <dir> --template plain@1` installs it the same way.
     Any other missing pack is refused as before, listing the installed and
     built-in packs.
+  - `folio init-deck <dir>` writes the minimal `folio.toml`
+    (`[workspace] decks="decks" templates="templates"`) into the current
+    folder when there is no `folio.toml` above the deck, and says
+    `wrote <folder>/folio.toml`, so the next command finds the deck under
+    `decks/` instead of treating the deck folder as the workspace.
 - Rejected: resolving built-in packs from the package at run time, without
   a copy. Promotion and `folio pack edit` write the pack's folder, which
   would then be folio's own install; a copy keeps every pack a workspace

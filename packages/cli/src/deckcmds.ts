@@ -4,12 +4,12 @@
  * the server uses, so they work whether or not a server is running; a running
  * server sees the change through its file watcher.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { createDeck, DEFAULT_PACK, DeckStore, findWorkspace, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
-import { makeSlideSpec, type PatchOp } from "@folio/core";
+import { EXPORT_FOLIO_TOML, makeSlideSpec, type PatchOp } from "@folio/core";
 import { skillHint } from "./skillcmd.js";
 import { vocabularyPrompt } from "./vocabcmds.js";
 
@@ -38,10 +38,20 @@ export function splitSlideRef(ref: string): { deck: string; slide: string } {
   return { deck: ref.slice(0, at), slide: ref.slice(at + 1) };
 }
 
-/** The workspace a new deck folder belongs to: the nearest folio.toml above it, else the current folder. */
+/**
+ * The workspace a new deck folder belongs to: the nearest folio.toml above it,
+ * else the current folder, where the minimal folio.toml is written first (so
+ * the next command finds the deck under `decks/`, not the deck folder itself).
+ */
 function workspaceOfNewDeck(dir: string): string {
   const found = findWorkspace(dir);
-  return existsSync(join(found, "folio.toml")) ? found : process.cwd();
+  if (existsSync(join(found, "folio.toml"))) return found;
+  const root = process.cwd();
+  if (!existsSync(join(root, "folio.toml"))) {
+    writeFileSync(join(root, "folio.toml"), EXPORT_FOLIO_TOML);
+    process.stdout.write(`wrote ${join(root, "folio.toml")}: ${root} is now a folio workspace\n`);
+  }
+  return root;
 }
 
 /** `folio init-deck <dir> [--template PACK@V] [--title T]`; without a template, the built-in `plain` pack. */
