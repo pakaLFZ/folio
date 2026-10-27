@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { loadHookDef, type Job } from "@folio/core";
 import type { DeckStore } from "../src/deckstore.js";
 import { acceptOutput, hookRequest, runSpawn, type LoadedHook } from "../src/hooks/runner.js";
+import { hookStamp } from "../src/hooks/slots.js";
 import { cachedExt, readOutput } from "../src/hooks/state.js";
 import { loadPackDir } from "../src/workspace.js";
 import { fileURLToPath } from "node:url";
@@ -51,6 +52,20 @@ describe("accepting a text or table output", () => {
     const store = fakeStore();
     expect(acceptOutput(store, job("text", "CO2"), hookOf({ output: "text" }), "", undefined)).toEqual({ status: "output", detail: 'it printed no {"text": "..."} line' });
     expect(cachedExt(store, "0123456789abcdef")).toBeNull();
+  });
+});
+
+describe("hookStamp", () => {
+  it("re-hashes when a file inside a nested folder of the hook changes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "folio-hookstamp-"));
+    mkdirSync(join(dir, "lib"), { recursive: true });
+    writeFileSync(join(dir, "hook.json"), '{"name":"h","command":["draw.py"]}');
+    writeFileSync(join(dir, "draw.py"), "print(1)\n");
+    writeFileSync(join(dir, "lib", "helper.py"), "x = 1\n");
+    const hook = { name: "h", version: 1, dir } as LoadedHook;
+    const before = hookStamp(hook).hash;
+    writeFileSync(join(dir, "lib", "helper.py"), "x = 2\n");
+    expect(hookStamp(hook).hash).not.toBe(before);
   });
 });
 
