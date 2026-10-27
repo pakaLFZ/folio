@@ -59,7 +59,10 @@ export function clearOverride(overrides: unknown, path: string): Tree {
   const [head, ...rest] = path.split(".");
   const tree = { ...overrides };
   if (!(head! in tree)) return tree;
-  if (rest.length) tree[head!] = clearOverride(tree[head!], rest.join("."));
+  if (rest.length) {
+    if (!isTree(tree[head!])) return tree;
+    tree[head!] = clearOverride(tree[head!], rest.join("."));
+  }
   if (!rest.length || (isTree(tree[head!]) && !Object.keys(tree[head!] as Tree).length)) delete tree[head!];
   return tree;
 }

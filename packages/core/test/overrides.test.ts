@@ -136,6 +136,11 @@ describe("override paths", () => {
     expect(clearOverride(overrides, "slots.table:a.table.rule.width")).toEqual({ background: "black", slots: { note: overrides.slots.note } });
     expect(editOverrides(overrides, { clearAll: true, set: { "slots.note.lines": 2 } })).toEqual({ slots: { note: { lines: 2 } } });
   });
+  it("does not wipe a leaf when the clear path keeps going through it", () => {
+    const box = { slots: { note: { box: [25, 120, 420, 380], role: "text" } } };
+    expect(clearOverride(box, "slots.note.box.2")).toEqual(box);
+    expect(clearOverride({ slots: { note: "text" } }, "slots.note.box")).toEqual({ slots: { note: "text" } });
+  });
   it("stores as one add, and removes the prop when nothing is left", () => {
     const spec = makeSlideSpec("plainly", { overrides });
     expect(overridesPatch(spec, {})).toEqual([{ op: "remove", path: "/elements/s/props/overrides" }]);
