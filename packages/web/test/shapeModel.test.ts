@@ -32,6 +32,13 @@ describe("drawing a shape", () => {
   it("a drag under 4 pt draws nothing", () => {
     expect(drawnShape("rect", [10, 10], [12, 12], false)).toBeNull();
   });
+  it("rounds the box's own corners, so the far edge lands on the pointer's rounded pt", () => {
+    // 10.04 -> 10.0 and 210.06 -> 210.1: the width must be 200.1, not
+    // tenth(210.06 - 10.04) = 200.0, or the right edge drifts 0.1 pt off
+    // the pointer (a screen px at 8x zoom).
+    expect(drawnShape("rect", [10.04, 10.04], [210.06, 110.06], false)?.box).toEqual([10, 10, 200.1, 100.1]);
+    expect(drawnShape("rect", [210.06, 110.06], [10.04, 10.04], false)?.box).toEqual([10, 10, 200.1, 100.1]);
+  });
 });
 
 describe("names", () => {

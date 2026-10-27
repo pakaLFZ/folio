@@ -135,7 +135,12 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   the newer version is kept and a notice says the edit was not saved.
 - **Zoom.** Pointer positions are read through the slide canvas's own
   transform, so drawing, moving and resizing land on the same pt at any zoom
-  and pan (`spec/chrome/zoom.md`).
+  and pan (`spec/chrome/zoom.md`). The pointer is kept at full float
+  precision; only the box a drag leaves is rounded to 0.1 pt (shapeModel
+  `tenth`), so a move or resize follows the pointer exactly and never
+  quantizes its travel first. A box's two corners are each rounded and the
+  width taken as their difference, so the far edge lands on the pointer's own
+  rounded pt rather than on a width rounded apart from the near corner.
 
 ### Text boxes in the editor
 
