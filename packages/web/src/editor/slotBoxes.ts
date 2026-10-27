@@ -19,9 +19,14 @@ const tree = (v: unknown): Record<string, unknown> => (v && typeof v === "object
 const overrideOf = (spec: SlideSpec, name: string) => tree(tree(tree(propsOf(spec).overrides).slots)[name]);
 const noFlow: FlowedBox = () => null;
 
-/** The shapes, text boxes and blocks a slide added: moved by their own rules (a shape by its body, a text by its edge). */
+/** The shapes, text boxes and blocks a slide added: moved by their own rules (a shape by its body, a text by its edge). Ordered by the renderer's own paint order (the overrides slot key order), so the top item the user sees is the one a click selects. */
 export function addedItems(props: Record<string, unknown>): Shape[] {
-  return [...shapesOf(props), ...textBoxesOf(props), ...blocksOf(props)];
+  const byName = new Map<string, Shape>([
+    ...shapesOf(props).map((s) => [s.name, s] as const),
+    ...textBoxesOf(props).map((s) => [s.name, s] as const),
+    ...blocksOf(props).map((s) => [s.name, s] as const),
+  ]);
+  return Object.keys(tree(tree(props.overrides).slots)).flatMap((name) => (byName.has(name) ? [byName.get(name)!] : []));
 }
 
 /** The slot as the slide's layout declares it, before this slide's overrides; undefined for an added slot. */

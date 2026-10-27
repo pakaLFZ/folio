@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { slideLayout, type Box, type Pack } from "@folio/core";
 import { useSlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
-import { clientToCanvas, unitFor } from "./coords";
+import { clientToCanvasByRect, unitByRect } from "./coords";
 import type { DeckState, DeckStore } from "./deckState";
 import { applyDrag, drawn, preview, type Drag, type SnapContext } from "./shapeDrag";
 import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./shapeMarks";
@@ -29,11 +29,12 @@ import { insertTextOps, nextTextBoxName } from "./textBoxModel";
 import { insertBlockOps, nextBlockName } from "./blockModel";
 import { holdTyping, type HeldTyping } from "./typeAhead";
 
-/** A pointer position in canvas pt, at full precision (the model rounds the box, not the pointer). */
+/** A pointer position in canvas pt, at full precision, through the layer's CSS-px rect (DPR never enters). */
 function toCanvas(svg: SVGSVGElement, e: { clientX: number; clientY: number }): Pt {
-  const m = svg.getScreenCTM();
-  if (!m) return [0, 0];
-  return clientToCanvas(m, e.clientX, e.clientY);
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  if (!vb || !vb.width || !vb.height || !r.width || !r.height) return [0, 0];
+  return clientToCanvasByRect({ left: r.left, top: r.top, width: r.width, height: r.height }, { width: vb.width, height: vb.height }, e.clientX, e.clientY);
 }
 
 /** Put the caret in a slot of the slide in view once it is drawn, typing into it what was held meanwhile. */
@@ -168,8 +169,11 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const fallbackUnit = 1 / ((env.scale ?? 1) * PX_PER_PT);
   const [unit, setUnit] = useState(fallbackUnit);
   useLayoutEffect(() => {
-    const m = svg.current?.getScreenCTM();
-    setUnit(m && m.a ? unitFor(m) : fallbackUnit);
+    const el = svg.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const vb = el.viewBox.baseVal;
+    setUnit(vb && r.width ? unitByRect(r.width, vb.width) : fallbackUnit);
   }, [fallbackUnit]);
   const context = (drag: Drag): SnapContext => ({ targets: snapTargets(boxes.filter(([name]) => drag.kind === "draw" || name !== drag.name).map(([, b]) => b), env.pack.canvas), tol: SNAP_PX * unit });
   const { drag, begin } = useShapeDrag(svg, store, env.pack, id, context);

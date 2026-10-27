@@ -11,6 +11,7 @@
  */
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
 import { slideLayout, type Box, type Layout, type Mark, type Pack } from "@folio/core";
+import { clientToCanvasByRect } from "../editor/coords";
 import type { DeckState } from "../editor/deckState";
 import { MarkShape, MarksLayer, RegionOverlay } from "./marks";
 import { eraseDraft } from "./erase";
@@ -32,10 +33,10 @@ import type { Tool, CommentsModel } from "./useComments";
  * @returns `[x, y]` in pt on the pack canvas.
  */
 function toCanvas(svg: SVGSVGElement, e: PointerEvent): [number, number] {
-  const m = svg.getScreenCTM();
-  if (!m) return [0, 0];
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  if (!vb || !vb.width || !vb.height || !r.width || !r.height) return [0, 0];
+  return clientToCanvasByRect({ left: r.left, top: r.top, width: r.width, height: r.height }, { width: vb.width, height: vb.height }, e.clientX, e.clientY);
 }
 
 /** The box spanned by two points. */

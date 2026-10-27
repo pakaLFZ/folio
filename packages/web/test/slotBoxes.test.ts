@@ -1,7 +1,7 @@
 import { applySlidePatch, loadPack, makeSlideSpec, resolveOverrides, slideLayout, type Pack, type PatchOp, type SlideSpec } from "@folio/core";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { allItems, boxOps, boxOverridden, geometryOf, resetBoxOps, restoreOps } from "../src/editor/slotBoxes";
+import { addedItems, allItems, boxOps, boxOverridden, geometryOf, resetBoxOps, restoreOps } from "../src/editor/slotBoxes";
 import { moved, resized } from "../src/editor/shapeModel";
 
 const loaded = loadPack(JSON.parse(readFileSync(new URL("../../../templates/nus-icl/pack.json", import.meta.url), "utf8")));
@@ -33,6 +33,24 @@ describe("every slot is a box", () => {
   });
   it("places a slot that flows below another at its drawn box", () => {
     expect(allItems(pack, spec, (name) => (name === "note" ? [1, 2, 3, 4] : null)).find((s) => s.name === "note")!.box).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("added items keep the renderer's paint order", () => {
+  it("interleaves shapes, text boxes and blocks by overrides key order, not by kind", () => {
+    const spec = makeSlideSpec("plot-table", {
+      overrides: {
+        slots: {
+          "text:a": { role: "body", box: [0, 0, 10, 10] },
+          "shape:a": { role: "shape", box: [0, 0, 10, 10] },
+          "block:a": { role: "block", box: [0, 0, 10, 10], style: "code" },
+          "shape:b": { role: "shape", box: [0, 0, 10, 10] },
+        },
+      },
+      "shape:a": { kind: "rect" },
+      "shape:b": { kind: "rect" },
+    });
+    expect(addedItems(props(spec)).map((s) => s.name)).toEqual(["text:a", "shape:a", "block:a", "shape:b"]);
   });
 });
 

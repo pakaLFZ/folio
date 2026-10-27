@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAffine, clientToCanvas, invertAffine, unitFor, type Affine2D } from "../src/editor/coords";
+import { applyAffine, clientToCanvas, clientToCanvasByRect, invertAffine, unitByRect, unitFor, type Affine2D } from "../src/editor/coords";
 
 // The canvas layers scale uniformly and translate; this is the shape of
 // getScreenCTM() for the slide's overlay at a 2x zoom with a pan offset.
@@ -34,5 +34,38 @@ describe("canvas coordinate math", () => {
     const [x0] = clientToCanvas(matrix, 0, 0);
     const [x1] = clientToCanvas(matrix, 1, 0);
     expect(x1 - x0).toBeCloseTo(unitFor(matrix), 12);
+  });
+});
+
+describe("canvas coordinate math through the layer's rect", () => {
+  it("maps a client px to canvas pt through the on-screen rect and viewBox", () => {
+    const rect = { left: 20, top: 40, width: 400, height: 200 };
+    const vb = { width: 1000, height: 500 };
+    // 1 px = 2.5 pt here, so the slide's centre lands at the centre of its viewBox.
+    expect(clientToCanvasByRect(rect, vb, 220, 140)).toEqual([500, 250]);
+    expect(clientToCanvasByRect(rect, vb, 20, 40)).toEqual([0, 0]);
+    expect(clientToCanvasByRect(rect, vb, 420, 240)).toEqual([1000, 500]);
+  });
+
+  it("keeps full float precision instead of rounding to a grid", () => {
+    const rect = { left: 0, top: 0, width: 3, height: 3 };
+    const vb = { width: 10, height: 10 };
+    const [x, y] = clientToCanvasByRect(rect, vb, 1, 2);
+    expect(x).toBeCloseTo(10 / 3, 12);
+    expect(y).toBeCloseTo(20 / 3, 12);
+  });
+
+  it("returns the origin when the rect has no size", () => {
+    expect(clientToCanvasByRect({ left: 0, top: 0, width: 0, height: 0 }, { width: 10, height: 10 }, 5, 5)).toEqual([0, 0]);
+  });
+});
+
+describe("unitByRect", () => {
+  it("reads one screen px in canvas pt from the rect and viewBox widths", () => {
+    // A 400 px-wide rect showing a 1000 pt viewBox: 1 px = 2.5 pt.
+    expect(unitByRect(400, 1000)).toBeCloseTo(2.5, 12);
+  });
+  it("is 0 when the rect has no width", () => {
+    expect(unitByRect(0, 1000)).toBe(0);
   });
 });
