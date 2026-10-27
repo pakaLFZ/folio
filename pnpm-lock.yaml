@@ -73,6 +73,15 @@ importers:
         specifier: ^0.16.8
         version: 0.16.8
 
+  packages/mcp:
+    dependencies:
+      '@folio/core':
+        specifier: workspace:*
+        version: link:../core
+      '@folio/server':
+        specifier: workspace:*
+        version: link:../server
+
   packages/server:
     dependencies:
       '@folio/core':

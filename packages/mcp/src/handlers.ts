@@ -1,0 +1,163 @@
+/**
+ * The tool handlers: one function per tool, each calling the same core/server
+ * functions the CLI verb calls. They return values; a refusal is thrown and
+ * the caller turns it into an `isError` result, never a stack trace.
+ */
+import { makeSlideSpec, rankOf, summarize, type PatchOp } from "@folio/core";
+import {
+  CommentService, deckRow, listComments, manifestEntry, readComment, slideWriteGuard,
+} from "@folio/server";
+import { deckIn, deckOfComment, openApp, openDeck } from "./resolve.js";
+import { missingLayout, missingPack, missingSlide } from "./refusals.js";
+
+export type ToolHandler = (args: Record<string, unknown>) => Promise<unknown>;
+
+/** A string argument; undefined and non-strings read as "". */
+function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/** A props argument, or the empty object when it is not one. */
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** `folio`'s deck list: every deck with its row, slide count and warning summary. */
+async function listDecks(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const withArchived = args.archived === true;
+    const decks = [...app.workspace.decks.values()]
+      .filter((store) => (store.reloadDeck(), withArchived || !store.deck.archived))
+      .map((store) => {
+        const summary = summarize(app.warnings.deckWarnings(store));
+        return { ...deckRow(store), slides: store.slideIds().length, warnings: { error: summary.error, warning: summary.warning, note: summary.note } };
+      });
+    return { decks };
+  } finally {
+    await app.close();
+  }
+}
+
+/** `folio slide list <deck>`: id, layout, title and warning count, in order. */
+async function listSlides(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const store = deckIn(app, str(args.deck));
+    const active = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent");
+    const slides = store.slideIds().map((id) => {
+      const entry = manifestEntry(store.readSlide(id)!);
+      return { id, layout: entry.layout, title: entry.title, warnings: active.filter((w) => w.location.slide === id).length };
+    });
+    return { slides };
+  } finally {
+    await app.close();
+  }
+}
+
+/** `folio show <deck>/<id>`: the slide's spec, revision and any read error. */
+async function readSlide(args: Record<string, unknown>): Promise<unknown> {
+  const { store } = openDeck(str(args.deck), str(args.workspace));
+  const id = str(args.slide);
+  const record = store.readSlide(id);
+  if (!record) throw new Error(missingSlide(str(args.deck), id, store.slideIds()));
+  return record;
+}
+
+/** `folio new <deck> --template --props`: one filled slide, refused before any write. */
+async function newSlide(args: Record<string, unknown>): Promise<unknown> {
+  const deck = str(args.deck);
+  const { workspace, store } = openDeck(deck, str(args.workspace));
+  const layout = str(args.layout);
+  const pack = workspace.packOf(store);
+  if (!pack) throw new Error(missingPack(store.deck.template, workspace.config.templatesDir, [...workspace.packs.keys()]));
+  if (!pack.pack.layouts[layout]) throw new Error(missingLayout(layout, pack.pack.name, Object.keys(pack.pack.layouts)));
+  const after = args.after ? str(args.after) : null;
+  if (after && !store.slideIds().includes(after)) throw new Error(missingSlide(deck, after, store.slideIds()));
+  const refused = slideWriteGuard(pack)?.(null, makeSlideSpec(layout, record(args.props)));
+  if (refused) throw new Error(`refused, nothing written; no slide was made:\n${refused}`);
+  return store.newSlide(layout, record(args.props), str(args.worker) || "mcp", after);
+}
+
+/** `folio patch <deck>/<id>`: apply a JSON Patch against a revision. */
+async function patchSlide(args: Record<string, unknown>): Promise<unknown> {
+  const deck = str(args.deck);
+  const id = str(args.slide);
+  const { workspace, store } = openDeck(deck, str(args.workspace));
+  if (!store.readSlide(id)) throw new Error(missingSlide(deck, id, store.slideIds()));
+  const ops = args.ops;
+  if (!Array.isArray(ops)) throw new Error("ops must be a JSON Patch array");
+  const result = await store.patchSlide(id, ops as PatchOp[], args.rev ? str(args.rev) : null, str(args.worker) || "mcp", slideWriteGuard(workspace.packOf(store)));
+  if (!result.ok) throw new Error(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}`);
+  return { id, rev: result.rev };
+}
+
+/** `folio comments <deck>`: open comments (or all), sorted by rank. */
+async function listCommentsHandler(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const store = deckIn(app, str(args.deck));
+    const withArchived = args.all === true;
+    const comments = listComments(store, withArchived)
+      .filter((c) => withArchived || c.status !== "resolved")
+      .sort((a, b) => rankOf(a) - rankOf(b));
+    return { deck: store.token, comments };
+  } finally {
+    await app.close();
+  }
+}
+
+/** `folio comment show <cid>`: one comment's whole thread, anywhere in the workspace. */
+async function readCommentHandler(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const cid = str(args.comment);
+    return readComment(deckOfComment(app, cid), cid);
+  } finally {
+    await app.close();
+  }
+}
+
+/** `folio comment reply <cid>`: append a message; no screenshots without a running server. */
+async function replyComment(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const cid = str(args.comment);
+    const text = str(args.text);
+    if (!text) throw new Error("a reply needs text");
+    const store = deckOfComment(app, cid);
+    return new CommentService(app).reply(store, cid, str(args.worker) || "mcp", text, args.answered === true);
+  } finally {
+    await app.close();
+  }
+}
+
+/**
+ * `check` and `shot` live in `render.ts` so the Chromium import is lazy and
+ * the pure handlers never pull Playwright in.
+ */
+async function checkHandler(args: Record<string, unknown>): Promise<unknown> {
+  const { check } = await import("./render.js");
+  return check(args);
+}
+
+async function shotHandler(args: Record<string, unknown>): Promise<unknown> {
+  const { shot } = await import("./render.js");
+  return shot(args);
+}
+
+/** The dispatch table, keyed by tool name; a literal type so each tool is a precise property. */
+export const HANDLERS = {
+  list_decks: listDecks,
+  list_slides: listSlides,
+  read_slide: readSlide,
+  new_slide: newSlide,
+  patch_slide: patchSlide,
+  check: checkHandler,
+  shot: shotHandler,
+  list_comments: listCommentsHandler,
+  read_comment: readCommentHandler,
+  reply_comment: replyComment,
+} satisfies Record<string, ToolHandler>;
+
+export type ToolName = keyof typeof HANDLERS;
