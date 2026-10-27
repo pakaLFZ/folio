@@ -106,8 +106,11 @@ const handle = await page.locator('[data-shape-selected="shape:a"] [data-shape-h
 const grip = [handle.x + handle.width / 2, handle.y + handle.height / 2];
 await page.mouse.move(grip[0], grip[1]);
 await page.mouse.down();
+// Establish the drag with a short move first, as the move and draw drags do, so the window pointer
+// listeners the layer attaches on press are sure to be in place before the travel below lands the corner.
+await page.mouse.move(grip[0] + 2, grip[1] + 2);
 const [toX, toY] = await screen([150 + 200 + 20, 140 + 100 + 30]);
-await page.mouse.move(toX + grip[0] - handle.x, toY + grip[1] - handle.y, { steps: 5 });
+await page.mouse.move(toX + grip[0] - handle.x, toY + grip[1] - handle.y, { steps: 8 });
 await page.mouse.up();
 const grown = await until(() => (near(slots()["shape:a"]?.box, [150, 140, 220, 130]) ? true : null));
 check("the corner handle resizes the shape, the opposite corner staying", !!grown, JSON.stringify(slots()["shape:a"]?.box));
