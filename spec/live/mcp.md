@@ -30,7 +30,7 @@
   | Tool | CLI verb | Calls (the same functions the CLI calls) |
   |------|----------|-------------------------------------------|
   | `list_decks` | the deck list (`GET /api/decks`) | `Workspace` + `deckRow` + `freshManifest` + `deckSummary` |
-  | `list_slides` | `folio slide list <deck>` | `FolioApp` + `manifestEntry` + `warnings.deckWarnings` |
+  | `list_slides` | `folio slide list <deck>` | `FolioApp` + `manifestEntry` + `warnings.deckWarnings` + `summarize` |
   | `read_slide` | `folio show <deck>/<id>` | `DeckStore.readSlide` |
   | `new_slide` | `folio new <deck> --template --props` | `packOf` + `slideWriteGuard` + `DeckStore.newSlide` |
   | `patch_slide` | `folio patch <deck>/<id>` | `slideWriteGuard` + `DeckStore.patchSlide` |
@@ -45,6 +45,10 @@
   absent the current folder is used, exactly as `findWorkspace` walks up to a
   `folio.toml`. `read_slide` and `patch_slide` take `<deck>/<slide>` in one
   `deck`/`slide` pair, matching the CLI's `deck/slide` split.
+- **`list_decks` and `list_slides` separate findings by severity, like the CLI**:
+  each deck and each slide returns `warnings: { error, warning, note }` from
+  `summarize` over its active findings — never one number that counts notes as
+  warnings (`folio slide list` returns the same three counts as `counts`).
 - **Write tools refuse before writing** with the same guard the CLI uses:
   `new_slide` and `patch_slide` run the slide through `slideWriteGuard`
   (`slideWriteRefusal`) and return the same 422 wording — an unknown slot

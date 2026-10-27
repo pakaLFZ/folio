@@ -39,7 +39,7 @@ async function listDecks(args: Record<string, unknown>): Promise<unknown> {
   }
 }
 
-/** `folio slide list <deck>`: id, layout, title and warning count, in order. */
+/** `folio slide list <deck>`: id, layout, title and findings by severity, in order. */
 async function listSlides(args: Record<string, unknown>): Promise<unknown> {
   const app = openApp(str(args.workspace));
   try {
@@ -47,7 +47,8 @@ async function listSlides(args: Record<string, unknown>): Promise<unknown> {
     const active = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent");
     const slides = store.slideIds().map((id) => {
       const entry = manifestEntry(store.readSlide(id)!);
-      return { id, layout: entry.layout, title: entry.title, warnings: active.filter((w) => w.location.slide === id).length };
+      const summary = summarize(active.filter((w) => w.location.slide === id));
+      return { id, layout: entry.layout, title: entry.title, warnings: { error: summary.error, warning: summary.warning, note: summary.note } };
     });
     return { slides };
   } finally {
