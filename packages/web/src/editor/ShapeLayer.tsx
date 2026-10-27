@@ -87,48 +87,66 @@ function finish(store: DeckStore, pack: Pack, id: string, drag: Drag, ctx: SnapC
 /**
  * The drag in progress, followed on the window so it survives leaving the slide.
  *
+ * The window `pointermove`/`pointerup` listeners are attached synchronously in
+ * `begin`, not in an effect after the press lands, so a fast drag keeps its
+ * first moves and a quick press-release always sees its `pointerup` (the bug
+ * of 2026-10-28: attaching them in a `useEffect` lost the first moves of a
+ * fast drag, so a corner-handle resize did nothing).
+ *
  * @param context - where the drag may snap, read when it moves and ends.
  * @returns the drag and a way to start one.
  */
 function useShapeDrag(svg: RefObject<SVGSVGElement | null>, store: DeckStore, pack: Pack, id: string | null, context: (drag: Drag) => SnapContext) {
   const [drag, setDrag] = useState<Drag | null>(null);
-  const latest = useRef({ drag, context });
-  latest.current = { drag, context };
-  const active = drag !== null;
-  useEffect(() => {
-    if (!active) return;
-    const move = (e: PointerEvent) => {
-      const d = latest.current.drag;
-      if (d && svg.current) setDrag({ ...d, b: toCanvas(svg.current, e), shift: e.shiftKey, free: e.altKey } as Drag);
-    };
-    const up = () => {
-      const d = latest.current.drag;
-      setDrag(null);
-      const shown = store.get().preview;
-      if (d && id) void finish(store, pack, id, d, latest.current.context(d)).finally(() => clearPreview(store, shown));
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      setDrag(null);
-      clearPreview(store);
-    };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-    addEventListener("keydown", escape, true);
-    return () => {
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      removeEventListener("keydown", escape, true);
-    };
-  }, [active, id, store, pack, svg]);
+  const dragRef = useRef<Drag | null>(null);
+  const ctxRef = useRef(context);
+  ctxRef.current = context;
+  const stopRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopRef.current?.(), []);
   const begin = (e: ReactPointerEvent, start: (p: Pt) => Drag) => {
     if (e.button !== 0 || !svg.current) return;
     e.stopPropagation();
     e.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur?.();
-    setDrag(start(toCanvas(svg.current, e)));
+    stopRef.current?.();
+    const started = start(toCanvas(svg.current, e));
+    dragRef.current = started;
+    setDrag(started);
+    const move = (ev: PointerEvent) => {
+      const d = dragRef.current;
+      if (d && svg.current) {
+        const next = { ...d, b: toCanvas(svg.current, ev), shift: ev.shiftKey, free: ev.altKey } as Drag;
+        dragRef.current = next;
+        setDrag(next);
+      }
+    };
+    const up = () => {
+      detach();
+      const d = dragRef.current;
+      dragRef.current = null;
+      setDrag(null);
+      const shown = store.get().preview;
+      if (d && id) void finish(store, pack, id, d, ctxRef.current(d)).finally(() => clearPreview(store, shown));
+    };
+    const escape = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      detach();
+      dragRef.current = null;
+      setDrag(null);
+      clearPreview(store);
+    };
+    const detach = () => {
+      stopRef.current = null;
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("keydown", escape, true);
+    };
+    stopRef.current = detach;
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("keydown", escape, true);
   };
   return { drag, begin };
 }
