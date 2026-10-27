@@ -275,6 +275,7 @@ await page.locator('button[aria-label="Board settings"]').click();
 await page.getByRole("switch", { name: "Show Done column" }).click();
 await page.keyboard.press("Escape");
 await page.locator('section[aria-label="Done"]').waitFor();
+await until(async () => (await doneCount()) === doneBefore, 10000);
 const doneAfter = await doneCount();
 check("showing Done brings it back with its count", doneAfter === doneBefore && Number(doneAfter) > 0, `count ${doneBefore} -> ${doneAfter}`);
 await page.locator('button[aria-label="Board settings"]').click();
