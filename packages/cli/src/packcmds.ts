@@ -39,6 +39,7 @@ function validate(dir: string): { name: string; version: number; layouts: number
 function packImportWorkspace(into: string | undefined) {
   const root = into ? resolve(into) : findWorkspace(".");
   if (!existsSync(join(root, "folio.toml"))) {
+    if (!into) throw new Error(`no folio workspace here and no --into given; a pack import installs into a workspace, so name it with --into <dir> (or run folio init-deck <dir> first)`);
     mkdirSync(root, { recursive: true });
     writeFileSync(join(root, "folio.toml"), EXPORT_FOLIO_TOML);
     process.stdout.write(`wrote ${join(root, "folio.toml")}: ${root} is now a folio workspace\n`);

@@ -44,4 +44,22 @@ describe("folio pack import <dir>", () => {
     expect(existsSync(join(cwd, "templates"))).toBe(false);
     expect(existsSync(join(cwd, "folio.toml"))).toBe(false);
   });
+
+  it("refuses without --into when the cwd is not inside a workspace", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "folio-pack-nows-"));
+    const run = folio(cwd, ["pack", "import", packFolder()]);
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain("--into");
+    // Nothing was silently written into the cwd.
+    expect(existsSync(join(cwd, "folio.toml"))).toBe(false);
+    expect(existsSync(join(cwd, "templates"))).toBe(false);
+  });
+
+  it("without --into installs into an existing workspace around the cwd", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "folio-pack-inws-"));
+    writeFileSync(join(cwd, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
+    const run = folio(cwd, ["pack", "import", packFolder()]);
+    expect(run.status, run.stderr).toBe(0);
+    expect(existsSync(join(cwd, "templates", "tiny", "pack.json"))).toBe(true);
+  });
 });
