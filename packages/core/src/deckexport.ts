@@ -61,6 +61,29 @@ export function undrawnSlots(states: Record<string, Record<string, { phase?: str
   return Object.entries(states).flatMap(([slide, slots]) => Object.entries(slots).filter(([, s]) => s.phase !== "ok").map(([slot, s]) => ({ slide, slot, phase: s.phase ?? "unknown" })));
 }
 
+/**
+ * The hook-cache gaps `deck export` names when `cache: true`: a hooked slot
+ * with no slot-state file, or a state that says `ok` but names a cached key
+ * whose output is not on disk. Values in; the caller gathers the facts.
+ *
+ * @param states - the parsed `.folio/hooks/slots/<slide>.json` files.
+ * @param hooked - the deck's hooked slots that should have a drawn output.
+ * @param cached - the cache keys whose output exists on disk.
+ */
+export function cacheGapNotes(
+  states: Record<string, Record<string, { key?: string | null; goodKey?: string | null; phase?: string }>>,
+  hooked: { slide: string; slot: string }[],
+  cached: ReadonlySet<string>,
+): string[] {
+  const out: string[] = [];
+  for (const { slide, slot } of hooked) {
+    const state = states[slide]?.[slot];
+    if (!state) out.push(`${slide}/${slot} has no cached output (no hook slot state): it is drawn again on import, which needs the hook's runtime; folio pdf draws it first`);
+    else if (state.phase === "ok" && state.goodKey && !cached.has(state.goodKey)) out.push(`${slide}/${slot} names the cached output ${state.goodKey}, which is missing from the deck's cache: it is drawn again on import`);
+  }
+  return out.sort();
+}
+
 const PATH_LIKE = /^(?!https?:|data:)[^\s<>"|?*]+\.[A-Za-z][A-Za-z0-9]{0,7}$/;
 
 /**

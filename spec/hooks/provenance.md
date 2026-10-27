@@ -65,6 +65,9 @@
   `folio hook run nus-icl/line-plot --inputs <abs>/.folio/hooks/<key>.json --fresh --out <key>.png`.
   A slot whose current inputs differ from the figure shown says so
   (`drawing`, `failed`, `stale`) above the record.
+- A foreground `folio run-hook <deck>/<slide> <slot>` caches the figure and
+  writes the same slot-state file the queue writes, so `folio trace` reports
+  it as the figure the slot shows and `folio deck export` carries its cache.
 - A figure slot holding a plain image (a path, no hook) is **untraced**:
   `folio trace` prints `untraced: fig:a shows plots/a.png, a plain image no
   hook made`, and `folio check` lists it as the note `FOLIO-FIG-002` (a note,

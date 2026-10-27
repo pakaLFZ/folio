@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deckFileKept, exportReadme, hookKeysOf, makeSlideSpec, packDifferences, packFileKept, pathCandidates, slideDetail, undrawnSlots, verifyExport, type Pack } from "../src/index.js";
+import { cacheGapNotes, deckFileKept, exportReadme, hookKeysOf, makeSlideSpec, packDifferences, packFileKept, pathCandidates, slideDetail, undrawnSlots, verifyExport, type Pack } from "../src/index.js";
 
 const keys = new Set(["0123456789abcdef"]);
 const plain = { comments: false, cache: true };
@@ -44,6 +44,21 @@ describe("hook keys and undrawn slots", () => {
   const states = { s001: { title: { key: "a1", goodKey: "a0", phase: "ok" } }, s002: { "fig:a": { key: "b1", goodKey: null, phase: "failed" } } };
   it("names current and last good keys", () => expect([...hookKeysOf(Object.values(states))].sort()).toEqual(["a0", "a1", "b1"]));
   it("lists the slots not drawn", () => expect(undrawnSlots(states)).toEqual([{ slide: "s002", slot: "fig:a", phase: "failed" }]));
+});
+
+describe("cache gap notes", () => {
+  it("names a hooked slot with no state and a good state whose cached output is missing", () => {
+    const states = { s001: { "fig:a": { key: "a1", goodKey: "a1", phase: "ok" } }, s002: { "fig:b": { key: "b1", goodKey: "b1", phase: "ok" } } };
+    const hooked = [{ slide: "s001", slot: "fig:a" }, { slide: "s002", slot: "fig:b" }, { slide: "s003", slot: "fig:c" }];
+    expect(cacheGapNotes(states, hooked, new Set(["a1"]))).toEqual([
+      "s002/fig:b names the cached output b1, which is missing from the deck's cache: it is drawn again on import",
+      "s003/fig:c has no cached output (no hook slot state): it is drawn again on import, which needs the hook's runtime; folio pdf draws it first",
+    ]);
+  });
+  it("says nothing for a complete cache or a slot another note already covers", () => {
+    const states = { s001: { "fig:a": { key: "a1", goodKey: "a1", phase: "ok" } }, s002: { "fig:b": { key: "b1", goodKey: null, phase: "failed" } } };
+    expect(cacheGapNotes(states, [{ slide: "s001", slot: "fig:a" }, { slide: "s002", slot: "fig:b" }], new Set(["a1"]))).toEqual([]);
+  });
 });
 
 describe("slide details", () => {

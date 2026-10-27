@@ -7,7 +7,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { slideRoot } from "@folio/core";
-import { describeRuntime, findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, resolveRuntime, runSpawn, unmetRequirement, cachedExt } from "@folio/server";
+import { cachedExt, describeRuntime, findWorkspace, FolioApp, hookedSlots, readJson, loadConfig, PORT_BAND, readSlideState, resolveRuntime, runSpawn, unmetRequirement, writeSlotState } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 /**
@@ -130,6 +130,18 @@ export async function runHookCommand(args: string[]): Promise<number> {
   }
   const job = { ...found.slot, priority: 1, enqueuedAt: Date.now(), attempt: 0 };
   const result = await runSpawn({ store, job, hook: found.hook, exe: runtime.exe, signal: new AbortController().signal, memoryMb: workspace.config.memoryMb });
+  const ok = result.status === "ok";
+  const prev = readSlideState(store, slide)[slotName];
+  writeSlotState(store, slide, slotName, {
+    key: job.key,
+    hook: job.hook,
+    stamp: job.stamp,
+    goodKey: ok ? job.key : prev?.goodKey ?? null,
+    goodStamp: ok ? job.stamp : prev?.goodStamp ?? null,
+    phase: ok ? "ok" : "failed",
+    record: result,
+    at: result.at,
+  });
   process.stdout.write(`${JSON.stringify({ ...result, cached: cachedExt(store, job.key) }, null, 2)}\n`);
-  return result.status === "ok" ? 0 : 1;
+  return ok ? 0 : 1;
 }
