@@ -62,7 +62,7 @@ export function overflowWarnings(where: { deck: string; slide: string }, measure
     if (!limit) continue;
     const location = { ...where, slot: m.slot };
     if (m.lines > limit.limit) {
-      out.push(makeWarning("FOLIO-OVF-001", location, { slot: m.slot, lines: m.lines, pt: limit.size, limit: limit.limit, wrapped: wrappedAs(m.lineTexts, m.lines - limit.limit) }, { at, fix: { description: `Shorten the text of ${m.slot} to ${limit.limit} line${limit.limit === 1 ? "" : "s"}.`, applicability: "review" } }));
+      out.push(makeWarning("FOLIO-OVF-001", location, { slot: m.slot, lines: m.lines, pt: limit.size, limit: limit.limit, deck: where.deck, slide: where.slide, wrapped: wrappedAs(m.lineTexts, m.lines - limit.limit) }, { at, fix: { description: `Shorten the text of ${m.slot} to ${limit.limit} line${limit.limit === 1 ? "" : "s"}.`, applicability: "review" } }));
     }
     if (!limit.wrap && m.overPt > 0.5) {
       out.push(makeWarning("FOLIO-OVF-002", location, { slot: m.slot, overPt: Math.round(m.overPt * 10) / 10 }, { at }));
