@@ -87,18 +87,17 @@ export function closeToolPopover(store: DeckStore): void {
  * click that followed such a press is ignored.
  */
 export function useClickOutside(store: DeckStore, container: RefObject<HTMLElement | null>, open: boolean): void {
+  const downOnElement = useRef(false);
   useEffect(() => {
-    if (!open) return;
-    let downOnElement = false;
     const down = (e: PointerEvent) => {
       const target = e.target as Element | null;
-      if (e.button === 0) downOnElement = !!target?.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle],svg[data-shape-layer]");
+      if (e.button === 0) downOnElement.current = !!target?.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle],svg[data-shape-layer],[role=menu]");
     };
     const on = (e: MouseEvent) => {
       const target = e.target as Element | null;
       if (!target || container.current?.contains(target)) return;
-      if (downOnElement) return;
-      if (target.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle]")) return;
+      if (downOnElement.current) return;
+      if (target.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle],[role=menu]")) return;
       closeToolPopover(store);
     };
     document.addEventListener("pointerdown", down, true);
@@ -107,7 +106,7 @@ export function useClickOutside(store: DeckStore, container: RefObject<HTMLEleme
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("click", on, true);
     };
-  }, [store, container, open]);
+  }, [store, container]);
 }
 
 /** The tool a key asks for: a shape kind, `text`, null for V, undefined when the key is not a tool key. */
