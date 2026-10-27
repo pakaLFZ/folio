@@ -5,11 +5,12 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { makeSlideSpec, packJsonSchema, slideRoot, slideSpecSchema, slideWriteRefusal, type MeasuredSlot, type PatchOp, type SlideSpec } from "@folio/core";
+import { makeSlideSpec, packJsonSchema, slideRoot, slideSpecSchema, slideWriteRefusal, themedPack, type MeasuredSlot, type PatchOp, type SlideSpec } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import type { LoadedPack } from "./workspace.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
+import { brandRoutes } from "./routes-brand.js";
 import { overrideRoutes } from "./routes-overrides.js";
 import { fileVersion } from "./settle.js";
 import { recordTableDrawn } from "./hooks/tablefiles.js";
@@ -107,6 +108,7 @@ export function deckRoutes(router: Router, app: FolioApp): void {
   });
   slideActionRoutes(router, app);
   overrideRoutes(router, app);
+  brandRoutes(router, app);
   vocabRoutes(router, app);
   warningRoutes(router, app);
   fileRoutes(router, app);
@@ -120,7 +122,7 @@ function fileRoutes(router: Router, app: FolioApp): void {
     const loaded = app.workspace.packOf(store);
     if (!loaded) return sendProblem(res, 404, "Pack not installed", `Pack ${store.deck.template} is not installed in ${app.config.templatesDir}.`);
     const hooks = Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs, description: h.description }]));
-    sendJson(res, 200, { pack: loaded.pack, hooks, prompt: loaded.catalog.prompt() });
+    sendJson(res, 200, { pack: themedPack(loaded.pack, store.deck.brand), hooks, prompt: loaded.catalog.prompt() });
   });
   router.on("GET", "/:deck/figures", (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);

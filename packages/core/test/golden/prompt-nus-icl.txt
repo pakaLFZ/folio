@@ -18,6 +18,9 @@ Overrides: a slide may override any value its layout gives it in the prop `overr
   Prefer the template: override only when a slide truly needs a change, and set them with `folio override <deck>/<slide> PATH=JSON`.
 Added slots: a slot name the layout lacks adds a slot to that slide alone, given in full like a pack slot (at least `role` and `box`; figures are named `fig:<x>`, tables `table:<x>`). The slide's props then hold its content like any slot, and it is measured, warned about and hooked like one. Remove it with `--clear slots.NAME`.
   Example: folio override <deck>/s010 'slots.headline={"role":"title","box":[60,200,840,80]}', then fill it with folio patch: [{"op": "add", "path": "/elements/s/props/headline", "value": "One clear claim"}].
+Brand: a deck overrides the pack's named colours, shipped font families and the one brand logo in deck.json's "brand", by the pack's own keys, without editing the pack or a layout:
+  {"fonts": {"<shipped family>": "<shipped or generic family>"}, "colors": {"<colour>": "#hex"}, "logo": {"image": "logo.svg", "wordmark": "MY LAB"}}
+  Colours: magenta, red, orange, green, smoke, rose; fonts: Liberation Sans, Roboto, Liberation Mono; no logo. A key the pack does not define is refused. Set it with folio brand <deck> PATH=JSON.
 Shapes: rectangles, ellipses (a circle is an ellipse in a square box), arrows and lines are slots of role `shape`, named `shape:<x>`. Add one in one write:
   folio shape add <deck>/s010 rect --box 100,120,200,80 --fill "#f5f5f5" --text "Step 1"   (prints the slot name; `folio shape rm <deck>/s010 shape:a` removes it)
   Also: `circle --box x,y,d`, `arrow --from x,y --to x,y` (slide pt; the box is made round them), `--stroke C --stroke-width PT --dash solid|dash|dot --heads end|start|both|none --radius PT --style S`.

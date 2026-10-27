@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, cssColor, fontFamily, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
 import { officeMath } from "./math.js";
 import { contentTypes, emu, esc, HEAD, NS, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
@@ -47,8 +47,10 @@ export function textRuns(value: string, pack: Pack, style: TextStyle, ink: strin
       }
     }
     const attrs = `lang="en-US" sz="${Math.round((r.size ?? style.size) * 100)}" b="${r.bold || style.weight >= 600 ? 1 : 0}" i="${r.italic || style.italic ? 1 : 0}"${r.underline ? ' u="sng"' : ""}${r.strike ? ' strike="sngStrike"' : ""}${r.script !== "none" ? ` baseline="${r.script === "sub" ? -25000 : 30000}"` : ""}`;
+    const face = fontFamily(pack, r.font ?? style.font);
+    const typeface = face === pack.fontFallback ? "Arial" : face;
     const highlight = r.highlight ? `<a:highlight>${srgb(cssColor(r.highlight, pack.colors, ink))}</a:highlight>` : "";
-    const properties = `<a:rPr ${attrs}>${color(r.color ?? style.color ?? ink, pack, ink)}${highlight}<a:latin typeface="${esc(r.font ?? style.font ?? pack.fonts[0]?.family ?? "Arial")}"/></a:rPr>`;
+    const properties = `<a:rPr ${attrs}>${color(r.color ?? style.color ?? ink, pack, ink)}${highlight}<a:latin typeface="${esc(typeface)}"/></a:rPr>`;
     return r.text.split("\u2028").map((part, index) => `${index ? "<a:br/>" : ""}<a:r>${properties}<a:t xml:space="preserve">${esc(style.transform === "uppercase" ? part.toUpperCase() : part)}</a:t></a:r>`).join("");
   }).join("");
 }
@@ -169,7 +171,7 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
 }
 /** Reuse the pack export, adding slide parts and media in deck order. */
 export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slides: DeckSlide[], rendered: RenderedSlots = {}): DeckPptx {
-  const files = unzipSync(writePptx(pack, packDir));
+  const files = unzipSync(writePptx(pack, packDir, deckDir));
   const approximations: Approximation[] = [];
   const drafts: DraftLeftOut[] = [];
   const names = Object.entries(pack.layouts).flatMap(([name, l]) => [name, ...Object.keys(pack.backgrounds).filter((b) => b !== l.background).map((b) => `${name} ${b}`)]);

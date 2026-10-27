@@ -2,6 +2,7 @@
  * The command table and the usage text.
  */
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
+import { brandCommand } from "./brandcmd.js";
 import { answersCommand, askCommand } from "./askcmds.js";
 import { checkCommand } from "./check.js";
 import { fitsCommand } from "./fits.js";
@@ -44,6 +45,7 @@ export const COMMANDS: Record<string, Command> = {
   patch: patchCommand,
   show: showCommand,
   override: overrideCommand,
+  brand: brandCommand,
   slide: slideCommand,
   undo: (args) => undoCommand(args, "undo"),
   redo: (args) => undoCommand(args, "redo"),
@@ -95,6 +97,7 @@ export const USAGES: Record<string, string> = {
   patch: "usage: folio patch <deck>/<id> <patch.json|-> [--rev R] [--worker NAME]\n  apply an RFC 6902 patch (exit 3 on a stale rev)",
   show: "usage: folio show <deck>/<id>\n  print a slide and its revision",
   override: "usage: folio override <deck>/<id> [PATH=JSON ...] [--clear PATH] [--clear-all]\n  read, set or clear the slide's overrides of its template",
+  brand: "usage: folio brand <deck> [PATH=JSON ...] [--clear PATH] [--clear-all]\n  read, set or clear the deck's brand override of its pack's colours, fonts and logo",
   slide: "usage: folio slide rm <deck> <id>[,<id>...]\n       folio slide restore <deck> <id>\n       folio slide move <deck> <id> (--to N | --after ID | --before ID)\n       folio slide dup <deck> <id> [--after ID]\n       folio slide list <deck> [--json]\n       folio slide promote <deck> <slide> (--as NAME [--keep-slide] | --into-layout --all-slides)",
   undo: "usage: folio undo <deck>\n  undo the user's last deck write",
   redo: "usage: folio redo <deck>\n  redo the user's last deck write",
