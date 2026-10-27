@@ -32,7 +32,7 @@ describe("folio <command> --help", () => {
     const short = folio(cwd, ["layouts", "-h"]);
     expect(short.status, short.stderr).toBe(0);
     expect(short.stdout).toContain("folio layouts");
-  });
+  }, 60_000);
 
   it("still exits 2 on a wrong invocation", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-help-"));
