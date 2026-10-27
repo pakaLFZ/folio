@@ -5,7 +5,7 @@
  * slot above, so their boxes follow it on every render.
  */
 import { useCallback, useId, useMemo, useState } from "react";
-import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, requestedBackground, resolveAliases, slideLayout, textSlots, type Box, type Pack, type ResolvedLayout, type ResolvedTextSlot } from "@folio/core";
+import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, logoDecoration, requestedBackground, resolveAliases, slideLayout, textSlots, type Box, type BrandedPack, type Pack, type ResolvedLayout, type ResolvedTextSlot } from "@folio/core";
 import { at } from "../boot";
 import { imageLoading, useSlideEnv } from "./env";
 import { DraftMark, draftShown } from "./DraftMark";
@@ -66,16 +66,21 @@ function slotView(name: string, slot: ResolvedLayout["slots"][string], value: un
 
 /** The layout's decorations shown on this background variant. */
 function Decorations({ pack, layout, background, ink, loading }: { pack: Pack; layout: ResolvedLayout; background: string; ink: string; loading: "eager" | "lazy" }) {
+  const env = useSlideEnv();
   return layout.decorations
     .filter((d) => !d.backgrounds || d.backgrounds.includes(background))
     .map((d, i) => {
       const [x, y, w, h] = d.box;
       const box = { position: "absolute" as const, left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${h}pt` };
-      if (d.image) return <img key={i} src={at(`packs/${pack.name}/${d.image}`)} alt="" loading={loading} decoding="async" style={{ ...box, objectFit: "contain" }} />;
-      const style = d.style ? pack.roles[d.style] : undefined;
+      const deco = logoDecoration(pack as BrandedPack, d);
+      if (deco.image) {
+        const src = deco.imageFromDeck ? env.fileUrl?.(deco.image) : at(`packs/${pack.name}/${deco.image}`);
+        return <img key={i} src={src} alt="" loading={loading} decoding="async" style={{ ...box, objectFit: "contain" }} />;
+      }
+      const style = deco.style ? pack.roles[deco.style] : undefined;
       return style ? (
         <div key={i} style={{ ...box, fontFamily: fontFamilyOf(pack, style), fontSize: `${style.size}pt`, fontWeight: style.weight, lineHeight: `${linePitch(style)}pt`, color: style.color ?? ink, whiteSpace: "pre" }}>
-          {d.text}
+          {deco.text}
         </div>
       ) : null;
     });

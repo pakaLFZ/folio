@@ -166,15 +166,30 @@ the existing `template` pin:
 
 ## Status
 
-Not built. This file is the proposal and awaits the user's go-ahead (and
-Claude's decision on the two open points below). No code exists yet; no pack
-declares `brand`, and no deck carries a `brand` field.
+Built (2026-10-28), per Claude's calls:
 
-Open points for the decision:
-1. Whether the font tokens live under a new top-level `brand.fonts` (this
-   file's proposal) or the pack's existing `fonts` list is extended in place;
-2. Whether a deck may bring its own font file (deck-owned), or only remap
-   among the pack's shipped families.
+- **No new `brand.fonts` namespace.** A deck's `brand.fonts` remaps the pack's
+  existing `fonts` list **by family name** (the key must be a family the pack
+  ships, the value a shipped family or a generic CSS family); `brand.colors`
+  remaps the pack's existing `colors` by name. An unknown key is refused naming
+  the pack's keys.
+- **No deck-owned font files.** A deck remaps among the pack's shipped families
+  and generic CSS families only.
+- **Logo as proposed.** The pack declares `brand.logo` (image/wordmark/style/
+  backgrounds); a layout places it with a `decoration` carrying `"logo": true`;
+  a deck's `brand.logo` is a partial laid over the pack's, its `image`
+  deck-relative when the deck brings one.
+
+The code lives in `packages/core/src/brand.ts` (schemas, merge, `resolveBrand`,
+`themedPack`), `pack.ts` (the `brand` token and the `logo: true` decoration),
+`theme.ts` (`fontFamilyOf` resolves the remap), `deck.ts` (`brand` on the deck
+schema), `catalog.ts` (prompt lines), `packages/server/src/routes-brand.ts`,
+`deckstore.ts` (revision-checked `writeBrand`), `pptx/*` (the theme and runs
+apply the merged colours/fonts), and `packages/cli/src/brandcmd.ts`
+(`folio brand`).
+
+The two open points are now decided: font remaps use the existing `fonts` list
+(no `brand.fonts`), and a deck may not bring its own font file for now.
 
 ## Where it lives (proposed)
 

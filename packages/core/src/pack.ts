@@ -153,11 +153,32 @@ export const decorationSchema = z.object(
     image: z.string().nullable().default(null),
     text: z.string().nullable().default(null),
     style: z.string().nullable().default(null),
+    logo: z.boolean().optional(),
     box: boxSchema,
     backgrounds: z.array(z.string()).nullable().default(null),
   },
   { error: (issue) => (issue.input === undefined ? 'is missing; a decoration is {"image": "images/mark.svg", "box": [40, 40, 120, 120]}' : 'must be an object: {"image": "images/mark.svg", "box": [40, 40, 120, 120]}') },
-);
+).refine((d) => !d.logo || (d.image === null && d.text === null), { error: 'a decoration with "logo": true uses the brand logo; remove its own "image" and "text"' });
+export type Decoration = z.infer<typeof decorationSchema>;
+
+const BRAND_LOGO_EXAMPLE = '{"image": "images/logo.svg", "wordmark": "MY LAB", "style": "wordmark"}';
+
+/** The one brand logo: an image mark and/or a wordmark, defined once in the pack. */
+export const brandLogoSchema = z.object(
+  {
+    image: z.string().nullable().default(null),
+    wordmark: z.string().nullable().default(null),
+    style: z.string().nullable().default(null),
+    backgrounds: z.array(z.string()).nullable().default(null),
+  },
+  { error: (issue) => (issue.input === undefined ? `is missing; a brand logo is ${BRAND_LOGO_EXAMPLE}` : `must be an object; a brand logo is ${BRAND_LOGO_EXAMPLE}`) },
+).refine((logo) => logo.image !== null || logo.wordmark !== null, { error: 'a brand logo needs at least one of "image" or "wordmark"' });
+export type BrandLogo = z.infer<typeof brandLogoSchema>;
+
+/** The pack's brand: the one logo, defined once. Fonts and colours stay the pack's own `fonts` and `colors` maps. */
+export const brandSchema = z.object({
+  logo: brandLogoSchema.nullable().default(null),
+}).default({ logo: null });
 
 const USAGE_SHAPE = '{"when": "...", "how": "..."}';
 
@@ -220,6 +241,7 @@ export const packSchema = z.object({
   backgrounds: z.record(z.string(), backgroundSchema, { error: (issue) => (issue.input === undefined ? `is missing; write ${BACKGROUNDS_EXAMPLE}` : `must be an object of backgrounds; write ${BACKGROUNDS_EXAMPLE}`) }),
   tables: z.record(z.string(), tableStyleSchema).default({}),
   colors: colorsSchema,
+  brand: brandSchema,
   shapes: z.record(z.string(), shapeStyleSchema).default({}).describe('Named shape styles; "default" is implied: no fill, an ink stroke of 1.5 pt.'),
   blocks: z.record(z.string(), blockStyleSchema).default({}).describe('Named block styles (text boxes and code blocks); "default" is implied: a text block, no fill, no border, 12 pt padding, one column, grows.'),
   defaultBackground: z
@@ -279,9 +301,25 @@ export function packReferenceProblems(pack: Pack): string[] {
       if (isTextRole(slot.role) && !pack.roles[styleName]) problems.push(`${at}: style "${styleName}" is not in roles`);
       problems.push(...tableSlotProblems(pack, at, slotName, slot), ...shapeSlotProblems(pack, at, slotName, slot), ...blockSlotProblems(pack, at, slotName, slot), ...boxStyleProblems(slot, at, isTextRole(slot.role), pack.colors));
     }
+    for (const [index, decoration] of layout.decorations.entries()) {
+      if (decoration.logo && !pack.brand.logo) problems.push(`layouts.${layoutName}.decorations.${index}.logo: this decoration names the brand logo, but the pack declares no brand.logo`);
+    }
     problems.push(...belowProblems(layoutName, layout));
   }
-  return [...problems, ...shapeStyleProblems(pack), ...blockStyleProblems(pack)];
+  return [...problems, ...shapeStyleProblems(pack), ...blockStyleProblems(pack), ...brandLogoProblems(pack)];
+}
+
+/** Problems of the pack's brand logo: its style role and its background names. */
+function brandLogoProblems(pack: Pack): string[] {
+  const logo = pack.brand.logo;
+  if (!logo) return [];
+  const problems: string[] = [];
+  if (logo.style && !pack.roles[logo.style]) problems.push(`brand.logo.style: "${logo.style}" is not a role of the pack (roles: ${Object.keys(pack.roles).join(", ")})`);
+  if (logo.backgrounds) {
+    const known = Object.keys(pack.backgrounds).join(", ");
+    for (const name of logo.backgrounds) if (!pack.backgrounds[name]) problems.push(`brand.logo.backgrounds: "${name}" is not one of the theme's backgrounds (known: ${known})`);
+  }
+  return problems;
 }
 
 /** The shape style names of a pack, `default` always among them. */
