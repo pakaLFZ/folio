@@ -459,6 +459,12 @@
     min-height: 0;
     overflow-y: auto;
   }
+
+  /* A draw, move or resize drag may pass over the panel; let the pointer
+     through so the drag keeps following the pointer instead of the panel. */
+  html[data-shape-drag] .tool-popover {
+    pointer-events: none;
+  }
 }
 
 /* Slide content: geometry and type come from the pack, never from the chrome. */

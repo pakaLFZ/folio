@@ -57,8 +57,10 @@ await page.mouse.click(8, 8);
 check("a click outside the panel and its button closes it", (await popover.count()) === 0, `${await popover.count()} panels`);
 
 // Select the added text box (the text tool is off after the outside click): the
-// panel moves beside the box and never covers it.
-await page.locator('[data-shape-hit="text:a"]').click();
+// panel moves beside the box and never covers it. The box's own slot takes the
+// click (a click inside focuses the text and selects the box); the edge band is
+// a stroke-only hit area, so clicking its centre would land on the text instead.
+await page.locator('main .folio-slide [data-slot="text:a"]').click();
 const selected = await until(() => popover.getAttribute("data-text-options"));
 check("selecting the text box shows its own panel", selected === "text:a", String(selected));
 const [slotBox, besideBox] = [await page.locator('main .folio-slide [data-slot="text:a"]').boundingBox(), await popover.boundingBox()];
