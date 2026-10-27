@@ -5,7 +5,7 @@
  */
 import { parseArgs } from "node:util";
 import { summarize, type FolioSeverity, type FolioWarning } from "@folio/core";
-import { loadConfig, manifestEntry, FolioApp, findWorkspace, type DeckStore } from "@folio/server";
+import { loadConfig, manifestEntry, FolioApp, findWorkspace, recordDeckWrite, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 
 /** The slide right after `after` in the current order, or null when `after` is last or missing. */
@@ -24,7 +24,8 @@ export async function slideRmCommand(args: string[]): Promise<number> {
   if (!positionals[0] || !positionals[1]) throw new Error(RM_USAGE);
   const { store } = openDeck(positionals[0]);
   const ids = positionals[1].split(",");
-  const archived = await store.archiveSlides(ids, values.worker ?? "cli");
+  const worker = values.worker ?? "cli";
+  const archived = await recordDeckWrite(store, worker, ["slide rm"], () => store.archiveSlides(ids, worker));
   const missing = ids.filter((id) => !archived.includes(id));
   if (values.json) process.stdout.write(`${JSON.stringify({ archived, missing })}\n`);
   else {
@@ -46,8 +47,8 @@ export async function slideMoveCommand(args: string[]): Promise<number> {
   if (!store.slideIds().includes(id)) throw new Error(`no such slide ${id}`);
   const worker = values.worker ?? "cli";
   const order = values.to !== undefined
-    ? await store.reorder(id, Number(values.to), worker)
-    : await store.moveSlides([id], values.before !== undefined ? values.before : landingAfter(store, values.after!, [id]), worker);
+    ? await recordDeckWrite(store, worker, ["slide move"], () => store.reorder(id, Number(values.to), worker))
+    : await recordDeckWrite(store, worker, ["slide move"], () => store.moveSlides([id], values.before !== undefined ? values.before : landingAfter(store, values.after!, [id]), worker));
   if (!order) {
     process.stderr.write(`409 the landing slide is gone or is the slide being moved\n`);
     return 3;
@@ -65,9 +66,13 @@ export async function slideDupCommand(args: string[]): Promise<number> {
   if (!deckRef || !id) throw new Error(DUP_USAGE);
   const { store } = openDeck(deckRef);
   const worker = values.worker ?? "cli";
-  const made = await store.duplicateSlide(id, worker);
+  const sourceId = id;
+  const made = await recordDeckWrite(store, worker, ["slide dup"], () => store.duplicateSlide(sourceId, worker));
   if (!made) throw new Error(`no valid slide ${id} in ${deckRef}`);
-  if (values.after !== undefined && values.after !== id) await store.moveSlides([made.id], landingAfter(store, values.after, [made.id]), worker);
+  if (values.after !== undefined && values.after !== id) {
+    const after = values.after;
+    await recordDeckWrite(store, worker, ["slide move"], () => store.moveSlides([made.id], landingAfter(store, after, [made.id]), worker));
+  }
   process.stdout.write(values.json ? `${JSON.stringify(made)}\n` : `${made.id} rev ${made.rev}\n`);
   return 0;
 }

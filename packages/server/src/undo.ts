@@ -4,11 +4,11 @@ import { dirname, join, resolve, sep } from "node:path";
 import type { DeckStore } from "./deckstore.js";
 import { archive, atomicWrite, formatJson, readJson, withLock } from "./fsutil.js";
 import { relative } from "./posixpath.js";
-import type { WriteRecording } from "./write-recording.js";
+import { finishRecording, newRecording, runRecording, type WriteRecording } from "./write-recording.js";
 
 type Bytes = string | null;
 export interface UndoFile { path: string; before: Bytes; after: Bytes; beforeRev: string | null; afterRev: string | null }
-export interface UndoEntry { files: UndoFile[]; ops: string[]; at: string }
+export interface UndoEntry { files: UndoFile[]; ops: string[]; at: string; worker: string }
 export interface UndoLists { undo: UndoEntry[]; redo: UndoEntry[] }
 export type UndoResult = { ok: true; entry: UndoEntry } | { ok: false; reason: string };
 
@@ -42,7 +42,7 @@ export function refreshDerivedComment(store: DeckStore, path: string, before: Bu
   atomicWrite(listPath(store), formatJson(lists));
 }
 
-export function recordUndo(store: DeckStore, recording: WriteRecording, ops: string[]): void {
+export function recordUndo(store: DeckStore, recording: WriteRecording, ops: string[], worker = "user"): void {
   const root = resolve(store.dir);
   const files = [...recording.before].filter(([full]) => full.startsWith(`${root}${sep}`) && !recording.conflicted.has(full)).sort(([a], [b]) => a.localeCompare(b)).flatMap(([full, before]) => {
     const path = relative(store.dir, full);
@@ -53,10 +53,29 @@ export function recordUndo(store: DeckStore, recording: WriteRecording, ops: str
   });
   if (!files.length) return;
   const lists = readUndo(store);
-  lists.undo.push({ files, ops, at: new Date().toISOString() });
+  lists.undo.push({ files, ops, at: new Date().toISOString(), worker });
   lists.undo = lists.undo.slice(-200);
   lists.redo = [];
   atomicWrite(listPath(store), formatJson(lists));
+}
+
+/**
+ * Run a deck write under one recording and record it in the undo history.
+ *
+ * @param store - the deck written.
+ * @param worker - who writes (`cli` for the CLI's own commands).
+ * @param ops - the write's operation names, for the undo entry.
+ * @param fn - the write, run inside the recording.
+ * @returns whatever `fn` returns; the entry is recorded even when it throws.
+ */
+export async function recordDeckWrite<T>(store: DeckStore, worker: string, ops: string[], fn: () => Promise<T> | T): Promise<T> {
+  const recording = newRecording([store.dir]);
+  try {
+    return await runRecording(recording, () => fn());
+  } finally {
+    finishRecording(recording);
+    recordUndo(store, recording, ops, worker);
+  }
 }
 
 function currentRev(store: DeckStore, path: string): string | null {
@@ -75,23 +94,24 @@ function apply(store: DeckStore, entry: UndoEntry, direction: "undo" | "redo"): 
   store.reloadDeck();
 }
 
-export async function stepUndo(store: DeckStore, direction: "undo" | "redo"): Promise<UndoResult> {
+export async function stepUndo(store: DeckStore, direction: "undo" | "redo", worker?: string): Promise<UndoResult> {
   return withLock(join(store.stateDir, "locks", "undo"), () => {
     const lists = readUndo(store);
     const source = lists[direction];
-    const entry = source.at(-1);
-    if (!entry) return { ok: false, reason: `nothing to ${direction}` };
+    const by = worker ?? "cli";
+    const entry = worker === undefined ? source.at(-1) : source.slice().reverse().find((e) => (e.worker ?? "user") === worker);
+    if (!entry) return { ok: false, reason: worker === undefined ? `nothing to ${direction}` : `nothing to ${direction} by ${worker}` };
     const changed = entry.files.find((item) => currentRev(store, item.path) !== (direction === "undo" ? item.afterRev : item.beforeRev));
     if (changed) {
       const reason = `${changed.path} changed since this operation`;
-      store.log({ worker: "user", op: direction, refused: reason, ops: entry.ops });
+      store.log({ worker: by, op: direction, refused: reason, ops: entry.ops });
       return { ok: false, reason };
     }
     apply(store, entry, direction);
-    source.pop();
+    source.splice(source.indexOf(entry), 1);
     lists[direction === "undo" ? "redo" : "undo"].push(entry);
     atomicWrite(listPath(store), formatJson(lists));
-    store.log({ worker: "user", op: direction, ops: entry.ops });
+    store.log({ worker: by, op: direction, ops: entry.ops });
     return { ok: true, entry };
   });
 }

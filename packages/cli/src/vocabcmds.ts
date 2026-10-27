@@ -18,6 +18,7 @@ const USAGE = [
   "       folio vocab inherit <deck> <deck|pack>",
   "       folio vocab import <deck> <file.md|deck|pack>",
   '       folio vocab add <deck> --use T --never "a, b" [--quote Q] [--slide sNNN]',
+  '       folio vocab edit <deck> --use T [--never "a, b"] [--quote Q]',
   "       folio vocab edits <deck> [--since DATE] [--json]",
   "       folio vocab export <deck>",
 ].join("\n");
@@ -134,6 +135,38 @@ async function add(store: DeckStore, workspace: Workspace, values: { use?: strin
   return 0;
 }
 
+/** The Since cell of a row with a new quote, keeping its date and slide. */
+function sinceWithQuote(since: string, quote: string): string {
+  const date = since.trim().split(",")[0]?.trim() || localDay();
+  const slide = /\bslide\s+([^\s,]+)/.exec(since)?.[1];
+  return sinceCell(date, slide, quote);
+}
+
+/** `folio vocab edit <deck> --use T [--never "a, b"] [--quote Q]`: rewrite one own row in place. */
+async function edit(store: DeckStore, workspace: Workspace, values: { use?: string; never?: string; quote?: string }): Promise<number> {
+  if (!values.use || (values.never === undefined && values.quote === undefined)) throw new Error(USAGE);
+  const bank = deckBank(workspace, store);
+  const mine = bank.own === null ? [] : parseBank(bank.own).entries;
+  const existing = mine.find((e) => entryKey(e.use) === entryKey(values.use!));
+  if (!existing) {
+    const inherited = bank.inherited.entries.find((e) => entryKey(e.use) === entryKey(values.use!));
+    process.stderr.write(inherited
+      ? `"${values.use}" is in ${deckOrigin(store)}'s bank only by inheritance (from ${inherited.origin}); folio vocab add gives this deck its own row to edit\n`
+      : `no word "${values.use}" in ${deckOrigin(store)}'s bank; folio vocab add ${deckOrigin(store)} --use "${values.use}" --never "..." first\n`);
+    return 2;
+  }
+  const never = values.never ?? existing.never;
+  const since = values.quote !== undefined ? sinceWithQuote(existing.since, values.quote) : existing.since;
+  if (never === existing.never && since === existing.since) {
+    process.stdout.write(`"${existing.use}" already has Never "${existing.never}" and Since "${existing.since}"; nothing changed\n`);
+    return 0;
+  }
+  const result = await changeDeckBank(workspace, store, { kind: "set", from: existing.use, use: existing.use, never, since }, null);
+  if (!result.ok) throw new Error(result.reason);
+  process.stdout.write(`edited ${deckBankFile(store)}: | ${existing.use} | ${never} | ${since} |\n`);
+  return 0;
+}
+
 const editLine = (e: VocabEdit): string =>
   [`${e.at.slice(0, 16).replace("T", " ")}  ${e.slide}/${e.slot}  ${e.by} rewrote text by ${e.beforeBy ?? "unknown"}`, `  - ${JSON.stringify(e.before)}`, `  + ${JSON.stringify(e.after)}`].join("\n");
 
@@ -159,6 +192,7 @@ export async function vocabCommand(args: string[]): Promise<number> {
   if (sub === "inherit" && other) return inherit(store, workspace, other);
   if (sub === "import" && other) return importBank(store, workspace, other);
   if (sub === "add") return add(store, workspace, values);
+  if (sub === "edit") return edit(store, workspace, values);
   if (sub === "edits") return edits(store, values);
   if (sub !== "export") throw new Error(USAGE);
   process.stdout.write(renderBank(deckBank(workspace, store).resolved));
