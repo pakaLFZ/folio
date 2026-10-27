@@ -2,11 +2,20 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { reconcileStamps, stampOf } from "../src/treewatch.js";
+import { RecursiveWatcher, reconcileStamps, stampOf, startRestat } from "../src/treewatch.js";
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Poll until a condition holds, or fail after four seconds. */
+async function until(what: string, ok: () => boolean): Promise<void> {
+  const end = Date.now() + 4000;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await sleep(25);
+  }
+}
 
 function dir() {
   const root = mkdtempSync(join(tmpdir(), "folio-treewatch-"));
@@ -34,10 +43,8 @@ describe("reconcileStamps", () => {
     await sleep(5);
     writeFileSync(file, "two");
     const reported: string[] = [];
-    const forgotten: string[] = [];
-    reconcileStamps(known, (p) => reported.push(p), (p) => forgotten.push(p));
+    reconcileStamps(known, (p) => reported.push(p));
     expect(reported).toEqual([file]);
-    expect(forgotten).toEqual([]);
     expect(known.get(file)).toBe(stampOf(file));
   });
 
@@ -52,21 +59,21 @@ describe("reconcileStamps", () => {
     writeFileSync(a, "two");
     writeFileSync(b, "two");
     const reported: string[] = [];
-    reconcileStamps(known, (p) => reported.push(p), () => {});
-    reconcileStamps(known, (p) => reported.push(p), () => {});
+    reconcileStamps(known, (p) => reported.push(p));
+    reconcileStamps(known, (p) => reported.push(p));
     expect(reported.sort()).toEqual([a, b].sort());
   });
 
-  it("forgets a file deleted while its event was dropped", () => {
+  it("leaves a file deleted while its event was dropped to raw events", () => {
     const root = dir();
     const file = join(root, "fig.png");
     writeFileSync(file, "x");
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
     rmSync(file);
-    const forgotten: string[] = [];
-    reconcileStamps(known, () => {}, (p) => (known.delete(p), forgotten.push(p)));
-    expect(forgotten).toEqual([file]);
-    expect(known.has(file)).toBe(false);
+    const reported: string[] = [];
+    reconcileStamps(known, (p) => reported.push(p));
+    expect(reported).toEqual([]);
+    expect(known.has(file)).toBe(true);
   });
 
   it("skips folders and files whose stamp has not moved", () => {
@@ -76,10 +83,101 @@ describe("reconcileStamps", () => {
     writeFileSync(file, "x");
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!], [join(root, "sub"), null]]);
     const reported: string[] = [];
-    const forgotten: string[] = [];
-    reconcileStamps(known, (p) => reported.push(p), (p) => forgotten.push(p));
+    reconcileStamps(known, (p) => reported.push(p));
     expect(reported).toEqual([]);
-    expect(forgotten).toEqual([]);
     expect(known.size).toBe(2);
+  });
+});
+
+describe("startRestat", () => {
+  it("re-stats known files on the interval and reports one whose stamp moved", async () => {
+    const root = dir();
+    const file = join(root, "fig.png");
+    writeFileSync(file, "one");
+    const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
+    await sleep(5);
+    writeFileSync(file, "two!"); // a different size, so the stamp moves even on a coarse clock
+    const reported: string[] = [];
+    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    try {
+      await until("the re-stat", () => reported.length > 0);
+      expect(reported).toEqual([file]);
+      expect(known.get(file)).toBe(stampOf(file));
+    } finally {
+      stop();
+    }
+  });
+
+  it("stops re-statting once its stop function is called", async () => {
+    const root = dir();
+    const file = join(root, "fig.png");
+    writeFileSync(file, "one");
+    const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
+    const reported: string[] = [];
+    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    stop();
+    await sleep(5);
+    writeFileSync(file, "two!");
+    await sleep(60);
+    expect(reported).toEqual([]);
+  });
+
+  it("skips its pass while a burst reconcile is pending", async () => {
+    const root = dir();
+    const file = join(root, "fig.png");
+    writeFileSync(file, "one");
+    const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
+    await sleep(5);
+    writeFileSync(file, "two!");
+    const reported: string[] = [];
+    let pending = true;
+    const stop = startRestat(known, (p) => reported.push(p), () => pending, 20);
+    try {
+      await sleep(60); // several intervals pass while a reconcile is pending
+      expect(reported).toEqual([]);
+      pending = false;
+      await until("the re-stat", () => reported.length > 0);
+      expect(reported).toEqual([file]);
+    } finally {
+      stop();
+    }
+  });
+
+  it("never forgets a file that went missing", async () => {
+    const root = dir();
+    const file = join(root, "fig.png");
+    writeFileSync(file, "one");
+    const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
+    rmSync(file);
+    const reported: string[] = [];
+    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    try {
+      await sleep(60);
+      expect(reported).toEqual([]);
+      expect(known.has(file)).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+});
+
+describe("RecursiveWatcher", () => {
+  it("reports a nested figure overwritten in place and closes cleanly", async () => {
+    const root = dir();
+    mkdirSync(join(root, "figures"));
+    const file = join(root, "figures", "fig.png");
+    writeFileSync(file, "one");
+    const watcher = new RecursiveWatcher(root, { ignoreInitial: true, depth: 3, ignored: () => false }, 20);
+    const changes: string[] = [];
+    watcher.on("change", (p) => changes.push(p));
+    try {
+      await new Promise<void>((r) => watcher.once("ready", () => r()));
+      await sleep(5);
+      writeFileSync(file, "two!");
+      await until("the change", () => changes.length > 0);
+      expect(changes).toEqual([file]);
+    } finally {
+      await watcher.close();
+    }
   });
 });
