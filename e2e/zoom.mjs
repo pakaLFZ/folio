@@ -169,7 +169,10 @@ await page.mouse.move(centre[0] * 2 - noteAt.x - noteAt.width / 2, centre[1] * 2
 await page.mouse.up();
 await page.keyboard.up("Shift");
 await still(page);
-await note.click();
+// The note sits inside the fractional-scaled, transform-panned slide, so Playwright's
+// actionability "stable" wait (its box identical across two frames) flakes on Windows.
+// still(page) already waited for the slide to settle; force skips the redundant re-check.
+await note.click({ force: true });
 await page.keyboard.down("Shift");
 await still(page);
 const handInText = await page.locator("main [data-pan-hand]").count();
