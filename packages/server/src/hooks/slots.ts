@@ -41,6 +41,22 @@ export function scriptHash(dir: string): string {
   return hashParts(parts);
 }
 
+/** The newest mtime of every file `scriptHash` hashes, so the stamp cache sees a change to a file in a nested folder too. */
+function scriptMtime(dir: string): number {
+  let newest = 0;
+  const walk = (d: string) => {
+    for (const name of readdirSync(d).sort()) {
+      if (name === "__pycache__" || name.startsWith(".")) continue;
+      const full = join(d, name);
+      const stats = statSync(full);
+      if (stats.isDirectory()) walk(full);
+      else newest = Math.max(newest, stats.mtimeMs);
+    }
+  };
+  walk(dir);
+  return newest;
+}
+
 const stampCache = new Map<string, { mtime: number; hash: string }>();
 
 /**
@@ -49,7 +65,7 @@ const stampCache = new Map<string, { mtime: number; hash: string }>();
  * @returns `name@version:hash`.
  */
 export function hookStamp(hook: LoadedHook): { text: string; hash: string } {
-  const mtime = Math.max(...readdirSync(hook.dir).map((n) => statSync(join(hook.dir, n)).mtimeMs));
+  const mtime = scriptMtime(hook.dir);
   let cached = stampCache.get(hook.dir);
   if (!cached || cached.mtime !== mtime) {
     cached = { mtime, hash: scriptHash(hook.dir) };
