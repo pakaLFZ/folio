@@ -3,16 +3,19 @@
  * stores, compares and prints them. On Linux and macOS this is `node:path`'s
  * own `relative`; on Windows its backslashes are turned into `/`.
  */
-import { relative as nativeRelative, sep } from "node:path";
+import { relative as nativeRelative } from "node:path";
 
 /**
- * Turn an OS-native path into its forward-slash form.
+ * Turn a path into folio's stored form: forward slashes. A Windows path like
+ * `C:\Users\...` becomes `C:/Users/...`, so writing it into a TOML basic
+ * string cannot turn its backslashes into escapes (a raw `\U` is read as a
+ * unicode escape and the file fails to parse).
  *
- * @param path - a path as `node:path` builds it on this OS.
- * @returns the same path with every separator written `/`.
+ * @param path - a path as `node:path` builds it on this OS, or a Windows path.
+ * @returns the same path with every backslash written `/`.
  */
 export function toPosix(path: string): string {
-  return sep === "/" ? path : path.split(sep).join("/");
+  return path.split("\\").join("/");
 }
 
 /**

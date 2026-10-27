@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findPython } from "../src/hooks/findpython.js";
+import { toPosix } from "../src/posixpath.js";
 import { describe, expect, it } from "vitest";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
@@ -25,7 +26,7 @@ const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).diges
 function workspaceDir(): { root: string; deck: string } {
   const root = mkdtempSync(join(tmpdir(), "folio-tabletrace-"));
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
-  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = "${toPosix(python!)}"\n`);
   const hook = join(root, "templates/p/hooks/upper");
   mkdirSync(hook, { recursive: true });
   const slots = { note: { role: "body", box: [0, 0, 400, 40] }, "table:a": { role: "table", box: [0, 50, 400, 100], tableStyle: "plain", hook: "upper" }, "table:b": { role: "table", box: [0, 160, 400, 100], tableStyle: "plain" } };
