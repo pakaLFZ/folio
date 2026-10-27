@@ -87,8 +87,8 @@ describe("the same wording in folio check", () => {
   it("quotes where an overflowing slot wrapped", () => {
     const limits = [{ slot: "title", limit: 2, size: 64, wrap: true }];
     const [w] = overflowWarnings({ deck: "d", slide: "s" }, [{ slot: "title", lines: 3, overPt: 0, lineTexts: ["AGENTS WRITE THE", "DECK", "(AGENT-WRITTEN SLIDES)"] }], limits, "");
-    expect(w!.message).toBe('Slot title holds 3 lines at 64 pt; limit is 2. It wraps as: "AGENTS WRITE THE" / "DECK" / "(AGENT-WRITTEN SLIDES)".');
+    expect(w!.message).toBe('Slot title holds 3 lines at 64 pt; limit is 2. It wraps as: "AGENTS WRITE THE" / "DECK" / "(AGENT-WRITTEN SLIDES)". Run folio fits d/s to see which layouts fit it.');
     const long = overflowWarnings({ deck: "d", slide: "s" }, [{ slot: "title", lines: 8, overPt: 0, lineTexts: ["a", "b", "c", "d", "e", "f", "g", "h"] }], limits, "");
-    expect(long[0]!.message).toBe('Slot title holds 8 lines at 64 pt; limit is 2. It ends: "b" / "c" / "d" / "e" / "f" / "g" / "h".');
+    expect(long[0]!.message).toBe('Slot title holds 8 lines at 64 pt; limit is 2. It ends: "b" / "c" / "d" / "e" / "f" / "g" / "h". Run folio fits d/s to see which layouts fit it.');
   });
 });

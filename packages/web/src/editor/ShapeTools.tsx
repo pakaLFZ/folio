@@ -2,9 +2,10 @@
  * The Shape tool in the bottom tool row, its options popover, and the keys
  * that act on shapes (spec/slides/drawing.md, "Shapes in the editor").
  * While the Shape tool is on, or a shape is selected, the popover stays
- * pinned above the tool's button: it sets the next shape drawn, or edits the
- * selected one. S, O, L and Shift+L turn the tool on with that kind; V drops
- * it. Escape deselects the shape, then drops the tool. With a shape selected,
+ * pinned beside the tool's button, moved to a side that never covers the
+ * selection: it sets the next shape drawn, or edits the selected one. S, O,
+ * L and Shift+L turn the tool on with that kind; V drops it. Escape, its X,
+ * or a click outside close the popover. With a shape selected,
  * the arrow keys nudge it (Shift: 10 pt) instead of changing the slide;
  * Delete is the element key (elementCommands.ts). Every slot of the layout
  * is such a box too (slotBoxes.ts): it is nudged the same way, Enter or F2
@@ -12,12 +13,13 @@
  * user writes. Keys act only outside a text slot, an
  * input, a menu or the popover itself, except Escape on the popover's buttons.
  */
-import { Shapes } from "lucide-react";
-import { useEffect } from "react";
+import { Shapes, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { Segmented } from "../ui/segmented";
 import type { DeckState, DeckStore } from "./deckState";
+import { placeToolPopover, type Placement } from "./popoverPlace";
 import { ItemDraftToggle } from "./DraftToggle";
 import { ShapeOptions } from "./ShapeOptions";
 import { contentOps, moved, propsOf, shapesOf, type Shape, type ShapeContent, type ShapeKind } from "./shapeModel";
@@ -68,6 +70,43 @@ export function chooseText(store: DeckStore): void {
 /** Drop the Shape and Text tools. */
 export function dropShapeTool(store: DeckStore): void {
   store.set((s) => (s.shapeTool || s.textTool ? { ...s, shapeTool: false, textTool: false } : s));
+}
+
+/** Close the tool popover: drop the Shape/Text tool and deselect any selected box. */
+export function closeToolPopover(store: DeckStore): void {
+  store.set((s) => (s.shapeTool || s.textTool || selectedItem(s) ? { ...s, shapeTool: false, textTool: false, selectedSlot: null } : s));
+}
+
+/**
+ * Close the popover on a click outside it, its button and every selectable
+ * element: a click on empty space drops the tool and deselects, a click on
+ * another element still selects it, and a drag on the slide still draws. A
+ * drag that starts on a selectable element ends with a click whose target is
+ * the common ancestor of its press and release, not that element; the click
+ * must not close the popover, so the press's target is remembered and a
+ * click that followed such a press is ignored.
+ */
+export function useClickOutside(store: DeckStore, container: RefObject<HTMLElement | null>, open: boolean): void {
+  const downOnElement = useRef(false);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (e.button === 0) downOnElement.current = !!target?.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle],svg[data-shape-layer],[role=menu]");
+    };
+    const on = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (!target || container.current?.contains(target)) return;
+      if (downOnElement.current) return;
+      if (target.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle],[role=menu]")) return;
+      closeToolPopover(store);
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("click", on, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("click", on, true);
+    };
+  }, [store, container]);
 }
 
 /** The tool a key asks for: a shape kind, `text`, null for V, undefined when the key is not a tool key. */
@@ -126,8 +165,8 @@ function onShapeKey(store: DeckStore, e: KeyboardEvent): boolean {
   if (e.key === "Escape") {
     if (!selectedItem(s) && !s.shapeTool && !s.textTool) return false;
     if (escapesPopover(e.target)) (e.target as HTMLElement).blur();
-    if (selectedItem(s)) return store.set((x) => ({ ...x, selectedSlot: null })), true;
-    return dropShapeTool(store), true;
+    closeToolPopover(store);
+    return true;
   }
   const history = historyKey(store, e);
   if (history !== undefined) return history;
@@ -155,8 +194,9 @@ export function useShapeKeys(store: DeckStore): void {
 }
 
 /** The popover's controls: the selected shape's own, else the next shape's. */
-function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckState; pack: Pack }) {
+function PopoverBody({ store, state, pack, anchor }: { store: DeckStore; state: DeckState; pack: Pack; anchor: RefObject<HTMLElement | null> }) {
   const shape = selectedShape(state);
+  const close = () => closeToolPopover(store);
   if (shape && state.current) {
     const [id, name] = [state.current, shape.name];
     const edit = (change: Partial<ShapeContent>) =>
@@ -164,43 +204,86 @@ function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckStat
         const current = shapesOf(propsOf(now)).find((x) => x.name === name);
         return current ? contentOps(now, name, { ...current.content, ...change }) : [];
       });
-    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
+    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name} onClose={close} anchor={anchor}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
   }
   const next = state.shapeNext ?? FIRST_SHAPE;
   const set = (change: Partial<ShapeContent>) => store.set((s) => ({ ...s, shapeNext: { ...(s.shapeNext ?? FIRST_SHAPE), ...change } }));
-  return <Body title="Next shape"><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
+  return <Body title="Next shape" onClose={close} anchor={anchor}><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
 }
 
 /** The popover's frame: a title over the controls. */
-function Body({ title, name, children }: { title: string; name?: string; children: React.ReactNode }) {
-  return <ToolPopover label="Shape options" kind="shape" title={title} name={name}>{children}</ToolPopover>;
+function Body({ title, name, onClose, anchor, children }: { title: string; name?: string; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
+  return <ToolPopover label="Shape options" kind="shape" title={title} name={name} onClose={onClose} anchor={anchor}>{children}</ToolPopover>;
 }
 
 /**
- * A tool's options popover, pinned one gutter above its button.
+ * A tool's options popover, pinned beside its button and moved to a side
+ * that does not cover the selected item it edits. It closes on its X.
  *
  * @param props.kind - `shape` or `text`, as `data-shape-options` / `data-text-options` name it.
  * @param props.name - the selected item it edits, or none for the next one.
+ * @param props.onClose - closes the popover (X button).
+ * @param props.anchor - the tool button, the anchor the popover is placed beside.
  */
-export function ToolPopover({ label, kind, title, name, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; children: React.ReactNode }) {
+export function ToolPopover({ label, kind, title, name, onClose, anchor, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Placement | null>(null);
+
+  useLayoutEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      const panel = panelRef.current;
+      const button = anchor.current;
+      if (!panel || !button) return;
+      const b = button.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
+      if (b.width < 1 || b.height < 1 || p.width < 1 || p.height < 1) return;
+      const avoidEl = name ? (document.querySelector(`main .folio-slide [data-slot="${CSS.escape(name)}"]`) as HTMLElement | null) : null;
+      const a = avoidEl?.getBoundingClientRect();
+      const next = placeToolPopover(
+        { x: b.x, y: b.y, width: b.width, height: b.height },
+        a && a.width > 0 && a.height > 0 ? { x: a.x, y: a.y, width: a.width, height: a.height } : null,
+        { width: p.width, height: p.height },
+        { width: innerWidth, height: innerHeight },
+      );
+      const left = next.left - b.x;
+      const top = next.top - b.y;
+      setPlace((cur) => (cur && cur.left === left && cur.top === top && cur.side === next.side ? cur : { left, top, side: next.side }));
+    };
+    measure();
+    const loop = () => {
+      measure();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [name, anchor]);
+
   return (
-    <div role="dialog" aria-label={label} data-tool-options="" {...{ [`data-${kind}-options`]: name ?? "next" }} className="glass bg-surface absolute bottom-[calc(100%+var(--gutter))] left-1/2 w-[19.5rem] max-w-[calc(100vw-32px)] -translate-x-1/2 space-y-2 rounded-menu p-2.5 text-left">
-      <h3 className="section-title">{title}</h3>
+    <div ref={panelRef} role="dialog" aria-label={label} data-tool-options="" {...{ [`data-${kind}-options`]: name ?? "next" }} data-side={place?.side} className="tool-popover glass bg-surface space-y-2 rounded-menu p-2.5 text-left" style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? "visible" : "hidden" }}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="section-title min-w-0 flex-1 truncate">{title}</h3>
+        <button type="button" aria-label={`Close ${label}`} onClick={onClose} className="flex size-6 shrink-0 items-center justify-center rounded-chip text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
+          <X aria-hidden />
+        </button>
+      </div>
       {children}
     </div>
   );
 }
 
 /**
- * The Shape tool's button, with its popover pinned above it while the tool is
- * on or a shape is selected.
+ * The Shape tool's button, with its popover pinned beside it while the tool
+ * is on or a shape is selected.
  *
  * @param props.onPick - called when the tool is picked, so the comment tools step aside.
  */
 export function ShapeToolButton({ store, state, pack, onPick }: { store: DeckStore; state: DeckState; pack: Pack; onPick: () => void }) {
   const open = !!state.shapeTool || !!selectedShape(state);
+  const button = useRef<HTMLDivElement>(null);
+  useClickOutside(store, button, open);
   return (
-    <div className="relative flex" data-shape-tool-button="">
+    <div ref={button} className="relative flex" data-shape-tool-button="">
       <Segmented<"shape" | "">
         label="Shape tool"
         className="bg-transparent p-0"
@@ -209,7 +292,7 @@ export function ShapeToolButton({ store, state, pack, onPick }: { store: DeckSto
         onChange={() => (onPick(), chooseShape(store))}
         options={[{ value: "shape", label: <Shapes />, name: "Shape", title: "Shape: drag on the slide to draw; options above (S, O, L, Shift+L)" }]}
       />
-      {open ? <PopoverBody store={store} state={state} pack={pack} /> : null}
+      {open ? <PopoverBody store={store} state={state} pack={pack} anchor={button} /> : null}
     </div>
   );
 }

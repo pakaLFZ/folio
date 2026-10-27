@@ -69,17 +69,20 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   puts the comment tool back to Cursor (no comment tool shows chosen while
   it is on); picking Cursor or a comment tool drops it.
 - **Its popover.** While the Shape tool is on, a popover in the toolbar's
-  glass stays open, pinned one gutter above the tool's button: not on hover,
+  glass stays open, pinned beside the tool's button — one gutter above it
+  first, then moved to a side that does not cover the selected shape when the
+  pinned box would overlap it, clamped inside the viewport: not on hover,
   and not closed by drawing. It holds the options: the kind (Rectangle,
   Ellipse, Arrow, Line, Lucide `Square`, `Circle`, `MoveRight`, `Minus`),
   the style, fill, stroke colour, stroke width, dash and heads described
   below. With nothing selected, it is headed "Next shape" and sets the shape
   the next drag draws (kept in the page, not written). While a shape is
-  selected, the same popover shows over the Shape tool, headed "Shape a",
+  selected, the same popover shows beside the Shape tool, headed "Shape a",
   edits that shape, and adds the text inside a rectangle or ellipse; picking
   another kind there changes the shape's kind and drops the fields the new
-  kind does not take. The popover closes when another tool is picked, on V,
-  or on Escape: the first Escape deselects the shape, the next drops the tool.
+  kind does not take. The popover closes on its X, on Escape, on a click
+  outside it and its button, when another tool is picked, or on V: Escape
+  closes it in one step (drops the tool and deselects the shape).
 - **Keys.** S rectangle, O ellipse, L line, Shift+L arrow turn the Shape tool
   on with that kind; V drops it. They are live where the comment tool keys
   are (Edit, focus outside a text slot, an input, a menu or the popover).
@@ -162,8 +165,9 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   Cursor, selects the box and puts the caret in it, so typing starts at once.
   The empty box shows its role's placeholder like any empty text slot.
 - **Its popover.** While the Text tool is on, or a text box is selected, a
-  popover stays pinned above the Text tool, in the same material as the
-  Shape tool's: font size (pt), font (the families the pack ships in `fonts`
+  popover stays pinned beside the Text tool, moved to a side that does not
+  cover the selected box, in the same material as the Shape tool's: font
+  size (pt), font (the families the pack ships in `fonts`
   and those its roles name; folio draws only fonts a pack carries; "Role
   font" leaves the role's), bold and italic, text colour (`ink`, the pack's
   named colours, any hex; "Role" leaves the role's), alignment (left,
@@ -172,7 +176,8 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   setting a background or border on a box without padding gives it 4 pt. With nothing
   selected it is headed "Next text box" and sets the next box drawn (kept
   in the page); with a box selected it is headed "Text box a" and each change
-  is one write of the box's overrides.
+  is one write of the box's overrides. It closes on its X, on Escape and on
+  a click outside it and its button, as the Shape tool's does.
 - **Typing versus selecting.** A click inside the box puts the caret there:
   the box is typed into in place and is also the selected box, so its
   popover and its frame with handles show. The box is moved by dragging its
@@ -347,6 +352,9 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   and arrow icons, and options far from the tool.
 - A shape options popover that opens on hover or closes when a shape is
   drawn.
+- A tool options popover drawn as a `position:fixed` panel floating over the
+  slide, or a docked drawer that reflows the slide: the popover stays in the
+  toolbar, absolutely positioned beside its button (2026-10-28).
 - A right-click that opens the element menu at the end of a right drag:
   a right drag pans.
 - Delete on a template slot removing the slot itself: the slot belongs to

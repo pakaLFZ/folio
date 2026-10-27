@@ -27,7 +27,7 @@ export interface HookSummary {
 }
 
 export interface Boot {
-  view: "landing" | "deck" | "inbox";
+  view: "landing" | "deck" | "inbox" | "present";
   root: string;
   /** The stream cursor taken before the page's slides were read; the stream starts from it. */
   cursor?: string;

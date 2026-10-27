@@ -24,6 +24,7 @@ export * from "./warnings.js";
 export * from "./baseline.js";
 export * from "./report.js";
 export * from "./overflow.js";
+export * from "./fits.js";
 export * from "./overlap.js";
 export * from "./slidecheck.js";
 export * from "./rendercheck.js";

@@ -8,6 +8,7 @@ const CLI_VERB: Record<string, string> = {
   new_slide: "folio new",
   patch_slide: "folio patch",
   check: "folio check",
+  fits: "folio fits",
   shot: "folio shot",
   list_comments: "folio comments",
   read_comment: "folio comment show",

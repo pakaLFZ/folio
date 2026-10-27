@@ -44,6 +44,7 @@ async function drag(a, b) {
 }
 const popover = page.locator('[role="dialog"][data-tool-options]');
 async function pick(control, option) {
+  await until(() => popover.getAttribute("data-side"));
   await popover.getByRole("button", { name: new RegExp(`^${control}:`) }).click();
   await page.getByRole("menuitemradio", { name: option, exact: true }).click();
 }

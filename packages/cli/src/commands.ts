@@ -4,6 +4,7 @@
 import { initDeckCommand, newCommand, patchCommand, promptCommand, showCommand } from "./deckcmds.js";
 import { answersCommand, askCommand } from "./askcmds.js";
 import { checkCommand } from "./check.js";
+import { fitsCommand } from "./fits.js";
 import { layoutsCommand } from "./layoutscmd.js";
 import { deckCommand } from "./deckexport.js";
 import { overrideCommand, slideCommand } from "./overridecmd.js";
@@ -53,6 +54,7 @@ export const COMMANDS: Record<string, Command> = {
   layouts: layoutsCommand,
   vocab: vocabCommand,
   check: checkCommand,
+  fits: fitsCommand,
   pdf: pdfCommand,
   pptx: pptxCommand,
   deck: deckCommand,
@@ -103,6 +105,7 @@ export const USAGES: Record<string, string> = {
   layouts: "usage: folio layouts <deck> [--json] [LAYOUT ...]\n  every layout of the deck's pack: slide size, each slot's box in pt, role and limits",
   vocab: "usage: folio vocab show <deck> [--resolved] [--json]\n       folio vocab init <deck> [--from <deck|pack>]\n       folio vocab inherit <deck> <deck|pack>\n       folio vocab import <deck> <file.md|deck|pack>\n       folio vocab add <deck> --use T --never \"a, b\" [--quote Q] [--slide sNNN]\n       folio vocab edit <deck> --use T [--never \"a, b\"] [--quote Q]\n       folio vocab edits <deck> [--since DATE] [--json]\n       folio vocab export <deck>",
   check: "usage: folio check <deck> [--json|--sarif|--format github]\n  render headless and list every warning (exit 0)",
+  fits: "usage: folio fits <deck>/<id> [--json] [--timeout S]\n  render the slide once per layout and list which layouts its content fits (no FOLIO-OVF) and how far over elsewhere",
   pdf: "usage: folio pdf <deck> [--out F] [--wait S] [--slides ..]\n  wait for hook figures, then write the PDF",
   pptx: "usage: folio pptx <deck> [--out F] [--slides ids]\n  write editable PowerPoint slides; report picture approximations",
   deck: "usage: folio deck archive <deck> | folio deck unarchive <deck> | folio deck export <deck> [--out FILE.folio.zip | --dir DIR] [--with-comments] [--without-cache] [--pdf] | folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]",
@@ -191,6 +194,8 @@ export function usage(): string {
     "  vocab edits <deck> [--since DATE] [--json]     the user's text rewrites recorded by the editor, oldest first",
     "  vocab export <deck>                            the resolved bank as one text block for an agent's brief",
     "  check <deck> [--json|--sarif|--format github]  render headless and list every warning (exit 0)",
+    "  fits <deck>/<id> [--json] [--timeout S]        render the slide once per layout and list which layouts its",
+    "                                                 content fits (no FOLIO-OVF) and how far over elsewhere",
     "  pdf <deck> [--out F] [--wait S] [--slides ..]  wait for hook figures, then write the PDF",
     "  pptx <deck> [--out F] [--slides ids]          write editable PowerPoint slides; report picture approximations",
     "  deck export <deck> [--out F | --dir D] [--with-comments] [--without-cache] [--pdf]",
