@@ -6,14 +6,14 @@
  */
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { summarize } from "@folio/core";
+import { fitProps, layoutFit, summarize } from "@folio/core";
 import {
   createFolioServer, findWorkspace, FolioApp, loadConfig, openPrintPage, staleWebBuild,
   type DeckStore, type Measured,
 } from "@folio/server";
 import type { Browser } from "playwright";
 import { openDeck } from "./resolve.js";
-import { missingChromium, missingPack } from "./refusals.js";
+import { missingChromium, missingPack, missingSlide } from "./refusals.js";
 
 const SHOT_WIDTH = 960;
 const SHOT_TIMEOUT_MS = 60_000;
@@ -71,6 +71,37 @@ async function renderDeck(args: Record<string, unknown>, shot: boolean): Promise
   }
 }
 
+/** `folio fits <deck>/<id>`: the slide rendered once per layout, with the fit verdict of each. */
+async function fitDeck(args: Record<string, unknown>): Promise<unknown> {
+  const deckRef = String(args.deck ?? "");
+  const { workspace, store } = openDeck(deckRef, args.workspace ? String(args.workspace) : undefined);
+  const slide = String(args.slide ?? "");
+  const pack = workspace.packOf(store);
+  if (!pack) throw new Error(missingPack(store.deck.template, workspace.config.templatesDir, [...workspace.packs.keys()]));
+  const record = store.readSlide(slide);
+  if (!record) throw new Error(missingSlide(deckRef, slide, store.slideIds()));
+  if (!record.spec) throw new Error(`slide ${slide} cannot be read: ${record.error ?? "not a slide spec"}`);
+  const stale = staleWebBuild();
+  if (stale) throw new Error(stale.replace(/^folio: /, ""));
+  const headless = await startHeadless(findWorkspace(store.dir));
+  try {
+    const local = headless.app.workspace.findDeck(store.dir)!;
+    const timeout = Number(args.timeout ?? 60) * 1000;
+    const where = { deck: local.token, slide };
+    const at = new Date().toISOString();
+    const props = fitProps(record.spec?.elements[record.spec.root]?.props ?? {});
+    const layouts: { layout: string; fits: boolean; findings?: unknown[] }[] = [];
+    for (const [name, layout] of Object.entries(pack.pack.layouts)) {
+      const { page, measured } = await openPrintPage(headless.browser, headless.base, local.token, [slide], timeout, {}, false, name);
+      await page.close();
+      layouts.push({ layout: name, ...layoutFit(where, pack.pack, layout, measured[slide]?.slots ?? [], at, props) });
+    }
+    return { deck: local.token, slide, pack: `${pack.pack.name}@${pack.pack.version}`, fits: layouts.filter((l) => l.fits).map((l) => l.layout), layouts };
+  } finally {
+    await headless.close();
+  }
+}
+
 /** `folio check`: render and measure, then every warning with its summary. */
 async function checkDeck(headless: Headless, store: DeckStore, ids: string[], args: Record<string, unknown>): Promise<unknown> {
   const timeout = Number(args.timeout ?? 60) * 1000;
@@ -106,6 +137,11 @@ async function shoot(headless: Headless, store: DeckStore, ids: string[], args: 
 /** The `check` tool. */
 export function check(args: Record<string, unknown>): Promise<unknown> {
   return renderDeck(args, false);
+}
+
+/** The `fits` tool. */
+export function fits(args: Record<string, unknown>): Promise<unknown> {
+  return fitDeck(args);
 }
 
 /** The `shot` tool. */

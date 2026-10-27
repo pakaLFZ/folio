@@ -37,7 +37,17 @@
   "..." / "...".`): a paragraph gap counts as a line but holds no text, so
   line numbers would mislead. The page
   reads the lines from the laid-out words of any slot over one line;
-  `lineTexts` travels with the measurement.
+  `lineTexts` travels with the measurement. The message ends by naming
+  `folio fits <deck>/<id>`, so an agent can see at once which layouts do fit.
+- `folio fits <deck>/<id>` measures the slide's current content against
+  **every layout in its pack** and lists, for each layout, whether the content
+  fits with no FOLIO-OVF finding, and if not, the overflowing slot and how far
+  over it is. It is read-only: it never changes the slide. It measures by
+  rendering the slide headless once per layout, with the slide's own
+  `overrides` laid aside so every layout is judged by its own geometry (the
+  slide's current layout appears among the results on the same terms); the fit
+  decision itself is pure (`layoutFit`, over `slideOverflowWarnings`). The MCP
+  `fits` tool mirrors the command.
 - A non-wrapping line wider than its box is `FOLIO-OVF-002`. The pack's character rules give `FOLIO-TXT-001`.
 - **Tables** (`tables.md`) are measured in the same page: the rendered
   table's height against its box's height (the flowed height when it sits
@@ -98,11 +108,16 @@
 ## Where it lives
 
 `packages/web/src/slide/measure.ts`, `TextSlot.tsx`, `TableSlot.tsx`,
-`packages/core/src/overflow.ts` (`slideOverflowWarnings`), `slidecheck.ts`,
-`packages/server/src/checks.ts`, `packages/cli/src/check.ts`.
+`packages/core/src/overflow.ts` (`slideOverflowWarnings`),
+`packages/core/src/fits.ts` (`layoutFit`), `slidecheck.ts`,
+`packages/server/src/checks.ts`, `packages/cli/src/check.ts`,
+`packages/cli/src/fits.ts`, `packages/web/src/print/PrintView.tsx` (the
+`&layout=` print override), `packages/mcp/src/tools.ts` + `handlers.ts` +
+`render.ts`.
 
 ## Checks
 
 `e2e/overflow-typing.mjs` (typing past the note's limit: danger outline and
 `data-overflow`, no badge on the slide, the rail's dot, font size unchanged), `e2e/pdf-lines.mjs`, `e2e/tables.mjs`, unit tests for
-`overflowWarnings` and `slideOverflowWarnings` (`tables.test.ts`).
+`overflowWarnings` and `slideOverflowWarnings` (`tables.test.ts`), unit tests
+for `layoutFit` (`fits.test.ts`), `e2e/fits.mjs`.

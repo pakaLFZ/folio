@@ -12,7 +12,7 @@
  * Until then `window.__FOLIO_PENDING__()` names what it is still waiting for.
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { FolioComment, MeasuredSlot, Pack, SlideMeasurement } from "@folio/core";
+import { fitProps, type FolioComment, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec } from "@folio/core";
 import { api, call } from "../api";
 import { MarksLayer, RegionCorners } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
@@ -85,6 +85,22 @@ function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureR
 }
 
 /**
+ * The slide as rendered against a target layout (`&layout=`): the same spec
+ * with the root's type replaced and its own `overrides` laid aside, so the
+ * target layout is measured by its own geometry.
+ */
+function fitSpecOf(spec: SlideSpec | null, layout: string): SlideSpec | null {
+  if (!spec) return null;
+  const clone = structuredClone(spec);
+  const root = clone.elements[clone.root];
+  if (root) {
+    root.type = layout;
+    root.props = fitProps(root.props);
+  }
+  return clone;
+}
+
+/**
  * One slide's published measurement, with why it did not render: the error
  * it threw, or a slide whose root element exists but drew no layout.
  */
@@ -109,7 +125,9 @@ async function tablesLoaded(): Promise<void> {
  */
 export function PrintView({ figure, pending }: { figure: FigureResolver | null; pending: string[] }) {
   const pack = boot.pack!;
-  const showDrafts = new URLSearchParams(location.search).get("drafts") === "1";
+  const query = new URLSearchParams(location.search);
+  const showDrafts = query.get("drafts") === "1";
+  const fitLayout = query.get("layout");
   const slides = useAllSlides();
   const comment = useShotComment();
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
@@ -122,14 +140,15 @@ export function PrintView({ figure, pending }: { figure: FigureResolver | null; 
     <div className="folio-print">
       <style>{`@page{size:${pack.canvas.w}pt ${pack.canvas.h}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pack.canvas.w}pt;height:${pack.canvas.h}pt;overflow:hidden}`}</style>
       {slides.map((s) => {
-        const layout = s.spec ? (s.spec.elements[s.spec.root]?.type ?? null) : null;
+        const spec = fitLayout ? fitSpecOf(s.spec, fitLayout) : s.spec;
+        const layout = fitLayout ?? (s.spec ? (s.spec.elements[s.spec.root]?.type ?? null) : null);
         const env: SlideEnv = {
           pack,
           slideId: s.id,
           mode: "print",
           showDrafts,
           overflow: {},
-          limits: limitsOf(pack, layout, s.spec?.elements[s.spec.root]?.props),
+          limits: limitsOf(pack, layout, spec?.elements[spec.root]?.props),
           selectedSlot: null,
           figure: (slot, value) => resolve(s.id, slot, value),
           fileUrl: (path) => deckFileUrl(boot.deck!.token, path),
@@ -138,7 +157,7 @@ export function PrintView({ figure, pending }: { figure: FigureResolver | null; 
         };
         return (
           <section key={s.id} className="folio-print-page" data-slide={s.id}>
-            <SlideView spec={s.spec} error={s.error} scale={1} env={env} overlay={comment && comment.slide === s.id ? <ShotOverlay canvas={pack.canvas} comment={comment} /> : undefined} />
+            <SlideView spec={spec} error={s.error} scale={1} env={env} overlay={comment && comment.slide === s.id ? <ShotOverlay canvas={pack.canvas} comment={comment} /> : undefined} />
           </section>
         );
       })}
