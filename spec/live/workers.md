@@ -55,7 +55,9 @@
   `folio slide move <deck> <id> --to N | --after ID | --before ID` reorders
   one slide; `folio slide dup <deck> <id> [--after ID]` duplicates a slide,
   by default right after itself; `folio slide list <deck> [--json]` prints
-  id, layout, title text and active warning count, in presentation order.
+  id, layout, title text and the active findings counted by severity (errors,
+  warnings, notes), in presentation order, so a note is never called a
+  warning.
   Each goes through the same `DeckStore` method the editor rail's action
   calls (`archiveSlides`, `moveSlide`/`moveSlides`, `duplicateSlide`), so a
   write lands the same way whichever side makes it, and a running server's

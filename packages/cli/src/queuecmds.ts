@@ -85,12 +85,36 @@ export async function queueCommand(args: string[]): Promise<number> {
   return 0;
 }
 
-/** `folio run-hook <deck>/<slide>/<slot>`: run one hook in the foreground with its full output. */
-export async function runHookCommand(args: string[]): Promise<number> {
-  const ref = args[0] ?? "";
+const RUN_HOOK_USAGE = "usage: folio run-hook <deck>/<slide>/<slot> | folio run-hook <deck>/<slide> <slot>";
+
+/**
+ * Split `folio run-hook`'s deck/slide reference and slot from either the
+ * one-argument form `<deck>/<slide>/<slot>` or the two-argument form
+ * `<deck>/<slide> <slot>`; a wrong form names what is missing.
+ */
+export function parseRunHook(args: string[]): { deck: string; slide: string; slot: string } {
+  const [ref, slotArg, ...extra] = args;
+  if (!ref) throw new Error(`${RUN_HOOK_USAGE}: missing the deck and slide`);
+  if (extra.length) throw new Error(`${RUN_HOOK_USAGE}: unexpected extra argument ${extra[0]}`);
+  if (slotArg !== undefined) {
+    if (!slotArg) throw new Error(`${RUN_HOOK_USAGE}: the slot is empty`);
+    const { deck, slide } = splitSlideRef(ref);
+    return { deck, slide, slot: slotArg };
+  }
+  // One argument: `<deck>/<slide>/<slot>`; the last `/`-segment is the slot.
   const cut = ref.lastIndexOf("/");
-  const { deck, slide } = splitSlideRef(ref.slice(0, cut));
-  const slotName = ref.slice(cut + 1);
+  if (cut < 0) throw new Error(`${RUN_HOOK_USAGE}: ${ref} names no slide or slot`);
+  const deckSlide = ref.slice(0, cut);
+  const slot = ref.slice(cut + 1);
+  if (!deckSlide.includes("/")) throw new Error(`${RUN_HOOK_USAGE}: ${ref} is missing the slot; the deck/slide is ${ref}`);
+  if (!slot) throw new Error(`${RUN_HOOK_USAGE}: ${ref} ends with a slash; the slot is missing`);
+  const { deck, slide } = splitSlideRef(deckSlide);
+  return { deck, slide, slot };
+}
+
+/** `folio run-hook <deck>/<slide>/<slot>` or `folio run-hook <deck>/<slide> <slot>`: run one hook in the foreground with its full output. */
+export async function runHookCommand(args: string[]): Promise<number> {
+  const { deck, slide, slot: slotName } = parseRunHook(args);
   const { workspace, store } = openDeck(deck);
   const record = store.readSlide(slide);
   const found = hookedSlots(store, slide, record?.spec ?? null, workspace.packOf(store)).find((f) => (f.kind === "ok" ? f.slot.slot : f.slot) === slotName);

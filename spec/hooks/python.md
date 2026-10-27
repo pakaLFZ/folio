@@ -52,8 +52,10 @@
 - `folio_hook.call("pack/hook", inputs, size=(w, h), unit=..., out=...)`
   calls a hook without a deck through `folio hook run`, the deck's own key,
   cache and runner (`provenance.md`).
-- `folio run-hook <deck>/<slide>/<slot>` runs one hook in the foreground with
-  its whole output, for debugging a plot script.
+- `folio run-hook <deck>/<slide>/<slot>` or `folio run-hook <deck>/<slide>
+  <slot>` runs one hook in the foreground with its whole output, for
+  debugging a plot script; a missing slide or slot is named, never silently
+  mis-parsed.
 
 ## Never
 

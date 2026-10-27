@@ -4,6 +4,7 @@
  * call, so a running server and open browsers see the change live.
  */
 import { parseArgs } from "node:util";
+import { summarize, type FolioSeverity, type FolioWarning } from "@folio/core";
 import { loadConfig, manifestEntry, FolioApp, findWorkspace, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 
@@ -73,7 +74,19 @@ export async function slideDupCommand(args: string[]): Promise<number> {
 
 const LIST_USAGE = "usage: folio slide list <deck> [--json]";
 
-/** `folio slide list <deck>`: id, layout, title text and active warning count, in presentation order. */
+/** Active findings by severity, as `status` and the report summary count them. */
+function severityCounts(warnings: FolioWarning[]): Record<FolioSeverity, number> {
+  const { error, warning, note } = summarize(warnings);
+  return { error, warning, note };
+}
+
+/** The counts in words: "1 error, 2 warnings, 1 note", or "0 warnings". */
+function countsText(counts: Record<FolioSeverity, number>): string {
+  const parts = (["error", "warning", "note"] as const).filter((level) => counts[level] > 0).map((level) => `${counts[level]} ${level}${counts[level] === 1 ? "" : "s"}`);
+  return parts.length ? parts.join(", ") : "0 warnings";
+}
+
+/** `folio slide list <deck>`: id, layout, title text and findings by severity, in presentation order. */
 export async function slideListCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
   if (!positionals[0]) throw new Error(LIST_USAGE);
@@ -84,10 +97,10 @@ export async function slideListCommand(args: string[]): Promise<number> {
     const active = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent");
     const rows = store.slideIds().map((id) => {
       const entry = manifestEntry(store.readSlide(id)!);
-      return { id, layout: entry.layout, title: entry.title, warnings: active.filter((w) => w.location.slide === id).length };
+      return { id, layout: entry.layout, title: entry.title, counts: severityCounts(active.filter((w) => w.location.slide === id)) };
     });
     if (values.json) process.stdout.write(`${JSON.stringify(rows)}\n`);
-    else for (const r of rows) process.stdout.write(`${r.id}  ${r.layout ?? "(unreadable)"}  ${JSON.stringify(r.title)}  ${r.warnings} warning${r.warnings === 1 ? "" : "s"}\n`);
+    else for (const r of rows) process.stdout.write(`${r.id}  ${r.layout ?? "(unreadable)"}  ${JSON.stringify(r.title)}  ${countsText(r.counts)}\n`);
     return 0;
   } finally {
     await app.close();
