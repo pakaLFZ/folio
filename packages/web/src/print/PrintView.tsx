@@ -60,16 +60,18 @@ function useShotComment(): FolioComment | null | undefined {
 }
 
 /**
- * Publish readiness once fonts, slides, hook states and the comment are in and
- * every image has loaded; the measurements are read from `measured` then.
+ * Publish readiness once fonts, slides, hook states, every hooked figure and
+ * the comment are in and every image has loaded; the measurements are read
+ * from `measured` then. A hooked slot still drawing has no image to wait for,
+ * so `pending` gates it explicitly or the shot would capture a blank box.
  *
  * @returns true once the fonts have loaded and the slides may be drawn.
  */
-function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureResolver | null, comment: FolioComment | null | undefined, measured: RefObject<Record<string, Record<string, MeasuredSlot>>>, failed: RefObject<Record<string, string>>): boolean {
+function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureResolver | null, pending: string[], comment: FolioComment | null | undefined, measured: RefObject<Record<string, Record<string, MeasuredSlot>>>, failed: RefObject<Record<string, string>>): boolean {
   const [fonts, setFonts] = useState(false);
   useEffect(() => void installPackFonts(pack).then(() => setFonts(true)), [pack]);
   useEffect(() => {
-    if (!slides || !fonts || !figure || comment === undefined) return;
+    if (!slides || !fonts || !figure || pending.length || comment === undefined) return;
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
         await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r))))));
@@ -78,7 +80,7 @@ function usePrintReady(pack: Pack, slides: SlideRecord[] | null, figure: FigureR
         window.__FOLIO_READY__ = true;
       }),
     );
-  }, [slides, fonts, figure, comment, measured, failed]);
+  }, [slides, fonts, figure, pending, comment, measured, failed]);
   return fonts;
 }
 
@@ -103,16 +105,17 @@ async function tablesLoaded(): Promise<void> {
  * The page.
  *
  * @param props.figure - resolves figure slots, including hooked ones.
+ * @param props.pending - hooked slots still drawing, which the page waits for.
  */
-export function PrintView({ figure }: { figure: FigureResolver | null }) {
+export function PrintView({ figure, pending }: { figure: FigureResolver | null; pending: string[] }) {
   const pack = boot.pack!;
   const showDrafts = new URLSearchParams(location.search).get("drafts") === "1";
   const slides = useAllSlides();
   const comment = useShotComment();
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
   const failed = useRef<Record<string, string>>({});
-  const fonts = usePrintReady(pack, slides, figure, comment, measured, failed);
-  useEffect(() => void (window.__FOLIO_PENDING__ = () => pendingItems({ "the slide files": !!slides, "the pack fonts": fonts, "the hook states": !!figure, "the comment": comment !== undefined })), [slides, fonts, figure, comment]);
+  const fonts = usePrintReady(pack, slides, figure, pending, comment, measured, failed);
+  useEffect(() => void (window.__FOLIO_PENDING__ = () => pendingItems({ "the slide files": !!slides, "the pack fonts": fonts, "the hook states": !!figure, "the hook figures": pending.length === 0, "the comment": comment !== undefined })), [slides, fonts, figure, pending, comment]);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
   if (!slides || !fonts || !figure || comment === undefined) return null;
   return (

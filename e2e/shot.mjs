@@ -4,7 +4,8 @@
 // --warned only slides with warnings or errors (--notes adds notes); sheets paginate (--per-sheet) and are
 // listed with their slide range; --marks paints red where the overflowing slot is and nothing red on a
 // note-only slide (s002's six warnings include three FOLIO-VOC-001 from the nus-icl vocabulary bank); the sheet labels a note-only slide "1 note" in grey; --json matches folio check --json;
-// a removed slide's picture goes; the wall time is printed.
+// --slides with --wait 0 waits for a still-drawing hooked figure instead of a blank box; a removed slide's
+// picture goes; the wall time is printed.
 import { chromium } from "playwright";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -28,6 +29,13 @@ const writeDeck = (order) => {
   const deck = JSON.parse(readFileSync(join(deckDir, "deck.json"), "utf8"));
   writeFileSync(join(deckDir, "deck.json"), JSON.stringify({ ...deck, order }, null, 2));
 };
+
+// Reproduce the blank-figure race (spec/slides/shots.md): this workspace has
+// no hook cache yet, so s002's line-plot is drawn now; --wait 0 lets the wait
+// end while it is still drawing. The print page must wait for the figure, not
+// capture a blank box.
+folio("shot", "decks/example", "--slides", "s002", "--wait", "0");
+const racedFigure = readFileSync(join(shots, "s002.png"));
 
 const started = Date.now();
 const plain = folio("shot", "decks/example");
@@ -85,6 +93,21 @@ const redIn = (png, box) => page.evaluate(async ({ src, box }) => {
   for (let i = 0; i < data.length; i += 4) if (data[i] > 150 && data[i + 1] < 80 && data[i + 2] < 80) red += 1;
   return red;
 }, { src: `data:image/png;base64,${png.toString("base64")}`, box });
+const inkIn = (png, box) => page.evaluate(async ({ src, box }) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(box.x, box.y, box.w, box.h).data;
+  let ink = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) ink += 1;
+  return ink;
+}, { src: `data:image/png;base64,${png.toString("base64")}`, box });
+const figureBox = { x: 495, y: 133, w: 439, h: 360 };
+const racedInk = await inkIn(racedFigure, figureBox);
+check("--slides with --wait 0 waits for the hooked figure instead of a blank box", racedInk > 500, `${racedInk} non-white pixels in the figure box`);
 const noteBox = { x: 0, y: 90, w: 480, h: 420 };
 const [before, after] = [await redIn(s002, noteBox), await redIn(readFileSync(join(shots, "s002.png")), noteBox)];
 check("--marks outlines the overflowing note in red", after > before + 400, `${before} -> ${after} red pixels`);

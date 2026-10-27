@@ -73,9 +73,11 @@
 - Before shooting it waits for the deck's hook figures as `folio pdf` does (on
   the running server's queue when one runs, else drawing them itself), up to
   `--wait` seconds, **default 30**. Figures still drawing when the wait ends
-  are shot from their last good version and listed. When the measurement
-  causes a figure to be redrawn (a figure flowing `below` a text), the slides
-  are shot once more, as `folio pdf` prints once more.
+  are shot from their last good version and listed. The print page itself also
+  waits for any hooked slot still drawing with no last good figure before it
+  says it is ready, so a shot is never a blank figure box. When the
+  measurement causes a figure to be redrawn (a figure flowing `below` a text),
+  the slides are shot once more, as `folio pdf` prints once more.
 
 ### Sheets
 

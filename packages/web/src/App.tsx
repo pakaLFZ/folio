@@ -10,7 +10,7 @@ import { TipProvider } from "./ui/tooltip";
 
 /** The print page with the services' figure resolution. */
 function Print() {
-  return <PrintView figure={usePrintFigure()} />;
+  return <PrintView {...usePrintFigure()} />;
 }
 
 /**
