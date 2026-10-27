@@ -237,7 +237,10 @@
   the zoom is a CSS transform on an ancestor (`.folio-slide`), which layout
   sizes ignore. The column never measures at all (its slides render in
   "thumb" mode, which skips `onSlotMeasured`), so mounting and unmounting
-  slides while scrolling cannot perturb a warning.
+  slides while scrolling cannot perturb a warning. The per-line text reading
+  (`renderedLines`) groups words by `Range.getClientRects()`; Safari returns
+  a stray zero-width rect first for wrapped text (bugs.webkit.org/296765,
+  2025-07), so the widest non-empty rect is taken instead of the first.
 - **Where it is off.** The print/PDF page, the rail's thumbnails and the
   layout cards draw slides at their own fixed scale and never zoom.
 
@@ -319,6 +322,9 @@ Ctrl+wheel mapping including a discrete mouse notch and a fast flick stepping
 no further than the same distance spread out, delta normalisation, the pan
 bound's 48px/10% floor and its clamp, `columnIndexAt`'s px-to-slide math at
 its edges and on an empty deck).
+`packages/web/test/measure.test.ts` (`widestRect` picks the widest non-empty
+range rect, and `renderedLines` keeps a wrapped word on its real line when
+Safari returns a stray zero-width rect first, bugs.webkit.org/296765).
 `e2e/zoom.mjs` (1440x900, `decks/example-b` extended with extra slides for
 the column checks): the chip is absent at 100%; a plain wheel does not zoom;
 a Ctrl+wheel step over a point keeps that point under the pointer within 2
