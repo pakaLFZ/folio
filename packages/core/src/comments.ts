@@ -188,7 +188,7 @@ export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
  */
 export function safeFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";
-  const cleaned = base.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^\.+/, "").slice(-80);
+  const cleaned = base.replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80).replace(/^\.+/, "");
   return cleaned || "file";
 }
 
