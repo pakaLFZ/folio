@@ -26,7 +26,7 @@
 ```
 folio pack guide
 folio pack import <file.pptx> --name <pack> [--from-slides]
-folio pack import <dir|git-url>
+folio pack import <dir|git-url> [--into WORKSPACE]
 folio pack merge <src> <dst> [--layouts a,b] [--rename a=b] [--rename <kind>.<name>=<new>]
 folio pack edit <pack> layout add <name> (--from <layout> | --json <file|->)
 folio pack edit <pack> layout rename <old> <new>
@@ -159,8 +159,15 @@ pointing to `folio pack guide`.
   - A missing `--name`, a name that is not lower-case letters, digits and
     hyphens, a file that is not a pptx, or a pptx with no slide master are
     refused, each naming the fix.
-- `folio pack import <dir|git-url>` keeps its old behaviour: validate a pack
-  folder and install it, moving a replaced pack to `templates/.archive/`.
+- `folio pack import <dir|git-url> [--into WORKSPACE]` validates a pack
+  folder (or a git URL) and installs it into the workspace's
+  `templates/<name>/`, moving a replaced pack to `templates/.archive/`. The
+  workspace is the one named by `--into WORKSPACE`, else the one around the
+  current folder. A workspace folder without a `folio.toml` gets the minimal
+  one written first (`[workspace] decks="decks" templates="templates"`, the
+  same file `init-deck` and `deck import` write), so the next command finds
+  the pack under `templates/`, not somewhere else; the success line names the
+  workspace it wrote into.
 
 ### Merge
 
