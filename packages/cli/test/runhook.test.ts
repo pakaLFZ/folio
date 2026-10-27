@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
-import { findPython, toPosix } from "@folio/server";
+import { findPython } from "@folio/server";
 import { describe, expect, it } from "vitest";
 
 const BIN = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
@@ -28,7 +28,7 @@ function folio(cwd: string, args: string[]): { status: number | null; stdout: st
 function workspaceDir(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-runhook-"));
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
-  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = "${toPosix(python!)}"\n`);
+  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = '${python}'\n`);
   const hook = join(root, "templates/p/hooks/png");
   mkdirSync(hook, { recursive: true });
   writeFileSync(
