@@ -136,7 +136,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   for (const direction of ["undo", "redo"] as const) router.on("POST", `/:deck/${direction}`, async (_req, res, p) => {
     const store = app.workspace.decks.get(p.deck!);
     if (!store) return sendProblem(res, 404, "No such deck", p.deck!);
-    const result = await stepUndo(store, direction);
+    const result = await stepUndo(store, direction, "user");
     if (!result.ok) return sendProblem(res, 409, "History refused", result.reason);
     app.deckTouched(store);
     for (const item of result.entry.files) {

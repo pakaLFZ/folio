@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DeckStore } from "../src/deckstore.js";
 import { atomicWrite } from "../src/fsutil.js";
-import { readUndo, recordUndo, stepUndo } from "../src/undo.js";
+import { readUndo, recordDeckWrite, recordUndo, stepUndo } from "../src/undo.js";
 import { finishRecording, newRecording, runRecording } from "../src/write-recording.js";
 
 const roots: string[] = [];
@@ -97,5 +97,43 @@ describe("per-deck undo", () => {
     expect((await stepUndo(store, "undo")).ok).toBe(true);
     write(store, () => atomicWrite(path, "new"), "new");
     expect(readUndo(store).redo).toHaveLength(0);
+  });
+
+  it("records a CLI write through recordDeckWrite with its worker", async () => {
+    const store = deck();
+    const path = join(store.dir, "slides", "a.txt");
+    await recordDeckWrite(store, "cli", ["new"], () => atomicWrite(path, "cli"));
+    expect(readUndo(store).undo[0]).toMatchObject({ worker: "cli", ops: ["new"], files: [{ path: "slides/a.txt" }] });
+  });
+
+  it("steps only the caller's worker when asked, and any entry from the CLI", async () => {
+    const store = deck();
+    const userPath = join(store.dir, "slides", "user.txt");
+    const cliPath = join(store.dir, "slides", "cli.txt");
+    write(store, () => atomicWrite(userPath, "user"), "patch");
+    const cli = newRecording([store.dir]);
+    runRecording(cli, () => atomicWrite(cliPath, "cli"));
+    finishRecording(cli);
+    recordUndo(store, cli, ["new"], "cli");
+    expect(readUndo(store).undo.map((e) => e.worker)).toEqual(["user", "cli"]);
+    const userStep = await stepUndo(store, "undo", "user");
+    expect(userStep.ok).toBe(true);
+    expect(existsSync(userPath)).toBe(false);
+    expect(readFileSync(cliPath, "utf8")).toBe("cli");
+    const cliStep = await stepUndo(store, "undo");
+    expect(cliStep.ok).toBe(true);
+    expect(existsSync(cliPath)).toBe(false);
+  });
+
+  it("tells the editor when nothing of its own is left to undo", async () => {
+    const store = deck();
+    const cliPath = join(store.dir, "slides", "cli.txt");
+    const cli = newRecording([store.dir]);
+    runRecording(cli, () => atomicWrite(cliPath, "cli"));
+    finishRecording(cli);
+    recordUndo(store, cli, ["new"], "cli");
+    const step = await stepUndo(store, "undo", "user");
+    expect(step.ok).toBe(false);
+    expect(step.ok ? "" : step.reason).toBe("nothing to undo by user");
   });
 });

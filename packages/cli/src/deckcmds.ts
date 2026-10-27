@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
-import { createDeck, DEFAULT_PACK, DeckStore, findWorkspace, loadConfig, slideWriteGuard, Workspace } from "@folio/server";
+import { createDeck, DEFAULT_PACK, DeckStore, findWorkspace, loadConfig, recordDeckWrite, slideWriteGuard, Workspace } from "@folio/server";
 import { EXPORT_FOLIO_TOML, makeSlideSpec, type PatchOp } from "@folio/core";
 import { skillHint } from "./skillcmd.js";
 import { vocabularyPrompt } from "./vocabcmds.js";
@@ -80,7 +80,7 @@ export async function initDeckCommand(args: string[]): Promise<number> {
 export async function archiveDeckCommand(args: string[], archived: boolean): Promise<number> {
   if (!args[0]) throw new Error(`usage: folio deck ${archived ? "archive" : "unarchive"} <deck>`);
   const { workspace, store } = openDeck(args[0]);
-  const deck = await store.setArchived(archived, "cli");
+  const deck = await recordDeckWrite(store, "cli", [archived ? "archive-deck" : "unarchive-deck"], () => store.setArchived(archived, "cli"));
   process.stdout.write(`${relative(workspace.config.root, store.dir)} ${archived ? `archived at ${deck.archivedAt}; folio deck unarchive ${args[0]} brings it back` : "unarchived"}\n`);
   return 0;
 }
@@ -120,7 +120,10 @@ export async function newCommand(args: string[]): Promise<number> {
   const props = readProps(values.props);
   const refused = slideWriteGuard(pack)?.(null, makeSlideSpec(values.template, props));
   if (refused) return refusal(refused, "no slide was made");
-  const made = await store.newSlide(values.template, props, values.worker ?? "cli", values.after ?? null);
+  const worker = values.worker ?? "cli";
+  const template = values.template;
+  const after = values.after ?? null;
+  const made = await recordDeckWrite(store, worker, ["new"], () => store.newSlide(template, props, worker, after));
   process.stdout.write(values.json ? `${JSON.stringify(made)}\n` : `${made.id} rev ${made.rev}\n`);
   return 0;
 }
@@ -132,7 +135,8 @@ export async function patchCommand(args: string[]): Promise<number> {
   const { deck, slide } = splitSlideRef(positionals[0]!);
   const { workspace, store } = openDeck(deck);
   const ops = JSON.parse(positionals[1] === "-" ? readFileSync(0, "utf8") : readFileSync(positionals[1]!, "utf8")) as PatchOp[];
-  const result = await store.patchSlide(slide, ops, values.rev ?? null, values.worker ?? "cli", slideWriteGuard(workspace.packOf(store)));
+  const worker = values.worker ?? "cli";
+  const result = await recordDeckWrite(store, worker, ["patch"], () => store.patchSlide(slide, ops, values.rev ?? null, worker, slideWriteGuard(workspace.packOf(store))));
   if (!result.ok && result.status === 422 && result.current) return refusal(result.reason, `${slide} stays at rev ${result.current.rev}`);
   if (!result.ok) {
     process.stderr.write(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}\n`);

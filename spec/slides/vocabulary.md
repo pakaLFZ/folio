@@ -97,6 +97,10 @@
   - `folio vocab add <deck> --use T --never "a, b" [--quote Q] [--slide
     sNNN]`: append a row dated today (`2026-10-13, slide s004, user:
     "..."`).
+  - `folio vocab edit <deck> --use T [--never "a, b"] [--quote Q]`: rewrite
+    the deck's own row named by its Use cell in place, changing its Never
+    list and/or its quote (its Since date and slide stay), and refuses naming
+    the word when the deck has no own row of that name.
   - `folio vocab edits <deck> [--since DATE] [--json]`: the recorded
     rewrites, oldest first.
   - `folio vocab export <deck>`: the resolved bank as one text block, for an

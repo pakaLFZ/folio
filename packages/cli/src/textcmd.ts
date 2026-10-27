@@ -44,11 +44,11 @@ export async function textCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { ...options, bold: { type: "boolean" }, italic: { type: "boolean" }, json: { type: "boolean" } } });
   if (positionals.length < 1) throw new Error(USAGE);
   const request = textRequest(values);
-  return writeShape(positionals[0]!, values as { rev?: string; worker?: string; json?: boolean }, (spec, pack) => textAdd(spec, pack, request));
+  return writeShape(positionals[0]!, values as { rev?: string; worker?: string; json?: boolean }, "text add", (spec, pack) => textAdd(spec, pack, request));
 }
 
 async function textRmCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { rev: { type: "string" }, worker: { type: "string" }, json: { type: "boolean" } } });
   if (positionals.length < 2) throw new Error(RM_USAGE);
-  return writeShape(positionals[0]!, values, (spec, pack) => textRemove(spec, pack, positionals[1]!));
+  return writeShape(positionals[0]!, values, "text rm", (spec, pack) => textRemove(spec, pack, positionals[1]!));
 }

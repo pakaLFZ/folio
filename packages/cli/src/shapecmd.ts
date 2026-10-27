@@ -4,7 +4,7 @@
  */
 import { parseArgs } from "node:util";
 import { shapeAdd, shapeRemove, slideRoot, type Point, type ShapeEdit, type ShapeRequest } from "@folio/core";
-import { slideWriteGuard } from "@folio/server";
+import { recordDeckWrite, slideWriteGuard } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 
 const ADD_USAGE = "usage: folio shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--stroke-width PT] [--dash solid|dash|dot] [--heads end|start|both|none] [--radius PT] [--text T] [--style S] [--rev R] [--worker W] [--json]";
@@ -54,19 +54,19 @@ async function shapeAddCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { ...options, json: { type: "boolean" } } });
   if (positionals.length < 2) throw new Error(ADD_USAGE);
   const request = shapeRequest(positionals[1]!, values as Record<string, string | undefined>);
-  return writeShape(positionals[0]!, values, (spec, pack) => shapeAdd(spec, pack, request));
+  return writeShape(positionals[0]!, values, "shape add", (spec, pack) => shapeAdd(spec, pack, request));
 }
 
 async function shapeRmCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { rev: { type: "string" }, worker: { type: "string" }, json: { type: "boolean" } } });
   if (positionals.length < 2) throw new Error(RM_USAGE);
-  return writeShape(positionals[0]!, values, (spec, pack) => shapeRemove(spec, pack, positionals[1]!));
+  return writeShape(positionals[0]!, values, "shape rm", (spec, pack) => shapeRemove(spec, pack, positionals[1]!));
 }
 
 type Edit = Parameters<typeof shapeAdd>;
 
 /** Make the edit against the stored slide and write it; a refusal prints each problem by path and writes nothing. */
-export async function writeShape(ref: string, values: { rev?: string; worker?: string; json?: boolean }, make: (spec: Edit[0], pack: Edit[1]) => ShapeEdit): Promise<number> {
+export async function writeShape(ref: string, values: { rev?: string; worker?: string; json?: boolean }, op: string, make: (spec: Edit[0], pack: Edit[1]) => ShapeEdit): Promise<number> {
   const { deck, slide } = splitSlideRef(ref);
   const { workspace, store } = openDeck(deck);
   const loaded = workspace.packOf(store);
@@ -74,7 +74,8 @@ export async function writeShape(ref: string, values: { rev?: string; worker?: s
   if (!record?.spec || !slideRoot(record.spec) || !loaded) throw new Error(`no valid slide ${slide} in ${deck}`);
   const edit = make(record.spec, loaded.pack);
   if (!edit.ok) return refuse(edit.reason, `${slide} stays at rev ${record.rev}`);
-  const result = await store.patchSlide(slide, edit.ops, values.rev ?? record.rev, values.worker ?? "cli", slideWriteGuard(loaded));
+  const worker = values.worker ?? "cli";
+  const result = await recordDeckWrite(store, worker, [op], () => store.patchSlide(slide, edit.ops, values.rev ?? record.rev, worker, slideWriteGuard(loaded)));
   if (!result.ok && result.status === 422) return refuse(result.reason, `${slide} stays at rev ${result.current?.rev ?? record.rev}`);
   if (!result.ok) {
     process.stderr.write(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}\n`);

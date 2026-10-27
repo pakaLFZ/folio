@@ -11,7 +11,9 @@
 - Whose operations: "Mine, across tabs and reloads" *(user, 2026-10-14)*. The
   history is the user's own operations on a deck, kept on the server, so it
   survives a reload and is shared by every tab open on that deck. An agent's
-  or the CLI's writes are never undone by Ctrl+Z.
+  or the CLI's writes are never undone by Ctrl+Z; the CLI's own writes are
+  recorded too and are undone with `folio undo` / `folio redo`, never with
+  the keys.
 - On screen: "Keys only" *(user, 2026-10-14)*: no toast, no button, nothing
   added to the editor.
 - A CLI restore for an archived slide *(fornax-claude-3, relaying the
@@ -35,8 +37,9 @@
 - **Where it is kept.** On the server, per deck, in `.folio/undo/`: the undo
   list and the redo list. Each entry records, for every file it changed, the
   bytes before and after (absent when the file did not exist) and the
-  revision after. Writes from `worker: "user"` are recorded; any other worker
-  is not. The lists keep the last 200 entries; older ones are dropped.
+  revision after, and which worker wrote it. Writes from the browser
+  (`worker: "user"`) and the CLI's own writes are recorded; an agent's HTTP
+  write is not. The lists keep the last 200 entries; older ones are dropped.
 - **Undo.** Undo takes the newest entry and writes every file back to its
   before bytes (an archived slide comes back from `slides/.archive/` to
   `slides/`, and the order is restored), as one revision-checked write, then
@@ -49,7 +52,9 @@
   longer has the entry's after revision (an agent or the CLI changed it
   since), the undo is refused, nothing is written, the entry is left where it
   is, and the refusal is logged; Ctrl+Z then does nothing visible. Redo is
-  refused the same way against the before revision.
+  refused the same way against the before revision. Ctrl+Z steps only the
+  newest `worker: "user"` entry; `folio undo` steps the newest entry of any
+  worker.
 - **A new operation clears redo.** A new user write after an undo empties
   the redo list.
 - **The box-move history** of `drawing.md` (`boxHistory.ts`, current slide
@@ -58,8 +63,9 @@
   copy of that slide back into `slides/` and puts it back in the order at its
   old place (after the slide that preceded it when it was archived, else
   first), and refuses by name if the slide already exists or has no archived
-  copy. `folio undo <deck>` and `folio redo <deck>` apply the user's history
-  from the command line with the same refusals, and print what they undid.
+  copy. `folio undo <deck>` and `folio redo <deck>` apply the newest entry of
+  the history from the command line — the user's or the CLI's own write,
+  whichever came last — with the same refusals, and print what they undid.
 
 ## Never
 
@@ -71,14 +77,17 @@
 ## Status
 
 - Implemented: server history, revision checked undo and redo, editor keys,
-  CLI undo, redo and archived slide restore. History holds the last 200 user
-  writes per deck and survives reloads and tabs.
+  CLI undo, redo and archived slide restore. History holds the last 200
+  writes per deck (the user's and the CLI's own) and survives reloads and
+  tabs.
 
 ## Where it lives
 
 `packages/server/src/write-recording.ts` holds the request's AsyncLocalStorage
 context. `fsutil.ts` captures before bytes when an atomic write or move first
 touches a deck file; `server.ts` captures after bytes for those paths on success.
+`undo.ts`'s `recordDeckWrite` wraps a CLI write in the same recording and
+records it with the CLI's worker, so `folio undo` can undo it.
 No deck is scanned, and writes outside the context are not attributed to the
 user. `.folio/` and `.shots/` are excluded. `undo.ts` stores entries and applies
 revision checked undo, redo and restore; `deckstore.ts` stores each archived
@@ -98,14 +107,18 @@ server; the former `boxHistory.ts` is removed and box writes use `shapeWrites.ts
   file is archived on undo; concurrent writes outside the recording context
   are excluded; unrelated large files are never read; a file changed by
   another worker since makes the undo refuse with nothing written; a new write
-  clears redo; the 200-entry cap.
+  clears redo; the 200-entry cap; `recordDeckWrite` records a CLI write; a
+  worker-filtered step skips other workers' entries while the unfiltered CLI
+  step undoes any.
 - e2e: archive a slide in the editor, Ctrl+Z brings it back in its place,
   Ctrl+Y archives it again; a reorder, a text edit, a box move, an override
   change and a comment resolve each undo and redo; a reload keeps the
   history; a second tab undoes the first tab's write; an agent write in
   between makes the undo refuse and leaves the agent's change.
 - CLI: `folio slide restore` puts an archived slide back at its old place and
-  refuses an existing slide by name.
+  refuses an existing slide by name; a CLI write (`new`, `patch`, `override`,
+  `shape add`, `text add`, `block add`, `slide rm/move/dup`) is recorded and
+  undone by `folio undo` / `redo`.
 
 `packages/server/test/undo.test.ts` covers multi-file entries, stale writes,
 redo clearing and the cap. `e2e/undo.mjs` covers browser keys across tabs and

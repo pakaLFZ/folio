@@ -6,7 +6,7 @@
  */
 import { parseArgs } from "node:util";
 import { editOverrides, overrideEntries, overridesPatch, overrideWriteProblem, resolveOverrides, slideRoot, formatOverrideProblem } from "@folio/core";
-import { promoteSlide } from "@folio/server";
+import { promoteSlide, recordDeckWrite } from "@folio/server";
 import { openDeck, splitSlideRef } from "./deckcmds.js";
 import { slideDupCommand, slideListCommand, slideMoveCommand, slideRmCommand } from "./slidecmds.js";
 import { restoreCommand } from "./undocmd.js";
@@ -50,7 +50,9 @@ export async function overrideCommand(args: string[]): Promise<number> {
     return 0;
   }
   const next = editOverrides(root.props.overrides, edit);
-  const result = await store.patchSlide(slide, overridesPatch(record.spec, next), values.rev ?? record.rev, values.worker ?? "cli", (before, after) => overrideWriteProblem(pack, before, after));
+  const worker = values.worker ?? "cli";
+  const spec = record.spec;
+  const result = await recordDeckWrite(store, worker, ["override"], () => store.patchSlide(slide, overridesPatch(spec, next), values.rev ?? record.rev, worker, (before, after) => overrideWriteProblem(pack, before, after)));
   if (!result.ok) {
     process.stderr.write(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}\n`);
     return result.status === 409 ? 3 : 2;
@@ -76,7 +78,8 @@ export async function slideCommand(args: string[]): Promise<number> {
   const ref = positionals.length >= 2 ? { deck: positionals[0]!, slide: positionals[1]! } : positionals[0] ? splitSlideRef(positionals[0]) : null;
   if (!ref) throw new Error(PROMOTE_USAGE);
   const { workspace, store } = openDeck(ref.deck);
-  const outcome = await promoteSlide(workspace, store, ref.slide, { as: values.as, description: values.description, keepSlide: values["keep-slide"], intoLayout: values["into-layout"], allSlides: values["all-slides"] }, values.worker ?? "cli");
+  const worker = values.worker ?? "cli";
+  const outcome = await recordDeckWrite(store, worker, ["promote"], () => promoteSlide(workspace, store, ref.slide, { as: values.as, description: values.description, keepSlide: values["keep-slide"], intoLayout: values["into-layout"], allSlides: values["all-slides"] }, worker));
   if (!outcome.ok) {
     process.stderr.write(`${outcome.status} ${outcome.reason}\n`);
     return 2;

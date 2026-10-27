@@ -36,11 +36,11 @@ async function blockAddCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { ...options, json: { type: "boolean" } } });
   if (positionals.length < 1) throw new Error(ADD_USAGE);
   const request = blockRequest(values as Record<string, string | undefined>);
-  return writeShape(positionals[0]!, values, (spec, pack) => blockAdd(spec, pack, request));
+  return writeShape(positionals[0]!, values, "block add", (spec, pack) => blockAdd(spec, pack, request));
 }
 
 async function blockRmCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { rev: { type: "string" }, worker: { type: "string" }, json: { type: "boolean" } } });
   if (positionals.length < 2) throw new Error(RM_USAGE);
-  return writeShape(positionals[0]!, values, (spec, pack) => blockRemove(spec, pack, positionals[1]!));
+  return writeShape(positionals[0]!, values, "block rm", (spec, pack) => blockRemove(spec, pack, positionals[1]!));
 }
