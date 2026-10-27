@@ -141,6 +141,11 @@ async function checkHandler(args: Record<string, unknown>): Promise<unknown> {
   return check(args);
 }
 
+async function fitsHandler(args: Record<string, unknown>): Promise<unknown> {
+  const { fits } = await import("./render.js");
+  return fits(args);
+}
+
 async function shotHandler(args: Record<string, unknown>): Promise<unknown> {
   const { shot } = await import("./render.js");
   return shot(args);
@@ -154,6 +159,7 @@ export const HANDLERS = {
   new_slide: newSlide,
   patch_slide: patchSlide,
   check: checkHandler,
+  fits: fitsHandler,
   shot: shotHandler,
   list_comments: listCommentsHandler,
   read_comment: readCommentHandler,

@@ -28,11 +28,12 @@ export const FIGURE_WAIT_MS = 120_000;
  * @param base - the address of a server for the deck's workspace.
  * @param slides - limit to these slide ids; all when omitted.
  * @param pageOptions - Playwright page options, such as a device scale factor for screenshots.
+ * @param layout - render the slides as if they used this layout, for `folio fits`.
  * @returns the open page and the measurements it published.
  */
-export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}, drafts = false): Promise<{ page: Page; measured: Measured }> {
+export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}, drafts = false, layout?: string): Promise<{ page: Page; measured: Measured }> {
   const page = await browser.newPage(pageOptions);
-  const query = `${slides?.length ? `&slides=${slides.join(",")}` : ""}${drafts ? "&drafts=1" : ""}`;
+  const query = `${slides?.length ? `&slides=${slides.join(",")}` : ""}${drafts ? "&drafts=1" : ""}${layout ? `&layout=${encodeURIComponent(layout)}` : ""}`;
   await page.goto(`${base}/${token}/?print=1${query}`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs }).catch(async (error: Error) => {
     if (!/Timeout/.test(error.message)) throw error;
