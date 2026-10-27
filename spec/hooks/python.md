@@ -55,7 +55,8 @@
 - `folio run-hook <deck>/<slide>/<slot>` or `folio run-hook <deck>/<slide>
   <slot>` runs one hook in the foreground with its whole output, for
   debugging a plot script; a missing slide or slot is named, never silently
-  mis-parsed.
+  mis-parsed. It writes the same slot-state file the queue writes, so
+  `folio trace` sees the figure and `folio deck export` carries its cache.
 
 ## Never
 

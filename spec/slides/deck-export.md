@@ -58,9 +58,11 @@
   notes, and the sha256 of every file in the zip except `manifest.json`.
 - Export notes (printed and kept in the manifest): a slide referring to a
   file outside the deck folder (not carried), a referenced file that does
-  not exist, and a hooked slot with no cached output (it will be drawn again
-  on import, which needs the hook's runtime; `folio pdf <deck>` or `--pdf`
-  draws it first).
+  not exist, and — when `cache: true` (the default) — a hook cache that is
+  missing or incomplete: a hooked slot with no slot-state file, or a cached
+  output its state names but that is not on disk (it will be drawn again on
+  import, which needs the hook's runtime; `folio pdf <deck>` or `--pdf`
+  draws it first). A zip whose cache is missing is never shipped silently.
 - `README.md` lists the slides (number, id, layout, title), the pack and the
   two ways to open it: `folio deck import <file>` into a workspace, or
   unzip and `folio serve <folder>`.

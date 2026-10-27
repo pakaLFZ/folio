@@ -12,12 +12,14 @@ import { basename, isAbsolute, join, resolve } from "node:path";
 import { relative } from "./posixpath.js";
 import { zipSync } from "fflate";
 import {
-  DECK_EXPORT_FORMAT, deckFileKept, EXPORT_FOLIO_TOML, EXPORT_SUFFIX, exportReadme, hookKeysOf, manifestWarnings, MANIFEST_FILE, packFileKept, pathCandidates, README_FILE,
+  cacheGapNotes, DECK_EXPORT_FORMAT, deckFileKept, EXPORT_FOLIO_TOML, EXPORT_SUFFIX, exportReadme, hookKeysOf, manifestWarnings, MANIFEST_FILE, packFileKept, pathCandidates, README_FILE,
   slideDetail, undrawnSlots, type DeckExportManifest, type DeckExportOptions, type SlideDetail,
 } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { readJson } from "./fsutil.js";
+import { hookedSlots } from "./hooks/slots.js";
+import { cachedExt } from "./hooks/state.js";
 import { sendProblem, type Router } from "./httpkit.js";
 import { deckOr404 } from "./routes-deck.js";
 import type { LoadedPack } from "./workspace.js";
@@ -54,6 +56,17 @@ function deckHookStates(store: DeckStore): Record<string, Record<string, { key?:
   return Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => [f.slice(0, -5), readJson(join(dir, f), {})]));
 }
 
+/** Notes on a hook cache that is missing or incomplete while `cache: true` promises it. */
+function hookCacheGaps(store: DeckStore, pack: LoadedPack, states: Record<string, Record<string, { key?: string; goodKey?: string; phase?: string }>>): string[] {
+  const hooked: { slide: string; slot: string }[] = [];
+  for (const slide of store.slideIds()) {
+    for (const f of hookedSlots(store, slide, store.readSlide(slide)?.spec ?? null, pack)) if (f.kind === "ok") hooked.push({ slide, slot: f.slot.slot });
+  }
+  const cached = new Set<string>();
+  for (const slide of Object.values(states)) for (const s of Object.values(slide)) for (const k of [s.key, s.goodKey]) if (k && cachedExt(store, k)) cached.add(k);
+  return cacheGapNotes(states, hooked, cached);
+}
+
 /** The page details of every slide, with notes on files the slides refer to that cannot be carried. */
 function slideDetails(store: DeckStore, pack: LoadedPack): { slides: SlideDetail[]; notes: string[] } {
   const notes: string[] = [];
@@ -77,7 +90,10 @@ function slideDetails(store: DeckStore, pack: LoadedPack): { slides: SlideDetail
 function collectFiles(store: DeckStore, pack: LoadedPack, options: DeckExportOptions, notes: string[]): Record<string, Uint8Array> {
   const states = deckHookStates(store);
   const keys = hookKeysOf(Object.values(states));
-  if (options.cache) for (const u of undrawnSlots(states)) notes.push(`${u.slide}/${u.slot} has no drawn output (${u.phase}): it is drawn again on import, which needs the hook's runtime; folio pdf draws it first`);
+  if (options.cache) {
+    for (const u of undrawnSlots(states)) notes.push(`${u.slide}/${u.slot} has no drawn output (${u.phase}): it is drawn again on import, which needs the hook's runtime; folio pdf draws it first`);
+    notes.push(...hookCacheGaps(store, pack, states));
+  }
   const folder = basename(store.dir);
   const entries: Record<string, Uint8Array> = {};
   for (const f of listFiles(store.dir, (p) => deckFileKept(p, keys, options))) entries[`decks/${folder}/${f}`] = readFileSync(join(store.dir, f));
