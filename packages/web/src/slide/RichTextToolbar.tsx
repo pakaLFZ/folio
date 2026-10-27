@@ -74,7 +74,11 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, onC
     sel?.removeAllRanges();
     sel?.addRange(place.range);
     if (styleSelection(el, runChange(field, value, currentSelectionStyle(el, size, color, font)!), pack.colors)) onChange(domToMarkup(el));
-    setPlace(placeOf(el, size, color, font));
+    // Keep the toolbar open while its own control has focus: the document
+    // selection may be briefly out of the slot during the edit, and a null
+    // place would unmount the toolbar before the next control can be used.
+    const next = placeOf(el, size, color, font);
+    if (next) setPlace(next);
   };
   const onList = (kind: 'bullet' | 'number') => {
     const el = root.current;
@@ -83,7 +87,8 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, onC
     sel?.removeAllRanges();
     sel?.addRange(place.range);
     if (toggleList(el, kind)) onChange(domToMarkup(el));
-    setPlace(placeOf(el, size, color, font));
+    const next = placeOf(el, size, color, font);
+    if (next) setPlace(next);
   };
   if (!place) return null;
   return createPortal(
