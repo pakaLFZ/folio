@@ -57,6 +57,11 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 - Severity: error; kind: fail; source: spec
 - Message: Slide file cannot be read: <reason>.
 
+## FOLIO-SHP-001
+
+- Severity: warning; kind: fail; source: shape
+- Message: Slot <a> overlaps <b> (<dx> x <dy> pt).
+
 ## FOLIO-FIG-001
 
 - Severity: warning; kind: fail; source: figure

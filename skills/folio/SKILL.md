@@ -90,6 +90,9 @@ parked that comment: stop working on it. Never answer a held comment.
   after an edit). Check every page you touched.
 - `folio check decks/<deck>`: warnings (overflow, missing figures, open
   comments). Text never shrinks to fit; shorten it instead.
+- After every edit, verify it: `folio shot decks/<deck> --changed --sheet`,
+  then `folio check decks/<deck>`, and fix any new overflow or overlap
+  warning it names.
 - Blocked on a decision only the user can make? Ask with a questionnaire,
   inside a comment conversation: when a user's comment needs a decision,
   reply to it with one (`folio ask decks/<deck> --comment <cid> --file q.json
