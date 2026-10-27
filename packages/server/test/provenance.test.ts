@@ -41,7 +41,7 @@ const pack = (figBox: number[]) => ({
 function workspaceDir(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-trace-"));
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
-  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = '${python}'\n`);
   const hook = join(root, "templates/p/hooks/png");
   mkdirSync(hook, { recursive: true });
   writeFileSync(join(root, "templates/p/pack.json"), JSON.stringify(pack([0, 50, 144, 72])));

@@ -28,7 +28,7 @@ function folio(cwd: string, args: string[]): { status: number | null; stdout: st
 function workspaceDir(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-runhook-"));
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
-  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = "${python}"\n`);
+  writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = '${python}'\n`);
   const hook = join(root, "templates/p/hooks/png");
   mkdirSync(hook, { recursive: true });
   writeFileSync(
