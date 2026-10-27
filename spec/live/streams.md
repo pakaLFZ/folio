@@ -71,6 +71,9 @@
 - chokidar drops a `change` that follows another on the same path within
   50 ms and never sends it later, so every event's file is read once more
   60 ms after it: the last of two quick writes is never lost.
+- On Windows the recursive watcher re-stats the files it already knows
+  every ~1 s independent of any event, so a lone in-place overwrite whose
+  raw event the OS dropped is still seen within about a second.
 - A pack file edited by hand reloads the pack 150 ms after its last settled
   write and tells each deck that uses it; the editor fetches the pack and
   redraws in place.

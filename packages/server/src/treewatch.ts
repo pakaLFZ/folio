@@ -26,6 +26,9 @@ export interface TreeWatchOptions {
 /** How long a burst of raw events must stay quiet before the watched files are re-statted. */
 export const RECONCILE_MS = 60;
 
+/** How often a recursive watcher re-stats its known files even when no event arrives, so a lone quiet overwrite is still seen. */
+export const RESTAT_MS = 1000;
+
 /** What folio's watchers use of a watcher: chokidar's typed events and `close`. */
 export interface TreeWatcher {
   on<K extends keyof FSWatcherEventMap>(event: K, listener: (...args: FSWatcherEventMap[K]) => void): TreeWatcher;
@@ -49,18 +52,25 @@ export class RecursiveWatcher extends EventEmitter<FSWatcherEventMap> {
   /** Every path under the root that is watched: null for a folder, a file's modification time and size. */
   private readonly known = new Map<string, string | null>();
   private readonly native: NodeWatcher;
+  private readonly stopRestat: () => void;
   private reconcileTimer: NodeJS.Timeout | undefined;
 
-  constructor(private readonly root: string, private readonly options: TreeWatchOptions) {
+  constructor(
+    private readonly root: string,
+    private readonly options: TreeWatchOptions,
+    private readonly restatMs: number = RESTAT_MS,
+  ) {
     super();
     this.scan(root, 0, false);
     this.native = fsWatch(root, { recursive: true }, (_type, name) => name && this.seen(name.toString()));
     this.native.on("error", (e) => this.emit("error", e));
+    this.stopRestat = startRestat(this.known, (path) => this.report("change", path), (path) => this.forget(path), this.restatMs);
     setImmediate(() => this.emit("ready"));
   }
 
   async close(): Promise<void> {
     clearTimeout(this.reconcileTimer);
+    this.stopRestat();
     this.native.close();
   }
 
@@ -158,6 +168,24 @@ export function reconcileStamps(
       report(path);
     }
   }
+}
+
+/**
+ * Start the event-independent re-stat: every `intervalMs`, re-stat the known
+ * files (folders are skipped) and report those whose stamp moved or whose
+ * file went, so a single quiet overwrite whose raw event the operating
+ * system dropped is still seen within one interval. Returns the stop
+ * function; the timer does not keep the process alive.
+ */
+export function startRestat(
+  known: Map<string, string | null>,
+  report: (path: string) => void,
+  forget: (path: string) => void,
+  intervalMs: number = RESTAT_MS,
+): () => void {
+  const timer = setInterval(() => reconcileStamps(known, report, forget), intervalMs);
+  timer.unref();
+  return () => clearInterval(timer);
 }
 
 /** A path's state: null for a folder, a file's modification time and size, undefined when it is not there (also while Windows deletes it). */
