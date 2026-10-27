@@ -23,6 +23,9 @@ export interface TreeWatchOptions {
   ignored: (path: string) => boolean;
 }
 
+/** How long a burst of raw events must stay quiet before the watched files are re-statted. */
+export const RECONCILE_MS = 60;
+
 /** What folio's watchers use of a watcher: chokidar's typed events and `close`. */
 export interface TreeWatcher {
   on<K extends keyof FSWatcherEventMap>(event: K, listener: (...args: FSWatcherEventMap[K]) => void): TreeWatcher;
@@ -46,6 +49,7 @@ export class RecursiveWatcher extends EventEmitter<FSWatcherEventMap> {
   /** Every path under the root that is watched: null for a folder, a file's modification time and size. */
   private readonly known = new Map<string, string | null>();
   private readonly native: NodeWatcher;
+  private reconcileTimer: NodeJS.Timeout | undefined;
 
   constructor(private readonly root: string, private readonly options: TreeWatchOptions) {
     super();
@@ -56,7 +60,18 @@ export class RecursiveWatcher extends EventEmitter<FSWatcherEventMap> {
   }
 
   async close(): Promise<void> {
+    clearTimeout(this.reconcileTimer);
     this.native.close();
+  }
+
+  /** Re-stat every watched file once after a burst of events settles, so a change whose raw event the OS dropped is still seen. */
+  private scheduleReconcile(): void {
+    clearTimeout(this.reconcileTimer);
+    this.reconcileTimer = setTimeout(() => {
+      this.reconcileTimer = undefined;
+      reconcileStamps(this.known, (path) => this.report("change", path), (path) => this.forget(path));
+    }, RECONCILE_MS);
+    this.reconcileTimer.unref();
   }
 
   /** Whether a path below the root, given relative to it, is too deep or under an ignored folder. */
@@ -87,6 +102,7 @@ export class RecursiveWatcher extends EventEmitter<FSWatcherEventMap> {
   /** One raw event: compare the path on disk with what was known and report the difference, as chokidar would. */
   private seen(rel: string): void {
     if (this.skipped(rel)) return;
+    this.scheduleReconcile();
     const path = join(this.root, rel);
     const now = stampOf(path);
     const was = this.known.get(path);
@@ -117,8 +133,35 @@ export class RecursiveWatcher extends EventEmitter<FSWatcherEventMap> {
   }
 }
 
+/**
+ * Re-stat every file a recursive watcher has seen and report those whose
+ * modification stamp moved while their own raw event was dropped by the
+ * operating system under load. One pass is enough: a second pass reports
+ * nothing until a file changes again. Folders are skipped; a file that has
+ * gone is forgotten.
+ */
+export function reconcileStamps(
+  known: Map<string, string | null>,
+  report: (path: string) => void,
+  forget: (path: string) => void,
+): void {
+  for (const [path, stamp] of [...known]) {
+    if (stamp === null || !known.has(path)) continue;
+    const now = stampOf(path);
+    if (now === undefined) {
+      forget(path);
+      continue;
+    }
+    if (now === null) continue;
+    if (now !== stamp) {
+      known.set(path, now);
+      report(path);
+    }
+  }
+}
+
 /** A path's state: null for a folder, a file's modification time and size, undefined when it is not there (also while Windows deletes it). */
-function stampOf(path: string): string | null | undefined {
+export function stampOf(path: string): string | null | undefined {
   try {
     const stats = statSync(path, { throwIfNoEntry: false });
     return stats === undefined ? undefined : stats.isDirectory() ? null : `${stats.mtimeMs}:${stats.size}`;
