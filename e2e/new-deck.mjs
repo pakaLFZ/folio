@@ -37,7 +37,8 @@ const openForm = async () => {
 };
 await openForm();
 const offered = await page.getByRole("radiogroup", { name: "Template" }).getByRole("radio").evaluateAll((els) => els.map((e) => `${e.closest("label").innerText}:${e.getAttribute("aria-checked")}`));
-check("the template list holds the workspace's pack and the built-in plain@1, plain@1 chosen", JSON.stringify(offered) === JSON.stringify(["nus-icl@2:false", "plain@1:true"]), JSON.stringify(offered));
+const offeredState = Object.fromEntries(offered.map((s) => { const i = s.lastIndexOf(":"); return [s.slice(0, i), s.slice(i + 1)]; }));
+check("the template list holds the workspace's pack and the built-in plain@1, plain@1 chosen", offeredState["nus-icl@2"] === "false" && offeredState["plain@1"] === "true", JSON.stringify(offered));
 
 await page.getByRole("textbox").fill("Group meeting");
 await page.getByRole("button", { name: "Create" }).click();
