@@ -30,6 +30,18 @@ export function measureText(slot: string, text: HTMLElement, box: HTMLElement, p
 }
 
 /**
+ * The widest non-empty rect of a range. Safari can return a stray zero-width
+ * rect first for wrapped text (WebKit bug 296765), which would put the word
+ * on the wrong line; taking the widest picks the real box. Pure over any list
+ * of width-bearing rects, so it is unit-testable without a DOM.
+ */
+export function widestRect<T extends { width: number }>(rects: readonly T[]): T | undefined {
+  let best: T | undefined;
+  for (const r of rects) if (r.width > 0 && (!best || r.width > best.width)) best = r;
+  return best;
+}
+
+/**
  * The text of each line as laid out: words grouped by the line box they sit
  * in. A word split over elements (`CO<sub>2</sub>`) stays one word, and a
  * sub- or superscript stays on its line.
@@ -50,7 +62,7 @@ export function renderedLines(text: HTMLElement, pitchPx: number): string[] {
     for (const word of content.matchAll(/\S+/g)) {
       range.setStart(node, word.index);
       range.setEnd(node, word.index + word[0].length);
-      const rect = range.getClientRects()[0];
+      const rect = widestRect(Array.from(range.getClientRects()));
       if (!rect) continue;
       const last = lines.at(-1);
       const glued = word.index === 0 && !spaceBefore;
