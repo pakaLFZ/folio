@@ -95,6 +95,30 @@ await page.mouse.click(edge[0], edge[1]);
 await settle(page);
 check("a click just inside the shape's edge selects it", (await selectedName()) === "shape:a", await selectedName());
 
+// A fractional device pixel ratio (Windows 125%/150% scaling) must not shift
+// the pointer round-trip: client px -> slide pt has to use the same CSS px the
+// pointer reports. The old getScreenCTM() path could carry the DPR into the
+// matrix and land the click off by that factor; the rect path reads
+// getBoundingClientRect(), which is always CSS px.
+const dprPage = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25 });
+dprPage.on("pageerror", (e) => console.log("pageerror", e.message));
+await dprPage.goto(`${server.base}/${server.token("p")}/?slide=s001&mode=edit`, { waitUntil: "load" });
+await still(dprPage);
+const dprCanvas = await dprPage.evaluate(() => {
+  const el = document.querySelector("main .folio-slide");
+  return { w: parseFloat(el.style.width), h: parseFloat(el.style.height) };
+});
+const dprSlide = await dprPage.locator("main .folio-slide").boundingBox();
+const dprCentre = [dprSlide.x + (200 * dprSlide.width) / dprCanvas.w, dprSlide.y + (150 * dprSlide.height) / dprCanvas.h];
+await dprPage.mouse.click(dprCentre[0], dprCentre[1]);
+await settle(dprPage);
+const dprSelected = await dprPage.evaluate(() => document.querySelector("[data-shape-selected]")?.getAttribute("data-shape-selected") ?? "none");
+check("at 125% device scaling, a click at the shape's centre still selects it", dprSelected === "shape:a", dprSelected);
+const dprFrame = await dprPage.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, '[data-shape-selected="shape:a"] [data-shape-frame]');
+const dprSlot = await dprPage.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, 'main [data-slot="shape:a"]');
+check("at 125% device scaling, the frame sits on the shape's box within 1 px", !!dprFrame && !!dprSlot && within(dprFrame, dprSlot), `${JSON.stringify(dprFrame)} vs ${JSON.stringify(dprSlot)}`);
+await dprPage.close();
+
 await browser.close();
 await server.stop();
 process.exit(results.every(Boolean) ? 0 : 1);
