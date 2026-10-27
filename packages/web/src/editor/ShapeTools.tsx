@@ -81,19 +81,33 @@ export function closeToolPopover(store: DeckStore): void {
 /**
  * Close the popover on a click outside it, its button and every selectable
  * element: a click on empty space drops the tool and deselects, a click on
- * another element still selects it, and a drag on the slide still draws.
+ * another element still selects it, and a drag on the slide still draws. A
+ * drag that starts on a selectable element ends with a click whose target is
+ * the common ancestor of its press and release, not that element; the click
+ * must not close the popover, so the press's target is remembered and a
+ * click that followed such a press is ignored.
  */
 export function useClickOutside(store: DeckStore, container: RefObject<HTMLElement | null>, open: boolean): void {
   useEffect(() => {
     if (!open) return;
+    let downOnElement = false;
+    const down = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (e.button === 0) downOnElement = !!target?.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle],svg[data-shape-layer]");
+    };
     const on = (e: MouseEvent) => {
       const target = e.target as Element | null;
       if (!target || container.current?.contains(target)) return;
+      if (downOnElement) return;
       if (target.closest("[data-tool-options],[data-slot],[data-shape-hit],[data-shape-handle]")) return;
       closeToolPopover(store);
     };
+    document.addEventListener("pointerdown", down, true);
     document.addEventListener("click", on, true);
-    return () => document.removeEventListener("click", on, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("click", on, true);
+    };
   }, [store, container, open]);
 }
 
