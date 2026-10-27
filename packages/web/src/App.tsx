@@ -5,6 +5,7 @@
 import { usePrintFigure } from "./extensions";
 import { Landing } from "./landing/Landing";
 import { PageShell } from "./PageShell";
+import { Present } from "./present/Present";
 import { PrintView } from "./print/PrintView";
 import { TipProvider } from "./ui/tooltip";
 
@@ -18,8 +19,9 @@ function Print() {
  *
  * @param props.view - which page the server asked for.
  */
-export function App({ view }: { view: "landing" | "deck" | "inbox" }) {
+export function App({ view }: { view: "landing" | "deck" | "inbox" | "present" }) {
   const print = new URLSearchParams(location.search).has("print");
+  if (view === "present") return <Present />;
   if (view === "deck" && print) return <Print />;
   return <TipProvider>{view === "landing" ? <Landing /> : <PageShell first={view} />}</TipProvider>;
 }
