@@ -96,10 +96,19 @@ export function snap45(a: Pt, b: Pt): Pt {
   return tenths([a[0] + Math.cos(angle) * length, a[1] + Math.sin(angle) * length]);
 }
 
-/** The box spanned by two points, at least MIN_SIDE on each side. */
+/**
+ * The box spanned by two points, at least MIN_SIDE on each side. Both corners
+ * are rounded to 0.1 pt and the width taken as their difference, so the far
+ * edge lands on the pointer's own rounded position; rounding the width apart
+ * from the near corner could drift it by up to 0.1 pt (about a screen px at
+ * 8x zoom).
+ */
 function spanBox(a: Pt, b: Pt): Box {
-  const [x, y] = [Math.min(a[0], b[0]), Math.min(a[1], b[1])];
-  return [tenth(x), tenth(y), tenth(Math.max(MIN_SIDE, Math.abs(b[0] - a[0]))), tenth(Math.max(MIN_SIDE, Math.abs(b[1] - a[1])))];
+  const x = tenth(Math.min(a[0], b[0]));
+  const y = tenth(Math.min(a[1], b[1]));
+  const w = Math.max(MIN_SIDE, tenth(Math.max(a[0], b[0])) - x);
+  const h = Math.max(MIN_SIDE, tenth(Math.max(a[1], b[1])) - y);
+  return [x, y, w, h];
 }
 
 /** An arrow or line from `a` to `b`: its box and its ends inside it. */

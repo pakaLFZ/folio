@@ -66,6 +66,35 @@ const frameZoomed = await rectOf('[data-shape-selected="shape:a"] [data-shape-fr
 const slotZoomed = await rectOf('main [data-slot="shape:a"]');
 check("zoomed in, the frame still sits on the shape's box within 1 px", !!frameZoomed && !!slotZoomed && within(frameZoomed, slotZoomed), `${JSON.stringify(frameZoomed)} vs ${JSON.stringify(slotZoomed)}`);
 
+// Back to fit, then pan with a right-button drag. The shape layer reads the
+// canvas's own screen transform (which carries the pan), so a click after a
+// pan must still land on the shape and the frame on its box.
+await page.keyboard.press("0");
+await settle(page);
+const slideBefore = await rectOf("main .folio-slide");
+await page.mouse.move(slideBefore.x + slideBefore.width / 2, slideBefore.y + slideBefore.height / 2);
+await page.mouse.down({ button: "right" });
+await page.mouse.move(slideBefore.x + slideBefore.width / 2 - 70, slideBefore.y + slideBefore.height / 2 - 40, { steps: 6 });
+await page.mouse.up({ button: "right" });
+await settle(page);
+centre = await screen([200, 150]);
+await page.mouse.click(centre[0], centre[1]);
+await settle(page);
+check("after a right-drag pan, a click at the shape's centre still selects it", (await selectedName()) === "shape:a", await selectedName());
+const framePanned = await rectOf('[data-shape-selected="shape:a"] [data-shape-frame]');
+const slotPanned = await rectOf('main [data-slot="shape:a"]');
+check("after a pan, the frame still sits on the shape's box within 1 px", !!framePanned && !!slotPanned && within(framePanned, slotPanned), `${JSON.stringify(framePanned)} vs ${JSON.stringify(slotPanned)}`);
+
+// A click just inside the box's edge selects (the hit area is the box itself);
+// a click on the empty slide deselects first so the edge click is the one that selects.
+const empty = await screen([400, 400]);
+await page.mouse.click(empty[0], empty[1]);
+await settle(page);
+const edge = await screen([100.5, 150]);
+await page.mouse.click(edge[0], edge[1]);
+await settle(page);
+check("a click just inside the shape's edge selects it", (await selectedName()) === "shape:a", await selectedName());
+
 await browser.close();
 await server.stop();
 process.exit(results.every(Boolean) ? 0 : 1);
