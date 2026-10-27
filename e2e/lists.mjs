@@ -65,6 +65,7 @@ try {
   await page.reload({ waitUntil: 'load' });
   check('reload renders the same list paragraphs', !!await until(async () => await slot.locator('[data-list]').count() === 2));
   await slot.evaluate((el) => {
+    el.focus();
     const node = el.querySelectorAll('[data-paragraph]')[1].firstChild;
     const range = document.createRange();
     range.setStart(node, 0);
