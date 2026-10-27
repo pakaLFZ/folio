@@ -157,7 +157,8 @@ export class DeckStore {
       const id = nextSlideId(this.usedIds());
       const result = this.writeSlideUnlocked(id, makeSlideSpec(layout, props), worker, { op: "new", layout });
       const order = this.slideIds().filter((x) => x !== id);
-      const at = after ? order.indexOf(after) + 1 : order.length;
+      const found = after === null ? -1 : order.indexOf(after);
+      const at = found < 0 ? order.length : found + 1;
       this.writeOrder([...order.slice(0, at), id, ...order.slice(at)], worker);
       return { id, rev: result.ok ? result.rev : "" };
     });
