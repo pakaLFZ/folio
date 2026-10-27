@@ -38,6 +38,8 @@ describe("drawing a shape", () => {
     // the pointer (a screen px at 8x zoom).
     expect(drawnShape("rect", [10.04, 10.04], [210.06, 110.06], false)?.box).toEqual([10, 10, 200.1, 100.1]);
     expect(drawnShape("rect", [210.06, 110.06], [10.04, 10.04], false)?.box).toEqual([10, 10, 200.1, 100.1]);
+    // 510.1 - 260.9 is 249.20000000000005 in floats; the stored side is the tenth.
+    expect(drawnShape("rect", [0, 260.9], [100, 510.1], false)?.box).toEqual([0, 260.9, 100, 249.2]);
   });
 });
 

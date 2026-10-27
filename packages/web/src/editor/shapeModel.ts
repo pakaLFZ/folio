@@ -106,8 +106,8 @@ export function snap45(a: Pt, b: Pt): Pt {
 function spanBox(a: Pt, b: Pt): Box {
   const x = tenth(Math.min(a[0], b[0]));
   const y = tenth(Math.min(a[1], b[1]));
-  const w = Math.max(MIN_SIDE, tenth(Math.max(a[0], b[0])) - x);
-  const h = Math.max(MIN_SIDE, tenth(Math.max(a[1], b[1])) - y);
+  const w = Math.max(MIN_SIDE, tenth(tenth(Math.max(a[0], b[0])) - x));
+  const h = Math.max(MIN_SIDE, tenth(tenth(Math.max(a[1], b[1])) - y));
   return [x, y, w, h];
 }
 
