@@ -9,7 +9,7 @@
  *   pnpm installs each package's dependencies beside that package only.
  */
 import { readFileSync, renameSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { repo } from "./server.mjs";
@@ -30,7 +30,7 @@ const packagesByUrl = {
   name: "packages-by-url",
   setup(b) {
     b.onResolve({ filter: /^[^./]/ }, async ({ path, importer, resolveDir, kind, pluginData }) => {
-      if (path.startsWith("@folio/") || path.startsWith("node:") || pluginData === "resolving") return undefined;
+      if (isAbsolute(path) || path.startsWith("@folio/") || path.startsWith("node:") || pluginData === "resolving") return undefined;
       const found = await b.resolve(path, { importer, resolveDir, kind, pluginData: "resolving" });
       if (found.errors.length) return { errors: found.errors };
       return { path: found.external ? path : pathToFileURL(found.path).href, external: true };
