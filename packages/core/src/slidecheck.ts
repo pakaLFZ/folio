@@ -10,6 +10,7 @@ import type { Pack } from "./pack.js";
 import { resolveAliases, slideRoot, type SlideSpec } from "./schema.js";
 import { makeWarning, type FolioWarning } from "./warnings.js";
 import { slidePropProblems } from "./writecheck.js";
+import { slideOverlapWarnings } from "./overlap.js";
 
 /**
  * Validate a slide against its pack.
@@ -23,8 +24,9 @@ import { slidePropProblems } from "./writecheck.js";
  * @returns FOLIO-SPEC-002 when the layout is unknown, else one FOLIO-SPEC-001 per
  *   schema problem (`slidePropProblems`: an unknown slot, a wrong type, an
  *   override problem, each saying what is allowed), and
- *   FOLIO-TXT-001 per slot over its role's `maxChars`, and FOLIO-DRF-001 per
- *   draft the user drew.
+ *   FOLIO-TXT-001 per slot over its role's `maxChars`, FOLIO-DRF-001 per
+ *   draft the user drew, and FOLIO-SHP-001 per overlap between two boxes
+ *   where an agent placed one of them (`slideOverlapWarnings`).
  */
 export function slideContentWarnings(where: { deck: string; slide: string }, spec: SlideSpec, pack: Pack, at: string, hooked: Record<string, { input: unknown; output: unknown } | null> = {}): FolioWarning[] {
   const root = slideRoot(spec);
@@ -33,7 +35,8 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
   if (!layout) return [makeWarning("FOLIO-SPEC-002", where, { layout: root.layout, pack: pack.name }, { at })];
   const out: FolioWarning[] = slidePropProblems(spec, pack).map(({ jsonPath, reason }) => makeWarning("FOLIO-SPEC-001", where, { layout: root.layout, jsonPath, reason }, { at, subject: jsonPath }));
   const props = resolveAliases(root.props, layout.aliases);
-  for (const [slotName, slot] of Object.entries(slideLayout(pack, root.layout, props)!.slots)) {
+  const resolved = slideLayout(pack, root.layout, props)!;
+  for (const [slotName, slot] of Object.entries(resolved.slots)) {
     const limit = pack.rules.maxChars[slot.role];
     const raw = props[slotName];
     if (!limit || typeof raw !== "string") continue;
@@ -42,5 +45,6 @@ export function slideContentWarnings(where: { deck: string; slide: string }, spe
     if (chars > limit) out.push(makeWarning("FOLIO-TXT-001", { ...where, slot: slotName }, { slot: slotName, chars, limit }, { at }));
   }
   for (const d of draftsOf(pack, spec, `<deck>/${where.slide}`)) out.push(makeWarning("FOLIO-DRF-001", { ...where, slot: d.slot }, { slot: d.slot, what: d.what, add: d.add, rm: d.rm }, { at }));
+  out.push(...slideOverlapWarnings(where, pack, root.layout, resolved, props, at));
   return out;
 }

@@ -11,7 +11,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 export type FolioSeverity = "error" | "warning" | "note";
 export type FolioState = "new" | "unchanged" | "updated" | "absent";
-export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render" | "draft" | "vocabulary";
+export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render" | "draft" | "vocabulary" | "shape";
 
 export interface FolioLocation {
   deck: string;
@@ -67,6 +67,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-SPEC-001": { severity: "error", kind: "fail", source: "spec", template: "Slide does not match layout {layout} at {jsonPath}: {reason}." },
   "FOLIO-SPEC-002": { severity: "error", kind: "fail", source: "spec", template: "Layout {layout} is not in pack {pack}." },
   "FOLIO-SPEC-003": { severity: "error", kind: "fail", source: "spec", template: "Slide file cannot be read: {reason}." },
+  "FOLIO-SHP-001": { severity: "warning", kind: "fail", source: "shape", template: "Slot {a} overlaps {b} ({dx} x {dy} pt)." },
   "FOLIO-FIG-001": { severity: "warning", kind: "fail", source: "figure", template: "Figure file {path} does not exist." },
   "FOLIO-FIG-002": { severity: "note", kind: "open", source: "figure", template: "Figure {path} is a plain image that no hook made; it cannot be traced. Draw it with a hook (folio hook list) or save it with folio_hook.save_traced(fig, path, script=__file__, inputs=[...])." },
   "FOLIO-FIG-003": { severity: "warning", kind: "fail", source: "figure", template: "Figure {path} was drawn at {w} x {h} pt; its box is now {bw} x {bh} pt. Run its script again, sized by folio_hook.slot_size: {command}" },

@@ -55,8 +55,20 @@ interface FolioWarning {
 | FOLIO-HOOK-004 | warning | fail | `Hook {hook} reported: {text}.` |
 | FOLIO-HOOK-005 | warning | fail | `Output is {w}x{h}; slot expects {ew}x{eh}.` |
 | FOLIO-CMT-001 | note | open | `Comment {thread} by {author} awaits a reply.` |
+| FOLIO-SHP-001 | warning | fail | `Slot {a} overlaps {b} ({dx} x {dy} pt).` |
 
 Codes are never reused or renumbered. A retired code stays in the catalog marked deprecated. "Error" here is a label for severity only; it never fails a build.
+
+**FOLIO-SHP-001** is the shape/slot overlap linter, a warning only, raised
+once per pair of slots whose boxes cover each other by more than 0.5 pt on
+each axis (so a template's sub-point rounding is not a collision). It reports
+only pairs where an agent placed at least one box — a slot added through
+`overrides.slots`, or a layout slot whose `box` the slide overrides — so the
+pack's own layouts never warn against each other. Intended overlaps are never
+reported: text inside its own shape, a slot flowing `below` another
+(`spec/slides/tables.md`), and a `label` or `caption` touching the `figure` it
+describes (`label:a` describes `fig:a`). The fingerprint's subject is the two
+slot names, sorted, so a warning that moves or resizes keeps its identity.
 
 **The fingerprint ignores everything that changes without the problem changing.** Hash `code + deck + stable slide id + slot + subject`, where subject is the JSON path for schema errors, the hook name for hook failures and the thread id for comments. Leave out slide position, measured values, message text and timestamps. A slide that moves keeps its warnings. An overflow that goes from 9 to 10 lines is `updated`, not `new`. A fingerprint present last run and missing now is `absent`, which is folio's "resolved". Store the previous run's set in `.folio/warnings.json` so that `status` can diff against it. Writes must be per slide, so that parallel workers do not race on one file.
 

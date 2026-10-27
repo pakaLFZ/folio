@@ -108,6 +108,30 @@
 - `folio prompt` explains shapes with one example command and lists the
   pack's shape styles and colours.
 
+### Overlap
+
+- An overlap check, pure geometry with no rendering, finds where two slots on
+  a slide cover each other. It runs in `folio check` and `folio status` and is
+  a warning only (`FOLIO-SHP-001`): it never fails a build.
+- The boxes it compares are the resolved layout's slot boxes: layout slots,
+  added shapes, text boxes, blocks and tables. A slot draws — and so takes
+  part — when its prop is a non-empty string or an object (a shape, a table, a
+  block or a hooked figure); an empty slot draws nothing and is left out.
+- An overlap is reported only when at least one of the two boxes is one an
+  agent placed: a slot the slide adds through `overrides.slots`, or a layout
+  slot whose `box` the slide overrides. The pack's own layouts never warn
+  against each other, so the shipped packs stay quiet.
+- Two boxes overlap when they meet by more than 0.5 pt on each axis, so the
+  sub-point rounding of a template is not a collision.
+- Intended overlaps are never reported:
+  - text inside its own shape: a shape's text box sits inside the shape's box
+    and is not a separate box;
+  - a slot flowing `below` another (`tables.md`), directly or through a chain;
+  - a `label` or `caption` touching the `figure` it describes, by name
+    (`label:a` describes `fig:a`).
+- One `FOLIO-SHP-001` per pair, naming both slots and the overlap size, with a
+  fix telling the agent to move or resize one of them.
+
 ## Never
 
 - A shape drawn as a picture file: shapes are vector, in the page.
@@ -132,7 +156,8 @@
 `colors.ts`, `shapes.ts` (content schema, resolved shape, text
 limits, next name), `shapegeometry.ts` (arrow heads, dashes, text box),
 `shapeedit.ts` (the add and remove patches), `catalog.ts` (prompt),
-`overflow.ts`; `packages/server/src/checks.ts`, `comments/service.ts` (a
+`overflow.ts`, `overlap.ts` (the overlap check, `FOLIO-SHP-001`),
+`slidecheck.ts`; `packages/server/src/checks.ts`, `comments/service.ts` (a
 comment's snapshot of a shape); `packages/web/src/slide/ShapeSlot.tsx`,
 `LayoutView.tsx`; `packages/cli/src/shapecmd.ts`;
 `packages/server/packs/plain/pack.json`, `templates/nus-icl/pack.json`.
@@ -142,6 +167,9 @@ comment's snapshot of a shape); `packages/web/src/slide/ShapeSlot.tsx`,
 `packages/core/test/shapes.test.ts` (content refusals by path, style
 precedence, colours from the palette, pack refusals, arrow geometry, text
 box and line limit, overflow of shape text, next free name, prompt lines);
+`packages/core/test/overlap.test.ts` (boxes in, `FOLIO-SHP-001` out: added
+shapes and text boxes against the layout, the three intended overlaps left
+out, the 0.5 pt rounding hair);
 `e2e/shapes.mjs` (`folio shape add` for a rect with text, a circle and an
 arrow on a `plain` deck; `folio shot` shows the fill colour at the rect's
 centre and the stroke colour on the arrow; a rect whose text is too long is
