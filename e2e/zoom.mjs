@@ -169,6 +169,29 @@ await page.mouse.move(centre[0] * 2 - noteAt.x - noteAt.width / 2, centre[1] * 2
 await page.mouse.up();
 await page.keyboard.up("Shift");
 await still(page);
+// The note sits inside the fractional-scaled, transform-panned slide. Playwright waits for a
+// target to be "stable" — its box identical across two frames — before it clicks, and on Windows
+// that wait timed out: the note's box kept changing frame after frame after a shift-drag pan.
+// Record the note's box over 60 animation frames after still(page) and fail with the per-frame
+// deltas if anything moves by more than 0.01 px, so the slide must truly settle, not just pass
+// still()'s three identical frames.
+const noteJitter = await page.evaluate(() => new Promise((resolve) => {
+  const el = document.querySelector('main [data-slot="note"] .folio-text');
+  if (!el) return resolve([]);
+  const deltas = [];
+  let prev = null;
+  let frames = 0;
+  const sample = () => {
+    const r = el.getBoundingClientRect();
+    if (prev) deltas.push(Math.max(Math.abs(r.x - prev.x), Math.abs(r.y - prev.y), Math.abs(r.width - prev.width), Math.abs(r.height - prev.height)));
+    prev = r;
+    if (++frames < 60) requestAnimationFrame(sample);
+    else resolve(deltas);
+  };
+  requestAnimationFrame(sample);
+}));
+const noteMoved = noteJitter.filter((d) => d > 0.01);
+check("the note's box is frame-stable after a shift-drag pan", noteMoved.length === 0, noteMoved.length ? `${noteMoved.length}/${noteJitter.length} frames moved by more than 0.01 px: ${noteMoved.map((d) => d.toFixed(3)).slice(0, 8).join(", ")} px` : `0/${noteJitter.length} frames moved`);
 await note.click();
 await page.keyboard.down("Shift");
 await still(page);
