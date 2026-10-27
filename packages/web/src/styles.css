@@ -439,6 +439,16 @@
     color: var(--color-ink-faint);
     line-height: 1.4;
   }
+
+  /* The Shape and Text tool options: pinned beside their button, absolutely
+     positioned within the toolbar so it never reflows the slide. Its place is
+     set inline from the button's box, the selection's box and the viewport. */
+  .tool-popover {
+    position: absolute;
+    z-index: var(--z-popover);
+    width: 19.5rem;
+    max-width: calc(100vw - 32px);
+  }
 }
 
 /* Slide content: geometry and type come from the pack, never from the chrome. */
