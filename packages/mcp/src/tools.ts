@@ -1,0 +1,120 @@
+/**
+ * The tool table: one MCP tool per CLI verb, each with the input schema the
+ * agent reads. Pure data — no workspace, no files — so the mapping is
+ * testable on its own.
+ */
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+const deckRef = {
+  deck: { type: "string", description: "A deck folder, a folder name under decks/, or its 8-hex token." },
+} as const;
+
+const workspaceRef = {
+  workspace: { type: "string", description: "The workspace root; defaults to the current folder, resolved up to the nearest folio.toml." },
+} as const;
+
+/** A JSON Schema object whose `required` names the properties an agent must give. */
+function schema(required: string[], props: Record<string, unknown>): Record<string, unknown> {
+  return { type: "object", properties: props, additionalProperties: false, required };
+}
+
+/**
+ * The tools, in CLI-verb order. A `description` names the verb it mirrors and
+ * what it returns, so the mapping is readable by an agent without source.
+ */
+export const TOOLS: ToolDefinition[] = [
+  {
+    name: "list_decks",
+    description: "Mirrors the deck list (folio's landing page / GET /api/decks): every deck of the workspace with its token, title, template, slide count and warning summary.",
+    inputSchema: schema([], {
+      workspace: workspaceRef.workspace,
+      archived: { type: "boolean", description: "Include archived decks; default false." },
+    }),
+  },
+  {
+    name: "list_slides",
+    description: "Mirrors `folio slide list <deck>`: id, layout, title and active warning count of every slide, in presentation order.",
+    inputSchema: schema(["deck"], { ...deckRef }),
+  },
+  {
+    name: "read_slide",
+    description: "Mirrors `folio show <deck>/<id>`: one slide's full spec and its revision.",
+    inputSchema: schema(["deck", "slide"], { ...deckRef, slide: { type: "string", description: "The slide id, e.g. s001." } }),
+  },
+  {
+    name: "new_slide",
+    description: "Mirrors `folio new <deck> --template LAYOUT --props {...}`: add a slide with the next free id, filled in one write; refused with 422 naming every problem when the props do not match the layout.",
+    inputSchema: schema(["deck", "layout"], {
+      ...deckRef,
+      layout: { type: "string", description: "The layout name of the deck's pack." },
+      props: { type: "object", description: "Slot name to content, plus optional background and overrides." },
+      after: { type: "string", description: "Place the new slide right after this slide id." },
+      worker: { type: "string", description: "Who is writing, for the log; default 'mcp'." },
+    }),
+  },
+  {
+    name: "patch_slide",
+    description: "Mirrors `folio patch <deck>/<id> patch.json [--rev R]`: apply an RFC 6902 JSON Patch to a slide, only if its revision still matches (409 otherwise).",
+    inputSchema: schema(["deck", "slide", "ops"], {
+      ...deckRef,
+      slide: { type: "string", description: "The slide id." },
+      ops: { type: "array", description: "RFC 6902 patch operations." },
+      rev: { type: "string", description: "The revision the patch was made against; omit to skip the check." },
+      worker: { type: "string", description: "Who is writing, for the log; default 'mcp'." },
+    }),
+  },
+  {
+    name: "check",
+    description: "Mirrors `folio check <deck>`: render every slide headless, measure it, and return every warning with the error/warning/note summary. Requires Chromium.",
+    inputSchema: schema(["deck"], {
+      ...deckRef,
+      slides: { type: "array", items: { type: "string" }, description: "Limit to these slide ids; default every slide." },
+      timeout: { type: "number", description: "Seconds to wait for the print page; default 60." },
+    }),
+  },
+  {
+    name: "shot",
+    description: "Mirrors `folio shot <deck>`: render each slide headless and return one base64 PNG per slide (default: every slide). Requires Chromium.",
+    inputSchema: schema(["deck"], {
+      ...deckRef,
+      slides: { type: "array", items: { type: "string" }, description: "Limit to these slide ids; default every slide." },
+      width: { type: "number", description: "Pixel width of each shot; default 960." },
+      marks: { type: "boolean", description: "Outline every slot; default false." },
+    }),
+  },
+  {
+    name: "list_comments",
+    description: "Mirrors `folio comments <deck>`: every open comment of the deck (or all with archived=true), sorted by rank, with its thread.",
+    inputSchema: schema(["deck"], { ...deckRef, all: { type: "boolean", description: "Include resolved, archived comments; default false." } }),
+  },
+  {
+    name: "read_comment",
+    description: "Mirrors `folio comment show <cid>`: one comment's whole thread, anywhere in the workspace.",
+    inputSchema: schema(["comment"], { comment: { type: "string", description: "The comment id." } }),
+  },
+  {
+    name: "reply_comment",
+    description: "Mirrors `folio comment reply <cid> \"text\" [--answered]`: append a message to a comment's thread; without a running server no screenshots are taken.",
+    inputSchema: schema(["comment", "text"], {
+      comment: { type: "string", description: "The comment id." },
+      text: { type: "string", description: "The reply text." },
+      answered: { type: "boolean", description: "Also mark the comment answered; default false." },
+      worker: { type: "string", description: "The worker name writing the reply; default 'mcp'." },
+    }),
+  },
+];
+
+/** Tool names in order, for the dispatch table and tests. */
+export function toolNames(): string[] {
+  return TOOLS.map((t) => t.name);
+}
+
+/** The `tools/list` response payload. */
+export function toolList(): { tools: ToolDefinition[] } {
+  return { tools: TOOLS };
+}

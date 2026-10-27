@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "packages/core" }, { "path": "packages/server" }, { "path": "packages/cli" }, { "path": "packages/web" }]
+  "references": [{ "path": "packages/core" }, { "path": "packages/server" }, { "path": "packages/cli" }, { "path": "packages/web" }, { "path": "packages/mcp" }]
 }
