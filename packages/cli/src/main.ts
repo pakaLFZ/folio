@@ -3,7 +3,7 @@
  * dispatches. Exit codes: 0 even with warnings, 1 only when `--max-warnings` or
  * `--fail-on` asks for it, 2 for usage or internal faults.
  */
-import { COMMANDS, usage } from "./commands.js";
+import { COMMANDS, usage, usageFor } from "./commands.js";
 import { homeCommand } from "./homecmd.js";
 
 /**
@@ -19,6 +19,10 @@ async function main(argv: string[]): Promise<number> {
   if (!command) {
     process.stderr.write(usage());
     return name && name !== "help" && name !== "--help" ? 2 : 0;
+  }
+  if (rest.includes("--help") || rest.includes("-h")) {
+    process.stdout.write(`${usageFor(name!)}\n`);
+    return 0;
   }
   try {
     return await command(rest);

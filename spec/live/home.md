@@ -34,7 +34,9 @@
      `folio stop` stops it.
 - When standard output is not a terminal (an agent's shell, a pipe), `folio`
   alone prints the usage as before and starts nothing. `folio help` and
-  `folio --help` print the usage everywhere.
+  `folio --help` print the usage everywhere. `folio <command> --help` (or
+  `-h`) prints that command's usage and exits 0, whatever follows it; a wrong
+  invocation still exits 2.
 - `folio stop [workspace]` stops the workspace's server (SIGTERM to the
   port holder recorded in `.folio/server.json`, which retires its app),
   waits until the process is gone and says so; exit 1 when none runs.

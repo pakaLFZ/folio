@@ -79,6 +79,66 @@ export const COMMANDS: Record<string, Command> = {
 };
 
 /**
+ * One usage string per command, shown by `folio <command> --help` (exit 0).
+ * The same text the command prints when its arguments are wrong.
+ */
+export const USAGES: Record<string, string> = {
+  serve: "usage: folio serve [workspace|deck] [--port N] [--expose] [--open]\n  serve every deck of the workspace; the port is held across restarts; --open asks VS Code to forward it",
+  stop: "usage: folio stop [workspace]\n  stop the workspace's server and wait until it is gone",
+  restart: "usage: folio restart [workspace]\n  reload the app behind the running server's port; the port never closes",
+  open: "usage: folio open [deck]\n  ask VS Code to forward the server's port and open the deck (or the list) on the user's machine",
+  doctor: "usage: folio doctor [path] [--json]\n  check this machine: Node, web build, Chromium, Python and matplotlib, workspace, port; each failure with the command that fixes it (exit 1)",
+  "init-deck": "usage: folio init-deck <dir> [--template PACK@V] [--title T]\n  create a deck; without --template, the built-in pack plain@1",
+  new: "usage: folio new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker NAME]",
+  patch: "usage: folio patch <deck>/<id> <patch.json|-> [--rev R] [--worker NAME]\n  apply an RFC 6902 patch (exit 3 on a stale rev)",
+  show: "usage: folio show <deck>/<id>\n  print a slide and its revision",
+  override: "usage: folio override <deck>/<id> [PATH=JSON ...] [--clear PATH] [--clear-all]\n  read, set or clear the slide's overrides of its template",
+  slide: "usage: folio slide rm <deck> <id>[,<id>...]\n       folio slide restore <deck> <id>\n       folio slide move <deck> <id> (--to N | --after ID | --before ID)\n       folio slide dup <deck> <id> [--after ID]\n       folio slide list <deck> [--json]\n       folio slide promote <deck> <slide> (--as NAME [--keep-slide] | --into-layout --all-slides)",
+  undo: "usage: folio undo <deck>\n  undo the user's last deck write",
+  redo: "usage: folio redo <deck>\n  redo the user's last deck write",
+  shape: "usage: folio shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--text T] [--style S]\n       folio shape rm <deck>/<id> shape:a",
+  block: "usage: folio block add <deck>/<id> --style S --box x,y,w,h [--text T | --code-file F --language L] [--columns N]\n       folio block rm <deck>/<id> block:a",
+  text: "usage: folio text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]\n       folio text rm <deck>/<id> text:a",
+  prompt: "usage: folio prompt <deck>\n  print the agent instructions for the deck's pack, and its vocabulary bank",
+  layouts: "usage: folio layouts <deck> [--json] [LAYOUT ...]\n  every layout of the deck's pack: slide size, each slot's box in pt, role and limits",
+  vocab: "usage: folio vocab show <deck> [--resolved] [--json]\n       folio vocab init <deck> [--from <deck|pack>]\n       folio vocab inherit <deck> <deck|pack>\n       folio vocab import <deck> <file.md|deck|pack>\n       folio vocab add <deck> --use T --never \"a, b\" [--quote Q] [--slide sNNN]\n       folio vocab edits <deck> [--since DATE] [--json]\n       folio vocab export <deck>",
+  check: "usage: folio check <deck> [--json|--sarif|--format github]\n  render headless and list every warning (exit 0)",
+  pdf: "usage: folio pdf <deck> [--out F] [--wait S] [--slides ..]\n  wait for hook figures, then write the PDF",
+  pptx: "usage: folio pptx <deck> [--out F] [--slides ids]\n  write editable PowerPoint slides; report picture approximations",
+  deck: "usage: folio deck archive <deck> | folio deck unarchive <deck> | folio deck export <deck> [--out FILE.folio.zip | --dir DIR] [--with-comments] [--without-cache] [--pdf] | folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]",
+  shot: "usage: folio shot <deck> [--slides s001,s010-s020] [--pages 1-10,42] [--changed] [--warned [--notes]] [--out DIR] [--width PX] [--sheet] [--per-sheet N] [--marks] [--drafts] [--wait S] [--json]\n  one PNG per slide in <deck>/.shots/ (960 px)",
+  pack: "usage: folio pack guide | schema | check <dir> | import <file.pptx> --name <pack> [--from-slides] | import <dir|git-url> | merge <src> <dst> [--layouts a,b] [--rename a=b] | edit <pack> layout add|rename|remove ... | edit <pack> set <path>=<json> | export <pack|deck> [--out DIR] [--zip F] [--pptx F]",
+  ack: "usage: folio ack <warning-id> --reason R [--until DATE]\n  acknowledge a warning (it expires and lapses when it changes)",
+  codes: "usage: folio codes\n  every warning code, as Markdown",
+  status: "usage: folio status [path] [--json]\n  open comments, counts and stored warnings, no rendering",
+  viewing: "usage: folio viewing [path] [--json] [--wait-change [--since V]] [--timeout S]\n  the deck, slide and selection open in the editor now",
+  watch: "usage: folio watch [path] [--deck D] [--for comments,answers,viewing] [--since TIME] [--once] [--timeout S] [--json]\n  one line per comment, thread message, reopen, hold or answer from the user",
+  skill: "usage: folio skill show | install [--project | --user] [--force]\n  the folio agent skill: print it, or copy it to .claude/skills/folio/",
+  quickstart: "usage: folio quickstart\n  a worked example: init-deck, slides with a picture and a table, shot, check, pptx",
+  queue: "usage: folio queue [path] [--json] | folio queue resume <hook>\n  hook jobs running, queued, paused and failed; queue resume re-arms a paused hook",
+  comments: "usage: folio comments <deck> [--json] [--all]\n  open comments: slots, thread, turn, screenshot paths",
+  comment: "usage: folio comment next [--worker W] | search \"QUERY\" [--deck D] [--slide S] [--slot X] [--status S[,S]] [--author A] [--since DATE] [--limit N] [--json] | show <cid> [--json] | reshoot <cid>|--all [--force] | reply <cid> \"text\" [--answered] [--attach F] | answered <cid> | assign <cid> <worker> | follow|unfollow <cid> [--worker W] | watch <cid>|--following [--until-reply] [--timeout S]",
+  inbox: "usage: folio inbox [--deck D] [--status open|queue|progress|review|held|done] [--json]\n  the board as a list",
+  ask: "usage: folio ask <deck> [--comment C] [--file q.json] [--worker W] | folio ask --withdraw <id>\n  ask the user a questionnaire in comment C's chat",
+  answers: "usage: folio answers [<deck>] <id> [--wait] [--timeout S]\n  the answers as JSON; --wait blocks until the user submits",
+  "run-hook": "usage: folio run-hook <deck>/<slide>/<slot>\n  run one hook in the foreground, full output",
+  hook: "usage: folio hook list | show <pack>/<hook> [--json] | run <pack>/<hook> --inputs F|- --size W,H [--unit pt|mm|in] [--dpi N] [--format png|svg|pdf] --out FILE [--deck D] [--fresh] [--json]",
+  trace: "usage: folio trace <deck>/<slide> <slot> [--json]\n  what made the slot's figure, and the line that makes it again",
+  box: "usage: folio box <deck>/<slide> <slot> [--json]\n  the slot's box now in pt and inches: draw a script's figure at it",
+  py: "usage: folio py <script.py> [args]\n  run a script with the workspace's Python and folio_hook importable",
+};
+
+/**
+ * The usage text for one command, or the full usage when unknown.
+ *
+ * @param name - the command name.
+ * @returns the command's usage.
+ */
+export function usageFor(name: string): string {
+  return USAGES[name] ?? usage();
+}
+
+/**
  * The usage text.
  *
  * @returns one line per command.
