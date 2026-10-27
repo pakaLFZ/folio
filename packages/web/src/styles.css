@@ -439,26 +439,6 @@
     color: var(--color-ink-faint);
     line-height: 1.4;
   }
-
-  /* The Shape and Text tool options: a compact floating panel beside the
-     selection or the tool button. Its place is set inline from the anchor's
-     box and the viewport; it never moves the slide's layout. The body scrolls
-     what does not fit; the header row stays so it can collapse to it. */
-  .tool-popover {
-    position: fixed;
-    z-index: var(--z-popover);
-    width: 224px;
-    max-width: calc(100vw - 2 * var(--panel-inset));
-    max-height: calc(100vh - 2 * var(--panel-inset));
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .tool-popover-body {
-    min-height: 0;
-    overflow-y: auto;
-  }
 }
 
 /* Slide content: geometry and type come from the pack, never from the chrome. */
