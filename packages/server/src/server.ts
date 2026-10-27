@@ -121,6 +121,11 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
     if (boot) page(res, boot);
     else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/; open / for the list.`);
   });
+  router.on("GET", "/:deck/present", (_req, res, p) => {
+    const boot = isToken(p.deck!) ? deckBoot(app, p.deck!, null) : null;
+    if (boot) page(res, { ...boot, view: "present" });
+    else sendProblem(res, 404, "No such deck", `No deck is mounted at /${p.deck}/present.`);
+  });
   router.on("GET", "/:deck/boot", (_req, res, p, url) => {
     const boot = isToken(p.deck!) ? deckBoot(app, p.deck!, url.searchParams.get("slide")) : null;
     if (boot) sendJson(res, 200, { ...boot, root: `${options.prefix}/` });
