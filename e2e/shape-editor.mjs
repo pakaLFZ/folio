@@ -60,11 +60,11 @@ async function tool(kind) {
 
 check("the top row holds only Edit and View", (await page.locator('[data-chrome="mode"] [role="radio"]').count()) === 2, `${await page.locator('[data-chrome="mode"] [role="radio"]').count()} radios`);
 await page.getByRole("radio", { name: "Shape", exact: true }).click();
-const pinned = await (async () => {
-  const [pop, button] = [await popover.boundingBox(), await page.locator("[data-shape-tool-button]").boundingBox()];
-  return pop && button && pop.y + pop.height <= button.y && Math.abs(pop.x + pop.width / 2 - (button.x + button.width / 2)) < 1 ? { pop, button } : null;
+const drawer = await (async () => {
+  const [pop, sheet] = [await popover.boundingBox(), await page.locator("main .folio-slide").boundingBox()];
+  return pop && sheet && pop.y + 1 >= sheet.y + sheet.height ? { pop, sheet } : null;
 })();
-check("the Shape tool opens its popover, pinned above its button, headed Next shape", !!pinned && (await popover.innerText()).startsWith("Next shape"), JSON.stringify(pinned));
+check("the Shape tool opens its drawer below the slide, headed Next shape", !!drawer && (await popover.innerText()).startsWith("Next shape"), JSON.stringify(drawer));
 await popover.getByRole("button", { name: "Fill: blue", exact: true }).click();
 
 await tool("Rectangle");
