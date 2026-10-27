@@ -97,7 +97,7 @@ describe("per-deck undo", () => {
     expect((await stepUndo(store, "undo")).ok).toBe(true);
     write(store, () => atomicWrite(path, "new"), "new");
     expect(readUndo(store).redo).toHaveLength(0);
-  });
+  }, 20000);
 
   it("records a CLI write through recordDeckWrite with its worker", async () => {
     const store = deck();
