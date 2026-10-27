@@ -86,8 +86,9 @@ export class Hub {
     this.subscribers.add(sub);
     const tokens = decks === "all" ? [...this.seq.keys()] : decks;
     for (const token of tokens) {
-      sub.cursor[token] = this.seq.get(token) ?? 0;
-      if (token in lastSeen) this.replay(sub, token, lastSeen[token]!);
+      const reconnecting = token in lastSeen;
+      sub.cursor[token] = reconnecting ? lastSeen[token]! : (this.seq.get(token) ?? 0);
+      if (reconnecting) this.replay(sub, token, lastSeen[token]!);
       else if (stale.includes(token)) this.enqueue(sub, { deck: token, seq: sub.cursor[token]!, type: "resync", kind: "event", data: null });
       if (decks !== "all" && this.interestCount(token) === 1) this.onInterest(token, true);
     }
