@@ -1,16 +1,16 @@
 // Check: folio pdf breaks the note into the same lines as the live view. Serves its own copy of
-// decks/example; skips when pdftotext (poppler-utils, or xpdf on Windows) is not on PATH.
+// decks/example; skips when pdftotext is not poppler (the -x/-y/-W/-H flags are poppler-only).
 import { chromium } from "playwright";
 import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { serve } from "./lib/server.mjs";
 
-const hasPdftotext = () => {
-  const probe = spawnSync("pdftotext", ["-v"], { stdio: "ignore" });
-  return !probe.error && probe.status === 0;
+const hasPoppler = () => {
+  const probe = spawnSync("pdftotext", ["-v"], { encoding: "utf8" });
+  return !probe.error && probe.status === 0 && (probe.stderr || "").includes("Poppler");
 };
-if (!hasPdftotext()) {
-  console.log("SKIP  the PDF breaks the note where the live view does  pdftotext (poppler-utils, or xpdf on Windows) is not on PATH");
+if (!hasPoppler()) {
+  console.log("SKIP  the PDF breaks the note where the live view does  pdftotext is not poppler (the -x/-y/-W/-H flags are poppler-only)");
   process.exit(0);
 }
 
