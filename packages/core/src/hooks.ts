@@ -182,6 +182,32 @@ export function expectedPixels(box: { w: number; h: number; dpi: number }): { w:
   return { w: Math.round((box.w * box.dpi) / 72), h: Math.round((box.h * box.dpi) / 72) };
 }
 
+/** A slot's hook state as far as a print page's readiness cares: phase and last good key. */
+export interface HookSlotReadiness {
+  phase: string;
+  goodKey: string | null;
+}
+
+/**
+ * The hooked slots still drawing with no last good output, as `slide/slot`.
+ * A print page must wait for these before it says it is ready: a figure slot
+ * in this state draws no `<img>` yet (only an empty box), so a shot taken now
+ * would capture a blank figure box. Text and table slots are included for the
+ * same reason: until their hook ran they still show raw, un-styled content.
+ *
+ * @param states - slot states by slide, then slot.
+ * @returns the pending slots in deck order, empty when every hook has settled.
+ */
+export function pendingHookSlots(states: Record<string, Record<string, HookSlotReadiness>>): string[] {
+  const pending: string[] = [];
+  for (const [slide, slots] of Object.entries(states)) {
+    for (const [slot, s] of Object.entries(slots)) {
+      if ((s.phase === "waiting" || s.phase === "drawing") && !s.goodKey) pending.push(`${slide}/${slot}`);
+    }
+  }
+  return pending.sort();
+}
+
 /**
  * The warnings a hook run leaves on its slot.
  *

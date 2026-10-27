@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCatalog, checkHookOutput, hookCacheKey, hookedTableOf, hookedTextOf, hookSlotProblems, hookWarnings, loadHookDef, loadPack,
-  makeSlideSpec, parseHookStdout, slideContentWarnings, slotHookKey, slotKind, type HookDef, type RunRecord,
+  makeSlideSpec, parseHookStdout, pendingHookSlots, slideContentWarnings, slotHookKey, slotKind, type HookDef, type RunRecord,
 } from "../src/index.js";
 
 const AT = "2026-10-13T00:00:00.000Z";
@@ -66,6 +66,33 @@ describe("pack load refuses a hook of the wrong kind", () => {
   });
   it("names a hook the pack lacks", () => {
     expect(hookSlotProblems(pack, { plot: hooks.plot, gases: hooks.gases })[0]).toMatch(/^layouts\.notes\.slots\.note\.hook: hook "chem" is not in hooks\//);
+  });
+});
+
+describe("pendingHookSlots", () => {
+  const state = (phase: string, goodKey: string | null) => ({ phase, goodKey });
+  it("names slots still drawing with no last good figure, in order", () => {
+    const states = {
+      s002: { "fig:a": state("ok", "abc"), "fig:b": state("drawing", null) },
+      s001: { note: state("waiting", null), "fig:a": state("drawing", "old") },
+    };
+    expect(pendingHookSlots(states)).toEqual(["s001/note", "s002/fig:b"]);
+  });
+  it("leaves out settled, failed, paused, stale and good-figure draws", () => {
+    const states = {
+      s001: {
+        ok: state("ok", "a"),
+        drawingOld: state("drawing", "b"),
+        failed: state("failed", null),
+        paused: state("paused", null),
+        stale: state("stale", null),
+        invalid: state("invalid", null),
+      },
+    };
+    expect(pendingHookSlots(states)).toEqual([]);
+  });
+  it("is empty for no states", () => {
+    expect(pendingHookSlots({})).toEqual([]);
   });
 });
 

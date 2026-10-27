@@ -1,13 +1,13 @@
 /**
  * The services that plug into the editor and the print page.
  */
-import type { Pack } from "@folio/core";
+import { pendingHookSlots, type Pack } from "@folio/core";
 import type { DeckStore } from "./editor/deckState";
 import { useDeck } from "./editor/deckState";
 import type { EditorExtensions } from "./editor/DeckEditor";
 import { TAB_ICONS } from "./editor/Panel";
 import type { FigureResolver } from "./editor/slideEnv";
-import { hookResolver, useHookStates, useHooks } from "./hooks/useHooks";
+import { hookResolver, useHooks, type HookStates } from "./hooks/useHooks";
 import { QueueTab, useQueue } from "./hooks/QueueTab";
 import { boot } from "./boot";
 import { useWarnings } from "./warnings/useWarnings";
@@ -68,14 +68,36 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
 }
 
 /**
- * Figure resolution for the print page.
+ * Figure resolution for the print page, polled while any hook is still
+ * drawing, so a hook that finishes while the page loads re-renders its figure
+ * instead of a blank box.
  *
- * @returns a resolver, or null while hook states load.
+ * @returns the resolver (null while states load) and the hooked slots still
+ *   drawing with no last good output; the print page waits for those.
  */
-export function usePrintFigure(): FigureResolver | null {
+export function usePrintFigure(): { figure: FigureResolver | null; pending: string[] } {
   const token = boot.deck!.token;
-  const states = useHookStates(token, false);
-  return states ? hookResolver(token, states) : null;
+  const [states, setStates] = useState<HookStates | null>(null);
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      if (stopped) return;
+      const r = await call<{ slides: HookStates }>(`${token}/hooks`).catch(() => ({ slides: {} as HookStates }));
+      if (stopped) return;
+      setStates(r.slides);
+      if (pendingHookSlots(r.slides).length) timer = setTimeout(() => void tick(), 200);
+    };
+    void tick();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [token]);
+  return {
+    figure: states ? hookResolver(token, states) : null,
+    pending: states ? pendingHookSlots(states) : [],
+  };
 }
 
 /**
