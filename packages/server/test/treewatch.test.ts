@@ -43,10 +43,8 @@ describe("reconcileStamps", () => {
     await sleep(5);
     writeFileSync(file, "two");
     const reported: string[] = [];
-    const forgotten: string[] = [];
-    reconcileStamps(known, (p) => reported.push(p), (p) => forgotten.push(p));
+    reconcileStamps(known, (p) => reported.push(p));
     expect(reported).toEqual([file]);
-    expect(forgotten).toEqual([]);
     expect(known.get(file)).toBe(stampOf(file));
   });
 
@@ -61,21 +59,21 @@ describe("reconcileStamps", () => {
     writeFileSync(a, "two");
     writeFileSync(b, "two");
     const reported: string[] = [];
-    reconcileStamps(known, (p) => reported.push(p), () => {});
-    reconcileStamps(known, (p) => reported.push(p), () => {});
+    reconcileStamps(known, (p) => reported.push(p));
+    reconcileStamps(known, (p) => reported.push(p));
     expect(reported.sort()).toEqual([a, b].sort());
   });
 
-  it("forgets a file deleted while its event was dropped", () => {
+  it("leaves a file deleted while its event was dropped to raw events", () => {
     const root = dir();
     const file = join(root, "fig.png");
     writeFileSync(file, "x");
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
     rmSync(file);
-    const forgotten: string[] = [];
-    reconcileStamps(known, () => {}, (p) => (known.delete(p), forgotten.push(p)));
-    expect(forgotten).toEqual([file]);
-    expect(known.has(file)).toBe(false);
+    const reported: string[] = [];
+    reconcileStamps(known, (p) => reported.push(p));
+    expect(reported).toEqual([]);
+    expect(known.has(file)).toBe(true);
   });
 
   it("skips folders and files whose stamp has not moved", () => {
@@ -85,10 +83,8 @@ describe("reconcileStamps", () => {
     writeFileSync(file, "x");
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!], [join(root, "sub"), null]]);
     const reported: string[] = [];
-    const forgotten: string[] = [];
-    reconcileStamps(known, (p) => reported.push(p), (p) => forgotten.push(p));
+    reconcileStamps(known, (p) => reported.push(p));
     expect(reported).toEqual([]);
-    expect(forgotten).toEqual([]);
     expect(known.size).toBe(2);
   });
 });
@@ -102,7 +98,7 @@ describe("startRestat", () => {
     await sleep(5);
     writeFileSync(file, "two!"); // a different size, so the stamp moves even on a coarse clock
     const reported: string[] = [];
-    const stop = startRestat(known, (p) => reported.push(p), () => {}, 20);
+    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
     try {
       await until("the re-stat", () => reported.length > 0);
       expect(reported).toEqual([file]);
@@ -118,12 +114,50 @@ describe("startRestat", () => {
     writeFileSync(file, "one");
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
     const reported: string[] = [];
-    const stop = startRestat(known, (p) => reported.push(p), () => {}, 20);
+    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
     stop();
     await sleep(5);
     writeFileSync(file, "two!");
     await sleep(60);
     expect(reported).toEqual([]);
+  });
+
+  it("skips its pass while a burst reconcile is pending", async () => {
+    const root = dir();
+    const file = join(root, "fig.png");
+    writeFileSync(file, "one");
+    const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
+    await sleep(5);
+    writeFileSync(file, "two!");
+    const reported: string[] = [];
+    let pending = true;
+    const stop = startRestat(known, (p) => reported.push(p), () => pending, 20);
+    try {
+      await sleep(60); // several intervals pass while a reconcile is pending
+      expect(reported).toEqual([]);
+      pending = false;
+      await until("the re-stat", () => reported.length > 0);
+      expect(reported).toEqual([file]);
+    } finally {
+      stop();
+    }
+  });
+
+  it("never forgets a file that went missing", async () => {
+    const root = dir();
+    const file = join(root, "fig.png");
+    writeFileSync(file, "one");
+    const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
+    rmSync(file);
+    const reported: string[] = [];
+    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    try {
+      await sleep(60);
+      expect(reported).toEqual([]);
+      expect(known.has(file)).toBe(true);
+    } finally {
+      stop();
+    }
   });
 });
 
