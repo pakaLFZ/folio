@@ -4,12 +4,12 @@
  * to `templates/.archive/`. Importing a pptx, merging, editing, exporting and
  * the guide live in `packtoolcmds.ts`.
  */
-import { cpSync, existsSync, mkdtempSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { execa } from "execa";
-import { packJsonSchema } from "@folio/core";
+import { EXPORT_FOLIO_TOML, packJsonSchema } from "@folio/core";
 import { archive, findWorkspace, FolioApp, loadConfig, loadPackDir, toPosix } from "@folio/server";
 import { editCommand, exportCommand, guideCommand, importPptxCommand, mergeCommand } from "./packtoolcmds.js";
 import { attachServices } from "./services.js";
@@ -29,6 +29,24 @@ function validate(dir: string): { name: string; version: number; layouts: number
 }
 
 /**
+ * The workspace a pack import installs into: the one named by `--into`, else
+ * the one around the current folder. A folder without `folio.toml` gets the
+ * minimal one written first, so the next command finds the pack under
+ * `templates/`, not somewhere else.
+ *
+ * @returns the loaded configuration of that workspace.
+ */
+function packImportWorkspace(into: string | undefined) {
+  const root = into ? resolve(into) : findWorkspace(".");
+  if (!existsSync(join(root, "folio.toml"))) {
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "folio.toml"), EXPORT_FOLIO_TOML);
+    process.stdout.write(`wrote ${join(root, "folio.toml")}: ${root} is now a folio workspace\n`);
+  }
+  return loadConfig(root);
+}
+
+/**
  * Fetch a pack given as a git URL into a temporary folder.
  *
  * @returns the local folder.
@@ -40,7 +58,7 @@ async function fetchPack(source: string): Promise<string> {
   return dir;
 }
 
-const PACK_USAGE = "usage: folio pack guide | schema | check <dir> | import <file.pptx> --name <pack> [--from-slides] | import <dir|git-url> | merge <src> <dst> [--layouts a,b] [--rename a=b] | edit <pack> layout add|rename|remove ... | edit <pack> set <path>=<json> | export <pack|deck> [--out DIR] [--zip F] [--pptx F]";
+const PACK_USAGE = "usage: folio pack guide | schema | check <dir> | import <file.pptx> --name <pack> [--from-slides] | import <dir|git-url> [--into WORKSPACE] | merge <src> <dst> [--layouts a,b] [--rename a=b] | edit <pack> layout add|rename|remove ... | edit <pack> set <path>=<json> | export <pack|deck> [--out DIR] [--zip F] [--pptx F]";
 
 /** `folio pack guide | schema | check | import | merge | edit | export` */
 export async function packCommand(args: string[]): Promise<number> {
@@ -57,14 +75,15 @@ export async function packCommand(args: string[]): Promise<number> {
     return 0;
   }
   if (verb === "import") {
-    if (!target) throw new Error("usage: folio pack import <folder|git-url>, or folio pack import <file.pptx> --name <pack>");
-    const source = await fetchPack(target);
+    if (!target) throw new Error("usage: folio pack import <folder|git-url> [--into WORKSPACE], or folio pack import <file.pptx> --name <pack>");
+    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { into: { type: "string" } } });
+    const source = await fetchPack(positionals[1] ?? target);
     const p = validate(source);
-    const config = loadConfig(findWorkspace("."));
+    const config = packImportWorkspace(values.into);
     const dest = join(config.templatesDir, p.name);
     if (existsSync(dest)) process.stdout.write(`previous ${p.name} moved to ${archive(dest, join(config.templatesDir, ".archive"))}\n`);
     cpSync(source, dest, { recursive: true, filter: SKIP });
-    process.stdout.write(`installed ${p.name}@${p.version} at ${dest}; decks use it as "template": "${p.name}@${p.version}"\n`);
+    process.stdout.write(`installed ${p.name}@${p.version} at ${dest}; workspace ${config.root}; decks use it as "template": "${p.name}@${p.version}"\n`);
     return 0;
   }
   throw new Error(PACK_USAGE);
