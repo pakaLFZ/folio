@@ -19,8 +19,7 @@ import { Scene } from "./Scene";
 import { ShapeLayer } from "./ShapeLayer";
 import { useElementKeys } from "./elementCommands";
 import { ElementMenu } from "./ElementMenu";
-import { selectedShape, useShapeKeys } from "./ShapeTools";
-import { selectedBlock, selectedTextBox } from "./TextTools";
+import { useShapeKeys } from "./ShapeTools";
 import { useSlideKeys } from "./slideKeys";
 import { useViewingReport } from "./viewingReport";
 import { SlideTab } from "./SlideTab";
@@ -28,9 +27,6 @@ import { staticFigure, type FigureResolver } from "./slideEnv";
 import type { Zoom } from "./useZoom";
 
 const NO_ZOOM: Zoom = { zoom: 1, pan: { x: 0, y: 0 }, reset: () => {}, grabbing: null };
-
-/** The tool options drawer's height in px; keep in sync with --tool-drawer-h in styles.css. */
-const TOOL_DRAWER_H = 256;
 
 /**
  * Create the store from the bootstrap.
@@ -101,8 +97,7 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
     setTab(ext.focusTab.split(":")[0]!);
     setPanelOpen(true);
   }, [ext.focusTab]);
-  const toolDrawerOpen = state.mode === "edit" && (state.shapeTool || state.textTool || !!selectedShape(state) || !!selectedTextBox(state) || !!selectedBlock(state));
-  const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: (panelOpen && !wide ? innerHeight * 0.45 : 0) + (toolDrawerOpen ? TOOL_DRAWER_H + PANE_INSET : 0) };
+  const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--scene-left", `${inset.left}px`);

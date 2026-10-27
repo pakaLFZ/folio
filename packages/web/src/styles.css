@@ -74,8 +74,6 @@
   --scrollbar-w: 10px;
   --panel-w: 328px;
   --rail-w: 196px;
-  /* The tool options drawer's height; keep in sync with TOOL_DRAWER_H in DeckEditor.tsx. */
-  --tool-drawer-h: 256px;
   --z-scene: 0;
   --z-overlay: 10;
   --z-panel: 20;
@@ -442,24 +440,23 @@
     line-height: 1.4;
   }
 
-  /* The Shape and Text tool options: a bottom drawer docked under the toolbar,
-     centred in the scene and never over the slide. The inner panel scrolls
-     what does not fit; the outer band stays click-through. */
-  .tool-drawer {
+  /* The Shape and Text tool options: a compact floating panel beside the
+     selection or the tool button. Its place is set inline from the anchor's
+     box and the viewport; it never moves the slide's layout. The body scrolls
+     what does not fit; the header row stays so it can collapse to it. */
+  .tool-popover {
     position: fixed;
-    bottom: var(--panel-inset);
-    left: var(--scene-left, 0px);
-    right: var(--scene-right, 0px);
     z-index: var(--z-popover);
+    width: 224px;
+    max-width: calc(100vw - 2 * var(--panel-inset));
+    max-height: calc(100vh - 2 * var(--panel-inset));
     display: flex;
-    justify-content: center;
-    pointer-events: none;
-    height: var(--tool-drawer-h);
+    flex-direction: column;
+    gap: 8px;
   }
 
-  .tool-drawer-body {
+  .tool-popover-body {
     min-height: 0;
-    flex: 1;
     overflow-y: auto;
   }
 }

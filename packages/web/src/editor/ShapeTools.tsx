@@ -1,9 +1,10 @@
 /**
  * The Shape tool in the bottom tool row, its options popover, and the keys
  * that act on shapes (spec/slides/drawing.md, "Shapes in the editor").
- * While the Shape tool is on, or a shape is selected, the popover stays
- * pinned above the tool's button: it sets the next shape drawn, or edits the
- * selected one. S, O, L and Shift+L turn the tool on with that kind; V drops
+ * While the Shape tool is on, or a shape is selected, a compact floating
+ * panel stays open beside the selection or the tool's button, never moving
+ * the slide: it sets the next shape drawn, or edits the selected one. S, O,
+ * L and Shift+L turn the tool on with that kind; V drops
  * it. Escape deselects the shape, then drops the tool. With a shape selected,
  * the arrow keys nudge it (Shift: 10 pt) instead of changing the slide;
  * Delete is the element key (elementCommands.ts). Every slot of the layout
@@ -12,9 +13,10 @@
  * user writes. Keys act only outside a text slot, an
  * input, a menu or the popover itself, except Escape on the popover's buttons.
  */
-import { Shapes, X } from "lucide-react";
-import { useEffect, useRef, type RefObject } from "react";
+import { ChevronDown, ChevronRight, Shapes, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { placePopover, type Placement } from "./popoverPlace";
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { Segmented } from "../ui/segmented";
@@ -180,7 +182,7 @@ export function useShapeKeys(store: DeckStore): void {
 }
 
 /** The popover's controls: the selected shape's own, else the next shape's. */
-function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckState; pack: Pack }) {
+function PopoverBody({ store, state, pack, anchor }: { store: DeckStore; state: DeckState; pack: Pack; anchor: RefObject<HTMLElement | null> }) {
   const shape = selectedShape(state);
   if (shape && state.current) {
     const [id, name] = [state.current, shape.name];
@@ -189,47 +191,95 @@ function PopoverBody({ store, state, pack }: { store: DeckStore; state: DeckStat
         const current = shapesOf(propsOf(now)).find((x) => x.name === name);
         return current ? contentOps(now, name, { ...current.content, ...change }) : [];
       });
-    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name} onClose={() => closeToolPopover(store)}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
+    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name} onClose={() => closeToolPopover(store)} anchor={anchor}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
   }
   const next = state.shapeNext ?? FIRST_SHAPE;
   const set = (change: Partial<ShapeContent>) => store.set((s) => ({ ...s, shapeNext: { ...(s.shapeNext ?? FIRST_SHAPE), ...change } }));
-  return <Body title="Next shape" onClose={() => closeToolPopover(store)}><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
+  return <Body title="Next shape" onClose={() => closeToolPopover(store)} anchor={anchor}><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
 }
 
 /** The popover's frame: a title over the controls. */
-function Body({ title, name, onClose, children }: { title: string; name?: string; onClose: () => void; children: React.ReactNode }) {
-  return <ToolPopover label="Shape options" kind="shape" title={title} name={name} onClose={onClose}>{children}</ToolPopover>;
+function Body({ title, name, onClose, anchor, children }: { title: string; name?: string; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
+  return <ToolPopover label="Shape options" kind="shape" title={title} name={name} onClose={onClose} anchor={anchor}>{children}</ToolPopover>;
 }
 
 /**
- * A tool's options drawer, docked at the foot of the window under the
- * toolbar, never over the slide. It closes on its X, Escape, or a click
- * outside it and its button.
+ * A tool's options panel, floating over the scene beside the selection or the
+ * tool's button and never over the slide's layout. It closes on its X, Escape,
+ * or a click outside it and its button, and collapses to its header row on its
+ * chevron.
  *
  * @param props.kind - `shape` or `text`, as `data-shape-options` / `data-text-options` name it.
- * @param props.name - the selected item it edits, or none for the next one.
+ * @param props.name - the selected item it edits (its slide slot is the anchor), or none for the next one.
+ * @param props.anchor - the tool button, the anchor while nothing is selected.
  * @param props.onClose - closes the popover (X button).
  */
-export function ToolPopover({ label, kind, title, name, onClose, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; onClose: () => void; children: React.ReactNode }) {
+export function ToolPopover({ label, kind, title, name, onClose, anchor, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [place, setPlace] = useState<Placement | null>(null);
+  const lastPlace = useRef("");
+
+  useLayoutEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      const panel = panelRef.current;
+      const anchorEl = name ? (document.querySelector(`main .folio-slide [data-slot="${CSS.escape(name)}"]`) as HTMLElement | null) : (anchor.current as HTMLElement | null);
+      if (!panel) return;
+      const a = anchorEl?.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
+      if (!a || a.width < 1 || a.height < 1 || p.width < 1 || p.height < 1) {
+        if (lastPlace.current !== "") {
+          lastPlace.current = "";
+          setPlace(null);
+        }
+        return;
+      }
+      const next = placePopover({ x: a.x, y: a.y, width: a.width, height: a.height }, { width: p.width, height: p.height }, { width: innerWidth, height: innerHeight });
+      const key = `${Math.round(next.left)}|${Math.round(next.top)}|${next.side}`;
+      if (key !== lastPlace.current) {
+        lastPlace.current = key;
+        setPlace(next);
+      }
+    };
+    measure();
+    const loop = () => {
+      measure();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [name, anchor, collapsed]);
+
   return createPortal(
-    <div className="tool-drawer">
-      <div role="dialog" aria-label={label} data-tool-options="" {...{ [`data-${kind}-options`]: name ?? "next" }} className="glass pointer-events-auto flex h-full w-[min(17rem,calc(100vw-2*var(--panel-inset)))] flex-col gap-2 rounded-menu p-2.5 text-left">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="section-title truncate">{title}</h3>
-          <button type="button" aria-label={`Close ${label}`} onClick={onClose} className="flex size-6 shrink-0 items-center justify-center rounded-chip text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
-            <X aria-hidden />
-          </button>
-        </div>
-        <div className="tool-drawer-body space-y-2">{children}</div>
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-label={label}
+      data-tool-options=""
+      {...{ [`data-${kind}-options`]: name ?? "next" }}
+      data-side={place?.side}
+      className="tool-popover glass bg-surface rounded-menu p-2.5 text-left"
+      style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? "visible" : "hidden" }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" aria-label={`${collapsed ? "Expand" : "Collapse"} ${label}`} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)} className="flex size-6 shrink-0 items-center justify-center rounded-chip text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
+          {collapsed ? <ChevronRight aria-hidden /> : <ChevronDown aria-hidden />}
+        </button>
+        <h3 className="section-title min-w-0 flex-1 truncate">{title}</h3>
+        <button type="button" aria-label={`Close ${label}`} onClick={onClose} className="flex size-6 shrink-0 items-center justify-center rounded-chip text-ink-faint transition-colors duration-[120ms] hover:bg-whisper hover:text-ink [&_svg]:size-3.5">
+          <X aria-hidden />
+        </button>
       </div>
+      {collapsed ? null : <div className="tool-popover-body space-y-2">{children}</div>}
     </div>,
     document.body,
   );
 }
 
 /**
- * The Shape tool's button, with its drawer docked at the foot of the window
- * while the tool is on or a shape is selected.
+ * The Shape tool's button, with its floating panel beside it while the tool
+ * is on or a shape is selected.
  *
  * @param props.onPick - called when the tool is picked, so the comment tools step aside.
  */
@@ -245,9 +295,9 @@ export function ShapeToolButton({ store, state, pack, onPick }: { store: DeckSto
         itemClassName="size-[var(--corner-hit)] flex-none px-0"
         value={state.shapeTool ? "shape" : ""}
         onChange={() => (onPick(), chooseShape(store))}
-        options={[{ value: "shape", label: <Shapes />, name: "Shape", title: "Shape: drag on the slide to draw; options below (S, O, L, Shift+L)" }]}
+        options={[{ value: "shape", label: <Shapes />, name: "Shape", title: "Shape: drag on the slide to draw; options beside it (S, O, L, Shift+L)" }]}
       />
-      {open ? <PopoverBody store={store} state={state} pack={pack} /> : null}
+      {open ? <PopoverBody store={store} state={state} pack={pack} anchor={button} /> : null}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // Browser check for shapes in the editor (spec/slides/drawing.md, "Shapes in the editor"), on its own
 // workspace with one canvas slide on the built-in plain pack: the top row holds only Edit and View; the bottom
-// row's Shape tool opens a popover pinned above it whose options (a blue fill) shape the next drag; its
+// row's Shape tool opens a compact floating panel beside it whose options (a blue fill) shape the next drag; its
 // Rectangle kind draws a box by
 // dragging, the Ellipse tool with Shift pressed after the press (Shift before it pans) draws a circle (a square box) while the slide is zoomed, the Arrow
 // tool draws an arrow with its ends inside its box; a shape dragged with the Cursor moves by the drag in pt;
@@ -59,12 +59,13 @@ async function tool(kind) {
 }
 
 check("the top row holds only Edit and View", (await page.locator('[data-chrome="mode"] [role="radio"]').count()) === 2, `${await page.locator('[data-chrome="mode"] [role="radio"]').count()} radios`);
+const slideBefore = await page.locator("main .folio-slide").boundingBox();
 await page.getByRole("radio", { name: "Shape", exact: true }).click();
-const drawer = await (async () => {
-  const [pop, sheet] = [await popover.boundingBox(), await page.locator("main .folio-slide").boundingBox()];
-  return pop && sheet && pop.y + 1 >= sheet.y + sheet.height ? { pop, sheet } : null;
-})();
-check("the Shape tool opens its drawer below the slide, headed Next shape", !!drawer && (await popover.innerText()).startsWith("Next shape"), JSON.stringify(drawer));
+await until(() => popover.getAttribute("data-side"));
+const slideAfter = await page.locator("main .folio-slide").boundingBox();
+const panel = await popover.boundingBox();
+check("the Shape tool opens its floating panel beside the tool, headed Next shape", !!panel && (await popover.innerText()).startsWith("Next shape") && panel.x >= 0 && panel.y >= 0 && panel.x + panel.width <= 1440 && panel.y + panel.height <= 900, JSON.stringify(panel));
+check("the panel does not resize the slide", slideBefore.width === slideAfter.width && slideBefore.height === slideAfter.height, JSON.stringify({ slideBefore, slideAfter }));
 await popover.getByRole("button", { name: "Fill: blue", exact: true }).click();
 
 await tool("Rectangle");
