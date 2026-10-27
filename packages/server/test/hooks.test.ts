@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findPython } from "../src/hooks/findpython.js";
@@ -65,6 +65,8 @@ describe("hookStamp", () => {
     const hook = { name: "h", version: 1, dir } as LoadedHook;
     const before = hookStamp(hook).hash;
     writeFileSync(join(dir, "lib", "helper.py"), "x = 2\n");
+    const later = new Date(Date.now() + 2000);
+    utimesSync(join(dir, "lib", "helper.py"), later, later);
     expect(hookStamp(hook).hash).not.toBe(before);
   });
 });
