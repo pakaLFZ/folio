@@ -19,7 +19,7 @@ function workspace(): string {
   const deck = join(root, "decks/talk");
   mkdirSync(join(deck, "slides"), { recursive: true });
   writeFileSync(join(deck, "deck.json"), JSON.stringify({ id: DECK_ID, title: "Talk", template: "nus-icl@2", order: ["s001"] }));
-  writeFileSync(join(deck, "slides/s001.json"), JSON.stringify(makeSlideSpec("title", { title: "First" })));
+  writeFileSync(join(deck, "slides/s001.json"), JSON.stringify(makeSlideSpec("title", { title: "Intro" })));
   return root;
 }
 
@@ -33,12 +33,19 @@ describe("handlers", () => {
     expect(result.decks[0]).toMatchObject({ token: deckToken(DECK_ID), title: "Talk", slides: 1 });
   });
 
-  it("list_slides mirrors folio slide list", async () => {
+  it("list_slides mirrors folio slide list with warnings by severity", async () => {
     const root = workspace();
-    const result = (await HANDLERS.list_slides({ workspace: root, deck: "talk" })) as { slides: { id: string; layout: string; title: string; warnings: number }[] };
+    const result = (await HANDLERS.list_slides({ workspace: root, deck: "talk" })) as { slides: { id: string; layout: string; title: string; warnings: { error: number; warning: number; note: number } }[] };
     expect(result.slides).toHaveLength(1);
-    expect(result.slides[0]).toMatchObject({ id: "s001", layout: "title", title: "First" });
-    expect(result.slides[0]!.warnings).toEqual(expect.any(Number));
+    expect(result.slides[0]).toMatchObject({ id: "s001", layout: "title", title: "Intro", warnings: { error: 0, warning: 0, note: 0 } });
+  });
+
+  it("list_slides counts a note as a note, not a warning", async () => {
+    const root = workspace();
+    writeFileSync(join(deckDir(root), "slides/s002.json"), JSON.stringify(makeSlideSpec("title", { title: "Closing" })));
+    const result = (await HANDLERS.list_slides({ workspace: root, deck: "talk" })) as { slides: { id: string; warnings: { error: number; warning: number; note: number } }[] };
+    expect(result.slides.map((s) => s.id)).toEqual(["s001", "s002"]);
+    expect(result.slides[1]).toMatchObject({ warnings: { error: 0, warning: 0, note: 1 } });
   });
 
   it("read_slide returns the spec and rev, and a missing slide is a refusal", async () => {

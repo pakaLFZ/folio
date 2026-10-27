@@ -38,7 +38,7 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "list_slides",
-    description: "Mirrors `folio slide list <deck>`: id, layout, title and active warning count of every slide, in presentation order.",
+    description: "Mirrors `folio slide list <deck>`: id, layout, title and the active warning summary {error, warning, note} of every slide, in presentation order.",
     inputSchema: schema(["deck"], { ...deckRef }),
   },
   {
