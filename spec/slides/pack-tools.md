@@ -163,11 +163,15 @@ pointing to `folio pack guide`.
   folder (or a git URL) and installs it into the workspace's
   `templates/<name>/`, moving a replaced pack to `templates/.archive/`. The
   workspace is the one named by `--into WORKSPACE`, else the one around the
-  current folder. A workspace folder without a `folio.toml` gets the minimal
-  one written first (`[workspace] decks="decks" templates="templates"`, the
-  same file `init-deck` and `deck import` write), so the next command finds
-  the pack under `templates/`, not somewhere else; the success line names the
-  workspace it wrote into.
+  current folder. With `--into`, a workspace folder without a `folio.toml`
+  gets the minimal one written first (`[workspace] decks="decks"
+  templates="templates"`, the same file `init-deck` and `deck import` write),
+  so the next command finds the pack under `templates/`, not somewhere else;
+  the success line names the workspace it wrote into. Without `--into`, the
+  command never writes a new workspace: it refuses with
+  `no folio workspace here and no --into given; … --into <dir>` unless the
+  current folder is already inside a workspace (the user is 2026-10-28:
+  silently making a workspace in the cwd was the footgun).
 
 ### Merge
 

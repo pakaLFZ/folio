@@ -9,7 +9,7 @@ import { basename, extname, join, resolve } from "node:path";
 import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { commentLink, commentTurn, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
-import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, type DeckStore } from "@folio/server";
+import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, staleWebBuild, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { draftNotes } from "./draftnotes.js";
 import { startHeadless } from "./headless.js";
@@ -157,18 +157,27 @@ async function claimNextCommand(worker: string): Promise<number> {
   return 0;
 }
 
-/** Reply without a server: write the files, then render screenshots headless. */
+/** Reply without a server: write the files, then render screenshots headless when the slide changed. */
 async function replyLocally(app: FolioApp, store: DeckStore, cid: string, worker: string, text: string, answered: boolean, files: string[]): Promise<FolioComment> {
+  const comments = attachServices(app, false).comments;
+  const before = readComment(store, cid)!.thread.length;
+  const needsShots = comments.replyNeedsShots(store, cid);
+  // A reply that only appends text never needs the web build unless the slide
+  // changed, in which case a fresh before/after pair is wanted. When the web
+  // app is not built (or is stale) the pair is deferred, not the reply.
+  if (!needsShots || staleWebBuild()) {
+    if (needsShots) process.stdout.write(`screenshot will be taken later (the web app is not built; run pnpm build:web or folio comment reshoot when it is)
+`);
+    return comments.reply(store, cid, worker, text, answered, files.map((f) => stageLocalFile(store, resolve(f), mediaType(f)).id));
+  }
   const headless = await startHeadless(app.config.root, (a) => attachServices(a, false).routes);
   try {
-    const comments = attachServices(headless.app, false).comments;
     const local = headless.app.workspace.findDeck(store.dir)!;
+    const localComments = attachServices(headless.app, false).comments;
     const shots = new PlaywrightShots(() => headless.base);
-    comments.shots = shots;
-    const before = readComment(local, cid)!.thread.length;
-    const uploads = files.map((f) => stageLocalFile(local, resolve(f), mediaType(f)).id);
-    const result = comments.reply(local, cid, worker, text, answered, uploads);
-    await comments.attachShots(local, cid, before);
+    localComments.shots = shots;
+    const result = localComments.reply(local, cid, worker, text, answered, files.map((f) => stageLocalFile(local, resolve(f), mediaType(f)).id));
+    await localComments.attachShots(local, cid, before);
     await shots.close();
     return readComment(local, cid) ?? result;
   } finally {

@@ -135,6 +135,20 @@ export class CommentService {
   }
 
   /**
+   * Whether the next reply should add a new screenshot pair: the slide
+   * changed since the last thread message that recorded its revision.
+   *
+   * @returns true when a reply would want a fresh before/after pair.
+   */
+  replyNeedsShots(store: DeckStore, cid: string): boolean {
+    const comment = readComment(store, cid);
+    if (!comment) return false;
+    const rev = store.readSlide(comment.slide)?.rev ?? "";
+    const lastRev = [...comment.thread].reverse().find((m) => m.slideRev)?.slideRev ?? comment.slideRev;
+    return rev !== "" && rev !== lastRev;
+  }
+
+  /**
    * Add a message to a thread.
    *
    * @param answered - a worker says the work is done: status becomes `answered`.
@@ -146,7 +160,7 @@ export class CommentService {
     const comment = readComment(store, cid);
     if (!comment) throw new Error(`no comment ${cid}`);
     const rev = store.readSlide(comment.slide)?.rev ?? "";
-    const lastRev = [...comment.thread].reverse().find((m) => m.slideRev)?.slideRev ?? comment.slideRev;
+    const needsShots = this.replyNeedsShots(store, cid);
     const attachments = claimUploads(store, cid, uploads);
     comment.thread.push({ author, at: new Date().toISOString(), text, slideRev: rev, ...(attachments.length ? { attachments } : {}), ...(question ? { question } : {}) });
     comment.followers = withFollower(comment.followers ?? [comment.thread[0]!.author], author);
@@ -156,7 +170,7 @@ export class CommentService {
     comment.updatedAt = new Date().toISOString();
     writeComment(store, comment);
     this.changed(store, comment);
-    if (rev && rev !== lastRev) void this.attachShots(store, cid, comment.thread.length - 1);
+    if (needsShots) void this.attachShots(store, cid, comment.thread.length - 1);
     return comment;
   }
 

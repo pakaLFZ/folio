@@ -68,7 +68,7 @@ export async function exportDeckCommand(args: string[]): Promise<number> {
   const path = writeZip(bytes, manifest.deck.folder, values.out, values.dir);
   const say = [
     `wrote ${path}: ${manifest.slides.length} slides, pack ${manifest.pack.name}@${manifest.pack.version}, ${Object.keys(manifest.files).length} files with their sha256${pdf ? `, ${manifest.options.pdf}` : ""}`,
-    `${manifest.warnings.length} warnings at export time${options.comments ? "; comments included" : ""}${options.cache ? "" : "; no hook cache: hooks run again on import"}`,
+    `${manifest.warnings.length} findings at export time${options.comments ? "; comments included" : ""}${options.cache ? "" : "; no hook cache: hooks run again on import"}`,
     ...manifest.notes.map((n) => `note: ${n}`),
     `open it elsewhere: folio deck import ${basename(path)}`,
   ];
