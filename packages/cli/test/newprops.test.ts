@@ -62,7 +62,7 @@ describe("folio new --props", () => {
     const run = spawnSync(process.execPath, [bin, "new", "decks/talk", "--template", "title", "--props", "-"], { cwd: root, input: JSON.stringify({ title: "Part two", author: "A. B." }), encoding: "utf8" });
     expect(run.status, run.stderr).toBe(0);
     expect(props(root, "s003")).toEqual({ title: "Part two", author: "A. B." });
-  }, 30_000); // spawns the CLI: tsx's cold start alone can pass the 5 s default under a parallel run
+  }, 60_000); // spawns the CLI: tsx's cold start alone can pass the 5 s default under a parallel run
 
   it("refuses what folio patch refuses, and bad props or an unknown --after, writing nothing and taking no id", async () => {
     const root = workspace();

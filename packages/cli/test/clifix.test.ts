@@ -39,7 +39,7 @@ describe("folio <command> --help", () => {
     const run = folio(cwd, ["new"]);
     expect(run.status).toBe(2);
     expect(run.stderr).toContain("usage: folio new");
-  });
+  }, 60_000);
 });
 
 describe("folio init-deck writes folio.toml", () => {
@@ -54,7 +54,7 @@ describe("folio init-deck writes folio.toml", () => {
     const layouts = folio(root, ["layouts", "decks/talk"]);
     expect(layouts.status, layouts.stderr).toBe(0);
     expect(layouts.stdout).toContain("plain@1");
-  });
+  }, 60_000);
 
   it("reuses an existing folio.toml without rewriting it", () => {
     const root = mkdtempSync(join(tmpdir(), "folio-init-"));
@@ -63,5 +63,5 @@ describe("folio init-deck writes folio.toml", () => {
     const run = folio(root, ["init-deck", "decks/other", "--title", "Other"]);
     expect(run.status, run.stderr).toBe(0);
     expect(readFileSync(join(root, "folio.toml"), "utf8")).toBe(existing);
-  });
+  }, 60_000);
 });

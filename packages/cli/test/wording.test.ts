@@ -41,5 +41,5 @@ describe("help and export wording", () => {
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain("findings at export time");
     expect(run.stdout).not.toContain("warnings at export time");
-  });
+  }, 60_000);
 });

@@ -63,7 +63,7 @@ describe.skipIf(!python)("traced tables", () => {
     expect(pageTraces(store, ["s001"])[0]!.slots["table:a"]).toMatchObject({ hook: "p/upper@1", key: trace.key });
     service.close();
     await app.close();
-  });
+  }, 60_000);
 
   it("record a table file's hash when drawn, its source block, and whether it changed", async () => {
     const { root, deck } = workspaceDir();
@@ -120,5 +120,5 @@ describe.skipIf(!python)("traced tables", () => {
     expect(await until({ columns: ["gas"], rows: [["h2o"]] })).toEqual({ columns: ["gas"], rows: [["h2o"]] });
     service.close();
     await app.close();
-  }, 20_000);
+  }, 60_000);
 });

@@ -77,7 +77,7 @@ describe.skipIf(!python)("chem-subscripts, run as a spawned hook", () => {
     const { record, cached } = await run(chemDir, "CO2 and H2O at 300 K");
     expect(record.status).toBe("ok");
     expect(cached).toEqual({ input: "CO2 and H2O at 300 K", output: { text: "CO_{2} and H_{2}O at 300 K" } });
-  });
+  }, 60_000);
   it("records a failure and caches nothing", async () => {
     const dir = join(mkdtempSync(join(tmpdir(), "folio-hook-")), "broken");
     cpSync(chemDir, dir, { recursive: true });
@@ -85,5 +85,5 @@ describe.skipIf(!python)("chem-subscripts, run as a spawned hook", () => {
     const { record, cached } = await run(dir, "CO2");
     expect([record.status, record.exit, record.stderrTail.trim()]).toEqual(["exit", 1, "asked to fail"]);
     expect(cached).toBeNull();
-  });
+  }, 60_000);
 });
