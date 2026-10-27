@@ -78,6 +78,15 @@ export const TOOLS: ToolDefinition[] = [
     }),
   },
   {
+    name: "fits",
+    description: "Mirrors `folio fits <deck>/<id>`: render the slide headless once per layout of its pack and list, for each, whether its content fits with no FOLIO-OVF finding and how far over elsewhere. Read-only. Requires Chromium.",
+    inputSchema: schema(["deck", "slide"], {
+      ...deckRef,
+      slide: { type: "string", description: "The slide id, e.g. s001." },
+      timeout: { type: "number", description: "Seconds to wait for each render; default 60." },
+    }),
+  },
+  {
     name: "shot",
     description: "Mirrors `folio shot <deck>`: render each slide headless and return one base64 PNG per slide (default: every slide). Requires Chromium.",
     inputSchema: schema(["deck"], {

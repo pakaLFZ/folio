@@ -88,7 +88,7 @@ describe("overflowWarnings", () => {
   it("warns only past the limit", () => {
     const w = overflowWarnings(where, [{ slot: "note", lines: 5, overPt: 0 }, { slot: "caption", lines: 1, overPt: 0 }], limits, AT);
     expect(w.map((x) => x.code)).toEqual(["FOLIO-OVF-001"]);
-    expect(w[0]!.message).toBe("Slot note holds 5 lines at 14 pt; limit is 4.");
+    expect(w[0]!.message).toBe("Slot note holds 5 lines at 14 pt; limit is 4. Run folio fits d/s001 to see which layouts fit it.");
   });
   it("warns when a non-wrapping slot runs wide", () => {
     const w = overflowWarnings(where, [{ slot: "caption", lines: 1, overPt: 12.3 }], limits, AT);

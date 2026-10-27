@@ -65,8 +65,9 @@ export function warnIfStale(): void {
  * is laid out.
  *
  * @param slides - limit to these slide ids; all when omitted.
+ * @param layout - render the slides as if they used this layout, for `folio fits`.
  * @returns the open page and the measurements it published.
  */
-export function openPrint(headless: Headless, token: string, slides?: string[], timeoutMs = 60_000): Promise<{ page: Page; measured: Measured }> {
-  return openPrintPage(headless.browser, headless.base, token, slides, timeoutMs);
+export function openPrint(headless: Headless, token: string, slides?: string[], timeoutMs = 60_000, layout?: string): Promise<{ page: Page; measured: Measured }> {
+  return openPrintPage(headless.browser, headless.base, token, slides, timeoutMs, {}, false, layout);
 }
