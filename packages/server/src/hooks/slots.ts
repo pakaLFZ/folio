@@ -41,10 +41,11 @@ export function scriptHash(dir: string): string {
   return hashParts(parts);
 }
 
-/** The newest mtime of every file `scriptHash` hashes, so the stamp cache sees a change to a file in a nested folder too. */
+/** The newest mtime of every file `scriptHash` hashes and every folder holding them, so an edit, an added or a deleted file in a nested folder reaches the stamp cache. */
 function scriptMtime(dir: string): number {
   let newest = 0;
   const walk = (d: string) => {
+    newest = Math.max(newest, statSync(d).mtimeMs);
     for (const name of readdirSync(d).sort()) {
       if (name === "__pycache__" || name.startsWith(".")) continue;
       const full = join(d, name);
