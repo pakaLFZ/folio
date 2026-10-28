@@ -172,15 +172,65 @@ function useFocus() {
 function useDraft(store: DeckStore, token: string) {
   const [draft, setDraft] = useState<DraftState | null>(null);
   const dirty = useRef(false);
+  const draftRef = useRef<DraftState | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  draftRef.current = draft;
+
   useDraftRestore(token, setDraft, store);
+
+  // The draft save, shared by the debounced save and the close flush.
+  // `keepalive` keeps the request alive when the page is being hidden or
+  // closed, so a flush in `pagehide` is not cut short.
+  const save = useCallback(
+    (d: DraftState, keepalive: boolean) =>
+      void call(`${token}/drafts/${d.id}`, {
+        method: "PUT",
+        json: { ...d, uploads: d.uploads.map((u) => u.id), uploadsMeta: d.uploads },
+        ...(keepalive ? { keepalive: true } : {}),
+      }).catch(() => {}),
+    [token],
+  );
+
+  // Save a pending draft at once, clearing the debounce timer first.
+  const flush = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (!dirty.current || !draftRef.current) return;
+    dirty.current = false;
+    save(draftRef.current, true);
+  }, [save]);
+
   useEffect(() => {
     if (!draft || !dirty.current) return;
-    const t = setTimeout(() => {
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
       dirty.current = false;
-      void call(`${token}/drafts/${draft.id}`, { method: "PUT", json: { ...draft, uploads: draft.uploads.map((u) => u.id), uploadsMeta: draft.uploads } });
+      save(draft, false);
     }, 1000);
-    return () => clearTimeout(t);
-  }, [draft, token]);
+    return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [draft, save]);
+
+  // Flush the pending save when the tab is hidden or closed, so the last
+  // second of typing is not lost.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [flush]);
+
   const editDraft = useCallback(
     (update: (d: DraftState) => DraftState) => {
       dirty.current = true;
