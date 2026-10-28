@@ -9,7 +9,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { FolioComment } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
-import { shotsDir } from "./store.js";
+import { shotNames, shotsDir } from "./store.js";
 import type { ShotTaker } from "./service.js";
 
 type Browser = import("playwright").Browser;
@@ -54,7 +54,7 @@ export class PlaywrightShots implements ShotTaker {
       if (!box) return null;
       const dir = shotsDir(store, comment.id);
       mkdirSync(dir, { recursive: true });
-      const names = { slide: `shot-slide${tag}.png`, region: `shot-region${tag}.png` };
+      const names = shotNames(tag);
       await page.screenshot({ path: join(dir, names.slide), clip: box });
       await page.addStyleTag({ content: ".folio-shot-locator{display:none}" });
       const [x, y, w, h] = comment.region;
