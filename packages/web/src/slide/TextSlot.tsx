@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSPropert
 import { cssColor, fontFamilyOf, INK, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
-import { domToMarkup, markupToHtml, pasteMarkup } from "./markupDom";
+import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets } from "./markupDom";
 import { measureText, PX_PER_PT } from "./measure";
 import { BoxBackdrop } from "./BoxBackdrop";
 import { RichTextToolbar } from "./RichTextToolbar";
@@ -103,6 +103,10 @@ function textHookState(hooked: FigureState, raw: string): FigureState {
 function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, textRef: RefObject<HTMLDivElement | null>, boxRef: RefObject<HTMLDivElement | null>, ink: string, flowedPt?: number, onReach?: (pt: number) => void) {
   const env = useSlideEnv();
   const [editing, setEditing] = useState(false);
+  // True while the editable element holds the raw text's editing markup, so a
+  // focus that re-enters the slot never rewrites the DOM and destroys the
+  // selection a rich-text toolbar control just restored.
+  const editingHtml = useRef(false);
   const measure = () => {
     const el = textRef.current;
     markEmpty(el);
@@ -112,7 +116,10 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     onReach?.(el.hasAttribute("data-empty") ? 0 : (el.offsetTop + el.offsetHeight) / PX_PER_PT);
   };
   useLayoutEffect(() => {
-    if (!editing && textRef.current) textRef.current.innerHTML = markupToHtml(shown, env.pack.colors, ink);
+    if (!editing && textRef.current) {
+      textRef.current.innerHTML = markupToHtml(shown, env.pack.colors, ink);
+      editingHtml.current = false;
+    }
     measure();
   });
   const onDone = () => {
@@ -126,7 +133,18 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     onDone();
   };
   const onFocus = () => {
-    if (textRef.current) textRef.current.innerHTML = markupToHtml(raw, env.pack.colors, ink, true);
+    const el = textRef.current;
+    if (el && !editingHtml.current) {
+      // Switching into edit mode rewrites the displayed markup (a hook's
+      // output, rendered math, or an unescaped run) into the raw editable
+      // markup. Carry any selection across the rewrite as character offsets,
+      // so a toolbar control that restored its saved range right before this
+      // focus keeps working on it.
+      const offsets = selectedOffsets(el);
+      el.innerHTML = markupToHtml(raw, env.pack.colors, ink, true);
+      editingHtml.current = true;
+      if (offsets) restore(el, ...offsets);
+    }
     setEditing(true);
     env.onEditing?.(text.name);
     env.onSelectSlot?.(text.name);

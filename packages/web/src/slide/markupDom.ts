@@ -108,7 +108,7 @@ function offset(root: HTMLElement, node: Node, pos: number): number {
   return range.toString().length;
 }
 
-function restore(root: HTMLElement, from: number, to: number): void {
+export function restore(root: HTMLElement, from: number, to: number): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   let length = 0;
