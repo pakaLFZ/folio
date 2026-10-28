@@ -49,6 +49,17 @@ export function pointerToken(slot: string): string {
 }
 
 /**
+ * The JSON Pointer that addresses one slot of a slide, e.g.
+ * `/elements/s/props/body` for a slide whose root is `s`.
+ *
+ * @param spec - the slide, for its root key.
+ * @param slot - the slot name, RFC 6901-escaped.
+ */
+export function slotPointer(spec: SlideSpec, slot: string): string {
+  return `/elements/${pointerToken(spec.root)}/props/${pointerToken(slot)}`;
+}
+
+/**
  * The patch that sets one slot of a slide.
  *
  * @param spec - the slide, for its root key.
@@ -57,5 +68,5 @@ export function pointerToken(slot: string): string {
  * @returns a single `add` operation (add replaces an existing member).
  */
 export function setSlotOp(spec: SlideSpec, slot: string, value: unknown): PatchOp {
-  return { op: "add", path: `/elements/${pointerToken(spec.root)}/props/${pointerToken(slot)}`, value };
+  return { op: "add", path: slotPointer(spec, slot), value };
 }

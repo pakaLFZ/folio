@@ -98,6 +98,25 @@ describe("handlers", () => {
     })).rejects.toThrow(/"titel" is not a slot of layout title; its slots: title, author/);
   });
 
+  it("patch_slide accepts a slot name as a patch path (/slot and props.slot)", async () => {
+    const root = workspace();
+    const deck = new DeckStore(deckDir(root));
+    const before = deck.readSlide("s001")!;
+    const first = (await HANDLERS.patch_slide({
+      workspace: root, deck: "talk", slide: "s001", rev: before.rev,
+      ops: [{ op: "replace", path: "/title", value: "New" }],
+    })) as { id: string; rev: string };
+    expect(first.rev).not.toBe(before.rev);
+    expect(JSON.parse(readFileSync(join(deckDir(root), "slides/s001.json"), "utf8")).elements.s.props.title).toBe("New");
+
+    const record = deck.readSlide("s001")!;
+    await HANDLERS.patch_slide({
+      workspace: root, deck: "talk", slide: "s001", rev: record.rev,
+      ops: [{ op: "replace", path: "props.title", value: "Again" }],
+    });
+    expect(JSON.parse(readFileSync(join(deckDir(root), "slides/s001.json"), "utf8")).elements.s.props.title).toBe("Again");
+  });
+
   it("comments list, read and reply through the same service", async () => {
     const root = workspace();
     const app = new FolioApp(loadConfig(root));

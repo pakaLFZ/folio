@@ -59,7 +59,7 @@ export const TOOLS: ToolDefinition[] = [
   },
   {
     name: "patch_slide",
-    description: "Mirrors `folio patch <deck>/<id> patch.json [--rev R]`: apply an RFC 6902 JSON Patch to a slide, only if its revision still matches (409 otherwise).",
+    description: "Mirrors `folio patch <deck>/<id> patch.json [--rev R]`: apply an RFC 6902 JSON Patch to a slide, only if its revision still matches (409 otherwise). A patch path may be a slot name (`/body` or `props.body`, mapped to /elements/<root>/props/<slot>) or a raw slide-document path starting with /elements or /root.",
     inputSchema: schema(["deck", "slide", "ops"], {
       ...deckRef,
       slide: { type: "string", description: "The slide id." },

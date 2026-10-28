@@ -3,7 +3,7 @@
  * functions the CLI verb calls. They return values; a refusal is thrown and
  * the caller turns it into an `isError` result, never a stack trace.
  */
-import { makeSlideSpec, rankOf, summarize, type PatchOp } from "@folio/core";
+import { makeSlideSpec, rankOf, slotPointer, summarize, type PatchOp, type SlideSpec } from "@folio/core";
 import {
   CommentService, deckRow, listComments, manifestEntry, readComment, slideWriteGuard,
 } from "@folio/server";
@@ -20,6 +20,37 @@ function str(value: unknown): string {
 /** A props argument, or the empty object when it is not one. */
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * The slot a patch path names, or null when the path already addresses the
+ * slide document. `patch_slide` accepts the same slot names `new_slide`
+ * speaks: a leading `/slot-name` (`/body`) or `props.<slot>` (`props.body`),
+ * mapped to `/elements/<root>/props/<slot>` before the patch is applied. A
+ * path whose first token is the document key (`/root`, `/elements`) is a raw
+ * slide-document path and is left alone.
+ */
+function slotReference(path: string): string | null {
+  if (path.startsWith("props.")) return path.slice("props.".length) || null;
+  if (!path.startsWith("/")) return null;
+  const rest = path.slice(1);
+  const top = rest.split("/", 1)[0] ?? "";
+  if (top === "" || top === "root" || top === "elements") return null;
+  return rest;
+}
+
+/** Map every slot-name path (and `from`) in a patch to its slide-document path. */
+function patchSlotPaths(spec: SlideSpec, ops: PatchOp[]): PatchOp[] {
+  return ops.map((op) => {
+    const next = { ...op };
+    const slot = slotReference(op.path);
+    if (slot) next.path = slotPointer(spec, slot);
+    if (typeof next.from === "string") {
+      const from = slotReference(next.from);
+      if (from) next.from = slotPointer(spec, from);
+    }
+    return next;
+  });
 }
 
 /** `folio`'s deck list: every deck with its row, slide count and warning summary. */
@@ -85,10 +116,12 @@ async function patchSlide(args: Record<string, unknown>): Promise<unknown> {
   const deck = str(args.deck);
   const id = str(args.slide);
   const { workspace, store } = openDeck(deck, str(args.workspace));
-  if (!store.readSlide(id)) throw new Error(missingSlide(deck, id, store.slideIds()));
+  const record = store.readSlide(id);
+  if (!record) throw new Error(missingSlide(deck, id, store.slideIds()));
   const ops = args.ops;
   if (!Array.isArray(ops)) throw new Error("ops must be a JSON Patch array");
-  const result = await store.patchSlide(id, ops as PatchOp[], args.rev ? str(args.rev) : null, str(args.worker) || "mcp", slideWriteGuard(workspace.packOf(store)));
+  const patched = record.spec ? patchSlotPaths(record.spec, ops as PatchOp[]) : (ops as PatchOp[]);
+  const result = await store.patchSlide(id, patched, args.rev ? str(args.rev) : null, str(args.worker) || "mcp", slideWriteGuard(workspace.packOf(store)));
   if (!result.ok) throw new Error(`${result.status} ${result.reason}${result.current ? ` (current rev ${result.current.rev})` : ""}`);
   return { id, rev: result.rev };
 }

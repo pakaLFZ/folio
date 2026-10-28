@@ -45,6 +45,16 @@
   absent the current folder is used, exactly as `findWorkspace` walks up to a
   `folio.toml`. `read_slide` and `patch_slide` take `<deck>/<slide>` in one
   `deck`/`slide` pair, matching the CLI's `deck/slide` split.
+- **`patch_slide` accepts slot names as patch paths**, so an agent writes the
+  same names it gave `new_slide`. An op whose `path` (or `from`) is a slot
+  name is mapped to the slide-document path before the patch is applied: a
+  leading `/slot-name` (`/body`) or a `props.<slot>` (`props.body`) addresses
+  `/elements/<root>/props/<slot>`, with `<root>` the slide's `spec.root` and
+  the slot RFC 6901-escaped through `pointerToken`. A path that already starts
+  with `/elements` or `/root` is left as a slide-document path, so the raw
+  form keeps working. The mapping reuses `@folio/core`'s `slotPointer` (the
+  helper `setSlotOp` uses to build the same path); the handler then calls
+  `DeckStore.patchSlide` with the translated ops — never its own patch logic.
 - **`list_decks` and `list_slides` separate findings by severity, like the CLI**:
   each deck and each slide returns `warnings: { error, warning, note }` from
   `summarize` over its active findings — never one number that counts notes as
@@ -110,6 +120,8 @@
 
 `packages/mcp/` (name `@folio/mcp`, added to the root `tsconfig.json`
 references and the pnpm workspace), importing `@folio/core` and `@folio/server`.
+The slot-name-to-path helper `slotPointer` lives in `packages/core/src/patch.ts`
+beside `setSlotOp` and `pointerToken`.
 `spec/README.md`'s table gains an entry for this file.
 
 ## Checks
@@ -123,5 +135,8 @@ deck, missing pack, missing slide, missing comment and missing Chromium each
 name the missing thing and the fixing command), `handlers.test.ts`
 (`list_decks`, `list_slides`, `read_slide`, `new_slide`, `patch_slide`,
 `list_comments`, `read_comment`, `reply_comment` against a temporary workspace
-and deck; a refused `new_slide` writes nothing and names the allowed slots).
+and deck; a refused `new_slide` writes nothing and names the allowed slots; a
+`patch_slide` op path of `/slot` or `props.slot` patches the slot, while an
+`/elements/...` path stays raw). `core.test.ts` (or `patch.test.ts`) covers
+`slotPointer` and `setSlotOp` path building.
 The acceptance command is `pnpm typecheck && pnpm test` in this worktree.
