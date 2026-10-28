@@ -76,6 +76,42 @@ export function clampAxis(value: number, bound: number): number {
   return Math.min(bound, Math.max(-bound, value));
 }
 
+/** One event that can change whether Shift is held for panning. */
+export type ShiftEvent =
+  | { kind: "keydown"; typing: boolean }
+  | { kind: "keyup" }
+  | { kind: "blur" }
+  | { kind: "pointer"; shift: boolean; typing: boolean };
+
+/**
+ * Whether Shift is held for panning after `event`. A Shift keydown holds it
+ * (unless the caret is in a text slot or field, where Shift extends the
+ * selection); a Shift keyup or a window blur drops it; and any pointer move
+ * or press re-syncs it from the event's own `shiftKey`, so a spurious blur is
+ * corrected by the next mouse move and a missed keyup by the next move too.
+ */
+export function shiftHeld(held: boolean, event: ShiftEvent): boolean {
+  switch (event.kind) {
+    case "keydown":
+      return !event.typing;
+    case "keyup":
+    case "blur":
+      return false;
+    case "pointer":
+      return event.shift && !event.typing;
+  }
+}
+
+/**
+ * The pan cursor over the scene: `grabbing` while a pan drag is under way,
+ * `grab` while Shift is held over the single slide at 100% or above, and
+ * null otherwise — below 100% there is only the scrolling column, never a
+ * single slide to pan.
+ */
+export function grabCursor(dragging: boolean, zoom: number, shiftHeld: boolean): "grab" | "grabbing" | null {
+  return dragging ? "grabbing" : zoom >= 1 && shiftHeld ? "grab" : null;
+}
+
 /**
  * The index of the slide at a px offset `y` (relative to the column's own
  * top) inside a column of `count` uniformly spaced slides `pitch` px apart
