@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, StickyNote, X } from "lucide-react";
-import type { Pack } from "@folio/core";
+import { speakerNotes, type Pack } from "@folio/core";
 import { api } from "../api";
 import { boot, type SlideRecord } from "../boot";
 import { deckFileUrl, limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
@@ -16,7 +16,6 @@ import { installPackFonts } from "../slide/fonts";
 import { PX_PER_PT } from "../slide/measure";
 import { SlideView } from "../slide/SlideView";
 import { cn } from "../ui/cn";
-import { speakerNotes } from "./notes";
 
 const PAD = 48;
 const barButton = "inline-flex size-8 items-center justify-center rounded-control text-ink transition-colors duration-[120ms] hover:bg-whisper [&_svg]:size-4";

@@ -97,10 +97,16 @@ folio already writes (the `folio pdf` print page and the editable `folio pptx`).
 
 ## Status
 
-Spec only. No code has been written. The shared `speakerNotes` extraction,
-the pptx notes-slide parts, the `print=notes` print-page mode and the
-`--notes` flag / Download choice are all unbuilt. Awaiting Claude's decision
-on the scope below.
+Built. The shared `speakerNotes` extraction moved to `@folio/core` (the
+presenter, `folio pptx` and `folio pdf --notes` all import it; the web
+`present/notes.ts` and its test were removed). `folio pptx` writes a
+`notesSlide` part per slide with notes, a slide thumbnail, both-way
+relationships and a notes master, and sets the `x-folio-notes` header; a
+note-less deck has no notes parts, so its bytes are unchanged. `folio pdf
+--notes` and the Download menu's "PDF with notes" print the `print=notes`
+mode at the notes size (540 x 720 pt), one page per slide. The e2e check
+`e2e/export-pdf-notes.mjs` is written; it runs in the full suite on the PC,
+not on the login node.
 
 ## Where it lives
 

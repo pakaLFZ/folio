@@ -8,7 +8,7 @@ import { deckOr404 } from "./routes-deck.js";
 import { sendProblem, type Router } from "./httpkit.js";
 import { openPrintPage } from "./pdf.js";
 
-export interface PptxExport { bytes: Uint8Array; file: string; slides: number; approximations: string[]; drafts: string[] }
+export interface PptxExport { bytes: Uint8Array; file: string; slides: number; approximations: string[]; drafts: string[]; notes: number }
 
 type Locator = import("playwright").Locator;
 type SlotProps = Pack["layouts"][string]["slots"][string];
@@ -112,6 +112,16 @@ async function fillSlot(slot: RenderedSlot, target: Locator, spec: SlotProps, va
   }
 }
 
+/** Capture one full slide screenshot per slide, for the notes slide's thumbnail. */
+export async function slideThumbnails(page: import("playwright").Page, slides: DeckSlide[]): Promise<Record<string, Uint8Array>> {
+  const out: Record<string, Uint8Array> = {};
+  for (const slide of slides) {
+    const target = page.locator(`section[data-slide="${slide.id}"]`);
+    if (await target.count()) out[slide.id] = await target.screenshot({ animations: "disabled" });
+  }
+  return out;
+}
+
 /** Capture only slot content that needs browser rendering; these images never enter the workspace. */
 export async function renderedSlots(page: import("playwright").Page, pack: Pack, slides: DeckSlide[]): Promise<RenderedSlots> {
   const rendered: RenderedSlots = {};
@@ -150,8 +160,9 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
   try {
     const pack = themedPack(loaded.pack, store.deck.brand);
     const rendered = await renderedSlots(page, pack, slides);
-    const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered);
-    return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`) };
+    const thumbnails = await slideThumbnails(page, slides);
+    const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered, thumbnails);
+    return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`), notes: result.notes };
   } finally { await page.close(); }
 }
 
@@ -170,6 +181,7 @@ export function pptxRoutes(router: Router, app: FolioApp, exportPptx: (store: De
         "x-folio-slides": String(output.slides),
         "x-folio-approximations": String(output.approximations.length),
         "x-folio-drafts": String(output.drafts.length),
+        "x-folio-notes": String(output.notes),
       });
       res.end(output.bytes);
     } catch (error) { sendProblem(res, 500, "PowerPoint export failed", (error as Error).message.split("\n")[0]!); }

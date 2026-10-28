@@ -122,6 +122,33 @@ describe("deck PowerPoint writer", () => {
     if (style === "code") expect(result.approximations).toEqual([{ slide: "s003", slot: "block:a", reason: "rendered block" }]);
     else { expect(part).toContain('<a:r>'); expect(result.approximations).toEqual([]); }
   });
+  it("writes a notes slide with the plain note, rels pointing both ways, registered in content types", () => {
+    const slide = makeSlideSpec("note-figure", { note: "Hello **world**\nsecond line" });
+    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l3sAAAAASUVORK5CYII=", "base64"));
+    const result = writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }], {}, { s001: png });
+    const files = unzipSync(result.bytes);
+    expect(result.notes).toBe(1);
+    const notes = xml(files, "ppt/notesSlides/notesSlide1.xml");
+    expect(notes).toContain("<p:notes");
+    expect(notes).toContain("Hello world");
+    expect(notes).toContain("second line");
+    expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).toContain("notesSlide");
+    const notesRels = xml(files, "ppt/notesSlides/_rels/notesSlide1.xml.rels");
+    expect(notesRels).toContain("notesMaster");
+    expect(notesRels).toContain("../slides/slide1.xml");
+    expect(xml(files, "[Content_Types].xml")).toContain("notesMaster+xml");
+    expect(xml(files, "[Content_Types].xml")).toContain("notesSlide+xml");
+    expect(xml(files, "ppt/presentation.xml")).toContain("<p:notesMasterIdLst>");
+  });
+  it("leaves a note-less deck without any notes parts", () => {
+    const slide = makeSlideSpec("blank", { title: "T" });
+    const result = writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }]);
+    const files = unzipSync(result.bytes);
+    expect(result.notes).toBe(0);
+    expect(Object.keys(files).filter((p) => p.includes("notes"))).toEqual([]);
+    expect(xml(files, "ppt/presentation.xml")).not.toContain("notesMasterIdLst");
+    expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).not.toContain("notesSlide");
+  });
 });
 
 describe("htmlToMarkup", () => {

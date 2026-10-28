@@ -12,7 +12,7 @@
  * Until then `window.__FOLIO_PENDING__()` names what it is still waiting for.
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { fitProps, type FolioComment, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec } from "@folio/core";
+import { cssColor, fitProps, fontFamilyOf, speakerNotes, type FolioComment, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec, type TextStyle } from "@folio/core";
 import { api, call } from "../api";
 import { MarksLayer, RegionCorners } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
@@ -123,11 +123,19 @@ async function tablesLoaded(): Promise<void> {
  * @param props.figure - resolves figure slots, including hooked ones.
  * @param props.pending - hooked slots still drawing, which the page waits for.
  */
+const NOTES_W = 540;
+const NOTES_H = 720;
+
 export function PrintView({ figure, pending }: { figure: FigureResolver | null; pending: string[] }) {
   const pack = boot.pack!;
   const query = new URLSearchParams(location.search);
   const showDrafts = query.get("drafts") === "1";
   const fitLayout = query.get("layout");
+  const notes = query.get("print") === "notes";
+  const pageW = notes ? NOTES_W : pack.canvas.w;
+  const pageH = notes ? NOTES_H : pack.canvas.h;
+  const slideScale = notes ? NOTES_W / pack.canvas.w : 1;
+  const noteStyle = pack.roles.note ?? pack.roles.body;
   const slides = useAllSlides();
   const comment = useShotComment();
   const measured = useRef<Record<string, Record<string, MeasuredSlot>>>({});
@@ -138,7 +146,7 @@ export function PrintView({ figure, pending }: { figure: FigureResolver | null; 
   if (!slides || !fonts || !figure || comment === undefined) return null;
   return (
     <div className="folio-print">
-      <style>{`@page{size:${pack.canvas.w}pt ${pack.canvas.h}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pack.canvas.w}pt;height:${pack.canvas.h}pt;overflow:hidden}`}</style>
+      <style>{`@page{size:${pageW}pt ${pageH}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pageW}pt;height:${pageH}pt;overflow:hidden}`}</style>
       {slides.map((s) => {
         const spec = fitLayout ? fitSpecOf(s.spec, fitLayout) : s.spec;
         const layout = fitLayout ?? (s.spec ? (s.spec.elements[s.spec.root]?.type ?? null) : null);
@@ -157,11 +165,32 @@ export function PrintView({ figure, pending }: { figure: FigureResolver | null; 
         };
         return (
           <section key={s.id} className="folio-print-page" data-slide={s.id}>
-            <SlideView spec={spec} error={s.error} scale={1} env={env} overlay={comment && comment.slide === s.id ? <ShotOverlay canvas={pack.canvas} comment={comment} /> : undefined} />
+            <SlideView spec={spec} error={s.error} scale={slideScale} env={env} overlay={comment && comment.slide === s.id ? <ShotOverlay canvas={pack.canvas} comment={comment} /> : undefined} />
+            {notes && noteStyle ? <NotesArea text={speakerNotes(pack, s.spec).join("\n")} pack={pack} style={noteStyle} /> : null}
           </section>
         );
       })}
     </div>
+  );
+}
+
+/** The note text below a notes-page slide, styled by the pack's note role. */
+function NotesArea({ text, pack, style }: { text: string; pack: Pack; style: TextStyle }) {
+  const ink = "#000000";
+  return (
+    <div style={{
+      fontFamily: fontFamilyOf(pack, style),
+      fontSize: `${style.size}pt`,
+      lineHeight: style.lineHeight,
+      fontWeight: style.weight,
+      fontStyle: style.italic ? "italic" : "normal",
+      color: style.color ? cssColor(style.color, pack.colors, ink) : ink,
+      textAlign: style.align,
+      textTransform: style.transform === "uppercase" ? "uppercase" : "none",
+      whiteSpace: "pre-wrap",
+      wordBreak: "break-word",
+      paddingTop: "14pt",
+    }}>{text}</div>
   );
 }
 

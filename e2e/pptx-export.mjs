@@ -23,7 +23,7 @@ try {
   await page.goto(`${server.base}/${server.token("example-b")}/`, { waitUntil: "load" });
   const trigger = page.getByRole("button", { name: "Download", exact: true });
   await trigger.click();
-  check("the menu offers PDF, PowerPoint and the folio deck in that order", JSON.stringify(await page.getByRole("menuitem").allTextContents()) === JSON.stringify(["PDF", "PowerPoint (.pptx)", "Folio deck (.folio.zip)"]), (await page.getByRole("menuitem").allTextContents()).join(", "));
+  check("the menu offers PDF, PowerPoint, the folio deck and PDF with notes in that order", JSON.stringify(await page.getByRole("menuitem").allTextContents()) === JSON.stringify(["PDF", "PowerPoint (.pptx)", "Folio deck (.folio.zip)", "PDF with notes"]), (await page.getByRole("menuitem").allTextContents()).join(", "));
   await page.keyboard.press("Escape");
   check("Escape closes the menu", await page.getByRole("menuitem", { name: "PDF", exact: true }).count() === 0);
   await trigger.click();
