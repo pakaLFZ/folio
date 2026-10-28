@@ -158,8 +158,29 @@ export class DeckStore {
       this.set((s) => {
         const at = s.manifest.findIndex((e) => e.id === change.id);
         const manifest = s.manifest.filter((e) => e.id !== change.id);
-        const current = s.current === change.id ? (manifest[Math.min(at, manifest.length - 1)]?.id ?? null) : s.current;
-        return { ...s, manifest, current };
+        const wasCurrent = s.current === change.id;
+        const current = wasCurrent ? (manifest[Math.min(at, manifest.length - 1)]?.id ?? null) : s.current;
+        const { [change.id]: _slide, ...slides } = s.slides;
+        const { [change.id]: _conflict, ...conflicts } = s.conflicts;
+        let renderErrors = s.renderErrors;
+        if (renderErrors) {
+          const { [change.id]: _error, ...rest } = renderErrors;
+          renderErrors = rest;
+        }
+        return {
+          ...s,
+          manifest,
+          current,
+          slides,
+          conflicts,
+          renderErrors,
+          selectedSlot: wasCurrent ? null : s.selectedSlot,
+          selection: {
+            ids: s.selection.ids.filter((id) => id !== change.id),
+            anchor: s.selection.anchor === change.id ? null : s.selection.anchor,
+            head: s.selection.head === change.id ? null : s.selection.head,
+          },
+        };
       });
       return;
     }
