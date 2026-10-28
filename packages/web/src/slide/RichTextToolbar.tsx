@@ -3,22 +3,23 @@ import { createPortal } from 'react-dom';
 import { Toolbar } from 'radix-ui';
 import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered } from 'lucide-react';
 import { cssColor, type Pack, type Run } from '@folio/core';
-import { domToMarkup, selectedOffsets, styleSelection } from './markupDom';
+import { domToMarkup, restore, selectedOffsets, styleSelection } from './markupDom';
 import { currentSelectionStyle, type SelectionStyle } from './characterFormatting';
 import { listSelectionKind, toggleList } from './listEditing';
 import { toolbarPlace } from './toolbarPlace';
 
-interface Place { x: number; y: number; above: boolean; range: Range; style: SelectionStyle }
+interface Place { x: number; y: number; above: boolean; offsets: [number, number]; style: SelectionStyle }
 type Field = keyof Pick<Run, 'bold' | 'italic' | 'underline' | 'strike' | 'script' | 'size' | 'color' | 'highlight' | 'font'>;
 
 function placeOf(root: HTMLElement, size: number, color?: string, font?: string): Place | null {
-  if (!selectedOffsets(root)) return null;
+  const offsets = selectedOffsets(root);
+  if (!offsets) return null;
   const sel = getSelection();
   if (!sel?.rangeCount) return null;
   const range = sel.getRangeAt(0).cloneRange();
   const place = toolbarPlace(Array.from(range.getClientRects()), innerWidth);
   if (!place) return null;
-  return { ...place, range, style: currentSelectionStyle(root, size, color, font)! };
+  return { ...place, offsets, style: currentSelectionStyle(root, size, color, font)! };
 }
 
 const iconClass = 'size-[28px] rounded-control flex items-center justify-center hover:bg-whisper focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
@@ -71,9 +72,11 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, onC
   const apply = (field: Field | 'clear', value?: string | number | boolean) => {
     const el = root.current;
     if (!el || !place) return;
-    const sel = getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(place.range);
+    // Restore the saved selection by character offset, not by the DOM Range
+    // it was captured as: a previous apply rewrote innerHTML, detaching the
+    // Range's boundary nodes, so a Range restore would fail and the change
+    // would be dropped. Offsets re-resolve against the current DOM.
+    restore(el, ...place.offsets);
     if (styleSelection(el, runChange(field, value, currentSelectionStyle(el, size, color, font)!), pack.colors)) onChange(domToMarkup(el));
     // Keep the toolbar open while its own control has focus: the document
     // selection may be briefly out of the slot during the edit, and a null
@@ -84,9 +87,7 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, onC
   const onList = (kind: 'bullet' | 'number') => {
     const el = root.current;
     if (!el || !place) return;
-    const sel = getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(place.range);
+    restore(el, ...place.offsets);
     if (toggleList(el, kind)) onChange(domToMarkup(el));
     const next = placeOf(el, size, color, font);
     if (next) setPlace(next);
