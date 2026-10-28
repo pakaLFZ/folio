@@ -141,9 +141,14 @@ export class DeckStore {
     else if (message.type === "file") this.applyFile(String(data.path), typeof data.v === "string" ? data.v : null);
   }
 
-  /** A deck file changed: it takes its new content version; a gone one takes a version no cached copy has. */
+  /**
+   * A deck file changed: it takes its new content version; a gone one takes a
+   * version no cached copy has. Comment files are versioned like every other
+   * deck file, so a comment asset read through `fileUrl` can never be served
+   * stale from the browser cache.
+   */
   private applyFile(path: string, version: string | null): void {
-    if (path.startsWith("comments/") || this.state.files?.[path] === version) return;
+    if (this.state.files?.[path] === version) return;
     this.set((s) => ({ ...s, files: { ...s.files, [path]: version ?? `gone-${Date.now().toString(36)}` } }));
   }
 
@@ -158,8 +163,29 @@ export class DeckStore {
       this.set((s) => {
         const at = s.manifest.findIndex((e) => e.id === change.id);
         const manifest = s.manifest.filter((e) => e.id !== change.id);
-        const current = s.current === change.id ? (manifest[Math.min(at, manifest.length - 1)]?.id ?? null) : s.current;
-        return { ...s, manifest, current };
+        const wasCurrent = s.current === change.id;
+        const current = wasCurrent ? (manifest[Math.min(at, manifest.length - 1)]?.id ?? null) : s.current;
+        const { [change.id]: _slide, ...slides } = s.slides;
+        const { [change.id]: _conflict, ...conflicts } = s.conflicts;
+        let renderErrors = s.renderErrors;
+        if (renderErrors) {
+          const { [change.id]: _error, ...rest } = renderErrors;
+          renderErrors = rest;
+        }
+        return {
+          ...s,
+          manifest,
+          current,
+          slides,
+          conflicts,
+          renderErrors,
+          selectedSlot: wasCurrent ? null : s.selectedSlot,
+          selection: {
+            ids: s.selection.ids.filter((id) => id !== change.id),
+            anchor: s.selection.anchor === change.id ? null : s.selection.anchor,
+            head: s.selection.head === change.id ? null : s.selection.head,
+          },
+        };
       });
       return;
     }

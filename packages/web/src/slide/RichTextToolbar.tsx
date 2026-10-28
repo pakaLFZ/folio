@@ -2,14 +2,13 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar } from 'radix-ui';
 import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered } from 'lucide-react';
-import { cssColor, type Pack, type Run } from '@folio/core';
+import { cssColor, type Pack } from '@folio/core';
 import { domToMarkup, restore, selectedOffsets, styleSelection } from './markupDom';
-import { currentSelectionStyle, type SelectionStyle } from './characterFormatting';
+import { currentSelectionStyle, runChange, type Field, type SelectionStyle } from './characterFormatting';
 import { listSelectionKind, toggleList } from './listEditing';
 import { toolbarPlace } from './toolbarPlace';
 
 interface Place { x: number; y: number; above: boolean; offsets: [number, number]; style: SelectionStyle }
-type Field = keyof Pick<Run, 'bold' | 'italic' | 'underline' | 'strike' | 'script' | 'size' | 'color' | 'highlight' | 'font'>;
 
 function placeOf(root: HTMLElement, size: number, color?: string, font?: string): Place | null {
   const offsets = selectedOffsets(root);
@@ -24,13 +23,6 @@ function placeOf(root: HTMLElement, size: number, color?: string, font?: string)
 
 const iconClass = 'size-[28px] rounded-control flex items-center justify-center hover:bg-whisper focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
 const controlClass = 'h-[28px] rounded-control border border-line bg-transparent px-1 text-[11px]';
-
-function runChange(field: Field | 'clear', value: string | number | boolean | undefined, current: SelectionStyle): Partial<Run> {
-  if (field === 'clear') return { bold: false, italic: false, underline: false, strike: false, script: 'none', size: undefined, color: undefined, font: undefined, highlight: undefined };
-  if (field === 'script') return { script: current[value as 'sub' | 'sup'] ? 'none' : value as Run['script'] };
-  if (typeof value === 'boolean') return { [field]: !current[field as 'bold'] };
-  return { [field]: value };
-}
 
 function Controls({ pack, style, apply, listKind, onList }: { pack: Pack; style: SelectionStyle; apply: (field: Field | 'clear', value?: string | number | boolean) => void; listKind: string | null; onList?: (kind: 'bullet' | 'number') => void }) {
   const colors = Object.keys(pack.colors);

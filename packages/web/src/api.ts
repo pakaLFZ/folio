@@ -53,7 +53,9 @@ async function downloadFile(path: string, fallback: string): Promise<{ file: str
   a.href = url;
   a.download = file;
   a.click();
-  URL.revokeObjectURL(url);
+  // Revoke after the download has begun: Firefox can cancel a download when
+  // the object URL is revoked in the same tick as the click.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   return { file, warnings, stale, approximations };
 }
 
