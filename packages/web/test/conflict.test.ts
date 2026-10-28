@@ -10,7 +10,8 @@ const h = vi.hoisted(() => {
   }
   const apiSlide = vi.fn();
   const apiPatch = vi.fn();
-  return { ApiError, apiSlide, apiPatch };
+  const apiHistory = vi.fn();
+  return { ApiError, apiSlide, apiPatch, apiHistory };
 });
 
 vi.mock("../src/api", () => ({
@@ -20,7 +21,7 @@ vi.mock("../src/api", () => ({
     slide: (...args: unknown[]) => h.apiSlide(...args),
     manifest: vi.fn(),
     deckPack: vi.fn(),
-    history: vi.fn(),
+    history: (...args: unknown[]) => h.apiHistory(...args),
   },
 }));
 
@@ -37,7 +38,7 @@ function store(rev: string, props: Record<string, unknown>): DeckStore {
   });
 }
 
-beforeEach(() => { h.apiSlide.mockReset(); h.apiPatch.mockReset(); });
+beforeEach(() => { h.apiSlide.mockReset(); h.apiPatch.mockReset(); h.apiHistory.mockReset(); });
 
 describe("deck store commit conflict", () => {
   it("re-applies (no conflict) when a worker changed a different slot", async () => {
@@ -84,6 +85,21 @@ describe("deck store commit conflict", () => {
     await s.commit("s001", "caption", "Uptake of **CO_{2}** is shown by the user again");
     expect(s.get().conflicts["s001"]).toBeUndefined();
     expect(h.apiPatch).toHaveBeenCalledTimes(2);
+  });
+
+  it("surfaces a refused undo as a one-line status", async () => {
+    const s = store("r1", { title: "x" });
+    h.apiHistory.mockRejectedValueOnce(new h.ApiError(409, { title: "History refused", detail: "slides/s001.json changed since this operation" }));
+    await s.historyStep("undo");
+    expect(s.get().notice?.text).toBe("undo refused: the slide changed while you worked.");
+    expect(s.get().notice?.tone).toBe("error");
+  });
+
+  it("leaves a nothing-to-undo reply silent", async () => {
+    const s = store("r1", { title: "x" });
+    h.apiHistory.mockRejectedValueOnce(new h.ApiError(409, { title: "History refused", detail: "nothing to undo by user" }));
+    await s.historyStep("undo");
+    expect(s.get().notice).toBeNull();
   });
 });
 
