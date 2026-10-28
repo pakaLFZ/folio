@@ -230,11 +230,10 @@ export function ToolPopover({ label, kind, title, name, onClose, anchor, childre
   const [place, setPlace] = useState<Placement | null>(null);
 
   useLayoutEffect(() => {
-    let raf = 0;
+    const panel = panelRef.current;
+    const button = anchor.current;
+    if (!panel || !button) return;
     const measure = () => {
-      const panel = panelRef.current;
-      const button = anchor.current;
-      if (!panel || !button) return;
       const b = button.getBoundingClientRect();
       const p = panel.getBoundingClientRect();
       if (b.width < 1 || b.height < 1 || p.width < 1 || p.height < 1) return;
@@ -251,12 +250,29 @@ export function ToolPopover({ label, kind, title, name, onClose, anchor, childre
       setPlace((cur) => (cur && cur.left === left && cur.top === top && cur.side === next.side ? cur : { left, top, side: next.side }));
     };
     measure();
-    const loop = () => {
-      measure();
-      raf = requestAnimationFrame(loop);
+    // Re-measure only when one of the boxes moves, never on a per-frame loop:
+    // the panel's and button's sizes (ResizeObserver), the selected slot's
+    // place (IntersectionObserver tracks its transformed box, so zoom, pan and
+    // moves count), a viewport resize, or any scroll — the scene fires a
+    // scroll event when the slide pans.
+    const ro = new ResizeObserver(measure);
+    ro.observe(panel);
+    ro.observe(button);
+    const avoidEl = name ? (document.querySelector(`main .folio-slide [data-slot="${CSS.escape(name)}"]`) as HTMLElement | null) : null;
+    if (avoidEl) ro.observe(avoidEl);
+    let io: IntersectionObserver | null = null;
+    if (avoidEl) {
+      io = new IntersectionObserver(measure, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+      io.observe(avoidEl);
+    }
+    addEventListener("resize", measure);
+    addEventListener("scroll", measure, true);
+    return () => {
+      ro.disconnect();
+      io?.disconnect();
+      removeEventListener("resize", measure);
+      removeEventListener("scroll", measure, true);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
   }, [name, anchor]);
 
   return (
