@@ -104,7 +104,13 @@ await settle(page);
 const seBefore = await seHandle().boundingBox();
 const slideScale = (await page.locator("main .folio-slide").boundingBox()).width / canvas.w;
 await page.keyboard.press("Shift+ArrowRight");
-const nudged = await until(() => (near(slots()["shape:a"]?.box, [tenth(movedBox[0] + 10), movedBox[1], movedBox[2], movedBox[3]], 0.05) ? true : null));
+// A move/nudge must never change size: the nudge adds 10 pt to x only, so the box's w and h stay exactly
+// those of the moved box and its x/y land at 0.1 pt precision (the model's own rounding).
+const nudged = await until(() => {
+  const box = slots()["shape:a"]?.box;
+  if (!box) return null;
+  return box[2] === movedBox[2] && box[3] === movedBox[3] && near([box[0], box[1]], [tenth(movedBox[0] + 10), movedBox[1]], 0.1) ? true : null;
+});
 check("Shift+ArrowRight nudges the selected shape 10 pt and keeps the slide", !!nudged && new URL(page.url()).searchParams.get("slide") === "s001", JSON.stringify(slots()["shape:a"]?.box));
 
 // The se handle takes the pointer beyond its corner (handle.x, handle.y) and a resize follows the pointer's travel, so the drag carries the corner by target - corner. Wait for the handle to move ~10 pt after the nudge (no fixed sleep).
