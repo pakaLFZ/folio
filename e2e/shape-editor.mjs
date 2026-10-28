@@ -22,6 +22,7 @@ folio("new", "decks/pitch", "--template", "canvas");
 const props = () => JSON.parse(readFileSync(join(root, "decks/pitch/slides/s001.json"), "utf8")).elements.s.props;
 const slots = () => props().overrides?.slots ?? {};
 const near = (got, want, tol = 1.5) => Array.isArray(got) && got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) <= tol);
+const tenth = (v) => Math.round(v * 10) / 10;
 
 const server = await start(root);
 const token = server.token("pitch");
@@ -96,12 +97,21 @@ check("Escape deselects the shape and the popover closes", (await popover.count(
 await drag([200, 150], [240, 190]);
 const movedBox = await until(() => (near(slots()["shape:a"]?.box, [before[0] + 40, before[1] + 40, before[2], before[3]]) ? slots()["shape:a"].box : null));
 check("dragging a shape with the Cursor moves it by the drag, in pt", !!movedBox, JSON.stringify(slots()["shape:a"]?.box));
+// The se handle is read before the nudge so the check can wait for the overlay to move after it: the nudge is
+// on disk before the overlay re-renders, so reading the handle at once could press the old place (test race).
+const seHandle = () => page.locator('[data-shape-selected="shape:a"] [data-shape-handle="se"]');
+await settle(page);
+const seBefore = await seHandle().boundingBox();
+const slideScale = (await page.locator("main .folio-slide").boundingBox()).width / canvas.w;
 await page.keyboard.press("Shift+ArrowRight");
-const nudged = await until(() => (near(slots()["shape:a"]?.box, [before[0] + 50, before[1] + 40, before[2], before[3]], 0.2) ? true : null));
+const nudged = await until(() => (near(slots()["shape:a"]?.box, [tenth(movedBox[0] + 10), movedBox[1], movedBox[2], movedBox[3]], 0.05) ? true : null));
 check("Shift+ArrowRight nudges the selected shape 10 pt and keeps the slide", !!nudged && new URL(page.url()).searchParams.get("slide") === "s001", JSON.stringify(slots()["shape:a"]?.box));
 
-// The se handle takes the pointer beyond its corner (handle.x, handle.y) and a resize follows the pointer's travel, so the drag carries the corner by target - corner.
-const handle = await page.locator('[data-shape-selected="shape:a"] [data-shape-handle="se"]').boundingBox();
+// The se handle takes the pointer beyond its corner (handle.x, handle.y) and a resize follows the pointer's travel, so the drag carries the corner by target - corner. Wait for the handle to move ~10 pt after the nudge (no fixed sleep).
+const handle = await until(async () => {
+  const h = await seHandle().boundingBox();
+  return h && h.x - seBefore.x >= 10 * slideScale - 0.5 ? h : null;
+});
 const grip = [handle.x + handle.width / 2, handle.y + handle.height / 2];
 await page.mouse.move(grip[0], grip[1]);
 await page.mouse.down();
