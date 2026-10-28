@@ -204,7 +204,6 @@ function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown
     toggleScript(e.shiftKey ? "SUP" : "SUB");
   } else if (mod && ["b", "i", "u"].includes(e.key.toLowerCase())) {
     e.preventDefault();
-    document.execCommand(({ b: "bold", i: "italic", u: "underline" } as Record<string, string>)[e.key.toLowerCase()]!);
   } else if (mod && e.shiftKey && (e.key === ">" || e.key === "<")) {
     e.preventDefault();
   } else if (!text.style.wrap && e.key === "Enter") e.preventDefault();
@@ -213,9 +212,10 @@ function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown
 
 
 /**
- * Toggle subscript or superscript. With a selection, the selection is wrapped
- * or unwrapped; with only a caret inside a sub or sup, the caret steps out of
- * it, so the next characters are typed on the baseline.
+ * Step the caret out of a subscript or superscript, so the next characters are
+ * typed on the baseline. Formatting a selection goes through
+ * `characterShortcut` (the run model); this handles only a collapsed caret
+ * inside a sub or sup.
  *
  * @param tag - `SUB` or `SUP`.
  */
@@ -223,13 +223,10 @@ function toggleScript(tag: "SUB" | "SUP"): void {
   const sel = getSelection();
   const node = sel?.anchorNode;
   const inside = node && (node instanceof Element ? node : node.parentElement)?.closest(tag.toLowerCase());
-  if (sel && sel.isCollapsed && inside) {
-    const after = document.createTextNode("\u200b");
-    inside.after(after);
-    sel.collapse(after, 1);
-    return;
-  }
-  document.execCommand(tag === "SUP" ? "superscript" : "subscript");
+  if (!sel || !sel.isCollapsed || !inside) return;
+  const after = document.createTextNode("\u200b");
+  inside.after(after);
+  sel.collapse(after, 1);
 }
 
 /**

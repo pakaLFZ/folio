@@ -1,6 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { parseMarkup } from '@folio/core';
-import { POWERPOINT_SIZES, selectionStyle, stepFontSize } from '../src/slide/characterFormatting';
+import { POWERPOINT_SIZES, runChange, selectionStyle, stepFontSize, type SelectionStyle } from '../src/slide/characterFormatting';
+
+const style = (over: Partial<SelectionStyle> = {}): SelectionStyle => ({ bold: false, italic: false, underline: false, strike: false, sub: false, sup: false, ...over });
+
+describe('run change mapping', () => {
+  it('toggles the boolean flags off and on', () => {
+    expect(runChange('bold', true, style())).toEqual({ bold: true });
+    expect(runChange('bold', true, style({ bold: true }))).toEqual({ bold: false });
+    expect(runChange('italic', true, style({ italic: true }))).toEqual({ italic: false });
+    expect(runChange('underline', true, style())).toEqual({ underline: true });
+    expect(runChange('strike', true, style({ strike: true }))).toEqual({ strike: false });
+  });
+
+  it('toggles script against the current sub and sup state', () => {
+    expect(runChange('script', 'sub', style())).toEqual({ script: 'sub' });
+    expect(runChange('script', 'sub', style({ sub: true }))).toEqual({ script: 'none' });
+    expect(runChange('script', 'sup', style({ sup: true }))).toEqual({ script: 'none' });
+    expect(runChange('script', 'sup', style())).toEqual({ script: 'sup' });
+  });
+
+  it('passes concrete values through and clears every attribute', () => {
+    expect(runChange('size', 24, style())).toEqual({ size: 24 });
+    expect(runChange('color', 'accent', style())).toEqual({ color: 'accent' });
+    expect(runChange('font', 'Manrope', style())).toEqual({ font: 'Manrope' });
+    expect(runChange('highlight', '#fff', style())).toEqual({ highlight: '#fff' });
+    expect(runChange('clear', undefined, style({ bold: true }))).toEqual({ bold: false, italic: false, underline: false, strike: false, script: 'none', size: undefined, color: undefined, font: undefined, highlight: undefined });
+  });
+});
 
 describe('PowerPoint font size steps', () => {
   it('uses every adjacent step in the PowerPoint list in both directions', () => {
