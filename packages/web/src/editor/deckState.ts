@@ -175,14 +175,23 @@ export class DeckStore {
   }
 
   /**
-   * Remember the revision and value a slot had when typing began.
+   * Remember the revision and value a slot had when typing began, from the
+   * server's latest slide rather than the local one: a slot may still show an
+   * earlier revision while a write of our own (a Keep-mine resolution, an undo)
+   * is in flight, and recording that stale value would later read as a worker's
+   * change to the slot and raise a false conflict card.
    *
    * @param id - the slide id.
    * @param slot - the slot being edited.
    */
-  beginEdit(id: string, slot: string): void {
-    const record = this.state.slides[id];
-    if (record?.spec) this.editStart.set(`${id}/${slot}`, { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null });
+  async beginEdit(id: string, slot: string): Promise<void> {
+    try {
+      const record = await api.slide(this.state.token, id);
+      if (record.spec) this.editStart.set(`${id}/${slot}`, { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null });
+    } catch {
+      const local = this.state.slides[id];
+      if (local?.spec) this.editStart.set(`${id}/${slot}`, { rev: local.rev, value: local.spec.elements[local.spec.root]?.props[slot] ?? null });
+    }
   }
 
   /**
