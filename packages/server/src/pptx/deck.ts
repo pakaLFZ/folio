@@ -200,12 +200,14 @@ export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slid
   put("ppt/presentation.xml", presentation(pack.canvas.w, pack.canvas.h).replace("<p:sldSz", `${notesMasterLst}<p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 6}"/>`).join("")}</p:sldIdLst><p:sldSz`));
   put("ppt/_rels/presentation.xml.rels", presentationRels().replace("</Relationships>", `${slides.map((_, i) => `<Relationship Id="rId${i + 6}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`).join("")}${notesByIndex.size ? `<Relationship Id="${notesMasterRid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="notesMasters/notesMaster1.xml"/>` : ""}</Relationships>`));
   const extensions = [...new Set(Object.keys(files).filter((p) => p.startsWith("ppt/media/")).map((p) => extname(p).slice(1)))];
-  const notesOverrides = notesByIndex.size ? `<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>${[...notesByIndex.keys()].map((i) => `<Override PartName="/ppt/notesSlides/notesSlide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>`).join("")}` : "";
+  const notesOverrides = notesByIndex.size ? `<Override PartName="/ppt/theme/theme2.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>${[...notesByIndex.keys()].map((i) => `<Override PartName="/ppt/notesSlides/notesSlide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>`).join("")}` : "";
   put("[Content_Types].xml", contentTypes(names.length, extensions).replace("</Types>", `${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("")}${notesOverrides}</Types>`));
   put("docProps/app.xml", strFromU8(files["docProps/app.xml"]!).replace("<Slides>0</Slides>", `<Slides>${slides.length}</Slides>`));
   if (notesByIndex.size) {
+    // PowerPoint refuses a notes master that shares the slide master's theme part, so it gets its own copy.
+    files["ppt/theme/theme2.xml"] = files["ppt/theme/theme1.xml"]!;
     put("ppt/notesMasters/notesMaster1.xml", notesMaster());
-    put("ppt/notesMasters/_rels/notesMaster1.xml.rels", rels([{ id: "rId1", type: "theme", target: "../theme/theme1.xml" }]));
+    put("ppt/notesMasters/_rels/notesMaster1.xml.rels", rels([{ id: "rId1", type: "theme", target: "../theme/theme2.xml" }]));
     for (const [i, note] of notesByIndex) {
       const slide = slides[i]!;
       const thumb = thumbnails[slide.id];

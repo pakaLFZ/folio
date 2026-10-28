@@ -139,6 +139,13 @@ describe("deck PowerPoint writer", () => {
     expect(xml(files, "[Content_Types].xml")).toContain("notesMaster+xml");
     expect(xml(files, "[Content_Types].xml")).toContain("notesSlide+xml");
     expect(xml(files, "ppt/presentation.xml")).toContain("<p:notesMasterIdLst>");
+    // PowerPoint refuses a notes master with clrMapOvr or one sharing the slide master's theme.
+    const master = xml(files, "ppt/notesMasters/notesMaster1.xml");
+    expect(master).toContain("<p:clrMap ");
+    expect(master).not.toContain("clrMapOvr");
+    expect(xml(files, "ppt/notesMasters/_rels/notesMaster1.xml.rels")).toContain("../theme/theme2.xml");
+    expect(xml(files, "ppt/theme/theme2.xml")).toBe(xml(files, "ppt/theme/theme1.xml"));
+    expect(xml(files, "[Content_Types].xml")).toContain('PartName="/ppt/theme/theme2.xml"');
   });
   it("leaves a note-less deck without any notes parts", () => {
     const slide = makeSlideSpec("blank", { title: "T" });
