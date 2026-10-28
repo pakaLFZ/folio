@@ -1,6 +1,7 @@
 /**
  * One way to watch a folder tree on every OS. On Linux and macOS it is
- * chokidar, unchanged. On Windows chokidar keeps an open handle on every
+ * chokidar, switched to polling if the system runs out of file watches
+ * (`watchfallback.ts`). On Windows chokidar keeps an open handle on every
  * watched subfolder, and Windows refuses to rename or remove a folder while a
  * handle inside it is open, so a deck folder could not be renamed (by the
  * user or by folio, which moves comment folders) while the server ran. There
@@ -11,7 +12,8 @@
 import { EventEmitter } from "node:events";
 import { watch as fsWatch, readdirSync, statSync, type FSWatcher as NodeWatcher } from "node:fs";
 import { join, sep } from "node:path";
-import { watch as chokidarWatch, type FSWatcherEventMap } from "chokidar";
+import type { FSWatcherEventMap } from "chokidar";
+import { FallbackWatcher } from "./watchfallback.js";
 
 type EventName = FSWatcherEventMap["all"][0];
 
@@ -47,10 +49,10 @@ export interface TreeWatcher {
  *
  * @param dir - the root folder.
  * @param options - depth, the ignore test, and no events for what exists now.
- * @returns chokidar's watcher, or on Windows the recursive one.
+ * @returns chokidar's watcher (polling once watches run out), or on Windows the recursive one.
  */
 export function watchTree(dir: string, options: TreeWatchOptions): TreeWatcher {
-  return process.platform === "win32" ? new RecursiveWatcher(dir, options) : chokidarWatch(dir, options);
+  return process.platform === "win32" ? new RecursiveWatcher(dir, options) : new FallbackWatcher(dir, options);
 }
 
 /** A recursive `fs.watch` that reports chokidar's events, from what it has seen on disk. */

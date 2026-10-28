@@ -74,6 +74,16 @@
 - On Windows the recursive watcher re-stats the files it already knows
   every ~1 s independent of any event, so a lone in-place overwrite whose
   raw event the OS dropped is still seen within about a second.
+- **Edits keep arriving when the system runs out of file watches**
+  *(user, 2026-10-28: "when ever vs code shows this folio stop to update",
+  VS Code's "Unable to watch for file changes")*. On Linux every watched
+  folder takes one inotify watch from a budget shared by all of the user's
+  programs; an editor watching a whole home folder can take it all, and
+  chokidar then reports `ENOSPC` and sees nothing more (macOS: `EMFILE`).
+  On such an error the server's watcher is replaced by a polling one over
+  the same tree (stat every 1 s, no watch handles), keeps its listeners,
+  and prints one line on stderr. Other watcher errors never crash the
+  server.
 - A pack file edited by hand reloads the pack 150 ms after its last settled
   write and tells each deck that uses it; the editor fetches the pack and
   redraws in place.
