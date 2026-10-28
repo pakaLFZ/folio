@@ -145,6 +145,7 @@ describe("handlers", () => {
 
   it("init_deck writes the minimal folio.toml and creates the deck through createDeck", async () => {
     const root = mkdtempSync(join(tmpdir(), "folio-mcp-init-"));
+    roots.push(root);
     const result = (await HANDLERS.init_deck({ workspace: root, dir: join(root, "decks/talk"), title: "Talk" })) as {
       dir: string; token: string; title: string; template: string; installed: string | null;
     };
@@ -158,6 +159,7 @@ describe("handlers", () => {
 
   it("pack_import validates, installs and archives a replaced pack", async () => {
     const root = mkdtempSync(join(tmpdir(), "folio-mcp-pack-"));
+    roots.push(root);
     const source = join(root, "src-nus-icl");
     cpSync(nusIcl, source, { recursive: true });
     const result = (await HANDLERS.pack_import({ source, into: root })) as {
