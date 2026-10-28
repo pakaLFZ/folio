@@ -8,8 +8,9 @@
 
 ## Behaviour
 
-- The editor's Download control opens a popover of three choices, in this order: PDF, PowerPoint (.pptx) and Folio deck (.folio.zip) (lucide `FileArchive`, the same row style). Choosing any starts a browser download; Escape and clicking away close it. ~~two-choice popover: PDF and PowerPoint (.pptx)~~ (superseded by the folio deck item, 2026-10-13).
+- The editor's Download control opens a popover of choices, in this order: PDF, PowerPoint (.pptx), Folio deck (.folio.zip), Folio deck with comments (.folio.zip), Folio deck with PDF (.folio.zip) and PDF with notes (lucide `FileArchive` for the folio deck rows, the same row style). Choosing any starts a browser download; Escape and clicking away close it. ~~two-choice popover: PDF and PowerPoint (.pptx)~~ (superseded by the folio deck item, 2026-10-13).
 - Folio deck (.folio.zip) downloads the same archive `folio deck export <deck>` writes with its defaults (hook cache in, comments and PDF out; see `deck-export.md`), named `<deck-folder>.folio.zip`, streamed from `POST /<deck>/export-folio` and never written into the deck folder or the workspace. It waits for no hook: a hooked slot not yet drawn is a note in the manifest, as on the CLI.
+- Folio deck with comments and Folio deck with PDF stream the same archive with `?comments=1` and `?pdf=1` respectively; the with-PDF choice prints the deck first (waiting for hook figures) and carries `<deck-folder>.pdf` in the zip. Both are named `<deck-folder>.folio.zip`.
 - `folio pptx <deck> [--out FILE] [--slides ids]` writes a PowerPoint deck in slide order and reports approximations.
 - The export contains the pack's master, layouts, backgrounds and decorations, plus one slide for each selected deck slide. Plain text slots, pictures, tables and shapes remain editable objects. Text retains its declared font size; it never shrinks to fit.
 - Code blocks are captured from the print page as high-resolution pictures with source in PowerPoint alt text. Text, card and callout blocks export as editable text runs with run properties (`rich-text.md`). *Superseded 2026-10-13: every block used to be a picture.*

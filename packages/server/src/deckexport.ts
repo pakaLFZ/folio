@@ -8,6 +8,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import type { IncomingMessage } from "node:http";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { relative } from "./posixpath.js";
 import { zipSync } from "fflate";
@@ -20,7 +21,7 @@ import type { DeckStore } from "./deckstore.js";
 import { readJson } from "./fsutil.js";
 import { hookedSlots } from "./hooks/slots.js";
 import { cachedExt } from "./hooks/state.js";
-import { sendProblem, type Router } from "./httpkit.js";
+import { readBody, sendProblem, type Router } from "./httpkit.js";
 import { deckOr404 } from "./routes-deck.js";
 import type { LoadedPack } from "./workspace.js";
 
@@ -145,28 +146,57 @@ export function deckArchive(input: DeckArchiveInput): DeckArchive {
 
 /** A deck's archive as `folio deck export <deck>` writes it by default: hook cache in, comments and PDF out. */
 export function defaultDeckArchive(app: FolioApp, store: DeckStore): DeckArchive {
+  return deckArchiveFor(app, store, { comments: false, cache: true }, null);
+}
+
+/** The archive `deck export` writes for a deck: options carry comments and the hook cache; `pdf` is printed separately. */
+export function deckArchiveFor(app: FolioApp, store: DeckStore, options: DeckExportOptions, pdf: Buffer | null): DeckArchive {
   const pack = app.workspace.packOf(store);
   if (!pack) throw new Error(`pack ${store.deck.template} is not installed in ${app.config.templatesDir}; an export carries the pack, so it must load`);
   const warnings = manifestWarnings(app.warnings.deckWarnings(store));
-  return deckArchive({ store, pack, options: { comments: false, cache: true }, warnings, pdf: null });
+  return deckArchive({ store, pack, options, warnings, pdf });
+}
+
+/** The PDF exporter the Download menu needs for its "with PDF" folio deck. */
+export type FolioDeckPdf = (store: DeckStore) => Promise<Buffer | null>;
+
+/** Read `comments`/`pdf` (or `with-comments`/`with-pdf`) from the query string or a JSON body. */
+async function readFolioOptions(req: IncomingMessage, url: URL): Promise<{ comments: boolean; pdf: boolean }> {
+  const body = await readBody<Record<string, unknown>>(req, 1024).catch(() => null);
+  const flag = (key: string, alias: string): boolean => {
+    const q = url.searchParams.get(key) ?? url.searchParams.get(alias);
+    if (q !== null) return q === "1" || q === "true" || q === "";
+    const v = body?.[key] ?? body?.[alias];
+    return v === true || v === 1 || v === "1" || v === "true";
+  };
+  return { comments: flag("comments", "with-comments"), pdf: flag("pdf", "with-pdf") };
 }
 
 /**
  * The Download menu's folio deck item: `POST /<deck>/export-folio` streams
  * the archive as an attachment; nothing is written to the workspace.
+ * `?comments=1` carries the comment threads and `?pdf=1` prints the deck into
+ * the zip, using `exportPdf` when this server has Chromium.
  */
-export function deckExportRoutes(router: Router, app: FolioApp): void {
-  router.on("POST", "/:deck/export-folio", (_req, res, p) => {
+export function deckExportRoutes(router: Router, app: FolioApp, exportPdf?: FolioDeckPdf): void {
+  router.on("POST", "/:deck/export-folio", async (req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
     try {
-      const { bytes, manifest, file } = defaultDeckArchive(app, store);
+      const options = await readFolioOptions(req, url);
+      let pdf: Buffer | null = null;
+      if (options.pdf) {
+        if (!exportPdf) return sendProblem(res, 501, "Folio deck PDF unavailable", "this server has no Chromium, so the archive cannot include a PDF");
+        pdf = await exportPdf(store);
+      }
+      const { bytes, manifest, file } = deckArchiveFor(app, store, { comments: options.comments, cache: true }, pdf);
       res.writeHead(200, {
         "content-type": "application/zip",
         "content-disposition": `attachment; filename="${file.replace(/"/g, "")}"`,
         "cache-control": "no-store",
         "x-folio-file": file,
         "x-folio-slides": String(manifest.slides.length),
+        "x-folio-warnings": String(manifest.warnings.length),
       });
       res.end(bytes);
     } catch (error) {

@@ -71,7 +71,13 @@ export const api = {
   exportPdf: (deck: string) => downloadFile(`${deck}/export-pdf`, "deck.pdf"),
   exportPdfNotes: (deck: string) => downloadFile(`${deck}/export-pdf-notes`, "deck-notes.pdf"),
   exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`, "deck.pptx"),
-  exportFolio: (deck: string) => downloadFile(`${deck}/export-folio`, "deck.folio.zip"),
+  exportFolio: (deck: string, options?: { comments?: boolean; pdf?: boolean }) => {
+    const q = new URLSearchParams();
+    if (options?.comments) q.set("comments", "1");
+    if (options?.pdf) q.set("pdf", "1");
+    const query = q.toString();
+    return downloadFile(`${deck}/export-folio${query ? `?${query}` : ""}`, "deck.folio.zip");
+  },
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),

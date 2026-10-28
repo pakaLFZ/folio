@@ -67,10 +67,15 @@
   two ways to open it: `folio deck import <file>` into a workspace, or
   unzip and `folio serve <folder>`.
 
-- The editor's Download menu item "Folio deck (.folio.zip)" streams the
-  archive `folio deck export <deck>` makes with no options from
-  `POST /<deck>/export-folio`, as a browser download named
-  `<deck-folder>.folio.zip`. Nothing is written into the workspace.
+- The editor's Download menu offers three folio deck choices, in this order:
+  "Folio deck (.folio.zip)" (the defaults: hook cache in, comments and PDF
+  out), "Folio deck with comments (.folio.zip)" and "Folio deck with PDF
+  (.folio.zip)". Each streams the archive `folio deck export <deck>` makes
+  from `POST /<deck>/export-folio` with the matching options (`?comments=1`,
+  `?pdf=1`), as a browser download named `<deck-folder>.folio.zip`. The
+  with-PDF choice prints the deck with the same renderer as `folio pdf`
+  (waiting for hook figures first) and carries `<deck-folder>.pdf` in the
+  zip. Nothing is written into the workspace.
 
 ### Import
 
@@ -121,7 +126,9 @@ Selection rules, the manifest, the README text and the comparisons in
 
 `packages/core/test/deckexport.test.ts`: which files are kept, which hook
 keys are carried, the manifest's slide details and digests, the README, the
-verification and the pack comparison. `e2e/deck-export.mjs`: the fixture
+verification and the pack comparison. `packages/cli/test/deck-download.test.ts`:
+the editor's route streams the archive, writes nothing, accepts the defaults
+and the `?comments=1` and `?pdf=1` options. `e2e/deck-export.mjs`: the fixture
 deck with a hook figure and a table file, exported with `--pdf`; a second
 export gets a numbered name; imported into an empty workspace with no
 templates and no Python; `folio check` there reports no error codes the

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { relative } from "@folio/server";
 import { commentLink, commentTurn, rankOf } from "@folio/core";
 import {
-  CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, exportDeckPptx, hookRoutes, listComments, pdfRoutes, pptxRoutes, printDeck, printDeckNotes, questionRoutes, shotsDir,
+  CommentService, deckExportRoutes, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, exportDeckPptx, hookRoutes, listComments, pdfRoutes, pptxRoutes, printDeck, printDeckNotes, questionRoutes, shotsDir,
   type DeckStore, type FolioApp, type Router,
 } from "@folio/server";
 
@@ -63,6 +63,10 @@ export function attachServices(app: FolioApp, run: boolean): Services {
         await hooks.idle(store.token, FIGURE_WAIT_MS);
         return exportDeckPptx(app, store, pdfBrowser, base);
       });
+      const folioPdf = pdfBrowser
+        ? (store: DeckStore) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeck(app, s, await pdfBrowser.get(), base), remeasure(store)).then((r) => r.bytes)
+        : undefined;
+      deckExportRoutes(router, app, folioPdf);
     },
     setBase: (b) => void (base = b),
     close: async () => {
