@@ -53,7 +53,7 @@ describe.skipIf(process.platform === "win32")("opening through VS Code, held to 
     const ws = join(dir, "ws");
     mkdirSync(join(ws, "decks"), { recursive: true });
     writeFileSync(join(ws, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
-    serve = spawn("node", [BIN, "serve", ws, "--port", "4396"], { stdio: "ignore" });
+    serve = spawn("node", [BIN, "serve", ws, "--port", "0"], { stdio: "ignore" });
     for (let tries = 0; !base && tries < 100; tries++) base = (await findServer({ config: loadConfig(ws) })) ?? (await new Promise((r) => setTimeout(r, 200, "")));
     vi.stubEnv("VSCODE_IPC_HOOK_CLI", join(dir, "vscode-ipc-fake.sock"));
     vi.stubEnv("XDG_RUNTIME_DIR", join(dir, "none"));
