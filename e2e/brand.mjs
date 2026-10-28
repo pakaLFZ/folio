@@ -35,7 +35,7 @@ const titleTop = () => page.evaluate(() => {
 const beforeTop = await until(titleTop);
 
 const written = folio("brand", "decks/example", 'colors.magenta="#003366"', 'fonts.Roboto="Liberation Sans"');
-check("folio brand writes the override", /1 brand override/.test(written), written.trim());
+check("folio brand writes the override", /2 brand overrides/.test(written), written.trim());
 check("deck.json carries the brand", deckJson().brand?.colors?.magenta === "#003366", JSON.stringify(deckJson().brand));
 
 const listed = folio("brand", "decks/example");
