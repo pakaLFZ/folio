@@ -1,7 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { atomicWrite } from "../src/fsutil.js";
 import { toPosix } from "../src/posixpath.js";
 import { contentVersion, fileVersion, looksWhole, settler, type Settled } from "../src/settle.js";
@@ -14,6 +17,7 @@ const TIMING = { retryMs: 5, goneMs: 60, giveUpMs: 400, confirmMs: 20 };
 
 function folder() {
   const dir = mkdtempSync(join(tmpdir(), "folio-settle-"));
+  roots.push(dir);
   const seen: Settled[] = [];
   return { dir, seen, touch: settler((c) => seen.push(c), TIMING) };
 }
@@ -96,6 +100,7 @@ describe("settler", () => {
 describe("watchDeck", () => {
   it("sees an atomic slide write as a slide change and a figure overwritten in place with its new version", async () => {
     const dir = mkdtempSync(join(tmpdir(), "folio-watchdeck-"));
+    roots.push(dir);
     mkdirSync(join(dir, "slides"));
     mkdirSync(join(dir, "fig"));
     writeFileSync(join(dir, "fig/plot.png"), png(1));

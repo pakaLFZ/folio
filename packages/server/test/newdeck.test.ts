@@ -1,9 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { DeckStore } from "../src/deckstore.js";
@@ -13,6 +16,7 @@ import { buildRouter } from "../src/server.js";
 /** An empty workspace served by every route on a free port. */
 async function serveEmpty() {
   const root = mkdtempSync(join(tmpdir(), "folio-newdeck-"));
+  roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const app = new FolioApp(loadConfig(root));
   const router = buildRouter(app, { prefix: "" });
@@ -78,7 +82,9 @@ describe("new deck routes", () => {
 
 describe("DeckStore.editedAt", () => {
   it("is the newest mtime of deck.json and the slide files, ignoring other files", () => {
-    const dir = join(mkdtempSync(join(tmpdir(), "folio-edited-")), "talk");
+    const root = mkdtempSync(join(tmpdir(), "folio-edited-"));
+    roots.push(root);
+    const dir = join(root, "talk");
     const store = DeckStore.create(dir, "Talk", "plain@1");
     const at = (iso: string) => new Date(iso);
     utimesSync(join(dir, "deck.json"), at("2026-01-01T00:00:00Z"), at("2026-01-01T00:00:00Z"));
@@ -94,7 +100,9 @@ describe("DeckStore.editedAt", () => {
 
 describe("archiving a deck", () => {
   it("writes archived and archivedAt into deck.json and takes both out again, keeping the rest", async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), "folio-archive-")), "talk");
+    const root = mkdtempSync(join(tmpdir(), "folio-archive-"));
+    roots.push(root);
+    const dir = join(root, "talk");
     const store = DeckStore.create(dir, "Talk", "plain@1");
     const before = readFileSync(join(dir, "deck.json"), "utf8");
     const archived = await store.setArchived(true, "test");

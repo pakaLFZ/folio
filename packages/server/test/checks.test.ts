@@ -1,7 +1,10 @@
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { makeSlideSpec, slideLayout, textSlots } from "@folio/core";
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
@@ -12,6 +15,7 @@ const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.u
 /** A workspace with nus-icl and a deck whose order lists only one of its two slide files. */
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-order-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const deck = join(root, "decks/talk");

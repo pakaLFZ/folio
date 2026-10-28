@@ -1,15 +1,19 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { loadConfig } from "@folio/server";
 import { doctorLines } from "../src/doctor.js";
 import { nodeCheck, portCheck, pythonCheck, webBuildCheck, workspaceCheck } from "../src/doctorchecks.js";
 
 const workspace = (local = "") => {
   const root = mkdtempSync(join(tmpdir(), "folio-doctor-"));
+  roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   if (local) writeFileSync(join(root, "folio.local.toml"), local);
   return root;
@@ -32,7 +36,9 @@ describe("folio doctor", () => {
   });
 
   it("fails a missing web build with pnpm build:web", () => {
-    expect(webBuildCheck(mkdtempSync(join(tmpdir(), "folio-dist-")))).toMatchObject({ ok: false, fix: "pnpm build:web" });
+    const dist = mkdtempSync(join(tmpdir(), "folio-dist-"));
+    roots.push(dist);
+    expect(webBuildCheck(dist)).toMatchObject({ ok: false, fix: "pnpm build:web" });
   });
 
   it("fails a configured Python that does not exist, naming folio.local.toml", () => {
@@ -45,6 +51,7 @@ describe("folio doctor", () => {
 
   it("fails a folder with no folio.toml and passes a workspace", async () => {
     const bare = mkdtempSync(join(tmpdir(), "folio-bare-"));
+    roots.push(bare);
     expect(await workspaceCheck(loadConfig(bare))).toMatchObject({ ok: false });
     expect(await workspaceCheck(loadConfig(workspace()))).toMatchObject({ ok: true });
   });

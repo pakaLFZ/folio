@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { pageTraces, slotTrace } from "../src/hooks/slottrace.js";
@@ -14,6 +17,7 @@ const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 /** A workspace whose one layout has a figure slot fig:a of 300 x 200 pt. */
 function workspaceDir(): { root: string; deck: string } {
   const root = mkdtempSync(join(tmpdir(), "folio-figuretrace-"));
+  roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   mkdirSync(join(root, "templates/p"), { recursive: true });
   const slots = { title: { role: "body", box: [0, 0, 400, 40] }, "fig:a": { role: "figure", box: [0, 50, 300, 200] } };

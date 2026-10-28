@@ -1,9 +1,12 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import type { FolioApp } from "../src/app.js";
 import { Router } from "../src/httpkit.js";
 import { packRoutes } from "../src/routes-packs.js";
@@ -14,7 +17,9 @@ const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.u
 
 /** Two packs: nus-icl and a renamed copy of it with one layout. */
 function twoPacks(): LoadedPack[] {
-  const dir = join(mkdtempSync(join(tmpdir(), "folio-packs-")), "plain");
+  const root = mkdtempSync(join(tmpdir(), "folio-packs-"));
+  roots.push(root);
+  const dir = join(root, "plain");
   cpSync(nusIcl, dir, { recursive: true });
   const json = JSON.parse(readFileSync(join(dir, "pack.json"), "utf8"));
   json.name = "plain";

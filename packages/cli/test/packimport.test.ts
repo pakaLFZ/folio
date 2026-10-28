@@ -1,9 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 
 const bin = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
 
@@ -26,6 +29,7 @@ const minimalPack = {
 /** A pack folder anywhere on disk, ready to import. */
 function packFolder(): string {
   const dir = mkdtempSync(join(tmpdir(), "folio-pack-src-"));
+  roots.push(dir);
   writeFileSync(join(dir, "pack.json"), `${JSON.stringify(minimalPack, null, 2)}\n`);
   return dir;
 }
@@ -33,7 +37,9 @@ function packFolder(): string {
 describe("folio pack import <dir>", () => {
   it("installs into --into WORKSPACE, not the cwd, writing folio.toml when missing", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-pack-cwd-"));
+    roots.push(cwd);
     const ws = mkdtempSync(join(tmpdir(), "folio-pack-ws-"));
+    roots.push(ws);
     const run = folio(cwd, ["pack", "import", packFolder(), "--into", ws]);
     expect(run.status, run.stderr).toBe(0);
     expect(existsSync(join(ws, "folio.toml"))).toBe(true);
@@ -47,6 +53,7 @@ describe("folio pack import <dir>", () => {
 
   it("refuses without --into when the cwd is not inside a workspace", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-pack-nows-"));
+    roots.push(cwd);
     const run = folio(cwd, ["pack", "import", packFolder()]);
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("--into");
@@ -57,6 +64,7 @@ describe("folio pack import <dir>", () => {
 
   it("without --into installs into an existing workspace around the cwd", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-pack-inws-"));
+    roots.push(cwd);
     writeFileSync(join(cwd, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
     const run = folio(cwd, ["pack", "import", packFolder()]);
     expect(run.status, run.stderr).toBe(0);

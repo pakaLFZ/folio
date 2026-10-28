@@ -1,10 +1,13 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deckToken, makeSlideSpec } from "@folio/core";
 import { CommentService, DeckStore, FolioApp, loadConfig } from "@folio/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { HANDLERS } from "../src/handlers.js";
 import { callTool, respond } from "../src/server.js";
 
@@ -14,6 +17,7 @@ const DECK_ID = "c0ffee00c0ffee01";
 /** A temporary workspace with the nus-icl pack and one `talk` deck holding s001. */
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-mcp-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const deck = join(root, "decks/talk");

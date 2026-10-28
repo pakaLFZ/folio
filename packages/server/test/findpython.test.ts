@@ -1,7 +1,10 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { loadConfig } from "../src/config.js";
 import { findPython, pythonCandidates } from "../src/hooks/findpython.js";
 import { describeRuntime, runtimeExe } from "../src/hooks/runtime.js";
@@ -35,6 +38,7 @@ describe("the Python found on PATH", () => {
 describe("configured runtime paths", () => {
   it("reads a relative path from the workspace root and ~/ as the home folder", () => {
     const root = mkdtempSync(join(tmpdir(), "folio-runtimes-"));
+    roots.push(root);
     writeFileSync(join(root, "folio.toml"), "");
     writeFileSync(join(root, "folio.local.toml"), '[runtimes]\npython = ".venv/bin/python"\nother = "~/py/bin/python"\nabs = "/opt/python"\n');
     const { runtimes } = loadConfig(root);

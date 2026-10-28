@@ -1,9 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { COMMANDS, USAGES, usageFor } from "../src/commands.js";
 
 const BIN = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
@@ -24,6 +27,7 @@ describe("folio <command> --help", () => {
 
   it("prints that command's usage and exits 0, for --help and -h", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-help-"));
+    roots.push(cwd);
     for (const name of ["new", "prompt", "hook", "slide", "init-deck", "pack"]) {
       const run = folio(cwd, [name, "--help"]);
       expect(run.status, `${name} stderr: ${run.stderr}`).toBe(0);
@@ -36,6 +40,7 @@ describe("folio <command> --help", () => {
 
   it("still exits 2 on a wrong invocation", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-help-"));
+    roots.push(cwd);
     const run = folio(cwd, ["new"]);
     expect(run.status).toBe(2);
     expect(run.stderr).toContain("usage: folio new");
@@ -45,6 +50,7 @@ describe("folio <command> --help", () => {
 describe("folio init-deck writes folio.toml", () => {
   it("writes the minimal folio.toml in a fresh folder so the next command works", () => {
     const root = mkdtempSync(join(tmpdir(), "folio-init-"));
+    roots.push(root);
     const run = folio(root, ["init-deck", "decks/talk", "--title", "CO2 in the pore"]);
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain("wrote");
@@ -58,6 +64,7 @@ describe("folio init-deck writes folio.toml", () => {
 
   it("reuses an existing folio.toml without rewriting it", () => {
     const root = mkdtempSync(join(tmpdir(), "folio-init-"));
+    roots.push(root);
     const existing = '[workspace]\ndecks = "decks"\ntemplates = "templates"\n';
     writeFileSync(join(root, "folio.toml"), existing);
     const run = folio(root, ["init-deck", "decks/other", "--title", "Other"]);

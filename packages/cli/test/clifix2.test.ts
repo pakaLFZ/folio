@@ -1,9 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { makeSlideSpec } from "@folio/core";
 import { parseRunHook } from "../src/queuecmds.js";
 
@@ -19,6 +22,7 @@ function folio(cwd: string, args: string[]): { status: number | null; stdout: st
 /** A workspace with a nus-icl deck whose figures give one note and one warning. */
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-clifix2-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const deck = join(root, "decks/talk");
@@ -47,6 +51,7 @@ describe("folio run-hook parses <deck>/<slide> <slot>", () => {
 
   it("routes the two-argument form to the whole deck path through the CLI", () => {
     const cwd = mkdtempSync(join(tmpdir(), "folio-runhook-"));
+    roots.push(cwd);
     writeFileSync(join(cwd, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
     const two = folio(cwd, ["run-hook", "decks/talk/s002", "fig:a"]);
     expect(two.status, two.stderr).toBe(2);

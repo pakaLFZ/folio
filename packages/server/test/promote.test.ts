@@ -1,7 +1,10 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { backgroundOf, makeSlideSpec, requestedBackground, slideLayout, slideRoot, textSlots, type Pack } from "@folio/core";
 import { loadConfig } from "../src/config.js";
 import { setJsonMember } from "../src/packedit.js";
@@ -15,6 +18,7 @@ const OVERRIDES = { background: "black", slots: { note: { box: [25.7, 160, 439.6
 /** A workspace with nus-icl and one deck of three note-figure slides; s001 carries overrides. */
 function workspace(): { root: string; ws: Workspace } {
   const root = mkdtempSync(join(tmpdir(), "folio-promote-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const deck = join(root, "decks/talk");

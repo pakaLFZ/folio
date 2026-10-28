@@ -1,9 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { makeSlideSpec, revisionOf } from "@folio/core";
 
 const bin = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
@@ -18,6 +21,7 @@ function folio(cwd: string, args: string[]): { status: number | null; stdout: st
 /** A workspace with one deck, and one open comment whose slide is unchanged. */
 function workspace(): { root: string; cid: string } {
   const root = mkdtempSync(join(tmpdir(), "folio-reply-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const deck = join(root, "decks/talk");

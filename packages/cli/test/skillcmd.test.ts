@@ -1,10 +1,17 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { installSkill, lineDiff, quickstartCommand, SHIPPED_SKILL, skillDir, skillHint } from "../src/skillcmd.js";
 
-const temp = () => mkdtempSync(join(tmpdir(), "folio-skill-"));
+const temp = () => {
+  const root = mkdtempSync(join(tmpdir(), "folio-skill-"));
+  roots.push(root);
+  return root;
+};
 
 describe("folio skill", () => {
   it("ships a skill named folio that arms the watch", () => {
