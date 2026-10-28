@@ -9,5 +9,6 @@ export default defineConfig({
     include: ["packages/*/test/**/*.test.ts"],
     isolate: false,
     maxWorkers: Math.max(1, Math.min(8, availableParallelism() - 1)),
+    globalSetup: ["./test/global-setup.ts"],
   },
 });

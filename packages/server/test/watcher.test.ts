@@ -1,7 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { relative } from "../src/posixpath.js";
 import { watchDeck } from "../src/watcher.js";
 
@@ -17,6 +20,7 @@ async function until(what: string, ok: () => boolean): Promise<void> {
 describe("a deck folder's watcher", () => {
   it("routes slide files, deck.json and other files, and ignores .folio and archived slides, on every OS", async () => {
     const dir = mkdtempSync(join(tmpdir(), "folio-watcher-"));
+    roots.push(dir);
     for (const sub of ["slides/.archive", ".folio", "figures"]) mkdirSync(join(dir, sub), { recursive: true });
     const slides: string[] = [];
     const others: string[] = [];

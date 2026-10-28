@@ -1,7 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { BUILTIN_PACKS_DIR, builtinPackNames, DEFAULT_PACK, installBuiltinPack } from "../src/builtin.js";
 import { loadPackDir } from "../src/workspace.js";
 
@@ -17,7 +20,9 @@ describe("built-in packs", () => {
     expect(pack.layouts.canvas!.slots).toEqual({});
   });
   it("is copied into a workspace's templates once, and never over a pack folder the workspace has", () => {
-    const templates = join(mkdtempSync(join(tmpdir(), "folio-builtin-")), "templates");
+    const root = mkdtempSync(join(tmpdir(), "folio-builtin-"));
+    roots.push(root);
+    const templates = join(root, "templates");
     expect(installBuiltinPack(templates, "plain@1")).toBe(join(templates, "plain"));
     expect(loadPackDir(join(templates, "plain")).ok).toBe(true);
     writeFileSync(join(templates, "plain", "pack.json"), "{}");

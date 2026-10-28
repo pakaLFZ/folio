@@ -1,7 +1,10 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterAll(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { loadPackDir } from "@folio/server";
 import { importPptx } from "../src/pptx/importpptx.js";
 import { writePptx } from "../src/pptx/write.js";
@@ -9,7 +12,11 @@ import { fileURLToPath } from "node:url";
 
 const fixture = fileURLToPath(new URL("./fixtures/fixture.pptx", import.meta.url));
 const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
-const templates = () => mkdtempSync(join(tmpdir(), "folio-import-"));
+const templates = () => {
+  const dir = mkdtempSync(join(tmpdir(), "folio-import-"));
+  roots.push(dir);
+  return dir;
+};
 const packOf = (dir: string) => JSON.parse(readFileSync(join(dir, "pack.json"), "utf8"));
 
 describe("folio pack import <file.pptx>", () => {

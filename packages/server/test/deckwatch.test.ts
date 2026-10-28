@@ -1,9 +1,12 @@
-import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { DeckStore } from "../src/deckstore.js";
@@ -19,6 +22,7 @@ interface Seen {
 /** A workspace with one deck, its server on a free port, the deck watcher running and a reader of the workspace stream. */
 async function liveWorkspace() {
   const root = mkdtempSync(join(tmpdir(), "folio-deckwatch-"));
+  roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   DeckStore.create(join(root, "decks/first"), "First", "plain@1");
   const app = new FolioApp(loadConfig(root));

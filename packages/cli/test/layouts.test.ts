@@ -1,14 +1,18 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+const roots: string[] = [];
+afterAll(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { layoutsCommand } from "../src/layoutscmd.js";
 
 const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 
 function workspace(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-layouts-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   mkdirSync(join(root, "decks/talk/slides"), { recursive: true });

@@ -1,11 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
 import { findPython } from "@folio/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 
 const BIN = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
 const python = process.env.FOLIO_PYTHON ?? findPython()?.exe;
@@ -27,6 +30,7 @@ function folio(cwd: string, args: string[]): { status: number | null; stdout: st
 /** A workspace with one pack, one figure hook and one deck whose slide draws with it. */
 function workspaceDir(): string {
   const root = mkdtempSync(join(tmpdir(), "folio-runhook-"));
+  roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = '${python}'\n`);
   const hook = join(root, "templates/p/hooks/png");

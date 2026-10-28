@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findPython } from "../src/hooks/findpython.js";
@@ -181,7 +181,10 @@ describe.skipIf(!python)("traced hook outputs", () => {
     await app.close();
   });
 
-  afterAll(() => writeSlide(o.store.dir, "one", {}));
+  afterAll(() => {
+    writeSlide(o.store.dir, "one", {});
+    rmSync(root, { recursive: true, force: true });
+  });
 }, 60_000);
 
 describe.skipIf(!python)("the nus-icl line-plot at many sizes", () => {

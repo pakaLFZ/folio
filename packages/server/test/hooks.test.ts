@@ -1,8 +1,11 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findPython } from "../src/hooks/findpython.js";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { loadHookDef, type Job } from "@folio/core";
 import type { DeckStore } from "../src/deckstore.js";
 import { acceptOutput, hookRequest, runSpawn, type LoadedHook } from "../src/hooks/runner.js";
@@ -14,7 +17,11 @@ import { fileURLToPath } from "node:url";
 const chemDir = fileURLToPath(new URL("../../../templates/nus-icl/hooks/chem-subscripts", import.meta.url));
 const python = process.env.FOLIO_PYTHON ?? findPython()?.exe;
 
-const fakeStore = (): DeckStore => ({ stateDir: mkdtempSync(join(tmpdir(), "folio-hooks-")), dir: "/deck", token: "d0000001" }) as unknown as DeckStore;
+const fakeStore = (): DeckStore => {
+  const stateDir = mkdtempSync(join(tmpdir(), "folio-hooks-"));
+  roots.push(stateDir);
+  return { stateDir, dir: "/deck", token: "d0000001" } as unknown as DeckStore;
+};
 const hookOf = (json: object, dir = "/hook"): LoadedHook => {
   const r = loadHookDef({ name: "h", command: ["t.py"], ...json });
   if (!r.ok) throw new Error(r.problems.join("; "));
@@ -58,6 +65,7 @@ describe("accepting a text or table output", () => {
 describe("hookStamp", () => {
   it("re-hashes when a file inside a nested folder of the hook changes", () => {
     const dir = mkdtempSync(join(tmpdir(), "folio-hookstamp-"));
+    roots.push(dir);
     mkdirSync(join(dir, "lib"), { recursive: true });
     writeFileSync(join(dir, "hook.json"), '{"name":"h","command":["draw.py"]}');
     writeFileSync(join(dir, "draw.py"), "print(1)\n");
@@ -74,6 +82,7 @@ describe("hookStamp", () => {
 describe("a pack folder", () => {
   it("is refused when a text slot names a figure hook", () => {
     const dir = mkdtempSync(join(tmpdir(), "folio-pack-"));
+    roots.push(dir);
     const pack = { name: "p", version: 1, canvas: { w: 100, h: 100, unit: "pt" }, roles: { body: { size: 10, lineHeight: 1.2 } }, backgrounds: { plain: { fill: "#fff", ink: "#000" } }, layouts: { l: { background: "plain", description: "", slots: { note: { role: "body", box: [0, 0, 100, 100], hook: "plot" } } } } };
     writeFileSync(join(dir, "pack.json"), JSON.stringify(pack));
     mkdirSync(join(dir, "hooks/plot"), { recursive: true });
@@ -96,7 +105,9 @@ describe.skipIf(!python)("chem-subscripts, run as a spawned hook", () => {
     expect(cached).toEqual({ input: "CO2 and H2O at 300 K", output: { text: "CO_{2} and H_{2}O at 300 K" } });
   }, 60_000);
   it("records a failure and caches nothing", async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), "folio-hook-")), "broken");
+    const root = mkdtempSync(join(tmpdir(), "folio-hook-"));
+    roots.push(root);
+    const dir = join(root, "broken");
     cpSync(chemDir, dir, { recursive: true });
     writeFileSync(join(dir, "transform.py"), "from folio_hook import fail, run\nrun(lambda request: fail('asked to fail'))\n");
     const { record, cached } = await run(dir, "CO2");

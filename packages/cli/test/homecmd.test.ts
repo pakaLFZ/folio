@@ -1,13 +1,20 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { browserCommand, defaultWorkspace, ensureWorkspace, HOME_PORT } from "../src/homecmd.js";
 import { loadConfig } from "@folio/server";
 
-const temp = () => mkdtempSync(join(tmpdir(), "folio-home-"));
+const temp = () => {
+  const root = mkdtempSync(join(tmpdir(), "folio-home-"));
+  roots.push(root);
+  return root;
+};
 const BIN = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
 
 describe("folio alone", () => {

@@ -1,7 +1,10 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { DeckStore } from "../src/deckstore.js";
 import { layoutAdd, layoutRemove, layoutRename, setValue } from "../src/layoutedits.js";
 import { planMerge } from "../src/packmerge.js";
@@ -13,6 +16,7 @@ const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.u
 /** A workspace with a copy of nus-icl, a small pack "other" and one deck on nus-icl@2 using note-figure. */
 async function workspace() {
   const root = mkdtempSync(join(tmpdir(), "folio-packops-"));
+  roots.push(root);
   const templates = join(root, "templates");
   cpSync(nusIcl, join(templates, "nus-icl"), { recursive: true });
   const other = join(templates, "other");

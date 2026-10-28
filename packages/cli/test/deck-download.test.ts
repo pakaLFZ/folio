@@ -1,16 +1,23 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { makeSlideSpec } from "@folio/core";
 import { deckExportRoutes, FolioApp, loadConfig, Router } from "@folio/server";
 import { importDeckCommand } from "../src/deckimport.js";
 import { fileURLToPath } from "node:url";
 
 const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
-const scratch = (name: string) => mkdtempSync(join(tmpdir(), `folio-${name}-`));
+const scratch = (name: string) => {
+  const dir = mkdtempSync(join(tmpdir(), `folio-${name}-`));
+  roots.push(dir);
+  return dir;
+};
 
 function workspace(): string {
   const root = scratch("download");

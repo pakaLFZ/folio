@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findPython } from "../src/hooks/findpython.js";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { FolioApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { callOfTrace, dropFresh, runDirect, workspaceCache, writeOutput } from "../src/hooks/direct.js";
@@ -24,6 +27,7 @@ const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).diges
 /** A workspace whose layout has a hooked table slot (table:a) and a plain one (table:b). */
 function workspaceDir(): { root: string; deck: string } {
   const root = mkdtempSync(join(tmpdir(), "folio-tabletrace-"));
+  roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   writeFileSync(join(root, "folio.local.toml"), `[runtimes]\npython = '${python}'\n`);
   const hook = join(root, "templates/p/hooks/upper");

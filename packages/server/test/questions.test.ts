@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,10 +13,12 @@ import { fileURLToPath } from "node:url";
 
 const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
 const opened: FolioApp[] = [];
+const roots: string[] = [];
 
 /** Services over a temporary workspace with one two-slide deck, recording the events emitted. */
 function setup() {
   const root = mkdtempSync(join(tmpdir(), "folio-q-"));
+  roots.push(root);
   cpSync(nusIcl, join(root, "templates/nus-icl"), { recursive: true });
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   const deck = join(root, "decks/talk");
@@ -34,6 +36,7 @@ function setup() {
 
 afterEach(async () => {
   for (const app of opened.splice(0)) await app.close();
+  roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
 });
 
 const input = { title: "Pick one", intro: "Only you know.", slide: "s002", questions: [{ id: "a", prompt: "A or B?", kind: "single", options: ["A", "B"], required: true }] };

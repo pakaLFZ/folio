@@ -1,18 +1,25 @@
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { Router } from "../src/httpkit.js";
 import { exportDeckPdf, notReady, pdfRoutes, pdfTarget, writeFreshPdf, type PrintedDeck } from "../src/pdf.js";
 import type { DeckStore } from "../src/deckstore.js";
 import type { FolioApp } from "../src/app.js";
 
 const bytes = (text: string) => Buffer.from(text);
-const fresh = () => mkdtempSync(join(tmpdir(), "folio-pdf-"));
+const fresh = () => {
+  const root = mkdtempSync(join(tmpdir(), "folio-pdf-"));
+  roots.push(root);
+  return root;
+};
 
 describe("notReady", () => {
   it("names what the print page still waited for, eight at most", () => {

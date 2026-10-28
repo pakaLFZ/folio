@@ -1,12 +1,16 @@
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+const roots: string[] = [];
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { staleWebBuild } from "../src/webbuild.js";
 
 /** A build folder and a source folder whose files have the given ages in seconds. */
 function tree(buildAge: number | null, sourceAge: number | null) {
   const root = mkdtempSync(join(tmpdir(), "folio-webbuild-"));
+  roots.push(root);
   const dist = join(root, "dist");
   const src = join(root, "src");
   const now = Date.now() / 1000;
