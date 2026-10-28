@@ -11,7 +11,7 @@ import { borderWidth, fontFamilyOf, hookedTextOf, linePitch, placeholderOf, reso
 import { CodeBlock, measureCode } from "./CodeBlock";
 import { useSlideEnv } from "./env";
 import { HookBadge } from "./FigureSlot";
-import { domToMarkup, markupToHtml, pasteMarkup } from "./markupDom";
+import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets } from "./markupDom";
 import { PX_PER_PT } from "./measure";
 import { textStyle } from "./TextSlot";
 import { RichTextToolbar } from "./RichTextToolbar";
@@ -89,12 +89,19 @@ function naturalHeight(el: HTMLElement, block: ResolvedBlock): number {
 function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; slot: RefinedSlot; block: ResolvedBlock; contentRef: RefObject<HTMLDivElement | null>; innerPt: number }) {
   const env = useSlideEnv();
   const [editing, setEditing] = useState(false);
+  // True while the editable element holds the raw text's editing markup, so a
+  // focus that re-enters the block never rewrites the DOM and destroys text
+  // the caret is still carrying (as TextSlot's `editingHtml` does).
+  const editingHtml = useRef(false);
   const raw = block.content ?? "";
   const hooked = slot.hook && raw ? env.figure(name, { hook: slot.hook, input: raw }) : null;
   const shown = hookedTextOf(raw, hooked?.output);
   useLayoutEffect(() => {
     const el = contentRef.current;
-    if (!editing && el) el.innerHTML = markupToHtml(shown, env.pack.colors);
+    if (!editing && el) {
+      el.innerHTML = markupToHtml(shown, env.pack.colors);
+      editingHtml.current = false;
+    }
     el?.toggleAttribute("data-empty", !el.textContent);
   });
   const style = block.textStyle;
@@ -113,7 +120,18 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   return (
     <>
       <div ref={contentRef} className="folio-text" data-placeholder={sample} style={css} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} onInput={(e) => { if ((e.nativeEvent as InputEvent).data === " ") autoConvertList(e.currentTarget); }}
-        onFocus={() => (contentRef.current && (contentRef.current.innerHTML = markupToHtml(raw, env.pack.colors, undefined, true)), setEditing(true), env.onEditing?.(name), env.onSelectSlot?.(name))}
+        onFocus={() => {
+          const el = contentRef.current;
+          if (el && !editingHtml.current) {
+            const offsets = selectedOffsets(el);
+            el.innerHTML = markupToHtml(raw, env.pack.colors, undefined, true);
+            editingHtml.current = true;
+            if (offsets) restore(el, ...offsets);
+          }
+          setEditing(true);
+          env.onEditing?.(name);
+          env.onSelectSlot?.(name);
+        }}
         onBlur={(e) => { if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest("[data-rich-text-toolbar]"))) commit(); }} onPaste={(e) => { if (pasteMarkup(e.clipboardData.getData("text/html"), env.pack.colors)) e.preventDefault(); }} onKeyDown={(e) => { if (!listKey(e.nativeEvent, e.currentTarget) && !characterShortcut(e.nativeEvent, e.currentTarget, style.size, env.pack.colors)) blockTextKey(e, raw, name, env.onHistory); }} />
       {env.mode === "edit" ? <RichTextToolbar root={contentRef} pack={env.pack} size={style.size} color={style.color ?? '#000000'} font={style.font ?? env.pack.fonts[0]?.family} allowLists onChange={(next) => env.onCommit?.(name, next)} onDone={commit} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={hooked} /> : null}
