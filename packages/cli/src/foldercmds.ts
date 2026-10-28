@@ -54,7 +54,7 @@ async function moveCommand(args: string[]): Promise<number> {
   const deck = positionals[0];
   if (!deck || (values.into && values.out) || (!values.into && !values.out)) throw new Error("usage: folio folder move <deck> --into <name> | --out");
   const { workspace, store } = openDeck(deck);
-  const moved = moveDeckIntoFolder(store, values.out ? null : values.into!, workspace.config);
+  const moved = await moveDeckIntoFolder(store, values.out ? null : values.into!, workspace.config);
   process.stdout.write(`${relative(workspace.config.root, store.dir)} -> ${relative(workspace.config.root, moved.dir)}\n`);
   return 0;
 }

@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import { atomicWrite, formatJson, readJson, renameRetrying } from "./fsutil.js";
+import { atomicWrite, formatJson, readJson, renameFolderRetrying } from "./fsutil.js";
 import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
 import type { DeckStore } from "./deckstore.js";
@@ -161,7 +161,7 @@ export function createFolder(config: WorkspaceConfig, name: string): { name: str
  *   the refusal: an unknown folder, a deck already there, a name collision,
  *   or moving out a deck that has no folder.
  */
-export function moveDeckIntoFolder(store: DeckStore, folder: string | null, config: WorkspaceConfig): { token: string; folder: string | null; dir: string } {
+export async function moveDeckIntoFolder(store: DeckStore, folder: string | null, config: WorkspaceConfig): Promise<{ token: string; folder: string | null; dir: string }> {
   const deckDirName = basename(store.dir);
   const decksDir = config.decksDir;
   const current = folderSlugOf(store.dir, decksDir);
@@ -179,6 +179,6 @@ export function moveDeckIntoFolder(store: DeckStore, folder: string | null, conf
     target = join(folderDir, deckDirName);
   }
   if (existsSync(target)) throw new Error(`${relative(config.root, target)} already exists; a move never replaces a folder`);
-  renameRetrying(store.dir, target);
+  await renameFolderRetrying(store.dir, target);
   return { token: store.token, folder: folder === null ? null : folderName(target, decksDir), dir: target };
 }

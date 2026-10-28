@@ -306,7 +306,7 @@ async function moveDeck(args: Record<string, unknown>): Promise<unknown> {
   if (!deck) throw new Error("usage: move_deck needs a deck, e.g. { deck: \"talk\", folder: \"Talks\" }");
   const folder = args.folder === null || args.folder === undefined || str(args.folder) === "" ? null : str(args.folder);
   const { workspace, store } = openDeck(deck, str(args.workspace));
-  return moveDeckIntoFolder(store, folder, workspace.config);
+  return await moveDeckIntoFolder(store, folder, workspace.config);
 }
 
 /** The dispatch table, keyed by tool name; a literal type so each tool is a precise property. */

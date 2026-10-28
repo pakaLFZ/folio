@@ -49,6 +49,25 @@ export function renameRetrying(from: string, to: string): void {
 }
 
 /**
+ * Rename a folder, retrying on Windows while a handle inside it is open for up
+ * to five seconds. The wait yields to the event loop, so a handle this very
+ * process holds (a watcher, a read in flight) can close meanwhile; the
+ * synchronous `renameRetrying` would block it open for the whole wait.
+ */
+export async function renameFolderRetrying(from: string, to: string): Promise<void> {
+  touchRenamedPaths(from, to);
+  for (let waited = 0; ; waited += 25) {
+    try {
+      return renameSync(from, to);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (process.platform !== "win32" || !RENAME_BUSY.has(code) || waited >= 5000) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+}
+
+/**
  * Append one record to a JSON-lines log.
  *
  * @param path - the log file, created with its folder when missing.

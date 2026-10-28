@@ -107,39 +107,39 @@ describe("creating a folder", () => {
 });
 
 describe("moving a deck", () => {
-  it("renames the folder into and out of a folder, keeping the token, and refuses bad moves", () => {
+  it("renames the folder into and out of a folder, keeping the token, and refuses bad moves", async () => {
     const root = tempWorkspace();
     const config = loadConfig(root);
     createFolder(config, "Research");
     const store = deckIn(root, "decks/talk");
     const token = store.token;
 
-    const into = moveDeckIntoFolder(store, "Research", config);
+    const into = await moveDeckIntoFolder(store, "Research", config);
     expect(into.token).toBe(token);
     expect(into.folder).toBe("Research");
     expect(existsSync(join(root, "decks/research/talk/deck.json"))).toBe(true);
     expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(false);
 
     const inside = new DeckStore(into.dir);
-    expect(() => moveDeckIntoFolder(inside, "Research", config)).toThrow(/already in folder/);
+    await expect(moveDeckIntoFolder(inside, "Research", config)).rejects.toThrow(/already in folder/);
 
-    const out = moveDeckIntoFolder(inside, null, config);
+    const out = await moveDeckIntoFolder(inside, null, config);
     expect(out.token).toBe(token);
     expect(out.folder).toBeNull();
     expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(true);
 
-    expect(() => moveDeckIntoFolder(store, null, config)).toThrow(/already outside/);
-    expect(() => moveDeckIntoFolder(store, "Nope", config)).toThrow(/does not exist/);
+    await expect(moveDeckIntoFolder(store, null, config)).rejects.toThrow(/already outside/);
+    await expect(moveDeckIntoFolder(store, "Nope", config)).rejects.toThrow(/does not exist/);
   });
 
-  it("refuses a move onto an existing folder name", () => {
+  it("refuses a move onto an existing folder name", async () => {
     const root = tempWorkspace();
     const config = loadConfig(root);
     createFolder(config, "Research");
     deckIn(root, "decks/talk");
     DeckStore.create(join(root, "decks/research/talk"), "Other", "plain@1");
     const store = new DeckStore(join(root, "decks/talk"));
-    expect(() => moveDeckIntoFolder(store, "Research", config)).toThrow(/already exists/);
+    await expect(moveDeckIntoFolder(store, "Research", config)).rejects.toThrow(/already exists/);
   });
 });
 

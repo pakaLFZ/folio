@@ -169,7 +169,7 @@ export class FolioApp {
     this.watchers.stop(store.token);
     let moved;
     try {
-      moved = moveDeckIntoFolder(store, folder, this.config);
+      moved = await moveDeckIntoFolder(store, folder, this.config);
     } catch (error) {
       if (watching) this.watchers.interest(store.token, true);
       throw error;
