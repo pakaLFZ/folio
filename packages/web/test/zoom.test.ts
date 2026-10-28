@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampAxis, clampZoom, columnIndexAt, grabCursor, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, STEP, wheelPixels, wheelZoomSteps } from "../src/editor/zoom";
+import { clampAxis, clampZoom, columnIndexAt, grabCursor, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, shiftHeld, STEP, wheelPixels, wheelZoomSteps, type ShiftEvent } from "../src/editor/zoom";
 
 const wheel = (deltaY: number, more: Partial<{ deltaMode: number }> = {}) => ({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey: true, shiftKey: false, ...more });
 
@@ -91,5 +91,19 @@ describe("zoom rules", () => {
     expect(grabCursor(true, 2.5, false)).toBe("grabbing"); // a right- or middle-button drag needs no Shift
     expect(grabCursor(false, 1, false)).toBeNull();
     expect(grabCursor(false, 0.5, true)).toBeNull(); // below 100% there is no single slide to pan
+  });
+
+  it("recovers from a spurious blur or missed keyup on the next pointer move", () => {
+    const fold = (events: ShiftEvent[]) => events.reduce(shiftHeld, false);
+    const press: ShiftEvent = { kind: "keydown", typing: false };
+    const blur: ShiftEvent = { kind: "blur" };
+    const moveShift: ShiftEvent = { kind: "pointer", shift: true, typing: false };
+    const moveNoShift: ShiftEvent = { kind: "pointer", shift: false, typing: false };
+    // press → blur → move(shift): the hand returns on the next mouse move.
+    expect(fold([press, blur, moveShift])).toBe(true);
+    expect(grabCursor(false, 1, fold([press, blur, moveShift]))).toBe("grab");
+    // press → blur → move(no shift): a missed keyup is corrected to no hand.
+    expect(fold([press, blur, moveNoShift])).toBe(false);
+    expect(grabCursor(false, 1, fold([press, blur, moveNoShift]))).toBeNull();
   });
 });

@@ -9,7 +9,7 @@
  * CSS scale on the pt canvas, so line measurement never sees the zoom.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { clampAxis, clampZoom, grabCursor, keyZoom, panBound, wheelPixels, wheelZoomSteps, STEP } from "./zoom";
+import { clampAxis, clampZoom, grabCursor, keyZoom, panBound, shiftHeld, wheelPixels, wheelZoomSteps, STEP, type ShiftEvent } from "./zoom";
 
 type El = RefObject<HTMLElement | null>;
 
@@ -173,18 +173,34 @@ function useZoomKeys(scene: El, zoomAbout: (factor: number, x: number, y: number
 
 /**
  * Whether Shift is held for panning; never while the caret is in a text slot
- * or field, where Shift extends the selection. Tracked only from the Shift
- * key's own keydown/keyup: a window `blur` listener is deliberately absent,
- * because a headless browser (the e2e run) fires `window.blur` spuriously and
- * would clear the grab hand between the Shift press and the drag.
+ * or field, where Shift extends the selection. Held from the Shift key's own
+ * keydown/keyup, dropped on a window blur (Shift held while Alt-Tabbing never
+ * gets its keyup), and re-synced from every pointer move or press's own
+ * `shiftKey`, so a spurious blur is corrected by the next mouse move and a
+ * missed keyup by the next move too.
  */
 function useShiftHand(): boolean {
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    const on = (e: KeyboardEvent) => e.key === "Shift" && setHeld(e.type === "keydown" && !typingIn(document.activeElement));
-    addEventListener("keydown", on);
-    addEventListener("keyup", on);
-    return () => (removeEventListener("keydown", on), removeEventListener("keyup", on));
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Shift") return;
+      const event: ShiftEvent = e.type === "keydown" ? { kind: "keydown", typing: typingIn(document.activeElement) } : { kind: "keyup" };
+      setHeld((h) => shiftHeld(h, event));
+    };
+    const pointer = (e: PointerEvent) => setHeld((h) => shiftHeld(h, { kind: "pointer", shift: e.shiftKey, typing: typingIn(document.activeElement) }));
+    const blur = () => setHeld((h) => shiftHeld(h, { kind: "blur" }));
+    addEventListener("keydown", key);
+    addEventListener("keyup", key);
+    addEventListener("blur", blur);
+    addEventListener("pointermove", pointer);
+    addEventListener("pointerdown", pointer);
+    return () => {
+      removeEventListener("keydown", key);
+      removeEventListener("keyup", key);
+      removeEventListener("blur", blur);
+      removeEventListener("pointermove", pointer);
+      removeEventListener("pointerdown", pointer);
+    };
   }, []);
   return held;
 }
