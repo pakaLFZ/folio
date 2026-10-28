@@ -4,7 +4,8 @@
  * and the slide; a reply on a changed slide adds a new pair, so the thread
  * shows before and after. Only the user resolves; a worker may mark answered.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   clearable, commentTurn, intersectingSlots, rankOf, withFollower, makeWarning, marksBounds, slideLayout, slideRoot, textSlots,
   type Box, type ComponentSnapshot, type FolioComment, type FolioWarning, type InboxView, type Mark, type QuestionRef,
@@ -13,8 +14,9 @@ import type { FolioApp } from "../app.js";
 import type { DeckStore } from "../deckstore.js";
 import { readSlideState } from "../hooks/state.js";
 import { refreshDerivedComment } from "../undo.js";
+import { touchWrittenPath } from "../write-recording.js";
 import { claimUploads } from "./attachments.js";
-import { archiveComment, commentPath, freshCommentId, listComments, readComment, unarchiveComment, writeComment } from "./store.js";
+import { archiveComment, commentPath, freshCommentId, listComments, readComment, shotNames, shotsDir, unarchiveComment, writeComment } from "./store.js";
 
 export interface ShotTaker {
   capture: (store: DeckStore, comment: FolioComment, tag: string) => Promise<{ region: string; slide: string } | null>;
@@ -99,7 +101,17 @@ export class CommentService {
   async attachShots(store: DeckStore, cid: string, index: number): Promise<boolean> {
     const comment = readComment(store, cid);
     if (!comment || !this.shots) return false;
-    const shots = await this.shots.capture(store, comment, index === 0 ? "" : `-${index}`).catch(() => null);
+    const tag = index === 0 ? "" : `-${index}`;
+    const names = shotNames(tag);
+    // The capture writes the PNGs itself (Playwright), outside the write
+    // recording, so touch them first: an active recording (a reshoot) records
+    // their before bytes, and a fire-and-forget write remembers them so the
+    // already-recorded entry can be patched once they land.
+    const shotWrites = [join(shotsDir(store, cid), names.slide), join(shotsDir(store, cid), names.region)].map((full) => {
+      touchWrittenPath(full);
+      return { path: full, before: existsSync(full) ? readFileSync(full) : null };
+    });
+    const shots = await this.shots.capture(store, comment, tag).catch(() => null);
     const fresh = readComment(store, cid);
     if (!shots || !fresh || !fresh.thread[index]) return false;
     fresh.thread[index] = { ...fresh.thread[index]!, shots };
@@ -107,7 +119,7 @@ export class CommentService {
     const path = commentPath(store, cid);
     const before = path ? readFileSync(path) : null;
     writeComment(store, fresh);
-    if (path && before) refreshDerivedComment(store, path, before);
+    if (path && before) refreshDerivedComment(store, path, before, shotWrites);
     this.changed(store, fresh);
     return true;
   }

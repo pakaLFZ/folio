@@ -29,16 +29,39 @@ function paths(dir: string, store: DeckStore): string[] {
 const listPath = (store: DeckStore) => join(store.stateDir, "undo", "history.json");
 export const readUndo = (store: DeckStore): UndoLists => readJson(listPath(store), { undo: [], redo: [] });
 
-/** Keep a pending screenshot enrichment from making its user's comment write stale. */
-export function refreshDerivedComment(store: DeckStore, path: string, before: Buffer): void {
+/** Keep a pending screenshot enrichment from making its user's comment write
+ *  stale: patch the comment JSON's after bytes and add the derived screenshot
+ *  files to the entry that recorded the comment, so an undo removes (and a
+ *  redo restores) them with the comment. */
+export function refreshDerivedComment(store: DeckStore, path: string, before: Buffer, shots: { path: string; before: Buffer | null }[] = []): void {
   const rel = relative(store.dir, path);
   const lists = readUndo(store);
   const oldRev = createHash("sha256").update(before).digest("hex");
-  const item = lists.undo.slice().reverse().flatMap((entry) => entry.files).find((file) => file.path === rel && file.afterRev === oldRev);
-  if (!item || !existsSync(path)) return;
-  const bytes = readFileSync(path);
-  item.after = bytes.toString("base64");
-  item.afterRev = createHash("sha256").update(bytes).digest("hex");
+  const entry = lists.undo.slice().reverse().find((e) => e.files.some((file) => file.path === rel && file.afterRev === oldRev));
+  if (!entry) return;
+  const item = entry.files.find((file) => file.path === rel && file.afterRev === oldRev)!;
+  if (existsSync(path)) {
+    const bytes = readFileSync(path);
+    item.after = bytes.toString("base64");
+    item.afterRev = createHash("sha256").update(bytes).digest("hex");
+  }
+  for (const shot of shots) {
+    const shotRel = relative(store.dir, shot.path);
+    if (ignored(shotRel)) continue;
+    const old = shot.before?.toString("base64") ?? null;
+    const now = existsSync(shot.path) ? readFileSync(shot.path).toString("base64") : null;
+    if (old === now) continue;
+    const existing = entry.files.find((file) => file.path === shotRel);
+    if (existing) {
+      existing.before = old;
+      existing.beforeRev = rev(old);
+      existing.after = now;
+      existing.afterRev = rev(now);
+    } else {
+      entry.files.push({ path: shotRel, before: old, after: now, beforeRev: rev(old), afterRev: rev(now) });
+    }
+  }
+  entry.files.sort((a, b) => a.path.localeCompare(b.path));
   atomicWrite(listPath(store), formatJson(lists));
 }
 

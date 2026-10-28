@@ -115,6 +115,11 @@ export function shotsDir(store: DeckStore, cid: string): string {
   return join(p ? dirname(p) : commentsDir(store), cid);
 }
 
+/** The files of a comment message's screenshot pair. */
+export function shotNames(tag: string): { slide: string; region: string } {
+  return { slide: `shot-slide${tag}.png`, region: `shot-region${tag}.png` };
+}
+
 /** The drafts folder of a user in a deck. */
 function draftsDir(store: DeckStore, user: string): string {
   return join(store.stateDir, "drafts", user);
