@@ -23,6 +23,17 @@ export interface SelectionStyle {
   sup: boolean;
 }
 
+/** One character attribute a toolbar control or shortcut can change. */
+export type Field = keyof Pick<Run, 'bold' | 'italic' | 'underline' | 'strike' | 'script' | 'size' | 'color' | 'highlight' | 'font'>;
+
+/** The run change one field and value apply to the current selection style. */
+export function runChange(field: Field | 'clear', value: string | number | boolean | undefined, current: SelectionStyle): Partial<Run> {
+  if (field === 'clear') return { bold: false, italic: false, underline: false, strike: false, script: 'none', size: undefined, color: undefined, font: undefined, highlight: undefined };
+  if (field === 'script') return { script: current[value as 'sub' | 'sup'] ? 'none' : value as Run['script'] };
+  if (typeof value === 'boolean') return { [field]: !current[field as 'bold'] };
+  return { [field]: value };
+}
+
 export function selectionStyle(runs: Run[], from: number, to: number, baseSize: number, baseColor?: string, baseFont?: string): SelectionStyle {
   let cursor = 0;
   const selected = runs.filter((run) => {
@@ -63,11 +74,11 @@ export function characterShortcut(e: KeyboardEvent, root: HTMLElement, baseSize:
   else if (e.shiftKey && (e.key === '<' || e.code === 'Comma')) change = { size: stepFontSize(state.size ?? baseSize, -1) };
   else if (!e.shiftKey && e.key === ']') change = { size: Math.min(400, (state.size ?? baseSize) + 1) };
   else if (!e.shiftKey && e.key === '[') change = { size: Math.max(1, (state.size ?? baseSize) - 1) };
-  else if (!e.shiftKey && key === 'b') change = { bold: !state.bold };
-  else if (!e.shiftKey && key === 'i') change = { italic: !state.italic };
-  else if (!e.shiftKey && key === 'u') change = { underline: !state.underline };
-  else if (e.key === '=' || e.key === '+' || e.code === 'Equal') change = { script: e.shiftKey ? (state.sup ? 'none' : 'sup') : (state.sub ? 'none' : 'sub') };
-  else if (!e.shiftKey && e.code === 'Space') change = { bold: false, italic: false, underline: false, strike: false, script: 'none', size: undefined, color: undefined, font: undefined, highlight: undefined };
+  else if (!e.shiftKey && key === 'b') change = runChange('bold', true, state);
+  else if (!e.shiftKey && key === 'i') change = runChange('italic', true, state);
+  else if (!e.shiftKey && key === 'u') change = runChange('underline', true, state);
+  else if (e.key === '=' || e.key === '+' || e.code === 'Equal') change = runChange('script', e.shiftKey ? 'sup' : 'sub', state);
+  else if (!e.shiftKey && e.code === 'Space') change = runChange('clear', undefined, state);
   if (!change) return false;
   e.preventDefault();
   e.stopPropagation();
