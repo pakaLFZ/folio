@@ -63,6 +63,32 @@ export class DeckStore {
     this.deck = deckSchema.parse(readJson(join(this.dir, "deck.json"), null));
   }
 
+  /** The revision of `deck.json` as stored, for a revision-checked brand write. */
+  deckRevision(): string {
+    return revisionOf(readFileSync(join(this.dir, "deck.json"), "utf8"));
+  }
+
+  /**
+   * Write the deck's `brand` (removed when empty) under the deck lock,
+   * revision-checked against `ifRev` and refused by `refuse` naming each bad path.
+   *
+   * @returns the written deck, or 409 on a stale revision and 422 on a refusal.
+   */
+  async writeBrand(brand: unknown, ifRev: string | null, worker: string, refuse?: (brand: unknown) => string | null): Promise<{ ok: true; deck: Deck } | { ok: false; status: 409 | 422; reason: string }> {
+    return withLock(join(this.stateDir, "locks", "deck"), () => {
+      this.reloadDeck();
+      if (ifRev && this.deckRevision() !== ifRev) return { ok: false, status: 409, reason: `deck.json is at ${this.deckRevision()}, not ${ifRev}` };
+      const refused = refuse?.(brand);
+      if (refused) return { ok: false, status: 422, reason: refused };
+      const { brand: _brand, ...rest } = this.deck as Deck & { brand?: unknown };
+      const empty = brand === undefined || brand === null || (typeof brand === "object" && !Array.isArray(brand) && Object.keys(brand).length === 0);
+      this.deck = (empty ? rest : { ...rest, brand }) as Deck;
+      atomicWrite(join(this.dir, "deck.json"), formatJson(this.deck));
+      this.log({ worker, op: "brand" });
+      return { ok: true, deck: this.deck };
+    });
+  }
+
   /**
    * Ids of the slide files present, in presentation order.
    *
