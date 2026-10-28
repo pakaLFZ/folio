@@ -199,6 +199,30 @@ describe("handlers", () => {
     writeFileSync(join(deckDir(root), "deck.json"), JSON.stringify({ id: DECK_ID, title: "Talk", template: "ghost@1", order: ["s001"] }));
     await expect(HANDLERS.deck_export({ workspace: root, deck: "talk" })).rejects.toThrow(/pack ghost@1 is not installed/);
   });
+
+  it("create_project, list_projects and move_deck share the server functions", async () => {
+    const root = workspace();
+    const made = (await HANDLERS.create_project({ workspace: root, name: "Research" })) as { name: string; dir: string };
+    expect(made.name).toBe("research");
+    expect(existsSync(join(root, "decks/research/project.json"))).toBe(true);
+
+    const listed = (await HANDLERS.list_projects({ workspace: root })) as { projects: { name: string; decks: unknown[] }[] };
+    expect(listed.projects).toEqual([{ name: "research", decks: [] }]);
+
+    const moved = (await HANDLERS.move_deck({ workspace: root, deck: "talk", project: "research" })) as { token: string; project: string | null; dir: string };
+    expect(moved.project).toBe("research");
+    expect(existsSync(join(root, "decks/research/talk/deck.json"))).toBe(true);
+
+    const out = (await HANDLERS.move_deck({ workspace: root, deck: "talk", project: null })) as { project: string | null };
+    expect(out.project).toBeNull();
+    expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(true);
+  });
+
+  it("move_deck refuses a missing project and a deck already outside", async () => {
+    const root = workspace();
+    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", project: "Nope" })).rejects.toThrow(/does not exist/);
+    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", project: null })).rejects.toThrow(/already outside/);
+  });
 });
 
 describe("MCP dispatch", () => {

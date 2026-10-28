@@ -92,6 +92,27 @@ describe("the workspace channel", () => {
     }
   });
 
+  it("reaches a slide edit inside a project and keeps the token when a deck moves into a project", async () => {
+    const w = await liveWorkspace();
+    try {
+      const store = DeckStore.create(join(w.root, "decks/proj/inner"), "Inner", "plain@1");
+      expect((await w.next("deck.added")).data).toMatchObject({ token: store.token, project: "proj" });
+
+      mkdirSync(join(w.root, "decks/proj/inner/slides"), { recursive: true });
+      writeFileSync(join(w.root, "decks/proj/inner/slides/s001.json"), "{}");
+      expect((await w.next("deck.changed", (s) => s.data.token === store.token)).data.project).toBe("proj");
+
+      const first = [...w.app.workspace.decks.values()].find((s) => s.dir === join(w.root, "decks/first"))!;
+      const token = first.token;
+      renameSync(join(w.root, "decks/first"), join(w.root, "decks/proj/first"));
+      const end = Date.now() + 5000;
+      while (Date.now() < end && w.app.workspace.decks.get(token)?.dir !== join(w.root, "decks/proj/first")) await new Promise((r) => setTimeout(r, 25));
+      expect(w.app.workspace.decks.get(token)?.dir).toBe(join(w.root, "decks/proj/first"));
+    } finally {
+      await w.close();
+    }
+  });
+
   it("ignores hidden folders and files that are not a deck's row", async () => {
     const w = await liveWorkspace();
     try {

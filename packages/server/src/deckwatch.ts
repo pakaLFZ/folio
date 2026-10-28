@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { relative } from "./posixpath.js";
 import { DeckStore } from "./deckstore.js";
 import type { Hub } from "./hub.js";
+import { projectName } from "./projects.js";
 import type { Workspace } from "./workspace.js";
 
 export const WORKSPACE_CHANNEL = "workspace";
@@ -23,21 +24,34 @@ export interface DeckRow {
   title: string;
   template: string;
   dir: string;
+  project: string | null;
   archived: boolean;
   editedAt: string;
 }
 
 /** The light row of a deck. */
-export function deckRow(store: DeckStore): DeckRow {
-  return { token: store.token, title: store.deck.title, template: store.deck.template, dir: store.dir, archived: store.deck.archived === true, editedAt: store.editedAt() };
+export function deckRow(store: DeckStore, decksDir: string): DeckRow {
+  return { token: store.token, title: store.deck.title, template: store.deck.template, dir: store.dir, project: projectName(store.dir, decksDir), archived: store.deck.archived === true, editedAt: store.editedAt() };
 }
 
-/** Whether a path under `decks/` can change a deck's row: its folder, its `deck.json` or a slide file. */
+/**
+ * The deck folder a changed path under `decks/` belongs to, as its relative
+ * path: `deck` for a direct deck, `project/deck` for one inside a project.
+ *
+ * @param rel - the changed path relative to `decksDir`.
+ * @returns the deck folder relative to `decksDir`, or null for a path that is
+ *   not a deck's row (a project folder, the `slides/` folder itself, hidden).
+ */
 function rowFile(rel: string): string | null {
-  const [folder, ...rest] = rel.split("/");
-  if (!folder || folder === ".." || folder.startsWith(".")) return null;
-  const file = rest.join("/");
-  return file === "" || file === "deck.json" || /^slides\/[^/.][^/]*\.json$/.test(file) ? folder : null;
+  if (!rel || rel === "..") return null;
+  let deck = rel;
+  if (deck.endsWith("/deck.json")) deck = deck.slice(0, -"/deck.json".length);
+  else if (deck.includes("/slides/")) deck = deck.slice(0, deck.indexOf("/slides/"));
+  else if (deck.endsWith("/slides")) return null;
+  const parts = deck.split("/");
+  if (parts.length < 1 || parts.length > 2) return null;
+  if (parts.some((p) => p === "" || p === ".." || p.startsWith("."))) return null;
+  return deck;
 }
 
 /**
@@ -50,7 +64,7 @@ function rowFile(rel: string): string | null {
 export function watchDeckFolders(workspace: Workspace, hub: Hub): TreeWatcher {
   const decksDir = workspace.config.decksDir;
   const timers = new Map<string, NodeJS.Timeout>();
-  const watcher = watchTree(decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /(^|\/)\.|\.tmp$/.test(relative(decksDir, p)) });
+  const watcher = watchTree(decksDir, { ignoreInitial: true, depth: 3, ignored: (p) => /(^|\/)\.|\.tmp$/.test(relative(decksDir, p)) });
   watcher.on("all", (_event, path) => {
     const folder = rowFile(relative(decksDir, path));
     if (!folder) return;
@@ -74,12 +88,16 @@ export function rescanDeck(workspace: Workspace, hub: Hub, dir: string): void {
   try {
     if (mounted) {
       mounted.reloadDeck();
-      return hub.publish(WORKSPACE_CHANNEL, "deck.changed", deckRow(mounted));
+      return hub.publish(WORKSPACE_CHANNEL, "deck.changed", deckRow(mounted, workspace.config.decksDir));
     }
     const store = new DeckStore(dir);
-    if (workspace.decks.has(store.token)) return;
+    const same = workspace.decks.get(store.token);
+    if (same && same.dir !== store.dir) {
+      if (!existsSync(join(same.dir, "deck.json"))) workspace.unmount(same);
+      else return; // a genuine token collision, not a move
+    }
     workspace.mount(store);
-    hub.publish(WORKSPACE_CHANNEL, "deck.added", deckRow(store));
+    hub.publish(WORKSPACE_CHANNEL, "deck.added", deckRow(store, workspace.config.decksDir));
   } catch (error) {
     process.stderr.write(`deck ${dir} not mounted: ${(error as Error).message}\n`);
   }

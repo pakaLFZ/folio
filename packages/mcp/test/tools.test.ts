@@ -16,6 +16,9 @@ const CLI_VERB: Record<string, string> = {
   list_comments: "folio comments",
   read_comment: "folio comment show",
   reply_comment: "folio comment reply",
+  create_project: "folio project create",
+  list_projects: "folio project list",
+  move_deck: "folio project move",
 };
 
 describe("tool table", () => {

@@ -12,12 +12,14 @@ import { cn } from "../ui/cn";
 import { Input } from "../ui/field";
 import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
+import { MoveDeck } from "./MoveDeck";
 
 export interface DeckRow {
   token: string;
   title: string;
   editedAt: string;
   archived: boolean;
+  project: string | null;
 }
 
 export type SortKey = "edited" | "name";
@@ -50,11 +52,13 @@ export function DeckToolbar({ query, onQuery, sort, onSort, archivedCount, showA
 }
 
 /**
- * One deck: its title, the archive button and its token, all one link.
+ * One deck: its title, the archive and move buttons and its token, all one
+ * link. The buttons show on hover or keyboard focus, just left of the token.
  *
  * @param props.onArchive - called with the deck when its button is clicked.
+ * @param props.onMove - called with the deck and its new project when moved.
  */
-export function DeckItem({ deck, onArchive }: { deck: DeckRow; onArchive: (deck: DeckRow) => void }) {
+export function DeckItem({ deck, projects, onArchive, onMove }: { deck: DeckRow; projects: string[]; onArchive: (deck: DeckRow) => void; onMove: (deck: DeckRow, project: string | null) => void }) {
   const verb = deck.archived ? "Unarchive" : "Archive";
   const click = (e: MouseEvent) => (e.preventDefault(), e.stopPropagation(), onArchive(deck));
   return (
@@ -66,6 +70,7 @@ export function DeckItem({ deck, onArchive }: { deck: DeckRow; onArchive: (deck:
             {deck.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
           </button>
         </Tip>
+        <MoveDeck deck={deck} projects={projects} onMove={onMove} />
         <span className="num text-[11px] text-ink-faint">/{deck.token}/</span>
       </a>
     </li>

@@ -23,7 +23,7 @@ export interface LoadedPack {
  * @param dir - the folder; may not exist.
  * @returns names of visible subfolders.
  */
-function subdirs(dir: string): string[] {
+export function subdirs(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((n) => !n.startsWith(".") && statSync(join(dir, n)).isDirectory());
 }
@@ -67,6 +67,10 @@ export class Workspace {
     for (const name of subdirs(config.decksDir)) {
       const dir = join(config.decksDir, name);
       if (existsSync(join(dir, "deck.json"))) this.mount(new DeckStore(dir));
+      else for (const sub of subdirs(dir)) {
+        const deckDir = join(dir, sub);
+        if (existsSync(join(deckDir, "deck.json"))) this.mount(new DeckStore(deckDir));
+      }
     }
   }
 

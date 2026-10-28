@@ -11,6 +11,6 @@ export function applyDeckEvent(decks: DeckRow[], message: StreamMessage): DeckRo
   const data = message.data as Partial<DeckRow> & { token: string };
   if (message.type === "deck.removed") return decks.filter((d) => d.token !== data.token);
   if (message.type !== "deck.added" && message.type !== "deck.changed") return decks;
-  const row: DeckRow = { token: data.token, title: data.title ?? "", editedAt: data.editedAt ?? "", archived: data.archived === true };
+  const row: DeckRow = { token: data.token, title: data.title ?? "", editedAt: data.editedAt ?? "", archived: data.archived === true, project: data.project ?? null };
   return decks.some((d) => d.token === row.token) ? decks.map((d) => (d.token === row.token ? row : d)) : [...decks, row];
 }

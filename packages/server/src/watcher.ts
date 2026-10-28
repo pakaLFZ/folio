@@ -79,7 +79,8 @@ export class LazyWatchers {
     return this.active.has(token);
   }
 
-  private stop(token: string): void {
+  /** Close one deck's watcher now, forgetting it, so a folder rename emits nothing. */
+  stop(token: string): void {
     void this.active.get(token)?.close();
     this.active.delete(token);
     this.stopTimers.delete(token);

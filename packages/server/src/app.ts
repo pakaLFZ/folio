@@ -7,8 +7,9 @@ import { summarize } from "@folio/core";
 import { join } from "node:path";
 import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
-import type { DeckStore } from "./deckstore.js";
+import { DeckStore } from "./deckstore.js";
 import { WORKSPACE_CHANNEL, watchDeckFolders } from "./deckwatch.js";
+import { moveDeckIntoProject } from "./projects.js";
 import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
@@ -143,6 +144,34 @@ export class FolioApp {
   deckTouched(store: DeckStore): void {
     store.reloadDeck();
     this.emit(store.token, "order", { order: store.slideIds(), title: store.deck.title });
+  }
+
+  /**
+   * Rename a deck's folder into or out of a project and re-mount it under its
+   * unchanged token, so no slide removal reaches a browser while the folder
+   * moves. Refuses (throwing) before the rename when the move is not possible.
+   *
+   * @param store - the deck being moved.
+   * @param project - the project name, or null to move out.
+   * @returns the re-mounted store at its new folder.
+   */
+  remountDeck(store: DeckStore, project: string | null): DeckStore {
+    const watching = this.watchers.isActive(store.token) || this.hub.carries(store.token);
+    this.watchers.stop(store.token);
+    let moved;
+    try {
+      moved = moveDeckIntoProject(store, project, this.config);
+    } catch (error) {
+      if (watching) this.watchers.interest(store.token, true);
+      throw error;
+    }
+    this.workspace.unmount(store);
+    const next = new DeckStore(moved.dir);
+    this.workspace.mount(next);
+    this.manifests.delete(store.token);
+    if (watching) this.watchers.interest(store.token, true);
+    this.emit(store.token, "resync", {});
+    return next;
   }
 
   private startDeckWatcher(token: string): TreeWatcher | null {

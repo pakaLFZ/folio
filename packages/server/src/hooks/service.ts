@@ -66,7 +66,7 @@ export class HookService {
    * even when nobody is looking.
    */
   start(): void {
-    this.slideWatcher = watchTree(this.app.config.decksDir, { ignoreInitial: true, depth: 2, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(toPosix(p)) });
+    this.slideWatcher = watchTree(this.app.config.decksDir, { ignoreInitial: true, depth: 3, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(toPosix(p)) });
     const touch = settler(({ path }) => this.fileSettled(path));
     this.slideWatcher.on("all", (event, path) => event.endsWith("Dir") || touch(path));
     this.app.listen((token, type, data) => {

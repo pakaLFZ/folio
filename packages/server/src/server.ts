@@ -15,6 +15,7 @@ import { deckExportRoutes } from "./deckexport.js";
 import { deckRoutes, workerOf } from "./routes-deck.js";
 import { newDeckRoutes } from "./newdeck.js";
 import { packRoutes } from "./routes-packs.js";
+import { projectRoutes } from "./routes-projects.js";
 import { viewingRoutes } from "./routes-viewing.js";
 import { WEB_DIST } from "./webbuild.js";
 import { recordUndo, stepUndo } from "./undo.js";
@@ -133,6 +134,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   });
   apiRoutes(router, app);
   newDeckRoutes(router, app);
+  projectRoutes(router, app);
   packRoutes(router, app);
   viewingRoutes(router, app);
   deckRoutes(router, app);
@@ -173,7 +175,7 @@ function apiRoutes(router: Router, app: FolioApp): void {
     const withArchived = url.searchParams.get("archived") === "1";
     const stores = [...app.workspace.decks.values()].filter((store) => (store.reloadDeck(), withArchived || !store.deck.archived));
     const decks = stores.map((store) => ({
-      ...deckRow(store),
+      ...deckRow(store, app.config.decksDir),
       slides: app.freshManifest(store).length,
       ...app.deckSummary(store),
     }));

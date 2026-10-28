@@ -143,6 +143,30 @@ export const TOOLS: ToolDefinition[] = [
       worker: { type: "string", description: "The worker name writing the reply; default 'mcp'." },
     }),
   },
+  {
+    name: "create_project",
+    description: "Mirrors `folio project create <name>`: make a project (a folder under decks/) that holds decks, writing its project.json marker so an empty project persists.",
+    inputSchema: schema(["name"], {
+      name: { type: "string", description: "The project name; its folder is the name slugged." },
+      workspace: workspaceRef.workspace,
+    }),
+  },
+  {
+    name: "list_projects",
+    description: "Mirrors `folio project list`: every project of the workspace with its decks, empty projects included.",
+    inputSchema: schema([], {
+      workspace: workspaceRef.workspace,
+    }),
+  },
+  {
+    name: "move_deck",
+    description: "Mirrors `folio project move <deck> --into <name> | --out`: rename a deck's folder into or out of a project, keeping its token; project null or omitted moves it out.",
+    inputSchema: schema(["deck"], {
+      ...deckRef,
+      project: { type: ["string", "null"], description: "The project name to move into; null or omitted moves the deck out of its project." },
+      workspace: workspaceRef.workspace,
+    }),
+  },
 ];
 
 /** Tool names in order, for the dispatch table and tests. */
