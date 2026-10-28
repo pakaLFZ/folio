@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SlideSpec } from "@folio/core";
+import type { SlideRecord } from "../src/boot";
 
 const h = vi.hoisted(() => {
   class ApiError extends Error {
@@ -83,5 +84,46 @@ describe("deck store commit conflict", () => {
     await s.commit("s001", "caption", "Uptake of **CO_{2}** is shown by the user again");
     expect(s.get().conflicts["s001"]).toBeUndefined();
     expect(h.apiPatch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("deck store beginEdit race", () => {
+  it("discards a stale beginEdit that lands after a commit, so the next commit uses the newest rev", async () => {
+    const s = store("r0", { caption: "hello" });
+    let resolveSlide!: (r: SlideRecord) => void;
+    const pending = new Promise<SlideRecord>((resolve) => { resolveSlide = resolve; });
+    h.apiSlide.mockReturnValueOnce(pending);
+    const begin = s.beginEdit("s001", "caption");
+    // The size commit starts and succeeds while the beginEdit GET is in flight.
+    h.apiPatch.mockResolvedValueOnce({ id: "s001", rev: "r1", spec: spec({ caption: "hello again" }) });
+    await s.commit("s001", "caption", "hello again");
+    // The late GET carries the pre-commit rev r0, so it must be discarded.
+    resolveSlide(record("r0", { caption: "hello" }));
+    await begin;
+    // The colour commit must patch against r1 (the newest rev), not r0.
+    h.apiPatch.mockResolvedValueOnce({ id: "s001", rev: "r2", spec: spec({ caption: "hello again coloured" }) });
+    await s.commit("s001", "caption", "hello again coloured");
+    expect(s.get().conflicts["s001"]).toBeUndefined();
+    expect(h.apiPatch).toHaveBeenCalledTimes(2);
+    expect(h.apiPatch).toHaveBeenNthCalledWith(1, "t", "s001", expect.anything(), "r0");
+    expect(h.apiPatch).toHaveBeenNthCalledWith(2, "t", "s001", expect.anything(), "r1");
+  });
+
+  it("discards a beginEdit when the record's rev moved while the fetch was in flight", async () => {
+    const s = store("r0", { caption: "hello" });
+    let resolveSlide!: (r: SlideRecord) => void;
+    const pending = new Promise<SlideRecord>((resolve) => { resolveSlide = resolve; });
+    h.apiSlide.mockReturnValueOnce(pending);
+    const begin = s.beginEdit("s001", "caption");
+    // A live event moves the slide while the GET is in flight.
+    s.set((state) => ({ ...state, slides: { ...state.slides, s001: record("r1", { caption: "hello" }) } }));
+    resolveSlide(record("r0", { caption: "hello" }));
+    await begin;
+    // No editStart was recorded, so the commit patches against the current rev r1.
+    h.apiPatch.mockResolvedValueOnce({ id: "s001", rev: "r2", spec: spec({ caption: "hello coloured" }) });
+    await s.commit("s001", "caption", "hello coloured");
+    expect(s.get().conflicts["s001"]).toBeUndefined();
+    expect(h.apiPatch).toHaveBeenCalledTimes(1);
+    expect(h.apiPatch).toHaveBeenCalledWith("t", "s001", expect.anything(), "r1");
   });
 });
