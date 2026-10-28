@@ -8,6 +8,12 @@ import { downloadBytes } from "./lib/page.mjs";
 
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
 const { unzipSync, strFromU8 } = requireServer("fflate");
+// Mirrors packages/server/src/pptx.ts: the print page measures in CSS px (96 px/in)
+// while PowerPoint measures in points (72 pt/in), so one CSS px is 72/96 pt, rounded
+// to EMUs. The screenshot device scale below is resolution only; it never shifts the box.
+const PX_TO_PT = 72 / 96;
+const EMU_PER_PT = 12700;
+const SCREENSHOT_DEVICE_SCALE = 3;
 const server = await serve({ decks: ["example-b"] });
 const code = 'def greet(name):\n    return "A&B < C"\n\ndef finish():\n    return 42';
 const codeFile = join(server.root, "pptx-block-fixture.py");
@@ -42,11 +48,12 @@ try {
   const printPage = await browser.newPage();
   await printPage.goto(`${server.base}/${server.token("example-b")}/?print=1&slides=s001`, { waitUntil: "load" });
   await printPage.waitForFunction(() => window.__FOLIO_READY__ === true);
-  const box = await printPage.locator('section[data-slide="s001"] [data-slot="block:a"]').evaluate((el) => {
+  const boxCss = await printPage.locator('section[data-slide="s001"] [data-slot="block:a"]').evaluate((el) => {
     const r = el.getBoundingClientRect();
     const slide = el.closest(".folio-slide").getBoundingClientRect();
-    return [r.left - slide.left, r.top - slide.top, r.width, r.height].map((n) => Math.round(n * 0.75 * 12700));
+    return [r.left - slide.left, r.top - slide.top, r.width, r.height];
   });
+  const box = boxCss.map((n) => Math.round(n * PX_TO_PT * EMU_PER_PT));
   await printPage.close();
   const slide = strFromU8(files["ppt/slides/slide1.xml"]);
   const picture = slide.match(/<p:pic><p:nvPicPr><p:cNvPr[^>]*name="block:a"[^>]*\/>[\s\S]*?<\/p:pic>/)?.[0] ?? "";
@@ -59,7 +66,8 @@ try {
   const mediaName = [...slideRels.matchAll(/<Relationship\b[^>]*\/>/g)].map(([xml]) => ({ id: xml.match(/\bId="([^"]+)"/)?.[1], target: xml.match(/\bTarget="([^"]+)"/)?.[1] })).find((rel) => rel.id === embed)?.target?.replace("../media/", "");
   const media = mediaName && `ppt/media/${mediaName}`;
   const pixels = media ? [Buffer.from(files[media]).readUInt32BE(16), Buffer.from(files[media]).readUInt32BE(20)] : [];
-  check("block image is captured at 3x device scale", pixels[0] >= box[2] / 12700 * 4 - 2 && pixels[1] >= box[3] / 12700 * 4 - 2, pixels.join("x"));
+  // device px = CSS px * SCREENSHOT_DEVICE_SCALE; the box path above is independent of it.
+  check("block image is captured at 3x device scale", pixels[0] >= Math.round(boxCss[2] * SCREENSHOT_DEVICE_SCALE) - 2 && pixels[1] >= Math.round(boxCss[3] * SCREENSHOT_DEVICE_SCALE) - 2, pixels.join("x"));
   await trigger.click();
   const folioPromise = page.waitForEvent("download", { timeout: 60_000 });
   await page.getByRole("menuitem", { name: "Folio deck (.folio.zip)" }).click();
