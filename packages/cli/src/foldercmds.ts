@@ -1,5 +1,5 @@
 /**
- * `folio folder`: a folder is a folder under `decks/` that holds decks, the
+ * `folio folder`: a folder is a directory under `decks/` that holds decks, the
  * way a folder does. `create` makes the folder (and its `folder.json`
  * marker), `list` prints each folder with its decks, and `move` renames a
  * deck's folder into or out of a folder, keeping its token.

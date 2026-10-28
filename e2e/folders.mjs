@@ -1,4 +1,4 @@
-// The landing page's folders: a folder is a folder under decks/ that holds
+// The landing page's folders: a folder is a directory under decks/ that holds
 // decks. New folder makes an empty collapsible section; a deck row's Move
 // control puts the deck into a folder and back out without changing its
 // token; the list regroups in place; search and sort still apply across
