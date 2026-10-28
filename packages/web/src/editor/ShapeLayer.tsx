@@ -91,7 +91,10 @@ function finish(store: DeckStore, pack: Pack, id: string, drag: Drag, ctx: SnapC
  * `begin`, not in an effect after the press lands, so a fast drag keeps its
  * first moves and a quick press-release always sees its `pointerup` (the bug
  * of 2026-10-28: the layer attached them in a `useEffect` after the press, so
- * the box lagged the pointer and a tap could stick the drag).
+ * the box lagged the pointer and a tap could stick the drag). The pointer is
+ * also captured on the layer's svg for the drag's duration, so the window
+ * listeners keep seeing every move even after the pointer leaves the few-px
+ * handle the press landed on (a corner resize was otherwise a no-op).
  *
  * @param context - where the drag may snap, read when it moves and ends.
  * @returns the drag and a way to start one.
@@ -105,10 +108,12 @@ function useShapeDrag(svg: RefObject<SVGSVGElement | null>, store: DeckStore, pa
   useEffect(() => () => stopRef.current?.(), []);
   const begin = (e: ReactPointerEvent, start: (p: Pt) => Drag) => {
     if (e.button !== 0 || !svg.current) return;
+    const pointerId = e.pointerId;
     e.stopPropagation();
     e.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur?.();
     stopRef.current?.();
+    svg.current.setPointerCapture(pointerId);
     const started = start(toCanvas(svg.current, e));
     dragRef.current = started;
     setDrag(started);
@@ -139,6 +144,7 @@ function useShapeDrag(svg: RefObject<SVGSVGElement | null>, store: DeckStore, pa
     };
     const detach = () => {
       stopRef.current = null;
+      if (svg.current?.hasPointerCapture(pointerId)) svg.current.releasePointerCapture(pointerId);
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       removeEventListener("keydown", escape, true);
