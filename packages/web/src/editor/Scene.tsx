@@ -56,16 +56,33 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
   const fit = Math.min(Math.max(40, size.w) / (pack.canvas.w * PX_PER_PT), Math.max(40, size.h) / (pack.canvas.h * PX_PER_PT));
   // Below 100%, keep `current` the slide under the pointer while ctrl+wheel zooms, so it is
   // already right once the zoom crosses up to 100% and the single-slide view takes over.
+  // A pinch fires a burst of ctrl+wheel steps; each step whose slide under the pointer differs
+  // from `current` would write the store (and so re-render the whole editor) on its own. The
+  // write is coalesced to one per animation frame, and a step whose slide is already `current`
+  // writes nothing: the live store is read, not the render's snapshot, so a stale closure can
+  // never fire a no-op write.
+  const pendingHover = useRef<string | null>(null);
+  const hoverFrame = useRef<number | null>(null);
   const onColumnHover = useCallback(
     (clientY: number) => {
       const el = column.current;
-      if (!el || !state.manifest.length) return;
-      const idx = columnIndexAt(el.scrollTop, clientY - el.getBoundingClientRect().top, columnPitch(pack, fit * zoomNow.current), state.manifest.length);
-      const next = state.manifest[idx]?.id;
-      if (next && next !== state.current) store.set((s) => ({ ...s, current: next }));
+      const snap = store.get();
+      if (!el || !snap.manifest.length) return;
+      const idx = columnIndexAt(el.scrollTop, clientY - el.getBoundingClientRect().top, columnPitch(pack, fit * zoomNow.current), snap.manifest.length);
+      const next = snap.manifest[idx]?.id ?? null;
+      if (!next || next === snap.current) return;
+      pendingHover.current = next;
+      if (hoverFrame.current === null) hoverFrame.current = requestAnimationFrame(() => {
+        hoverFrame.current = null;
+        const id = pendingHover.current;
+        pendingHover.current = null;
+        if (id && id !== store.get().current) store.set((s) => ({ ...s, current: id }));
+      });
     },
-    [pack, fit, state.manifest, state.current, store],
+    [pack, fit, store],
   );
+  // A pending hover write is pointless once the scene unmounts (a new deck remounts it).
+  useEffect(() => () => { if (hoverFrame.current !== null) cancelAnimationFrame(hoverFrame.current); }, []);
   // The slide switching (rail, keys, inbox) never resets zoom or pan on its own; only the
   // free scene's own size changing does (spec/chrome/zoom.md, "What resets").
   const z = useZoom(ref, sheet, `${fit}`, onColumnHover);
