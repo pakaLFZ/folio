@@ -182,6 +182,22 @@ function apiRoutes(router: Router, app: FolioApp): void {
 }
 
 /**
+ * Whether a request is a user write that should be recorded in the deck's
+ * undo history. GET/HEAD, the history steps and the streamed exports (PDF,
+ * PPTX, the folio archive) write no deck file and are never recorded.
+ *
+ * @param method - the request method.
+ * @param worker - who is writing (`workerOf`).
+ * @param path - the mounted path, `/<deck>` or `/<deck>/<route>`.
+ * @returns true when the request opens a write recording.
+ */
+export function recordsDeckWrite(method: string | undefined, worker: string, path: string): boolean {
+  if (method === "GET" || method === "HEAD") return false;
+  if (worker !== "user") return false;
+  return !/\/(undo|redo|export-(pdf-notes|pdf|pptx|folio))$/.test(path);
+}
+
+/**
  * Create the HTTP server.
  *
  * @param app - the server state.
@@ -197,7 +213,7 @@ export function createFolioServer(app: FolioApp, options: ServeOptions): Server 
     if (req.method !== "GET" && req.method !== "HEAD" && !originAllowed(req)) return sendProblem(res, 403, "Origin refused", `Origin ${req.headers.origin} may not write.`);
     const token = path.split("/")[1];
     const store = token ? app.workspace.decks.get(token) : undefined;
-    const writable = req.method !== "GET" && req.method !== "HEAD" && workerOf(req) === "user" && !/\/(undo|redo)$/.test(path);
+    const writable = recordsDeckWrite(req.method, workerOf(req), path);
     const stores = !writable ? [] : store ? [store] : /^\/api\/inbox\/(move|claim|bulk|clear)$/.test(path) ? [...app.workspace.decks.values()] : [];
     const recording = stores.length ? newRecording(stores.map((deck) => deck.dir)) : null;
     if (recording) {
