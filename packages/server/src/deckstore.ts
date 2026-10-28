@@ -20,6 +20,31 @@ export interface SlideRecord {
 
 export type WriteResult = { ok: true; rev: string; spec: SlideSpec } | { ok: false; status: 404 | 409 | 422; reason: string; current?: SlideRecord };
 
+/**
+ * Slide ids present under a slides archive directory.
+ *
+ * The archive holds `<root>/<day>/<id>.json` per archived slide with a
+ * `<id>.order.json` sidecar beside it; only the slide file is an id. The walk
+ * is two levels deep (day folders, then files), never recursive over the whole
+ * tree, so allocating an id never re-reads the entire archive.
+ *
+ * @param archiveDir - the `slides/.archive` directory.
+ * @returns the ids of archived slide files.
+ */
+export function archivedSlideIds(archiveDir: string): string[] {
+  if (!existsSync(archiveDir)) return [];
+  const ids: string[] = [];
+  for (const day of readdirSync(archiveDir, { withFileTypes: true })) {
+    if (!day.isDirectory()) continue;
+    for (const file of readdirSync(join(archiveDir, day.name), { withFileTypes: true })) {
+      if (!file.isFile()) continue;
+      if (!file.name.endsWith(".json") || file.name.endsWith(".order.json")) continue;
+      ids.push(file.name.slice(0, -5));
+    }
+  }
+  return ids;
+}
+
 export class DeckStore {
   readonly dir: string;
   deck: Deck;
@@ -192,8 +217,7 @@ export class DeckStore {
 
   /** Ids taken by live and archived slides, which a new slide must not reuse. */
   private usedIds(): string[] {
-    const archived = existsSync(join(this.slidesDir, ".archive")) ? readdirSync(join(this.slidesDir, ".archive"), { recursive: true }).map(String) : [];
-    return [...this.slideIds(), ...archived.map((p) => p.split(/[\\/]/).pop()!.replace(/\.json$/, ""))];
+    return [...this.slideIds(), ...archivedSlideIds(join(this.slidesDir, ".archive"))];
   }
 
   /**
