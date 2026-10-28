@@ -226,8 +226,13 @@ export class DeckStore {
     try {
       await api.history(this.state.token, direction);
       await this.resync();
-    } catch {
-      // An empty or stale entry leaves the editor as it is.
+    } catch (error) {
+      // A refusal (409) means a worker changed a file the entry touched;
+      // surface why instead of leaving the key press silent. "Nothing to
+      // undo" shares the status code but is not a refusal, so it stays quiet.
+      if (error instanceof ApiError && error.status === 409 && !String(error.problem.detail ?? "").includes("nothing to")) {
+        this.notify(`${direction} refused: the slide changed while you worked.`, "error");
+      }
     }
   }
 

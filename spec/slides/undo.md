@@ -15,7 +15,11 @@
   recorded too and are undone with `folio undo` / `folio redo`, never with
   the keys.
 - On screen: "Keys only" *(user, 2026-10-14)*: no toast, no button, nothing
-  added to the editor.
+  added to the editor. Superseded for a refusal *(2026-10-28)*: a refused
+  undo or redo shows a one-line status naming why (for example "undo
+  refused: the slide changed while you worked"), so the user can tell
+  "nothing to undo" from "refused because an agent edited the slide"; no
+  button, no modal, nothing in the Slide tab.
 - A CLI restore for an archived slide *(fornax-claude-3, relaying the
   incident, 2026-10-14)*.
 
@@ -51,10 +55,11 @@
 - **Never overwrite someone else's write.** If any file the entry touched no
   longer has the entry's after revision (an agent or the CLI changed it
   since), the undo is refused, nothing is written, the entry is left where it
-  is, and the refusal is logged; Ctrl+Z then does nothing visible. Redo is
-  refused the same way against the before revision. Ctrl+Z steps only the
-  newest `worker: "user"` entry; `folio undo` steps the newest entry of any
-  worker.
+  is, and the refusal is logged; Ctrl+Z then shows a one-line status naming
+  the reason (for example "undo refused: the slide changed while you
+  worked"), while "nothing to undo" stays silent. Redo is refused the same
+  way against the before revision. Ctrl+Z steps only the newest
+  `worker: "user"` entry; `folio undo` steps the newest entry of any worker.
 - **A new operation clears redo.** A new user write after an undo empties
   the redo list.
 - **The box-move history** of `drawing.md` (`boxHistory.ts`, current slide
@@ -70,7 +75,9 @@
 ## Never
 
 - A toast, a button, a menu item or anything added to the Slide tab for
-  undo *(user, 2026-10-14: "Keys only")*.
+  undo *(user, 2026-10-14: "Keys only")*. A refusal is the exception: it
+  shows the one-line status naming why (not a toast, button, menu or modal),
+  and "nothing to undo" stays silent.
 - Undoing an agent's write from the user's Ctrl+Z.
 - A history kept only in the browser tab.
 
@@ -79,7 +86,7 @@
 - Implemented: server history, revision checked undo and redo, editor keys,
   CLI undo, redo and archived slide restore. History holds the last 200
   writes per deck (the user's and the CLI's own) and survives reloads and
-  tabs.
+  tabs. A refused undo or redo shows a one-line status naming why.
 
 ## Where it lives
 
