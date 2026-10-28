@@ -31,6 +31,7 @@ import { eventWatchCommand } from "./eventwatch.js";
 import { quickstartCommand, skillCommand } from "./skillcmd.js";
 import { vocabCommand } from "./vocabcmds.js";
 import { undoCommand } from "./undocmd.js";
+import { folderCommand } from "./foldercmds.js";
 
 export type Command = (args: string[]) => Promise<number>;
 
@@ -80,6 +81,7 @@ export const COMMANDS: Record<string, Command> = {
   trace: traceCommand,
   box: boxCommand,
   py: pyCommand,
+  folder: folderCommand,
 };
 
 /**
@@ -132,6 +134,7 @@ export const USAGES: Record<string, string> = {
   trace: "usage: folio trace <deck>/<slide> <slot> [--json]\n  what made the slot's figure, and the line that makes it again",
   box: "usage: folio box <deck>/<slide> <slot> [--json]\n  the slot's box now in pt and inches: draw a script's figure at it",
   py: "usage: folio py <script.py> [args]\n  run a script with the workspace's Python and folio_hook importable",
+  folder: "usage: folio folder create <name>\n       folio folder list [--json]\n       folio folder move <deck> --into <name> | --out\n  a folder is a folder under decks/ that holds decks; move renames a deck's folder, token unchanged",
 };
 
 /**
@@ -246,6 +249,9 @@ export function usage(): string {
     "  trace <deck>/<slide> <slot> [--json]           what made the slot's figure, and the line that makes it again",
     "  box <deck>/<slide> <slot> [--json]             the slot's box now in pt and inches: draw a script's figure at it",
     "  py <script.py> [args]                          run a script with the workspace's Python and folio_hook importable",
+    "  folder create <name>                           a folder: a folder under decks/ that holds decks",
+    "  folder list [--json]                           every folder with its decks, empty ones included",
+    "  folder move <deck> --into <name> | --out       move a deck's folder into or out of a folder, token unchanged",
     "",
     "  ack <warning-id> --reason R [--until DATE]     acknowledge a warning (it expires and lapses when it changes)",
     "  codes                                          every warning code, as Markdown",

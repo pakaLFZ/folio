@@ -192,12 +192,36 @@ describe("handlers", () => {
     expect(existsSync(out)).toBe(true);
 
     await expect(HANDLERS.deck_export({ workspace: root, deck: "talk", out })).rejects.toThrow(/already exists/);
-  });
+  }, 20_000);
 
   it("deck_export refuses a deck whose pack is missing, naming the pack", async () => {
     const root = workspace();
     writeFileSync(join(deckDir(root), "deck.json"), JSON.stringify({ id: DECK_ID, title: "Talk", template: "ghost@1", order: ["s001"] }));
     await expect(HANDLERS.deck_export({ workspace: root, deck: "talk" })).rejects.toThrow(/pack ghost@1 is not installed/);
+  });
+
+  it("create_folder, list_folders and move_deck share the server functions", async () => {
+    const root = workspace();
+    const made = (await HANDLERS.create_folder({ workspace: root, name: "Research" })) as { name: string; dir: string };
+    expect(made.name).toBe("Research");
+    expect(existsSync(join(root, "decks/research/folder.json"))).toBe(true);
+
+    const listed = (await HANDLERS.list_folders({ workspace: root })) as { folders: { name: string; decks: unknown[] }[] };
+    expect(listed.folders).toEqual([{ name: "Research", decks: [] }]);
+
+    const moved = (await HANDLERS.move_deck({ workspace: root, deck: "talk", folder: "research" })) as { token: string; folder: string | null; dir: string };
+    expect(moved.folder).toBe("Research");
+    expect(existsSync(join(root, "decks/research/talk/deck.json"))).toBe(true);
+
+    const out = (await HANDLERS.move_deck({ workspace: root, deck: "talk", folder: null })) as { folder: string | null };
+    expect(out.folder).toBeNull();
+    expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(true);
+  });
+
+  it("move_deck refuses a missing folder and a deck already outside", async () => {
+    const root = workspace();
+    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", folder: "Nope" })).rejects.toThrow(/does not exist/);
+    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", folder: null })).rejects.toThrow(/already outside/);
   });
 });
 

@@ -38,7 +38,7 @@ export class DeckManifest {
   private readonly specs = new Map<string, SlideSpec | null>();
   private readonly entries = new Map<string, ManifestEntry>();
 
-  constructor(private readonly store: DeckStore) {
+  constructor(readonly store: DeckStore) {
     for (const id of store.slideIds()) this.refresh(id);
   }
 

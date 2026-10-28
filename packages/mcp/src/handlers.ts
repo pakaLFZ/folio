@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EXPORT_FOLIO_TOML, makeSlideSpec, rankOf, slotPointer, summarize, type PatchOp, type SlideSpec } from "@folio/core";
 import {
-  archive, CommentService, createDeck, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
-  listComments, loadConfig, loadPackDir, manifestEntry, readComment, slideWriteGuard, toPosix,
+  archive, CommentService, createDeck, createFolder, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
+  listComments, listFolders, loadConfig, loadPackDir, manifestEntry, moveDeckIntoFolder, readComment, slideWriteGuard, toPosix,
 } from "@folio/server";
 import { deckIn, deckOfComment, openApp, openDeck } from "./resolve.js";
 import { missingLayout, missingPack, missingPackWorkspace, missingSlide } from "./refusals.js";
@@ -67,7 +67,7 @@ async function listDecks(args: Record<string, unknown>): Promise<unknown> {
       .filter((store) => (store.reloadDeck(), withArchived || !store.deck.archived))
       .map((store) => {
         const summary = summarize(app.warnings.deckWarnings(store));
-        return { ...deckRow(store), slides: store.slideIds().length, warnings: { error: summary.error, warning: summary.warning, note: summary.note } };
+        return { ...deckRow(store, app.config.decksDir), slides: store.slideIds().length, warnings: { error: summary.error, warning: summary.warning, note: summary.note } };
       });
     return { decks };
   } finally {
@@ -281,6 +281,34 @@ async function shotHandler(args: Record<string, unknown>): Promise<unknown> {
   return shot(args);
 }
 
+/** `folio folder create <name>`: a folder and its `folder.json`. */
+async function createFolderHandler(args: Record<string, unknown>): Promise<unknown> {
+  const name = str(args.name);
+  if (!name) throw new Error('usage: create_folder needs a name, e.g. { name: "Talks" }');
+  const config = loadConfig(findWorkspace(str(args.workspace) || "."));
+  return createFolder(config, name);
+}
+
+/** `folio folder list`: every folder with its decks, empty ones included. */
+async function listFoldersHandler(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const folders = listFolders(app.workspace).map(({ name, decks }) => ({ name, decks: decks.map((store) => deckRow(store, app.config.decksDir)) }));
+    return { folders };
+  } finally {
+    await app.close();
+  }
+}
+
+/** `folio folder move <deck> --into <name> | --out`: rename the deck's folder, token unchanged. */
+async function moveDeck(args: Record<string, unknown>): Promise<unknown> {
+  const deck = str(args.deck);
+  if (!deck) throw new Error("usage: move_deck needs a deck, e.g. { deck: \"talk\", folder: \"Talks\" }");
+  const folder = args.folder === null || args.folder === undefined || str(args.folder) === "" ? null : str(args.folder);
+  const { workspace, store } = openDeck(deck, str(args.workspace));
+  return moveDeckIntoFolder(store, folder, workspace.config);
+}
+
 /** The dispatch table, keyed by tool name; a literal type so each tool is a precise property. */
 export const HANDLERS = {
   init_deck: initDeck,
@@ -297,6 +325,9 @@ export const HANDLERS = {
   list_comments: listCommentsHandler,
   read_comment: readCommentHandler,
   reply_comment: replyComment,
+  create_folder: createFolderHandler,
+  list_folders: listFoldersHandler,
+  move_deck: moveDeck,
 } satisfies Record<string, ToolHandler>;
 
 export type ToolName = keyof typeof HANDLERS;

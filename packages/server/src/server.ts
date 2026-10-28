@@ -9,12 +9,14 @@ import { join } from "node:path";
 import { relative } from "./posixpath.js";
 import { isToken, parseCursor } from "@folio/core";
 import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
+import type { DeckStore } from "./deckstore.js";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckExportRoutes } from "./deckexport.js";
 import { deckRoutes, workerOf } from "./routes-deck.js";
 import { newDeckRoutes } from "./newdeck.js";
 import { packRoutes } from "./routes-packs.js";
+import { folderRoutes } from "./routes-folders.js";
 import { viewingRoutes } from "./routes-viewing.js";
 import { WEB_DIST } from "./webbuild.js";
 import { recordUndo, stepUndo } from "./undo.js";
@@ -133,6 +135,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   });
   apiRoutes(router, app);
   newDeckRoutes(router, app);
+  folderRoutes(router, app);
   packRoutes(router, app);
   viewingRoutes(router, app);
   deckRoutes(router, app);
@@ -165,15 +168,25 @@ function streamRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/:deck/events", (req, res, p, url) => stream(app, req, res, [p.deck!], url));
 }
 
+/** Whether a deck's `deck.json` reads; a deck moved by another writer is briefly missing until the watcher re-mounts it. */
+function readable(store: DeckStore): boolean {
+  try {
+    store.reloadDeck();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Workspace-level API: who serves, open streams, every deck. */
 function apiRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/api/whoami", (_req, res) => sendJson(res, 200, { root: app.config.root, epoch: app.hub.epoch }));
   router.on("GET", "/api/streams", (_req, res) => sendJson(res, 200, app.hub.stats()));
   router.on("GET", "/api/decks", (_req, res, _p, url) => {
     const withArchived = url.searchParams.get("archived") === "1";
-    const stores = [...app.workspace.decks.values()].filter((store) => (store.reloadDeck(), withArchived || !store.deck.archived));
+    const stores = [...app.workspace.decks.values()].filter((store) => readable(store) && (withArchived || !store.deck.archived));
     const decks = stores.map((store) => ({
-      ...deckRow(store),
+      ...deckRow(store, app.config.decksDir),
       slides: app.freshManifest(store).length,
       ...app.deckSummary(store),
     }));

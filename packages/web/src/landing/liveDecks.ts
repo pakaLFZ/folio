@@ -14,18 +14,27 @@ import type { DeckRow } from "./DeckRows";
 
 const CHANNEL = "workspace";
 
-/** Every deck, archived ones included, live; null until the first read. */
-export function useLiveDecks(): { decks: DeckRow[] | null; setDecks: Dispatch<SetStateAction<DeckRow[] | null>>; error: string | null; setError: (e: string | null) => void } {
+/**
+ * Every deck, archived ones included, live (null until the first read), and
+ * the folder names (read once, again on every (re)connection, and
+ * refreshed after the page's own create/move actions).
+ */
+export function useLiveDecks(): { decks: DeckRow[] | null; setDecks: Dispatch<SetStateAction<DeckRow[] | null>>; error: string | null; setError: (e: string | null) => void; folders: string[]; refreshFolders: () => void } {
   const [decks, setDecks] = useState<DeckRow[] | null>(null);
+  const [folders, setFolders] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const readFolders = useCallback(() => {
+    void call<{ folders: { name: string }[] }>("api/folders").then((r) => setFolders(r.folders.map((p) => p.name)), () => {});
+  }, []);
   const read = useCallback(() => {
     void call<{ decks: DeckRow[] }>("api/decks?archived=1").then((r) => (setDecks(r.decks), setError(null)), (e: Error) => setError(e.message));
-  }, []);
+    readFolders();
+  }, [readFolders]);
   useEffect(() => {
     read();
     const offStatus = onStatus((connected) => connected && read());
     const off = subscribe([CHANNEL], (m) => (m.type === "resync" ? read() : setDecks((all) => (all ? applyDeckEvent(all, m) : all))));
     return () => (offStatus(), off());
   }, [read]);
-  return { decks, setDecks, error, setError };
+  return { decks, setDecks, error, setError, folders, refreshFolders: readFolders };
 }
