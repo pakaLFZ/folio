@@ -4,6 +4,7 @@
  * The role fixes font, size, line height and colour once, in the pack. Nothing
  * here ever changes a size to make text fit; the line limit is what is checked.
  */
+import { fontFamily } from "./brand.js";
 import type { RefinedSlot, ResolvedLayout } from "./overrides.js";
 import { isTextRole, type Layout, type Pack, type Role, type Slot, type TextStyle } from "./pack.js";
 
@@ -83,8 +84,8 @@ export function backgroundOf(pack: Pack, layout: Layout, requested: string | nul
  * @returns a quoted CSS family list ending with the pack fallback.
  */
 export function fontFamilyOf(pack: Pack, style: { font: string | null }): string {
-  const family = style.font ?? pack.fonts[0]?.family;
-  return family ? `"${family}", ${pack.fontFallback}` : pack.fontFallback;
+  const family = fontFamily(pack, style.font);
+  return family === pack.fontFallback ? pack.fontFallback : `"${family}", ${pack.fontFallback}`;
 }
 
 /** The sample text of an empty slot that declares no `placeholder`, by role. */

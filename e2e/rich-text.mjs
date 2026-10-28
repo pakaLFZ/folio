@@ -88,8 +88,8 @@ try {
   await page.locator('main').click({ position: { x: 5, y: 5 } });
   check('toolbar hides when selection leaves the slot', await toolbar.count() === 0);
   await selectWord('second');
-  await page.getByRole('spinbutton', { name: 'Font size' }).fill('24');
-  await page.getByRole('combobox', { name: 'Colour' }).selectOption('magenta');
+  await sizeField.fill('24');
+  await toolbar.getByRole('combobox', { name: 'Colour' }).selectOption('magenta');
   await until(() => caption().includes('size=24') && caption().includes('color=magenta'));
   check('size and pack colour save on just the selected word', caption().includes('[[size=24;color=magenta|second]]'), caption());
   check('toolbar shows the selection colour and font', (await toolbar.getByRole('combobox', { name: 'Colour' }).inputValue()) === 'magenta' && (await toolbar.getByLabel('Colour swatch').evaluate((el) => getComputedStyle(el).backgroundColor)) !== 'rgba(0, 0, 0, 0)' && (await toolbar.getByRole('combobox', { name: 'Font family' }).inputValue()).length > 0);

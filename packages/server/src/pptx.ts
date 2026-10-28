@@ -1,6 +1,6 @@
 /** Deck PowerPoint export: gather rendered fallbacks and stream OOXML bytes. */
 import { basename } from "node:path";
-import { resolveAliases, slideLayout, slideRoot, type Pack } from "@folio/core";
+import { resolveAliases, slideLayout, slideRoot, themedPack, type Pack } from "@folio/core";
 import { writeDeckPptx, type DeckSlide, type RenderedSlot, type RenderedSlots } from "./pptx/deck.js";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
@@ -148,8 +148,9 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
   });
   const { page } = await openPrintPage(await browser.get(), base, store.token, selected, 60_000, { deviceScaleFactor: 3 });
   try {
-    const rendered = await renderedSlots(page, loaded.pack, slides);
-    const result = writeDeckPptx(loaded.pack, loaded.dir, store.dir, slides, rendered);
+    const pack = themedPack(loaded.pack, store.deck.brand);
+    const rendered = await renderedSlots(page, pack, slides);
+    const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered);
     return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`) };
   } finally { await page.close(); }
 }

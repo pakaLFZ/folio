@@ -155,6 +155,18 @@ const OVERRIDE_LINES = [
   `  Example: folio override <deck>/s010 'slots.headline={"role":"title","box":[60,200,840,80]}', then fill it with folio patch: [{"op": "add", "path": "/elements/s/props/headline", "value": "One clear claim"}].`,
 ];
 
+/** How agents are told they may override the pack's brand in deck.json. */
+function brandLines(pack: Pack): string[] {
+  const fonts = [...new Set(pack.fonts.map((f) => f.family))].join(", ");
+  const colors = Object.keys(pack.colors).join(", ");
+  const logo = pack.brand.logo;
+  return [
+    "Brand: a deck overrides the pack's named colours, shipped font families and the one brand logo in deck.json's \"brand\", by the pack's own keys, without editing the pack or a layout:",
+    '  {"fonts": {"<shipped family>": "<shipped or generic family>"}, "colors": {"<colour>": "#hex"}, "logo": {"image": "logo.svg", "wordmark": "MY LAB"}}',
+    `  Colours: ${colors || "none"}; fonts: ${fonts || "none"}${logo ? `; logo: ${logo.wordmark ?? logo.image ?? ""}` : "; no logo"}. A key the pack does not define is refused. Set it with folio brand <deck> PATH=JSON.`,
+  ];
+}
+
 /** How agents are told about shapes, with the pack's own style and colour names. */
 export function shapeLines(pack: Pack): string[] {
   const colors = Object.keys(pack.colors);
@@ -229,6 +241,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     "`folio new` only adds a slide; to remove, reorder or copy one, use `folio slide rm|move|dup <deck> <id>` and `folio slide list <deck>` to see the deck as it stands.",
     ...oneCallLines(pack),
     ...OVERRIDE_LINES,
+    ...brandLines(pack),
     ...shapeLines(pack),
     ...blockLines(pack),
     ...FIGURE_LINES,
