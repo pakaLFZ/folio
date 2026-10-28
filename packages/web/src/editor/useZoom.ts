@@ -9,7 +9,7 @@
  * CSS scale on the pt canvas, so line measurement never sees the zoom.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { clampAxis, clampZoom, keyZoom, panBound, wheelPixels, wheelZoomSteps, STEP } from "./zoom";
+import { clampAxis, clampZoom, grabCursor, keyZoom, panBound, wheelPixels, wheelZoomSteps, STEP } from "./zoom";
 
 type El = RefObject<HTMLElement | null>;
 
@@ -103,7 +103,7 @@ export function useZoom(scene: El, sheet: El, resetKey: string, onColumnHover?: 
   useZoomKeys(scene, zoomAbout, reset);
   const shift = useShiftHand();
   const dragging = useDragPan(scene, sheet, current, panRef, setPan);
-  return { zoom, pan, reset, grabbing: dragging ? "grabbing" : zoom >= 1 && shift ? "grab" : null };
+  return { zoom, pan, reset, grabbing: grabCursor(dragging, zoom, shift) };
 }
 
 /** After a zoom, keep the anchored point of the slide under the pointer, then clamp the pan to its bound; below 100% (no sheet to anchor to) the pan is always none. */
@@ -171,16 +171,20 @@ function useZoomKeys(scene: El, zoomAbout: (factor: number, x: number, y: number
   }, [scene, zoomAbout, reset]);
 }
 
-/** Whether Shift is held for panning; never while the caret is in a text slot or field, where Shift extends the selection. */
+/**
+ * Whether Shift is held for panning; never while the caret is in a text slot
+ * or field, where Shift extends the selection. Tracked only from the Shift
+ * key's own keydown/keyup: a window `blur` listener is deliberately absent,
+ * because a headless browser (the e2e run) fires `window.blur` spuriously and
+ * would clear the grab hand between the Shift press and the drag.
+ */
 function useShiftHand(): boolean {
   const [held, setHeld] = useState(false);
   useEffect(() => {
     const on = (e: KeyboardEvent) => e.key === "Shift" && setHeld(e.type === "keydown" && !typingIn(document.activeElement));
-    const off = () => setHeld(false);
     addEventListener("keydown", on);
     addEventListener("keyup", on);
-    addEventListener("blur", off);
-    return () => (removeEventListener("keydown", on), removeEventListener("keyup", on), removeEventListener("blur", off));
+    return () => (removeEventListener("keydown", on), removeEventListener("keyup", on));
   }, []);
   return held;
 }

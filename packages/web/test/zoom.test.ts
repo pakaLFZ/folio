@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampAxis, clampZoom, columnIndexAt, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, STEP, wheelPixels, wheelZoomSteps } from "../src/editor/zoom";
+import { clampAxis, clampZoom, columnIndexAt, grabCursor, keyZoom, MAX_ZOOM, MIN_ZOOM, panBound, STEP, wheelPixels, wheelZoomSteps } from "../src/editor/zoom";
 
 const wheel = (deltaY: number, more: Partial<{ deltaMode: number }> = {}) => ({ deltaX: 0, deltaY, deltaMode: 0, ctrlKey: true, shiftKey: false, ...more });
 
@@ -82,5 +82,14 @@ describe("zoom rules", () => {
     expect(columnIndexAt(0, -50, 100, 5)).toBe(0); // never below the first slide
     expect(columnIndexAt(10000, 0, 100, 5)).toBe(4); // never past the last slide
     expect(columnIndexAt(0, 0, 100, 0)).toBe(0); // an empty deck never divides by its own count
+  });
+
+  it("shows the grab hand over the single slide, grabbing while dragging", () => {
+    expect(grabCursor(false, 1, true)).toBe("grab");
+    expect(grabCursor(false, 2.5, true)).toBe("grab");
+    expect(grabCursor(true, 1, true)).toBe("grabbing");
+    expect(grabCursor(true, 2.5, false)).toBe("grabbing"); // a right- or middle-button drag needs no Shift
+    expect(grabCursor(false, 1, false)).toBeNull();
+    expect(grabCursor(false, 0.5, true)).toBeNull(); // below 100% there is no single slide to pan
   });
 });
