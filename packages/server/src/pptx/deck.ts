@@ -2,15 +2,15 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, fontFamily, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, cssColor, fontFamily, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, speakerNotes, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
 import { officeMath } from "./math.js";
-import { contentTypes, emu, esc, HEAD, NS, presentation, presentationRels, rels, srgb } from "./parts.js";
+import { contentTypes, emu, esc, HEAD, NS, notesMaster, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
 
 export interface DeckSlide { id: string; spec: SlideSpec }
 export interface Approximation { slide: string; slot: string; reason: string }
 export interface DraftLeftOut { slide: string; slot: string }
-export interface DeckPptx { bytes: Uint8Array; approximations: Approximation[]; drafts: DraftLeftOut[] }
+export interface DeckPptx { bytes: Uint8Array; approximations: Approximation[]; drafts: DraftLeftOut[]; notes: number }
 export interface RenderedSlot { png?: Uint8Array; text?: string; box?: Box; table?: { columns: string[]; rows: string[][] } }
 export type RenderedSlots = Record<string, RenderedSlot>;
 interface Context { pack: Pack; deckDir: string; files: Record<string, Uint8Array>; rels: { id: string; type: string; target: string }[]; shapes: string[]; next: number; slide: string; approximations: Approximation[]; drafts: DraftLeftOut[]; rendered: RenderedSlots }
@@ -127,6 +127,12 @@ function shapeShape(c: Context, name: string, value: unknown, slot: Parameters<t
   if (s.text) textShape(c, `${name} text`, s.text, slot.box, s.textStyle, ink);
   return true;
 }
+/** One notes slide part: the note text as plain paragraphs and the slide's thumbnail. */
+function notesSlideXml(note: string, imageRid: string): string {
+  const paragraphs = note.split("\n").map((line) => `<a:p><a:r><a:rPr lang="en-US" sz="1200"/><a:t xml:space="preserve">${esc(line)}</a:t></a:r></a:p>`).join("");
+  return `${HEAD}<p:notes ${NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/><p:sp><p:nvSpPr><p:cNvPr id="2" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${paragraphs}</p:txBody></p:sp><p:pic><p:nvPicPr><p:cNvPr id="3" name="Slide Image Placeholder 3"/><p:cNvPicPr><a:picLocks noGrp="1" noChangeAspect="1"/></p:cNvPicPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="${imageRid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr/></p:pic></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`;
+}
+
 function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string } {
   const root = slideRoot(slide.spec);
   if (!root) throw new Error(`slide ${slide.id} has no root`);
@@ -170,22 +176,49 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
   return { xml: `${HEAD}<p:sld ${NS}><p:cSld>${bgXml}${tree}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`, layout: bg.name === layout.background ? root.layout : `${root.layout} ${bg.name}` };
 }
 /** Reuse the pack export, adding slide parts and media in deck order. */
-export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slides: DeckSlide[], rendered: RenderedSlots = {}): DeckPptx {
-  const files = unzipSync(writePptx(pack, packDir, deckDir));
+export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slides: DeckSlide[], rendered: RenderedSlots = {}, thumbnails: Record<string, Uint8Array> = {}): DeckPptx {
+  const files: Record<string, Uint8Array> = unzipSync(writePptx(pack, packDir, deckDir));
   const approximations: Approximation[] = [];
   const drafts: DraftLeftOut[] = [];
   const names = Object.entries(pack.layouts).flatMap(([name, l]) => [name, ...Object.keys(pack.backgrounds).filter((b) => b !== l.background).map((b) => `${name} ${b}`)]);
+  const notesByIndex = new Map<number, string>();
   for (const [i, slide] of slides.entries()) {
     const c: Context = { pack, deckDir, files, rels: [], shapes: [], next: 2, slide: slide.id, approximations, drafts, rendered };
     const part = writeSlide(c, slide);
+    const note = speakerNotes(pack, slide.spec).join("\n");
+    const slideRels = [{ id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${names.indexOf(part.layout) + 1}.xml` }, ...c.rels];
+    if (note) {
+      slideRels.push({ id: `rId${c.rels.length + 2}`, type: "notesSlide", target: `../notesSlides/notesSlide${i + 1}.xml` });
+      notesByIndex.set(i, note);
+    }
     files[`ppt/slides/slide${i + 1}.xml`] = strToU8(part.xml);
-    files[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = strToU8(rels([{ id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${names.indexOf(part.layout) + 1}.xml` }, ...c.rels]));
+    files[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = strToU8(rels(slideRels));
   }
   const put = (path: string, s: string) => { files[path] = strToU8(s); };
-  put("ppt/presentation.xml", presentation(pack.canvas.w, pack.canvas.h).replace("<p:sldSz", `<p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 6}"/>`).join("")}</p:sldIdLst><p:sldSz`));
-  put("ppt/_rels/presentation.xml.rels", presentationRels().replace("</Relationships>", `${slides.map((_, i) => `<Relationship Id="rId${i + 6}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`).join("")}</Relationships>`));
+  const notesMasterRid = `rId${6 + slides.length}`;
+  const notesMasterLst = notesByIndex.size ? `<p:notesMasterIdLst><p:notesMasterId r:id="${notesMasterRid}"/></p:notesMasterIdLst>` : "";
+  put("ppt/presentation.xml", presentation(pack.canvas.w, pack.canvas.h).replace("<p:sldSz", `${notesMasterLst}<p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 6}"/>`).join("")}</p:sldIdLst><p:sldSz`));
+  put("ppt/_rels/presentation.xml.rels", presentationRels().replace("</Relationships>", `${slides.map((_, i) => `<Relationship Id="rId${i + 6}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`).join("")}${notesByIndex.size ? `<Relationship Id="${notesMasterRid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="notesMasters/notesMaster1.xml"/>` : ""}</Relationships>`));
   const extensions = [...new Set(Object.keys(files).filter((p) => p.startsWith("ppt/media/")).map((p) => extname(p).slice(1)))];
-  put("[Content_Types].xml", contentTypes(names.length, extensions).replace("</Types>", `${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("")}</Types>`));
+  const notesOverrides = notesByIndex.size ? `<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/>${[...notesByIndex.keys()].map((i) => `<Override PartName="/ppt/notesSlides/notesSlide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>`).join("")}` : "";
+  put("[Content_Types].xml", contentTypes(names.length, extensions).replace("</Types>", `${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("")}${notesOverrides}</Types>`));
   put("docProps/app.xml", strFromU8(files["docProps/app.xml"]!).replace("<Slides>0</Slides>", `<Slides>${slides.length}</Slides>`));
-  return { bytes: zipSync(files), approximations, drafts };
+  if (notesByIndex.size) {
+    put("ppt/notesMasters/notesMaster1.xml", notesMaster());
+    put("ppt/notesMasters/_rels/notesMaster1.xml.rels", rels([{ id: "rId1", type: "theme", target: "../theme/theme1.xml" }]));
+    for (const [i, note] of notesByIndex) {
+      const slide = slides[i]!;
+      const thumb = thumbnails[slide.id];
+      if (!thumb) throw new Error(`slide ${slide.id} has notes but no rendered thumbnail to place in its notes slide`);
+      const mediaTarget = `deck-notes-${slide.id}.png`;
+      files[`ppt/media/${mediaTarget}`] = thumb;
+      files[`ppt/notesSlides/notesSlide${i + 1}.xml`] = strToU8(notesSlideXml(note, "rId3"));
+      files[`ppt/notesSlides/_rels/notesSlide${i + 1}.xml.rels`] = strToU8(rels([
+        { id: "rId1", type: "notesMaster", target: "../notesMasters/notesMaster1.xml" },
+        { id: "rId2", type: "slide", target: `../slides/slide${i + 1}.xml` },
+        { id: "rId3", type: "image", target: `../media/${mediaTarget}` },
+      ]));
+    }
+  }
+  return { bytes: zipSync(files), approximations, drafts, notes: notesByIndex.size };
 }

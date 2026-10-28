@@ -21,6 +21,9 @@ export type Measured = Record<string, SlideMeasurement>;
 
 const PX_PER_PT = 4 / 3;
 export const FIGURE_WAIT_MS = 120_000;
+/** The notes page size, matching the pptx's `<p:notesSz>` (540 x 720 pt). */
+export const NOTES_W = 540;
+export const NOTES_H = 720;
 
 /**
  * Open a deck's print page and wait until every slide is laid out.
@@ -31,10 +34,10 @@ export const FIGURE_WAIT_MS = 120_000;
  * @param layout - render the slides as if they used this layout, for `folio fits`.
  * @returns the open page and the measurements it published.
  */
-export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}, drafts = false, layout?: string): Promise<{ page: Page; measured: Measured }> {
+export async function openPrintPage(browser: Browser, base: string, token: string, slides?: string[], timeoutMs = 60_000, pageOptions: PageOptions = {}, drafts = false, layout?: string, notes = false): Promise<{ page: Page; measured: Measured }> {
   const page = await browser.newPage(pageOptions);
   const query = `${slides?.length ? `&slides=${slides.join(",")}` : ""}${drafts ? "&drafts=1" : ""}${layout ? `&layout=${encodeURIComponent(layout)}` : ""}`;
-  await page.goto(`${base}/${token}/?print=1${query}`, { waitUntil: "load" });
+  await page.goto(`${base}/${token}/?print=${notes ? "notes" : "1"}${query}`, { waitUntil: "load" });
   await page.waitForFunction(() => window.__FOLIO_READY__ === true || !!window.__FOLIO_ERROR__, null, { timeout: timeoutMs }).catch(async (error: Error) => {
     if (!/Timeout/.test(error.message)) throw error;
     const pending = await page.evaluate(() => window.__FOLIO_PENDING__?.() ?? null).catch(() => null);
@@ -79,6 +82,22 @@ export async function printDeck(app: FolioApp, store: DeckStore, browser: Browse
   try {
     const { w, h } = pack.pack.canvas;
     const printed = await page.pdf({ width: `${w * PX_PER_PT}px`, height: `${h * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
+    const pdf = Buffer.from(addPdfInfo(printed, { FolioTrace: folioTraceValue(pageTraces(store, slides?.length ? slides : store.slideIds())) }));
+    const warnings = store.slideIds().flatMap((id) => app.warnings.slideWarnings(store, id, measured[id] ?? null));
+    return { pdf, measured, warnings };
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Print a deck as a portrait notes PDF: one page per slide at the notes size,
+ * the slide scaled to the page width with its note text below.
+ */
+export async function printDeckNotes(app: FolioApp, store: DeckStore, browser: Browser, base: string, slides?: string[], timeoutMs = 60_000): Promise<PrintedDeck> {
+  const { page, measured } = await openPrintPage(browser, base, store.token, slides, timeoutMs, {}, false, undefined, true);
+  try {
+    const printed = await page.pdf({ width: `${NOTES_W * PX_PER_PT}px`, height: `${NOTES_H * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
     const pdf = Buffer.from(addPdfInfo(printed, { FolioTrace: folioTraceValue(pageTraces(store, slides?.length ? slides : store.slideIds())) }));
     const warnings = store.slideIds().flatMap((id) => app.warnings.slideWarnings(store, id, measured[id] ?? null));
     return { pdf, measured, warnings };
@@ -159,12 +178,12 @@ export interface PdfExport {
  * @param remeasure - hands the print's measurement to the queue and waits for
  *   the redraws it causes (a figure flowing `below` measured at a new height).
  */
-export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: string) => Promise<string[]>, print: (store: DeckStore) => Promise<PrintedDeck>, remeasure?: (measured: Measured) => Promise<void>): Promise<PdfExport> {
+export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: string) => Promise<string[]>, print: (store: DeckStore) => Promise<PrintedDeck>, remeasure?: (measured: Measured) => Promise<void>, notes = false): Promise<PdfExport> {
   const stale = await waitForFigures(store.token);
   const first = await print(store);
   const printed = remeasure ? await reprintIfRedrawn(store, first, remeasure, () => print(store)) : first;
   const { stem } = pdfTarget(store.dir);
-  return { file: `${stem}.pdf`, bytes: printed.pdf, slides: Object.keys(printed.measured).length, warnings: printed.warnings.filter(isActive).length, stale };
+  return { file: notes ? `${stem}-notes.pdf` : `${stem}.pdf`, bytes: printed.pdf, slides: Object.keys(printed.measured).length, warnings: printed.warnings.filter(isActive).length, stale };
 }
 
 /**
@@ -174,7 +193,7 @@ export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: st
  *
  * @param exportPdf - `exportDeckPdf` bound to this server's queue and printer.
  */
-export function pdfRoutes(router: Router, app: FolioApp, exportPdf: (store: DeckStore) => Promise<PdfExport>): void {
+export function pdfRoutes(router: Router, app: FolioApp, exportPdf: (store: DeckStore) => Promise<PdfExport>, exportPdfNotes?: (store: DeckStore) => Promise<PdfExport>): void {
   router.on("POST", "/:deck/export-pdf", async (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
@@ -192,6 +211,26 @@ export function pdfRoutes(router: Router, app: FolioApp, exportPdf: (store: Deck
       res.end(bytes);
     } catch (error) {
       sendProblem(res, 500, "PDF export failed", (error as Error).message.split("\n")[0]!);
+    }
+  });
+  if (!exportPdfNotes) return;
+  router.on("POST", "/:deck/export-pdf-notes", async (_req, res, p) => {
+    const store = deckOr404(app, res, p.deck!);
+    if (!store) return;
+    try {
+      const { file, bytes, slides, warnings, stale } = await exportPdfNotes(store);
+      res.writeHead(200, {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="${file.replace(/"/g, "")}"`,
+        "cache-control": "no-store",
+        "x-folio-file": file,
+        "x-folio-slides": String(slides),
+        "x-folio-warnings": String(warnings),
+        "x-folio-stale": stale.join(","),
+      });
+      res.end(bytes);
+    } catch (error) {
+      sendProblem(res, 500, "PDF with notes export failed", (error as Error).message.split("\n")[0]!);
     }
   });
 }

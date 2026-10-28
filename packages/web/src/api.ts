@@ -69,6 +69,7 @@ export const api = {
   move: (deck: string, ids: string[], before: string | null) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { ids, before } }),
   paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
   exportPdf: (deck: string) => downloadFile(`${deck}/export-pdf`, "deck.pdf"),
+  exportPdfNotes: (deck: string) => downloadFile(`${deck}/export-pdf-notes`, "deck-notes.pdf"),
   exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`, "deck.pptx"),
   exportFolio: (deck: string) => downloadFile(`${deck}/export-folio`, "deck.folio.zip"),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
