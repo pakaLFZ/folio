@@ -134,7 +134,8 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
   };
   const onFocus = () => {
     const el = textRef.current;
-    if (el && !editingHtml.current) {
+    const entering = !editingHtml.current;
+    if (el && entering) {
       // Switching into edit mode rewrites the displayed markup (a hook's
       // output, rendered math, or an unescaped run) into the raw editable
       // markup. Carry any selection across the rewrite as character offsets,
@@ -146,7 +147,10 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
       if (offsets) restore(el, ...offsets);
     }
     setEditing(true);
-    env.onEditing?.(text.name);
+    // A focus that re-enters a slot already in edit (a toolbar control restoring
+    // its saved range) must not begin a new edit: its async slide fetch could
+    // land after a commit and store a stale revision.
+    if (entering) env.onEditing?.(text.name);
     env.onSelectSlot?.(text.name);
   };
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {

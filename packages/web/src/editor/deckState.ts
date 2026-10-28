@@ -70,6 +70,8 @@ export class DeckStore {
   private readonly loading = new Map<string, Promise<void>>();
   private readonly editStart = new Map<string, { rev: string; value: unknown }>();
   private readonly commits = new Map<string, Promise<void>>();
+  /** Bumped by a beginEdit and by a commit for a slot, so a beginEdit in flight can tell its reply is stale. */
+  private readonly beginSeq = new Map<string, number>();
 
   constructor(initial: DeckState) {
     this.state = initial;
@@ -185,12 +187,22 @@ export class DeckStore {
    * @param slot - the slot being edited.
    */
   async beginEdit(id: string, slot: string): Promise<void> {
+    const key = `${id}/${slot}`;
+    const seq = (this.beginSeq.get(key) ?? 0) + 1;
+    this.beginSeq.set(key, seq);
+    const revAtIssue = this.state.slides[id]?.rev;
     try {
       const record = await api.slide(this.state.token, id);
-      if (record.spec) this.editStart.set(`${id}/${slot}`, { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null });
+      // A commit for this slot started, or the record's rev moved, while the
+      // fetch was in flight: the fetched rev is older than what we now hold,
+      // so recording it as editStart would make the next commit patch against
+      // a stale revision and raise a false conflict. Discard it.
+      if (this.beginSeq.get(key) !== seq || this.state.slides[id]?.rev !== revAtIssue) return;
+      if (record.spec) this.editStart.set(key, { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null });
     } catch {
+      if (this.beginSeq.get(key) !== seq) return;
       const local = this.state.slides[id];
-      if (local?.spec) this.editStart.set(`${id}/${slot}`, { rev: local.rev, value: local.spec.elements[local.spec.root]?.props[slot] ?? null });
+      if (local?.spec) this.editStart.set(key, { rev: local.rev, value: local.spec.elements[local.spec.root]?.props[slot] ?? null });
     }
   }
 
@@ -205,6 +217,9 @@ export class DeckStore {
    */
   async commit(id: string, slot: string, value: unknown): Promise<void> {
     const key = `${id}/${slot}`;
+    // Invalidate any beginEdit still in flight for this slot: a commit starting
+    // now means that beginEdit's fetched revision is already stale.
+    this.beginSeq.set(key, (this.beginSeq.get(key) ?? 0) + 1);
     const previous = this.commits.get(key) ?? Promise.resolve();
     const next = previous.then(() => this.commitNow(id, slot, value));
     this.commits.set(key, next);
