@@ -13,13 +13,24 @@ export interface PptxExport { bytes: Uint8Array; file: string; slides: number; a
 type Locator = import("playwright").Locator;
 type SlotProps = Pack["layouts"][string]["slots"][string];
 
+/** One CSS pixel in points: the print page lays out at 96 CSS px per inch, PowerPoint at 72 pt per inch. */
+const PX_TO_PT = 72 / 96;
+
+/**
+ * Screenshot resolution, in device pixels per CSS pixel. `slotBox` measures
+ * with `getBoundingClientRect`, which returns CSS pixels regardless of this
+ * factor, so changing one never shifts the other.
+ */
+const SCREENSHOT_DEVICE_SCALE = 3;
+
 /** The slot's rendered rect, in points, relative to the slide. */
 async function slotBox(target: Locator) {
-  return target.evaluate((el) => {
+  const rect = await target.evaluate((el) => {
     const rect = el.getBoundingClientRect();
     const slide = el.closest(".folio-slide")!.getBoundingClientRect();
-    return [(rect.left - slide.left) * 0.75, (rect.top - slide.top) * 0.75, rect.width * 0.75, rect.height * 0.75] as [number, number, number, number];
+    return [rect.left - slide.left, rect.top - slide.top, rect.width, rect.height] as [number, number, number, number];
   });
+  return rect.map((n) => n * PX_TO_PT) as [number, number, number, number];
 }
 
 const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -156,7 +167,7 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
     if (!record?.spec) throw new Error(`slide ${id} cannot be read: ${record?.error ?? "missing"}`);
     return { id, spec: record.spec };
   });
-  const { page } = await openPrintPage(await browser.get(), base, store.token, selected, 60_000, { deviceScaleFactor: 3 });
+  const { page } = await openPrintPage(await browser.get(), base, store.token, selected, 60_000, { deviceScaleFactor: SCREENSHOT_DEVICE_SCALE });
   try {
     const pack = themedPack(loaded.pack, store.deck.brand);
     const rendered = await renderedSlots(page, pack, slides);
