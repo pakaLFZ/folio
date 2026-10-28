@@ -1,7 +1,7 @@
 /**
- * The landing header's New project button and its popover: a one-line name,
- * then Create, which makes the project folder on the server and the empty
- * project appears in the list at once. A refusal is shown in the popover and
+ * The landing header's New folder button and its popover: a one-line name,
+ * then Create, which makes the folder on the server and the empty
+ * folder appears in the list at once. A refusal is shown in the popover and
  * nothing is made.
  */
 import { FolderPlus } from "lucide-react";
@@ -12,7 +12,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/field";
 
 /** The button and its form. */
-export function NewProject({ onCreated }: { onCreated: () => void }) {
+export function NewFolder({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,7 @@ export function NewProject({ onCreated }: { onCreated: () => void }) {
     e.preventDefault();
     setBusy(true);
     setRefused(null);
-    call<{ name: string }>("api/projects", { method: "POST", json: { name } }).then(
+    call<{ name: string }>("api/folders", { method: "POST", json: { name } }).then(
       () => (setOpen(false), setName(""), onCreated()),
       (error: Error) => (setRefused(error.message), setBusy(false)),
     );
@@ -30,10 +30,10 @@ export function NewProject({ onCreated }: { onCreated: () => void }) {
   return (
     <Popover.Root open={open} onOpenChange={onOpen}>
       <Popover.Trigger asChild>
-        <Button variant="outline" size="sm"><FolderPlus />New project</Button>
+        <Button variant="outline" size="sm"><FolderPlus />New folder</Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={6} aria-label="New project" className="glass z-[30] w-72 rounded-menu p-3 outline-none">
+        <Popover.Content align="end" sideOffset={6} aria-label="New folder" className="glass z-[30] w-72 rounded-menu p-3 outline-none">
           <form onSubmit={create} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5 text-[12px] text-ink-muted">
               Name

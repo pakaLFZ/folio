@@ -144,26 +144,26 @@ export const TOOLS: ToolDefinition[] = [
     }),
   },
   {
-    name: "create_project",
-    description: "Mirrors `folio project create <name>`: make a project (a folder under decks/) that holds decks, writing its project.json marker so an empty project persists.",
+    name: "create_folder",
+    description: "Mirrors `folio folder create <name>`: make a folder (a folder under decks/) that holds decks, writing its folder.json marker so an empty folder persists.",
     inputSchema: schema(["name"], {
-      name: { type: "string", description: "The project name; its folder is the name slugged." },
+      name: { type: "string", description: "The folder name; its folder is the name slugged." },
       workspace: workspaceRef.workspace,
     }),
   },
   {
-    name: "list_projects",
-    description: "Mirrors `folio project list`: every project of the workspace with its decks, empty projects included.",
+    name: "list_folders",
+    description: "Mirrors `folio folder list`: every folder of the workspace with its decks, empty folders included.",
     inputSchema: schema([], {
       workspace: workspaceRef.workspace,
     }),
   },
   {
     name: "move_deck",
-    description: "Mirrors `folio project move <deck> --into <name> | --out`: rename a deck's folder into or out of a project, keeping its token; project null or omitted moves it out.",
+    description: "Mirrors `folio folder move <deck> --into <name> | --out`: rename a deck's folder into or out of a folder, keeping its token; folder null or omitted moves it out.",
     inputSchema: schema(["deck"], {
       ...deckRef,
-      project: { type: ["string", "null"], description: "The project name to move into; null or omitted moves the deck out of its project." },
+      folder: { type: ["string", "null"], description: "The folder name to move into; null or omitted moves the deck out of its folder." },
       workspace: workspaceRef.workspace,
     }),
   },

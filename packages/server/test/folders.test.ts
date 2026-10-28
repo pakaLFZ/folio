@@ -12,11 +12,11 @@ import { loadConfig } from "../src/config.js";
 import { DeckStore } from "../src/deckstore.js";
 import { buildRouter } from "../src/server.js";
 import { Workspace } from "../src/workspace.js";
-import { createProject, listProjects, moveDeckIntoProject, projectFolders, projectName, projectNameProblem, projectSlug } from "../src/projects.js";
+import { createFolder, listFolders, moveDeckIntoFolder, folderDirs, folderName, folderNameProblem, folderSlug } from "../src/folders.js";
 
 /** A workspace folder with a folio.toml and a decks dir. */
 function tempWorkspace(): string {
-  const root = mkdtempSync(join(tmpdir(), "folio-projects-"));
+  const root = mkdtempSync(join(tmpdir(), "folio-folders-"));
   roots.push(root);
   writeFileSync(join(root, "folio.toml"), '[workspace]\ndecks = "decks"\ntemplates = "templates"\n');
   return root;
@@ -29,56 +29,56 @@ const slideIn = (deckDir: string, id: string) => {
   writeFileSync(join(deckDir, "slides", `${id}.json`), "{}");
 };
 
-describe("project name and folder rules", () => {
+describe("folder name and folder rules", () => {
   it("slugifies a name the way a deck title is slugified", () => {
-    expect(projectSlug("  Research Talks! ")).toBe("research-talks");
-    expect(projectSlug("***")).toBe("");
+    expect(folderSlug("  Research Talks! ")).toBe("research-talks");
+    expect(folderSlug("***")).toBe("");
   });
 
   it("refuses a path, a dot name and Windows-reserved names, naming the rule", () => {
-    expect(projectNameProblem("a/b")).toMatch(/may not contain/);
-    expect(projectNameProblem("a\\b")).toMatch(/may not contain/);
-    expect(projectNameProblem("..")).toMatch(/not be . or ../);
-    expect(projectNameProblem(".hidden")).toMatch(/start with ./);
-    expect(projectNameProblem("CON")).toMatch(/Windows-reserved/);
-    expect(projectNameProblem("com3")).toMatch(/Windows-reserved/);
-    expect(projectNameProblem("Research")).toBeNull();
+    expect(folderNameProblem("a/b")).toMatch(/may not contain/);
+    expect(folderNameProblem("a\\b")).toMatch(/may not contain/);
+    expect(folderNameProblem("..")).toMatch(/not be . or ../);
+    expect(folderNameProblem(".hidden")).toMatch(/start with ./);
+    expect(folderNameProblem("CON")).toMatch(/Windows-reserved/);
+    expect(folderNameProblem("com3")).toMatch(/Windows-reserved/);
+    expect(folderNameProblem("Research")).toBeNull();
   });
 
-  it("names a deck's project from its folder, or none when it sits directly under decks/", () => {
+  it("names a deck's folder from its folder, or none when it sits directly under decks/", () => {
     const root = tempWorkspace();
-    expect(projectName(join(root, "decks/talk"), join(root, "decks"))).toBeNull();
-    expect(projectName(join(root, "decks/research/talk"), join(root, "decks"))).toBe("research");
-    createProject(loadConfig(root), "Talks");
-    expect(projectName(join(root, "decks/talks/talk"), join(root, "decks"))).toBe("Talks");
+    expect(folderName(join(root, "decks/talk"), join(root, "decks"))).toBeNull();
+    expect(folderName(join(root, "decks/research/talk"), join(root, "decks"))).toBe("research");
+    createFolder(loadConfig(root), "Talks");
+    expect(folderName(join(root, "decks/talks/talk"), join(root, "decks"))).toBe("Talks");
   });
 });
 
-describe("project folders and listing", () => {
+describe("folders and listing", () => {
   it("lists a marker folder and a folder holding a deck, skipping decks and hidden folders", () => {
     const root = tempWorkspace();
-    createProject(loadConfig(root), "Research");
+    createFolder(loadConfig(root), "Research");
     deckIn(root, "decks/talk");
     mkdirSync(join(root, "decks/handmade/inner"), { recursive: true });
     DeckStore.create(join(root, "decks/handmade/inner"), "Inner", "plain@1");
     mkdirSync(join(root, "decks/.hidden"), { recursive: true });
-    expect(projectFolders(join(root, "decks"))).toEqual(["handmade", "research"]);
+    expect(folderDirs(join(root, "decks"))).toEqual(["handmade", "research"]);
   });
 
-  it("groups mounted decks by project and includes empty projects", () => {
+  it("groups mounted decks by folder and includes empty folders", () => {
     const root = tempWorkspace();
     const config = loadConfig(root);
-    createProject(config, "Empty");
-    createProject(config, "Full");
+    createFolder(config, "Empty");
+    createFolder(config, "Full");
     deckIn(root, "decks/talk");
     DeckStore.create(join(root, "decks/full/talk"), "Talk", "plain@1");
     const workspace = new Workspace(config);
-    const projects = listProjects(workspace);
-    expect(projects.map((p) => p.name)).toEqual(["Empty", "Full"]);
-    expect(projects[1]!.decks.map((d) => d.token)).toEqual([new DeckStore(join(root, "decks/full/talk")).token]);
+    const folders = listFolders(workspace);
+    expect(folders.map((p) => p.name)).toEqual(["Empty", "Full"]);
+    expect(folders[1]!.decks.map((d) => d.token)).toEqual([new DeckStore(join(root, "decks/full/talk")).token]);
   });
 
-  it("mounts decks one level deep and one project level deep", () => {
+  it("mounts decks one level deep and one folder level deep", () => {
     const root = tempWorkspace();
     deckIn(root, "decks/top");
     DeckStore.create(join(root, "decks/proj/inner"), "Inner", "plain@1");
@@ -89,57 +89,57 @@ describe("project folders and listing", () => {
   });
 });
 
-describe("creating a project", () => {
-  it("writes project.json and refuses a duplicate, a deck name and an empty name", () => {
+describe("creating a folder", () => {
+  it("writes folder.json and refuses a duplicate, a deck name and an empty name", () => {
     const root = tempWorkspace();
     const config = loadConfig(root);
-    const made = createProject(config, "Research");
+    const made = createFolder(config, "Research");
     expect(made.name).toBe("Research");
     expect(made.slug).toBe("research");
-    expect(JSON.parse(readFileSync(join(root, "decks/research/project.json"), "utf8"))).toEqual({ name: "Research" });
+    expect(JSON.parse(readFileSync(join(root, "decks/research/folder.json"), "utf8"))).toEqual({ name: "Research" });
 
-    expect(() => createProject(config, "research")).toThrow(/already exists/);
+    expect(() => createFolder(config, "research")).toThrow(/already exists/);
     deckIn(root, "decks/talk");
-    expect(() => createProject(config, "talk")).toThrow(/is a deck/);
-    expect(() => createProject(config, "***")).toThrow(/at least one letter or digit/);
-    expect(() => createProject(config, "a/b")).toThrow(/may not contain/);
+    expect(() => createFolder(config, "talk")).toThrow(/is a deck/);
+    expect(() => createFolder(config, "***")).toThrow(/at least one letter or digit/);
+    expect(() => createFolder(config, "a/b")).toThrow(/may not contain/);
   });
 });
 
 describe("moving a deck", () => {
-  it("renames the folder into and out of a project, keeping the token, and refuses bad moves", () => {
+  it("renames the folder into and out of a folder, keeping the token, and refuses bad moves", () => {
     const root = tempWorkspace();
     const config = loadConfig(root);
-    createProject(config, "Research");
+    createFolder(config, "Research");
     const store = deckIn(root, "decks/talk");
     const token = store.token;
 
-    const into = moveDeckIntoProject(store, "Research", config);
+    const into = moveDeckIntoFolder(store, "Research", config);
     expect(into.token).toBe(token);
-    expect(into.project).toBe("Research");
+    expect(into.folder).toBe("Research");
     expect(existsSync(join(root, "decks/research/talk/deck.json"))).toBe(true);
     expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(false);
 
     const inside = new DeckStore(into.dir);
-    expect(() => moveDeckIntoProject(inside, "Research", config)).toThrow(/already in project/);
+    expect(() => moveDeckIntoFolder(inside, "Research", config)).toThrow(/already in folder/);
 
-    const out = moveDeckIntoProject(inside, null, config);
+    const out = moveDeckIntoFolder(inside, null, config);
     expect(out.token).toBe(token);
-    expect(out.project).toBeNull();
+    expect(out.folder).toBeNull();
     expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(true);
 
-    expect(() => moveDeckIntoProject(store, null, config)).toThrow(/already outside/);
-    expect(() => moveDeckIntoProject(store, "Nope", config)).toThrow(/does not exist/);
+    expect(() => moveDeckIntoFolder(store, null, config)).toThrow(/already outside/);
+    expect(() => moveDeckIntoFolder(store, "Nope", config)).toThrow(/does not exist/);
   });
 
   it("refuses a move onto an existing folder name", () => {
     const root = tempWorkspace();
     const config = loadConfig(root);
-    createProject(config, "Research");
+    createFolder(config, "Research");
     deckIn(root, "decks/talk");
     DeckStore.create(join(root, "decks/research/talk"), "Other", "plain@1");
     const store = new DeckStore(join(root, "decks/talk"));
-    expect(() => moveDeckIntoProject(store, "Research", config)).toThrow(/already exists/);
+    expect(() => moveDeckIntoFolder(store, "Research", config)).toThrow(/already exists/);
   });
 });
 
@@ -153,38 +153,38 @@ async function serve(root: string) {
   return { root, app, base, close: async () => (server.close(), await app.close()) };
 }
 
-describe("project routes", () => {
-  it("lists projects with their decks and carries the project on every deck row", async () => {
+describe("folder routes", () => {
+  it("lists folders with their decks and carries the folder on every deck row", async () => {
     const root = tempWorkspace();
-    createProject(loadConfig(root), "Research");
+    createFolder(loadConfig(root), "Research");
     const deck = deckIn(root, "decks/research/talk");
     const s = await serve(root);
     try {
       const decks = await (await fetch(`${s.base}/api/decks`)).json();
-      expect(decks.decks[0]).toMatchObject({ token: deck.token, project: "Research" });
-      const projects = await (await fetch(`${s.base}/api/projects`)).json();
-      expect(projects.projects).toEqual([{ name: "Research", decks: [expect.objectContaining({ token: deck.token, project: "Research" })] }]);
+      expect(decks.decks[0]).toMatchObject({ token: deck.token, folder: "Research" });
+      const folders = await (await fetch(`${s.base}/api/folders`)).json();
+      expect(folders.folders).toEqual([{ name: "Research", decks: [expect.objectContaining({ token: deck.token, folder: "Research" })] }]);
     } finally {
       await s.close();
     }
   });
 
-  it("creates a project through the route and moves a deck into and out of it", async () => {
+  it("creates a folder through the route and moves a deck into and out of it", async () => {
     const root = tempWorkspace();
     const deck = deckIn(root, "decks/talk");
     const s = await serve(root);
     try {
-      const created = await fetch(`${s.base}/api/projects`, { method: "POST", body: JSON.stringify({ name: "Research" }) });
+      const created = await fetch(`${s.base}/api/folders`, { method: "POST", body: JSON.stringify({ name: "Research" }) });
       expect(created.status).toBe(201);
       expect((await created.json()).name).toBe("Research");
 
-      const into = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ project: "research" }) });
+      const into = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ folder: "research" }) });
       expect(into.status).toBe(200);
-      expect((await into.json())).toMatchObject({ token: deck.token, project: "Research", dir: "decks/research/talk" });
+      expect((await into.json())).toMatchObject({ token: deck.token, folder: "Research", dir: "decks/research/talk" });
       expect(existsSync(join(s.root, "decks/research/talk/deck.json"))).toBe(true);
 
-      const out = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ project: null }) });
-      expect((await out.json()).project).toBeNull();
+      const out = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ folder: null }) });
+      expect((await out.json()).folder).toBeNull();
       expect(existsSync(join(s.root, "decks/talk/deck.json"))).toBe(true);
     } finally {
       await s.close();
@@ -193,12 +193,12 @@ describe("project routes", () => {
 
   it("refuses a move onto an existing folder name through the route", async () => {
     const root = tempWorkspace();
-    createProject(loadConfig(root), "Research");
+    createFolder(loadConfig(root), "Research");
     const deck = deckIn(root, "decks/talk");
     DeckStore.create(join(root, "decks/research/talk"), "Other", "plain@1");
     const s = await serve(root);
     try {
-      const res = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ project: "research" }) });
+      const res = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ folder: "research" }) });
       expect(res.status).toBe(409);
       expect((await res.json()).detail).toMatch(/already exists/);
     } finally {
@@ -208,7 +208,7 @@ describe("project routes", () => {
 
   it("keeps the deck's slides and manifest after a move while the server watches", async () => {
     const root = tempWorkspace();
-    createProject(loadConfig(root), "Research");
+    createFolder(loadConfig(root), "Research");
     const deck = deckIn(root, "decks/talk");
     slideIn(join(root, "decks/talk"), "s001");
     slideIn(join(root, "decks/talk"), "s002");
@@ -218,7 +218,7 @@ describe("project routes", () => {
       const before = await (await fetch(`${s.base}/${deck.token}/manifest`)).json();
       expect(before.slides.map((x: { id: string }) => x.id)).toEqual(["s001", "s002"]);
 
-      const res = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ project: "research" }) });
+      const res = await fetch(`${s.base}/api/decks/${deck.token}/move`, { method: "POST", body: JSON.stringify({ folder: "research" }) });
       expect(res.status).toBe(200);
 
       const store = s.app.workspace.decks.get(deck.token)!;

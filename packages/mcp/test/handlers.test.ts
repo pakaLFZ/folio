@@ -200,28 +200,28 @@ describe("handlers", () => {
     await expect(HANDLERS.deck_export({ workspace: root, deck: "talk" })).rejects.toThrow(/pack ghost@1 is not installed/);
   });
 
-  it("create_project, list_projects and move_deck share the server functions", async () => {
+  it("create_folder, list_folders and move_deck share the server functions", async () => {
     const root = workspace();
-    const made = (await HANDLERS.create_project({ workspace: root, name: "Research" })) as { name: string; dir: string };
+    const made = (await HANDLERS.create_folder({ workspace: root, name: "Research" })) as { name: string; dir: string };
     expect(made.name).toBe("Research");
-    expect(existsSync(join(root, "decks/research/project.json"))).toBe(true);
+    expect(existsSync(join(root, "decks/research/folder.json"))).toBe(true);
 
-    const listed = (await HANDLERS.list_projects({ workspace: root })) as { projects: { name: string; decks: unknown[] }[] };
-    expect(listed.projects).toEqual([{ name: "Research", decks: [] }]);
+    const listed = (await HANDLERS.list_folders({ workspace: root })) as { folders: { name: string; decks: unknown[] }[] };
+    expect(listed.folders).toEqual([{ name: "Research", decks: [] }]);
 
-    const moved = (await HANDLERS.move_deck({ workspace: root, deck: "talk", project: "research" })) as { token: string; project: string | null; dir: string };
-    expect(moved.project).toBe("Research");
+    const moved = (await HANDLERS.move_deck({ workspace: root, deck: "talk", folder: "research" })) as { token: string; folder: string | null; dir: string };
+    expect(moved.folder).toBe("Research");
     expect(existsSync(join(root, "decks/research/talk/deck.json"))).toBe(true);
 
-    const out = (await HANDLERS.move_deck({ workspace: root, deck: "talk", project: null })) as { project: string | null };
-    expect(out.project).toBeNull();
+    const out = (await HANDLERS.move_deck({ workspace: root, deck: "talk", folder: null })) as { folder: string | null };
+    expect(out.folder).toBeNull();
     expect(existsSync(join(root, "decks/talk/deck.json"))).toBe(true);
   });
 
-  it("move_deck refuses a missing project and a deck already outside", async () => {
+  it("move_deck refuses a missing folder and a deck already outside", async () => {
     const root = workspace();
-    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", project: "Nope" })).rejects.toThrow(/does not exist/);
-    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", project: null })).rejects.toThrow(/already outside/);
+    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", folder: "Nope" })).rejects.toThrow(/does not exist/);
+    await expect(HANDLERS.move_deck({ workspace: root, deck: "talk", folder: null })).rejects.toThrow(/already outside/);
   });
 });
 

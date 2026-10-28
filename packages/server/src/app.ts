@@ -9,7 +9,7 @@ import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
 import { DeckStore } from "./deckstore.js";
 import { WORKSPACE_CHANNEL, watchDeckFolders } from "./deckwatch.js";
-import { moveDeckIntoProject } from "./projects.js";
+import { moveDeckIntoFolder } from "./folders.js";
 import { WarningService } from "./checks.js";
 import { Hub } from "./hub.js";
 import { DeckManifest } from "./manifest.js";
@@ -34,6 +34,8 @@ export class FolioApp {
   private packWatcher: TreeWatcher | null = null;
   private deckWatcher: TreeWatcher | null = null;
   private readonly listeners: Listener[] = [];
+  /** Called before a deck's folder moves, so a writer holding the old folder (a hook run) finishes or stops first. */
+  private readonly movingListeners: ((token: string) => Promise<void>)[] = [];
 
   /**
    * Open a workspace and wire its watchers to the hub.
@@ -53,6 +55,11 @@ export class FolioApp {
    *
    * @param listener - called with deck token, event type and payload.
    */
+  /** Run `quiet` before any deck's folder is moved by the server; the move waits for it. */
+  onDeckMoving(quiet: (token: string) => Promise<void>): void {
+    this.movingListeners.push(quiet);
+  }
+
   listen(listener: Listener): void {
     this.listeners.push(listener);
   }
@@ -148,20 +155,21 @@ export class FolioApp {
   }
 
   /**
-   * Rename a deck's folder into or out of a project and re-mount it under its
+   * Rename a deck's folder into or out of a folder and re-mount it under its
    * unchanged token, so no slide removal reaches a browser while the folder
    * moves. Refuses (throwing) before the rename when the move is not possible.
    *
    * @param store - the deck being moved.
-   * @param project - the project name, or null to move out.
+   * @param folder - the folder name, or null to move out.
    * @returns the re-mounted store at its new folder.
    */
-  remountDeck(store: DeckStore, project: string | null): DeckStore {
+  async remountDeck(store: DeckStore, folder: string | null): Promise<DeckStore> {
+    await Promise.all(this.movingListeners.map((quiet) => quiet(store.token)));
     const watching = this.watchers.isActive(store.token) || this.hub.carries(store.token);
     this.watchers.stop(store.token);
     let moved;
     try {
-      moved = moveDeckIntoProject(store, project, this.config);
+      moved = moveDeckIntoFolder(store, folder, this.config);
     } catch (error) {
       if (watching) this.watchers.interest(store.token, true);
       throw error;

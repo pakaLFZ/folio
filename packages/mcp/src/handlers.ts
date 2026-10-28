@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EXPORT_FOLIO_TOML, makeSlideSpec, rankOf, slotPointer, summarize, type PatchOp, type SlideSpec } from "@folio/core";
 import {
-  archive, CommentService, createDeck, createProject, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
-  listComments, listProjects, loadConfig, loadPackDir, manifestEntry, moveDeckIntoProject, readComment, slideWriteGuard, toPosix,
+  archive, CommentService, createDeck, createFolder, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
+  listComments, listFolders, loadConfig, loadPackDir, manifestEntry, moveDeckIntoFolder, readComment, slideWriteGuard, toPosix,
 } from "@folio/server";
 import { deckIn, deckOfComment, openApp, openDeck } from "./resolve.js";
 import { missingLayout, missingPack, missingPackWorkspace, missingSlide } from "./refusals.js";
@@ -281,32 +281,32 @@ async function shotHandler(args: Record<string, unknown>): Promise<unknown> {
   return shot(args);
 }
 
-/** `folio project create <name>`: a project folder and its `project.json`. */
-async function createProjectHandler(args: Record<string, unknown>): Promise<unknown> {
+/** `folio folder create <name>`: a folder and its `folder.json`. */
+async function createFolderHandler(args: Record<string, unknown>): Promise<unknown> {
   const name = str(args.name);
-  if (!name) throw new Error('usage: create_project needs a name, e.g. { name: "Talks" }');
+  if (!name) throw new Error('usage: create_folder needs a name, e.g. { name: "Talks" }');
   const config = loadConfig(findWorkspace(str(args.workspace) || "."));
-  return createProject(config, name);
+  return createFolder(config, name);
 }
 
-/** `folio project list`: every project with its decks, empty ones included. */
-async function listProjectsHandler(args: Record<string, unknown>): Promise<unknown> {
+/** `folio folder list`: every folder with its decks, empty ones included. */
+async function listFoldersHandler(args: Record<string, unknown>): Promise<unknown> {
   const app = openApp(str(args.workspace));
   try {
-    const projects = listProjects(app.workspace).map(({ name, decks }) => ({ name, decks: decks.map((store) => deckRow(store, app.config.decksDir)) }));
-    return { projects };
+    const folders = listFolders(app.workspace).map(({ name, decks }) => ({ name, decks: decks.map((store) => deckRow(store, app.config.decksDir)) }));
+    return { folders };
   } finally {
     await app.close();
   }
 }
 
-/** `folio project move <deck> --into <name> | --out`: rename the deck's folder, token unchanged. */
+/** `folio folder move <deck> --into <name> | --out`: rename the deck's folder, token unchanged. */
 async function moveDeck(args: Record<string, unknown>): Promise<unknown> {
   const deck = str(args.deck);
-  if (!deck) throw new Error("usage: move_deck needs a deck, e.g. { deck: \"talk\", project: \"Talks\" }");
-  const project = args.project === null || args.project === undefined || str(args.project) === "" ? null : str(args.project);
+  if (!deck) throw new Error("usage: move_deck needs a deck, e.g. { deck: \"talk\", folder: \"Talks\" }");
+  const folder = args.folder === null || args.folder === undefined || str(args.folder) === "" ? null : str(args.folder);
   const { workspace, store } = openDeck(deck, str(args.workspace));
-  return moveDeckIntoProject(store, project, workspace.config);
+  return moveDeckIntoFolder(store, folder, workspace.config);
 }
 
 /** The dispatch table, keyed by tool name; a literal type so each tool is a precise property. */
@@ -325,8 +325,8 @@ export const HANDLERS = {
   list_comments: listCommentsHandler,
   read_comment: readCommentHandler,
   reply_comment: replyComment,
-  create_project: createProjectHandler,
-  list_projects: listProjectsHandler,
+  create_folder: createFolderHandler,
+  list_folders: listFoldersHandler,
   move_deck: moveDeck,
 } satisfies Record<string, ToolHandler>;
 

@@ -69,10 +69,12 @@ export class HookService {
     this.slideWatcher = watchTree(this.app.config.decksDir, { ignoreInitial: true, depth: 3, ignored: (p) => /\/\.(folio|archive)|\.tmp$/.test(toPosix(p)) });
     const touch = settler(({ path }) => this.fileSettled(path));
     this.slideWatcher.on("all", (event, path) => event.endsWith("Dir") || touch(path));
+    this.app.onDeckMoving((token) => this.quiet(token));
     this.app.listen((token, type, data) => {
       const store = this.app.workspace.decks.get(token);
       if (!store) return;
-      if (type === "slide") {
+      if (type === "resync") for (const id of store.slideIds()) this.reconcileSoon(store, id);
+      else if (type === "slide") {
         this.presence.edited(token, (data as { id: string }).id);
         this.reconcileSoon(store, (data as { id: string }).id);
       } else if (type === "pack") for (const id of store.slideIds()) this.reconcileSoon(store, id);
@@ -105,7 +107,29 @@ export class HookService {
   reconcileSoon(store: DeckStore, slide: string): void {
     const id = `${store.token}/${slide}`;
     clearTimeout(this.timers.get(id));
-    this.timers.set(id, setTimeout(() => (this.timers.delete(id), this.reconcile(store, slide)), DEBOUNCE_MS));
+    this.timers.set(id, setTimeout(() => {
+      this.timers.delete(id);
+      const current = this.app.workspace.decks.get(store.token);
+      if (current) this.reconcile(current, slide);
+    }, DEBOUNCE_MS));
+  }
+
+  /**
+   * Before a deck's folder moves: drop its waiting jobs and debounce timers,
+   * stop its running ones, and wait (up to 10 s) until none is left, so no
+   * hook writes into the folder after it has gone. The deck's `resync` after
+   * the move reconciles every slide in its new folder.
+   */
+  private async quiet(token: string): Promise<void> {
+    for (const [id, timer] of this.timers) if (id.startsWith(`${token}/`)) (clearTimeout(timer), this.timers.delete(id));
+    for (const [id, { job }] of this.queued) if (job.deck === token) this.queued.delete(id);
+    for (const { job, controller } of this.running.values()) if (job.deck === token) controller.abort();
+    for (const end = Date.now() + 10_000; Date.now() < end && [...this.running.values()].some((r) => r.job.deck === token); ) await new Promise((r) => setTimeout(r, 50));
+  }
+
+  /** Whether a store is still the one mounted for its token (a move replaces it). */
+  private mounted(store: DeckStore): boolean {
+    return this.app.workspace.decks.get(store.token) === store;
   }
 
   private warningsOf(store: DeckStore, slide: string, spec: SlideSpec | null, at: string): FolioWarning[] {
@@ -232,6 +256,12 @@ export class HookService {
   private finish(store: DeckStore, job: Job, hook: LoadedHook, record: RunRecord): void {
     const id = `${job.deck}/${job.slide}/${job.slot}`;
     if (this.running.get(id)?.job === job) this.running.delete(id);
+    if (!this.mounted(store)) {
+      // The deck moved while this ran: write nothing into the old folder and draw the slot again in the new one.
+      const current = this.app.workspace.decks.get(job.deck);
+      if (current) this.reconcileSoon(current, job.slide);
+      return this.pump();
+    }
     logHook(store, { ...record, attempt: job.attempt });
     if (record.status === "cancelled") return this.pump();
     if (isTransient(record.status) && job.attempt === 0 && !this.queued.has(id)) {
@@ -266,6 +296,7 @@ export class HookService {
 
   /** Persist a slot's state and tell the browsers. */
   private setState(store: DeckStore, slide: string, slot: string, state: SlotState, reading = false): void {
+    if (!this.mounted(store)) return;
     writeSlotState(store, slide, slot, state);
     const message = state.record && state.record.status !== "ok" ? `${state.record.status}${state.record.detail ? `: ${state.record.detail}` : ""}` : undefined;
     const data = { slide, slot, ...slotView(store, state), message };

@@ -19,7 +19,7 @@ export interface DeckRow {
   title: string;
   editedAt: string;
   archived: boolean;
-  project: string | null;
+  folder: string | null;
 }
 
 export type SortKey = "edited" | "name";
@@ -56,9 +56,9 @@ export function DeckToolbar({ query, onQuery, sort, onSort, archivedCount, showA
  * link. The buttons show on hover or keyboard focus, just left of the token.
  *
  * @param props.onArchive - called with the deck when its button is clicked.
- * @param props.onMove - called with the deck and its new project when moved.
+ * @param props.onMove - called with the deck and its new folder when moved.
  */
-export function DeckItem({ deck, projects, onArchive, onMove }: { deck: DeckRow; projects: string[]; onArchive: (deck: DeckRow) => void; onMove: (deck: DeckRow, project: string | null) => void }) {
+export function DeckItem({ deck, folders, onArchive, onMove }: { deck: DeckRow; folders: string[]; onArchive: (deck: DeckRow) => void; onMove: (deck: DeckRow, folder: string | null) => void }) {
   const verb = deck.archived ? "Unarchive" : "Archive";
   const click = (e: MouseEvent) => (e.preventDefault(), e.stopPropagation(), onArchive(deck));
   return (
@@ -70,7 +70,7 @@ export function DeckItem({ deck, projects, onArchive, onMove }: { deck: DeckRow;
             {deck.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
           </button>
         </Tip>
-        <MoveDeck deck={deck} projects={projects} onMove={onMove} />
+        <MoveDeck deck={deck} folders={folders} onMove={onMove} />
         <span className="num text-[11px] text-ink-faint">/{deck.token}/</span>
       </a>
     </li>

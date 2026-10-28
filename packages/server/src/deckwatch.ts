@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { relative } from "./posixpath.js";
 import { DeckStore } from "./deckstore.js";
 import type { Hub } from "./hub.js";
-import { projectName } from "./projects.js";
+import { folderName } from "./folders.js";
 import type { Workspace } from "./workspace.js";
 
 export const WORKSPACE_CHANNEL = "workspace";
@@ -31,23 +31,23 @@ export interface DeckRow {
   title: string;
   template: string;
   dir: string;
-  project: string | null;
+  folder: string | null;
   archived: boolean;
   editedAt: string;
 }
 
 /** The light row of a deck. */
 export function deckRow(store: DeckStore, decksDir: string): DeckRow {
-  return { token: store.token, title: store.deck.title, template: store.deck.template, dir: store.dir, project: projectName(store.dir, decksDir), archived: store.deck.archived === true, editedAt: store.editedAt() };
+  return { token: store.token, title: store.deck.title, template: store.deck.template, dir: store.dir, folder: folderName(store.dir, decksDir), archived: store.deck.archived === true, editedAt: store.editedAt() };
 }
 
 /**
  * The deck folder a changed path under `decks/` belongs to, as its relative
- * path: `deck` for a direct deck, `project/deck` for one inside a project.
+ * path: `deck` for a direct deck, `folder/deck` for one inside a folder.
  *
  * @param rel - the changed path relative to `decksDir`.
  * @returns the deck folder relative to `decksDir`, or null for a path that is
- *   not a deck's row (a project folder, the `slides/` folder itself, hidden).
+ *   not a deck's row (a folder, the `slides/` folder itself, hidden).
  */
 function rowFile(rel: string): string | null {
   if (!rel || rel === "..") return null;
