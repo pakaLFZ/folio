@@ -43,6 +43,15 @@ describe("drawing a shape", () => {
   });
 });
 
+describe("moving a shape", () => {
+  it("a move adds the delta to x and y and keeps w and h exactly, even from a fractional box", () => {
+    // WebKit can feed a fractional draw box (spanBox rounds each corner to 0.1 pt and takes the width as
+    // their difference); a move must add its delta to x/y and copy w/h, never re-measure the size.
+    expect(moved({ name: "shape:a", box: [99.8, 100.4, 200.5, 99.3], content: { kind: "rect" } }, 40, 40).box).toEqual([139.8, 140.4, 200.5, 99.3]);
+    expect(moved({ name: "shape:a", box: [139.8, 140.4, 200.5, 99.3], content: { kind: "rect" } }, 10, 0).box).toEqual([149.8, 140.4, 200.5, 99.3]);
+  });
+});
+
 describe("names", () => {
   it("takes the first letter free in overrides and props", () => {
     expect(nextShapeName({})).toBe("shape:a");
