@@ -29,7 +29,8 @@ function fakeEditor(path: string, reaches: (port: number) => boolean): Promise<{
 }
 
 describe.skipIf(process.platform === "win32")("opening through VS Code, held to its word", () => {
-  const dir = mkdtempSync(join(tmpdir(), "folio-opencheck-"));
+  // Vitest runs a skipped describe's body to collect it; on Windows its afterAll never runs, so no folder is made there.
+  const dir = process.platform === "win32" ? "" : mkdtempSync(join(tmpdir(), "folio-opencheck-"));
   let serve: ChildProcess;
   let base = "";
   let editor: { server: Server; asked: string[] } | null = null;
