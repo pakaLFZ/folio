@@ -204,16 +204,16 @@ function PopoverBody({ store, state, pack, anchor }: { store: DeckStore; state: 
         const current = shapesOf(propsOf(now)).find((x) => x.name === name);
         return current ? contentOps(now, name, { ...current.content, ...change }) : [];
       });
-    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name} onClose={close} anchor={anchor}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
+    return <Body title={`Shape ${name.slice("shape:".length)}`} name={name} slideId={id} onClose={close} anchor={anchor}><ItemDraftToggle store={store} state={state} name={name} /><ShapeOptions content={shape.content} pack={pack} onChange={edit} withText /></Body>;
   }
   const next = state.shapeNext ?? FIRST_SHAPE;
   const set = (change: Partial<ShapeContent>) => store.set((s) => ({ ...s, shapeNext: { ...(s.shapeNext ?? FIRST_SHAPE), ...change } }));
-  return <Body title="Next shape" onClose={close} anchor={anchor}><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
+  return <Body title="Next shape" slideId={state.current} onClose={close} anchor={anchor}><ItemDraftToggle store={store} state={state} /><ShapeOptions content={next} pack={pack} onChange={set} withText={false} /></Body>;
 }
 
 /** The popover's frame: a title over the controls. */
-function Body({ title, name, onClose, anchor, children }: { title: string; name?: string; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
-  return <ToolPopover label="Shape options" kind="shape" title={title} name={name} onClose={onClose} anchor={anchor}>{children}</ToolPopover>;
+function Body({ title, name, slideId, onClose, anchor, children }: { title: string; name?: string; slideId: string | null; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
+  return <ToolPopover label="Shape options" kind="shape" title={title} name={name} slideId={slideId} onClose={onClose} anchor={anchor}>{children}</ToolPopover>;
 }
 
 /**
@@ -222,24 +222,30 @@ function Body({ title, name, onClose, anchor, children }: { title: string; name?
  *
  * @param props.kind - `shape` or `text`, as `data-shape-options` / `data-text-options` name it.
  * @param props.name - the selected item it edits, or none for the next one.
+ * @param props.slideId - the current slide, so the avoided slot is re-queried and re-measured on a slide change.
  * @param props.onClose - closes the popover (X button).
  * @param props.anchor - the tool button, the anchor the popover is placed beside.
  */
-export function ToolPopover({ label, kind, title, name, onClose, anchor, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
+export function ToolPopover({ label, kind, title, name, slideId, onClose, anchor, children }: { label: string; kind: "shape" | "text"; title: string; name?: string; slideId: string | null; onClose: () => void; anchor: RefObject<HTMLElement | null>; children: React.ReactNode }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Placement | null>(null);
 
   useLayoutEffect(() => {
-    let raf = 0;
+    const panel = panelRef.current;
+    const button = anchor.current;
+    if (!panel || !button) return;
+    // The selected slot on the current slide, the box the popover must not
+    // cover; scoped to the slide so a slide change re-points it correctly.
+    const findAvoid = (): HTMLElement | null => {
+      if (!name) return null;
+      const scoped = slideId ? `[data-slide="${CSS.escape(slideId)}"]` : "";
+      return document.querySelector(`main .folio-slide${scoped} [data-slot="${CSS.escape(name)}"]`) as HTMLElement | null;
+    };
     const measure = () => {
-      const panel = panelRef.current;
-      const button = anchor.current;
-      if (!panel || !button) return;
       const b = button.getBoundingClientRect();
       const p = panel.getBoundingClientRect();
       if (b.width < 1 || b.height < 1 || p.width < 1 || p.height < 1) return;
-      const avoidEl = name ? (document.querySelector(`main .folio-slide [data-slot="${CSS.escape(name)}"]`) as HTMLElement | null) : null;
-      const a = avoidEl?.getBoundingClientRect();
+      const a = findAvoid()?.getBoundingClientRect();
       const next = placeToolPopover(
         { x: b.x, y: b.y, width: b.width, height: b.height },
         a && a.width > 0 && a.height > 0 ? { x: a.x, y: a.y, width: a.width, height: a.height } : null,
@@ -251,13 +257,39 @@ export function ToolPopover({ label, kind, title, name, onClose, anchor, childre
       setPlace((cur) => (cur && cur.left === left && cur.top === top && cur.side === next.side ? cur : { left, top, side: next.side }));
     };
     measure();
-    const loop = () => {
-      measure();
-      raf = requestAnimationFrame(loop);
+    // Re-measure only when one of the boxes moves, never on a per-frame loop:
+    // the panel's and button's sizes (ResizeObserver), the selected slot's
+    // place (IntersectionObserver tracks its transformed box, so zoom and
+    // moves count), a viewport resize, any scroll — and the pan itself, whose
+    // translate moves the slot with no resize, scroll or IntersectionObserver
+    // change: the scene stamps the pan on <main data-pan-x data-pan-y>, which
+    // a MutationObserver watches.
+    const ro = new ResizeObserver(measure);
+    ro.observe(panel);
+    ro.observe(button);
+    const avoid = findAvoid();
+    if (avoid) ro.observe(avoid);
+    let io: IntersectionObserver | null = null;
+    if (avoid) {
+      io = new IntersectionObserver(measure, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+      io.observe(avoid);
+    }
+    let mo: MutationObserver | null = null;
+    const scene = document.querySelector("main");
+    if (scene) {
+      mo = new MutationObserver(measure);
+      mo.observe(scene, { attributes: true, attributeFilter: ["data-pan-x", "data-pan-y"] });
+    }
+    addEventListener("resize", measure);
+    addEventListener("scroll", measure, true);
+    return () => {
+      ro.disconnect();
+      io?.disconnect();
+      mo?.disconnect();
+      removeEventListener("resize", measure);
+      removeEventListener("scroll", measure, true);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [name, anchor]);
+  }, [name, slideId, anchor]);
 
   return (
     <div ref={panelRef} role="dialog" aria-label={label} data-tool-options="" {...{ [`data-${kind}-options`]: name ?? "next" }} data-side={place?.side} className="tool-popover glass bg-surface space-y-2 rounded-menu p-2.5 text-left" style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? "visible" : "hidden" }}>

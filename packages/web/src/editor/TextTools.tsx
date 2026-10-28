@@ -38,7 +38,7 @@ function BlockPopover({ store, state, pack, name, anchor }: { store: DeckStore; 
   const value = props[name];
   const language = value && typeof value === "object" ? (value as { language?: CodeLanguage }).language : undefined;
   return (
-    <ToolPopover label="Block options" kind="text" title={`Block ${name.slice("block:".length)}`} name={name} onClose={() => closeToolPopover(store)} anchor={anchor}>
+    <ToolPopover label="Block options" kind="text" title={`Block ${name.slice("block:".length)}`} name={name} slideId={state.current} onClose={() => closeToolPopover(store)} anchor={anchor}>
       <ItemDraftToggle store={store} state={state} name={name} />
       <BlockOptions pack={pack} style={blockStyleOf(props, name) ?? ""} language={language} onStyle={(style) => style && void writeShape(store, id, name, (now) => blockStyleOps(now, pack, name, style))} onLanguage={(l) => void writeShape(store, id, name, (now) => blockLanguageOps(now, pack, name, l))} />
     </ToolPopover>
@@ -56,7 +56,7 @@ function TextPopover({ store, state, pack, anchor }: { store: DeckStore; state: 
     const id = state.current;
     const edit = (change: Partial<TextLook>) => void writeShape(store, id, name, (now) => lookOps(now, name, withChange(lookOf(propsOf(now), name), change)));
     return (
-      <ToolPopover label="Text box options" kind="text" title={`Text box ${name.slice("text:".length)}`} name={name} onClose={() => closeToolPopover(store)} anchor={anchor}>
+      <ToolPopover label="Text box options" kind="text" title={`Text box ${name.slice("text:".length)}`} name={name} slideId={state.current} onClose={() => closeToolPopover(store)} anchor={anchor}>
         <ItemDraftToggle store={store} state={state} name={name} />
         <TextOptions look={lookOf(propsOf(spec), name)} base={base} pack={pack} onChange={edit} />
       </ToolPopover>
@@ -66,7 +66,7 @@ function TextPopover({ store, state, pack, anchor }: { store: DeckStore; state: 
   const next = state.blockNext ?? null;
   const setBlock = (style: string) => store.set((s) => ({ ...s, blockNext: style ? { style } : null }));
   return (
-    <ToolPopover label="Text box options" kind="text" title={next ? "Next block" : "Next text box"} onClose={() => closeToolPopover(store)} anchor={anchor}>
+    <ToolPopover label="Text box options" kind="text" title={next ? "Next block" : "Next text box"} slideId={state.current} onClose={() => closeToolPopover(store)} anchor={anchor}>
       <ItemDraftToggle store={store} state={state} />
       <BlockOptions pack={pack} style={next?.style ?? ""} language={next?.language} plain="Text box" onStyle={setBlock} onLanguage={(language) => store.set((s) => ({ ...s, blockNext: s.blockNext ? { ...s.blockNext, language } : null }))} />
       {next ? null : <TextOptions look={state.textNext ?? {}} base={base} pack={pack} onChange={set} />}
