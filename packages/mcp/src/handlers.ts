@@ -3,12 +3,17 @@
  * functions the CLI verb calls. They return values; a refusal is thrown and
  * the caller turns it into an `isError` result, never a stack trace.
  */
-import { makeSlideSpec, rankOf, slotPointer, summarize, type PatchOp, type SlideSpec } from "@folio/core";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { EXPORT_FOLIO_TOML, makeSlideSpec, rankOf, slotPointer, summarize, type PatchOp, type SlideSpec } from "@folio/core";
 import {
-  CommentService, deckRow, listComments, manifestEntry, readComment, slideWriteGuard,
+  archive, CommentService, createDeck, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
+  listComments, loadConfig, loadPackDir, manifestEntry, readComment, slideWriteGuard, toPosix,
 } from "@folio/server";
 import { deckIn, deckOfComment, openApp, openDeck } from "./resolve.js";
-import { missingLayout, missingPack, missingSlide } from "./refusals.js";
+import { missingLayout, missingPack, missingPackWorkspace, missingSlide } from "./refusals.js";
 
 export type ToolHandler = (args: Record<string, unknown>) => Promise<unknown>;
 
@@ -166,6 +171,97 @@ async function replyComment(args: Record<string, unknown>): Promise<unknown> {
   }
 }
 
+const SKIP = (src: string) => !/__pycache__|\/\.git(\/|$)/.test(toPosix(src));
+
+/** The workspace a new deck belongs to, as `folio init-deck` decides it: the nearest folio.toml, else the root (writing the minimal one). */
+function workspaceOfNewDeck(dir: string, workspace?: string): string {
+  const found = findWorkspace(dir);
+  if (existsSync(join(found, "folio.toml"))) return found;
+  const root = workspace ? resolve(workspace) : process.cwd();
+  if (!existsSync(join(root, "folio.toml"))) {
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "folio.toml"), EXPORT_FOLIO_TOML);
+  }
+  return root;
+}
+
+/** A pack source as a local folder, or a git URL cloned into a temp folder. */
+function fetchPack(source: string): string {
+  if (!/^(https?|git|ssh):\/\/|^git@/.test(source)) return resolve(source);
+  const dir = mkdtempSync(join(tmpdir(), "folio-pack-"));
+  try {
+    execFileSync("git", ["clone", "--depth", "1", source, dir], { stdio: "pipe" });
+  } catch (error) {
+    const detail = (error as { stderr?: Buffer }).stderr?.toString().trim() || (error as Error).message;
+    throw new Error(`git clone ${source} failed: ${detail}`);
+  }
+  return dir;
+}
+
+/** Validate a pack folder with `loadPackDir`, naming every problem. */
+function validatePack(dir: string): { name: string; version: number; layouts: number; roles: number } {
+  const result = loadPackDir(dir);
+  if (!result.ok) throw new Error(`${dir} is not a valid pack:\n  ${result.problems.join("\n  ")}\nThe pack.json schema: folio pack schema`);
+  const { pack } = result.loaded;
+  return { name: pack.name, version: pack.version, layouts: Object.keys(pack.layouts).length, roles: Object.keys(pack.roles).length };
+}
+
+/** The workspace a pack import installs into, as `folio pack import --into` decides it. */
+function packImportWorkspace(into: string | undefined) {
+  const root = into ? resolve(into) : findWorkspace(".");
+  if (!existsSync(join(root, "folio.toml"))) {
+    if (!into) throw new Error(missingPackWorkspace());
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "folio.toml"), EXPORT_FOLIO_TOML);
+  }
+  return loadConfig(root);
+}
+
+/** `folio init-deck <dir>`: a deck folder and its workspace, through `createDeck`. */
+async function initDeck(args: Record<string, unknown>): Promise<unknown> {
+  const dir = str(args.dir);
+  if (!dir) throw new Error("usage: init_deck needs a dir, e.g. { dir: \"decks/talk\" }");
+  const target = resolve(dir);
+  const template = str(args.template) || DEFAULT_PACK;
+  const title = str(args.title) || dir;
+  const config = loadConfig(workspaceOfNewDeck(target, args.workspace ? str(args.workspace) : undefined));
+  const { store, installed } = createDeck(config, target, title, template);
+  return { dir: store.dir, token: store.token, title: store.deck.title, template: store.deck.template, installed };
+}
+
+/** `folio pack import <folder|git-url>`: validate, install and archive the replaced pack. */
+async function packImport(args: Record<string, unknown>): Promise<unknown> {
+  const source = str(args.source);
+  if (!source) throw new Error("usage: pack_import needs a source: a pack folder or a git url");
+  const local = fetchPack(source);
+  const p = validatePack(local);
+  const config = packImportWorkspace(args.into ? str(args.into) : undefined);
+  const dest = join(config.templatesDir, p.name);
+  const archived = existsSync(dest) ? archive(dest, join(config.templatesDir, ".archive")) : null;
+  cpSync(local, dest, { recursive: true, filter: SKIP });
+  return { name: p.name, version: p.version, dir: dest, workspace: config.root, archived, layouts: p.layouts, roles: p.roles };
+}
+
+/** `folio deck export <deck>`: the `.folio.zip` through the Download menu's archive. */
+async function deckExport(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const store = deckIn(app, str(args.deck));
+    const { bytes, manifest, file } = defaultDeckArchive(app, store);
+    const out = args.out ? str(args.out) : undefined;
+    if (out) {
+      const path = resolve(out);
+      if (existsSync(path)) throw new Error(`${path} already exists; an export never replaces a file (leave out out for the base64 return)`);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, bytes, { flag: "wx" });
+      return { path, file, manifest };
+    }
+    return { file, bytesBase64: Buffer.from(bytes).toString("base64"), manifest };
+  } finally {
+    await app.close();
+  }
+}
+
 /**
  * `check` and `shot` live in `render.ts` so the Chromium import is lazy and
  * the pure handlers never pull Playwright in.
@@ -187,14 +283,17 @@ async function shotHandler(args: Record<string, unknown>): Promise<unknown> {
 
 /** The dispatch table, keyed by tool name; a literal type so each tool is a precise property. */
 export const HANDLERS = {
+  init_deck: initDeck,
   list_decks: listDecks,
   list_slides: listSlides,
   read_slide: readSlide,
   new_slide: newSlide,
   patch_slide: patchSlide,
+  pack_import: packImport,
   check: checkHandler,
   fits: fitsHandler,
   shot: shotHandler,
+  deck_export: deckExport,
   list_comments: listCommentsHandler,
   read_comment: readCommentHandler,
   reply_comment: replyComment,
