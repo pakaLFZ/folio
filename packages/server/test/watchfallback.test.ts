@@ -73,7 +73,7 @@ describe("FallbackWatcher", () => {
     try {
       const { watch } = await import("chokidar");
       const watcher = new FallbackWatcher(dir, OPTIONS, (d, o) => watch(d, { ...o, interval: 50, binaryInterval: 50 }));
-      await new Promise((resolve) => watcher.once("ready", resolve));
+      await new Promise<void>((resolve) => watcher.once("ready", () => resolve()));
       (watcher as unknown as { failed(w: unknown, e: unknown): Promise<void>; inner: unknown }).failed((watcher as unknown as { inner: unknown }).inner, enospc);
       await vi.waitFor(() => expect(watcher.isPolling).toBe(true));
       await new Promise((resolve) => setTimeout(resolve, 300));
