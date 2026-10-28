@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import { atomicWrite, formatJson, renameRetrying } from "./fsutil.js";
+import { atomicWrite, formatJson, readJson, renameRetrying } from "./fsutil.js";
 import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
 import type { DeckStore } from "./deckstore.js";
@@ -46,17 +46,41 @@ export function projectNameProblem(name: string): string | null {
 }
 
 /**
- * The project of a deck folder: its parent folder's name under `decks/`.
+ * The project folder name (slug) a deck sits in.
  *
  * @param dir - the deck folder.
  * @param decksDir - the workspace's decks folder.
  * @returns the project folder name, or null when the deck sits directly under `decks/`.
  */
-export function projectName(dir: string, decksDir: string): string | null {
+export function projectSlugOf(dir: string, decksDir: string): string | null {
   const rel = relative(decksDir, dir);
   if (!rel || rel === ".." || rel.startsWith("../")) return null;
   const parts = rel.split("/");
   return parts.length > 1 ? parts[0]! : null;
+}
+
+/**
+ * A project folder's display name: the `name` in its `project.json` as typed,
+ * else its folder name. Only the folder is the slug.
+ *
+ * @param dir - the project folder.
+ */
+export function projectDisplayName(dir: string): string {
+  const parsed = readJson<{ name?: unknown } | null>(join(dir, "project.json"), null);
+  const name = typeof parsed?.name === "string" ? parsed.name.trim() : "";
+  return name || basename(dir);
+}
+
+/**
+ * The display name of the project a deck sits in.
+ *
+ * @param dir - the deck folder.
+ * @param decksDir - the workspace's decks folder.
+ * @returns the project's name as typed, or null under `decks/` directly.
+ */
+export function projectName(dir: string, decksDir: string): string | null {
+  const slug = projectSlugOf(dir, decksDir);
+  return slug === null ? null : projectDisplayName(join(decksDir, slug));
 }
 
 /** Whether a folder under `decks/` is a project: it holds a `project.json` marker or a deck subfolder. */
@@ -86,19 +110,20 @@ export function projectFolders(decksDir: string): string[] {
  * Projects with their decks, in name order, empty projects included.
  *
  * @param workspace - the loaded workspace.
- * @returns one entry per project; `decks` is the mounted stores in it.
+ * @returns one entry per project; `decks` is the mounted stores in it. The
+ *   name is the project's display name, not its folder slug.
  */
 export function listProjects(workspace: Workspace): { name: string; decks: DeckStore[] }[] {
   const byName = new Map<string, DeckStore[]>();
   for (const store of workspace.decks.values()) {
-    const project = projectName(store.dir, workspace.config.decksDir);
-    if (project === null) continue;
-    const list = byName.get(project);
+    const name = projectName(store.dir, workspace.config.decksDir);
+    if (name === null) continue;
+    const list = byName.get(name);
     if (list) list.push(store);
-    else byName.set(project, [store]);
+    else byName.set(name, [store]);
   }
-  const names = [...new Set([...projectFolders(workspace.config.decksDir), ...byName.keys()])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));
-  return names.map((name) => ({ name, decks: byName.get(name) ?? [] }));
+  const empty = projectFolders(workspace.config.decksDir).map((slug) => projectDisplayName(join(workspace.config.decksDir, slug))).filter((name) => !byName.has(name));
+  return [...byName.keys(), ...empty].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })).map((name) => ({ name, decks: byName.get(name) ?? [] }));
 }
 
 /**
@@ -106,10 +131,10 @@ export function listProjects(workspace: Workspace): { name: string; decks: DeckS
  *
  * @param config - the workspace.
  * @param name - the project name.
- * @returns the project's folder name and path. Throws naming the rule broken,
- *   a name collision with a deck or an existing folder.
+ * @returns the project's name as typed, its folder slug and its path. Throws
+ *   naming the rule broken, a name collision with a deck or an existing folder.
  */
-export function createProject(config: WorkspaceConfig, name: string): { name: string; dir: string } {
+export function createProject(config: WorkspaceConfig, name: string): { name: string; slug: string; dir: string } {
   const problem = projectNameProblem(name);
   if (problem) throw new Error(problem);
   const slug = projectSlug(name);
@@ -121,8 +146,9 @@ export function createProject(config: WorkspaceConfig, name: string): { name: st
     throw new Error(`${rel} already exists; choose another name`);
   }
   mkdirSync(dir, { recursive: true });
-  atomicWrite(join(dir, "project.json"), formatJson({ name: slug }));
-  return { name: slug, dir };
+  const display = name.trim();
+  atomicWrite(join(dir, "project.json"), formatJson({ name: display }));
+  return { name: display, slug, dir };
 }
 
 /**
@@ -138,7 +164,7 @@ export function createProject(config: WorkspaceConfig, name: string): { name: st
 export function moveDeckIntoProject(store: DeckStore, project: string | null, config: WorkspaceConfig): { token: string; project: string | null; dir: string } {
   const folder = basename(store.dir);
   const decksDir = config.decksDir;
-  const current = projectName(store.dir, decksDir);
+  const current = projectSlugOf(store.dir, decksDir);
   let target: string;
   if (project === null) {
     if (current === null) throw new Error(`${relative(config.root, store.dir)} is already outside any project`);
@@ -154,5 +180,5 @@ export function moveDeckIntoProject(store: DeckStore, project: string | null, co
   }
   if (existsSync(target)) throw new Error(`${relative(config.root, target)} already exists; a move never replaces a folder`);
   renameRetrying(store.dir, target);
-  return { token: store.token, project: project === null ? null : projectSlug(project), dir: target };
+  return { token: store.token, project: project === null ? null : projectName(target, decksDir), dir: target };
 }

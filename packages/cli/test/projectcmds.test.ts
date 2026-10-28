@@ -40,11 +40,11 @@ describe("folio project", () => {
     const created = await folioProject(root, ["create", "Research"]);
     expect(created.status, created.stderr).toBe(0);
     expect(created.stdout).toBe("created decks/research\n");
-    expect(JSON.parse(readFileSync(join(root, "decks/research/project.json"), "utf8"))).toEqual({ name: "research" });
+    expect(JSON.parse(readFileSync(join(root, "decks/research/project.json"), "utf8"))).toEqual({ name: "Research" });
 
     const listed = await folioProject(root, ["list"]);
     expect(listed.status).toBe(0);
-    expect(listed.stdout).toBe("research\n  (empty)\n");
+    expect(listed.stdout).toBe("Research\n  (empty)\n");
   });
 
   it("moves a deck into and out of a project, keeping its token", async () => {

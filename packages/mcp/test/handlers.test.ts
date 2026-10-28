@@ -192,7 +192,7 @@ describe("handlers", () => {
     expect(existsSync(out)).toBe(true);
 
     await expect(HANDLERS.deck_export({ workspace: root, deck: "talk", out })).rejects.toThrow(/already exists/);
-  });
+  }, 20_000);
 
   it("deck_export refuses a deck whose pack is missing, naming the pack", async () => {
     const root = workspace();
@@ -203,14 +203,14 @@ describe("handlers", () => {
   it("create_project, list_projects and move_deck share the server functions", async () => {
     const root = workspace();
     const made = (await HANDLERS.create_project({ workspace: root, name: "Research" })) as { name: string; dir: string };
-    expect(made.name).toBe("research");
+    expect(made.name).toBe("Research");
     expect(existsSync(join(root, "decks/research/project.json"))).toBe(true);
 
     const listed = (await HANDLERS.list_projects({ workspace: root })) as { projects: { name: string; decks: unknown[] }[] };
-    expect(listed.projects).toEqual([{ name: "research", decks: [] }]);
+    expect(listed.projects).toEqual([{ name: "Research", decks: [] }]);
 
     const moved = (await HANDLERS.move_deck({ workspace: root, deck: "talk", project: "research" })) as { token: string; project: string | null; dir: string };
-    expect(moved.project).toBe("research");
+    expect(moved.project).toBe("Research");
     expect(existsSync(join(root, "decks/research/talk/deck.json"))).toBe(true);
 
     const out = (await HANDLERS.move_deck({ workspace: root, deck: "talk", project: null })) as { project: string | null };

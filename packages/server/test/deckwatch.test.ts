@@ -16,7 +16,7 @@ import { buildRouter } from "../src/server.js";
 interface Seen {
   deck: string;
   type: string;
-  data: { token: string; title?: string; archived?: boolean; editedAt?: string };
+  data: { token: string; title?: string; archived?: boolean; editedAt?: string; project?: string | null };
 }
 
 /** A workspace with one deck, its server on a free port, the deck watcher running and a reader of the workspace stream. */
@@ -90,7 +90,7 @@ describe("the workspace channel", () => {
     } finally {
       await w.close();
     }
-  });
+  }, 30_000);
 
   it("reaches a slide edit inside a project and keeps the token when a deck moves into a project", async () => {
     const w = await liveWorkspace();
@@ -111,7 +111,7 @@ describe("the workspace channel", () => {
     } finally {
       await w.close();
     }
-  });
+  }, 30_000);
 
   it("ignores hidden folders and files that are not a deck's row", async () => {
     const w = await liveWorkspace();

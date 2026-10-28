@@ -22,8 +22,9 @@ by project.
   subfolder (a hand-made nested deck is discovered as a project too).
 - A project folder's marker is `project.json` holding `{ "name": "<name>" }`,
   written when the project is created, so an empty project keeps existing
-  across restarts and in git. The project's name is its folder name; the
-  folder name is the name the user gave, slugged the same way a deck title is
+  across restarts and in git. The project's name is kept **as typed** (case
+  and spacing) in `project.json` and shown everywhere; only the **folder** is
+  the slug — the name the user gave, slugged the same way a deck title is
   (`deckSlug`'s rule: lower case, runs of anything but letters and digits made
   one hyphen, trimmed, first 60 chars). `project.json` is a visible file, so
   the user sees the project in a file manager and in git.
@@ -156,12 +157,13 @@ Each tool's description names the CLI verb it mirrors.
 
 ## Where it lives
 
-`packages/server/src/projects.ts` (`projectName`, `projectFolders`,
-`listProjects`, `projectSlug`, `createProject`, `moveDeckIntoProject`),
-`packages/server/src/workspace.ts` (two-level mount), `packages/server/src/
-deckwatch.ts` (`deckRow` gains `project`; the rename-tolerant rescan),
-`packages/server/src/server.ts` (`/api/decks` project field, `/api/projects`,
-the move route), `packages/cli/src/projectcmds.ts`, `packages/cli/src/
+`packages/server/src/projects.ts` (`projectName`, `projectSlugOf`,
+`projectDisplayName`, `projectFolders`, `listProjects`, `projectSlug`,
+`createProject`, `moveDeckIntoProject`), `packages/server/src/workspace.ts`
+(two-level mount), `packages/server/src/deckwatch.ts` (`deckRow` gains
+`project`; the rename-tolerant rescan that tells the app to re-point the
+deck's watcher and rebuild its manifest), `packages/server/src/server.ts`
+(`/api/decks` project field, `/api/projects`, the move route), `packages/cli/src/projectcmds.ts`, `packages/cli/src/
 commands.ts`, `packages/mcp/src/tools.ts` and `handlers.ts`,
 `packages/web/src/landing/` (`Landing.tsx`, `DeckRows.tsx`, `NewProject.tsx`,
 `MoveDeck.tsx`, `liveDecks.ts`, `deckEvents.ts`).
@@ -169,16 +171,18 @@ commands.ts`, `packages/mcp/src/tools.ts` and `handlers.ts`,
 ## Checks
 
 - `packages/server/test/projects.test.ts`: `projectName` for a direct and a
-  nested deck; `projectFolders` lists a marker folder, a folder holding a deck,
-  and skips deck folders and hidden folders; `listProjects` groups mounted
-  decks and includes empty projects; `createProject` writes `project.json` and
-  refuses a duplicate, a deck-folder name and an empty name; `moveDeckIntoProject`
+  nested deck, and the display name (case kept) from `project.json`;
+  `projectFolders` lists a marker folder, a folder holding a deck, and skips
+  deck folders and hidden folders; `listProjects` groups mounted decks and
+  includes empty projects, by display name; `createProject` writes
+  `project.json` with the name as typed and the folder slug, and refuses a
+  duplicate, a deck-folder name and an empty name; `moveDeckIntoProject`
   renames the folder, keeps the token, moves out, and refuses an unknown
   project, an already-there deck and a destination name collision; the
   workspace mounts a deck one level deep and one project level deep; the
-  `/api/projects` route, `/api/decks` carrying `project`, and the move route
-  (including the rename race: the new folder mounting after the old one is
-  gone, not a token collision).
+  `/api/projects` route, `/api/decks` carrying `project`, the move route
+  (including the rename race), and that a deck moved while the server runs
+  keeps the same manifest (its slide list is rebuilt from the new folder).
 - `packages/cli/test/projectcmds.test.ts`: `folio project create | list | move
   --into | move --out` against a temporary workspace, including each refusal
   and `--json`.

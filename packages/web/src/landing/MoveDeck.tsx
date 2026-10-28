@@ -24,6 +24,7 @@ const TRIGGER = "-my-1.5 flex size-7 shrink-0 items-center justify-center rounde
 export function MoveDeck({ deck, projects, onMove }: { deck: DeckRow; projects: string[]; onMove: (deck: DeckRow, project: string | null) => void }) {
   const [open, setOpen] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  const toggle = () => (setOpen((o) => !o), setRefused(null));
   const choose = (project: string | null) => {
     setRefused(null);
     call<{ project: string | null }>(`api/decks/${deck.token}/move`, { method: "POST", json: { project } }).then(
@@ -35,7 +36,7 @@ export function MoveDeck({ deck, projects, onMove }: { deck: DeckRow; projects: 
     <Popover.Root open={open} onOpenChange={(next) => (setOpen(next), setRefused(null))}>
       <Tip label="Move to project">
         <Popover.Trigger asChild>
-          <button type="button" aria-label={`Move ${deck.title} to a project`} onClick={(e) => e.preventDefault()} className={TRIGGER}><FolderInput aria-hidden /></button>
+          <button type="button" aria-label={`Move ${deck.title} to a project`} onClick={(e) => (e.preventDefault(), e.stopPropagation(), toggle())} className={TRIGGER}><FolderInput aria-hidden /></button>
         </Popover.Trigger>
       </Tip>
       <Popover.Portal>

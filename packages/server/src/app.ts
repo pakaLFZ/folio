@@ -81,14 +81,15 @@ export class FolioApp {
   }
 
   /**
-   * A deck's manifest, created on first use.
+   * A deck's manifest, created on first use and rebuilt when the deck's store
+   * is replaced (a folder move remounts a fresh store under the same token).
    *
    * @param store - the deck.
    * @returns its manifest.
    */
   manifestOf(store: DeckStore): DeckManifest {
     let m = this.manifests.get(store.token);
-    if (!m) {
+    if (!m || m.store !== store) {
       m = new DeckManifest(store);
       this.manifests.set(store.token, m);
     }
@@ -168,10 +169,20 @@ export class FolioApp {
     this.workspace.unmount(store);
     const next = new DeckStore(moved.dir);
     this.workspace.mount(next);
-    this.manifests.delete(store.token);
-    if (watching) this.watchers.interest(store.token, true);
-    this.emit(store.token, "resync", {});
+    this.remounted(next);
     return next;
+  }
+
+  /**
+   * A deck's folder was renamed by an outside writer and the workspace channel
+   * re-mounted a fresh store under the same token: point the per-deck watcher
+   * at the new folder, rebuild its manifest and tell its browsers to re-read.
+   */
+  private remounted(store: DeckStore): void {
+    this.manifests.delete(store.token);
+    this.watchers.stop(store.token);
+    if (this.hub.carries(store.token)) this.watchers.interest(store.token, true);
+    this.emit(store.token, "resync", {});
   }
 
   private startDeckWatcher(token: string): TreeWatcher | null {
@@ -214,10 +225,11 @@ export class FolioApp {
 
   /**
    * Mount and unmount decks as their folders come and go while the server
-   * runs, and publish each deck's row on the workspace channel.
+   * runs, and publish each deck's row on the workspace channel. A folder
+   * rename re-mounts the deck under its token and re-points its watcher.
    */
   watchDecks(): void {
-    this.deckWatcher = watchDeckFolders(this.workspace, this.hub);
+    this.deckWatcher = watchDeckFolders(this.workspace, this.hub, (store) => this.remounted(store));
   }
 
   /** Counters shown on the landing page; services replace this function. */

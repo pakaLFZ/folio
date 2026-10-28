@@ -33,10 +33,10 @@ check("New project makes an empty Research section", existsSync(join(root, "deck
 const row = page.locator("ul li", { hasText: "Example deck" });
 await row.hover();
 await page.getByRole("button", { name: "Move Example deck to a project" }).click();
-await page.getByRole("radio", { name: "research" }).click();
+await page.getByRole("radio", { name: "Research" }).click();
 await page.waitForFunction((dir) => !document.querySelector(`ul li a[href="/${dir}/"]`), exampleToken, { timeout: 5000 }).catch(() => {});
 const moved = (await apiDecks()).find((d) => d.token === exampleToken);
-check("Move puts the deck into Research, grouped under it, with its token unchanged", moved?.project === "research" && moved?.token === exampleToken, JSON.stringify({ moved, sections: await projectSections() }));
+check("Move puts the deck into Research, grouped under it, with its token unchanged", moved?.project === "Research" && moved?.token === exampleToken, JSON.stringify({ moved, sections: await projectSections() }));
 
 await page.locator("section", { hasText: "Research" }).locator("ul li", { hasText: "Example deck" }).hover();
 await page.getByRole("button", { name: "Move Example deck to a project" }).click();
@@ -53,7 +53,7 @@ server.cli(["project", "create", "Cli"]);
 server.cli(["project", "move", "decks/example", "--into", "Cli"]);
 await page.waitForFunction((dir) => !document.querySelector(`ul li a[href="/${dir}/"]`), exampleToken, { timeout: 8000 }).catch(() => {});
 const cliMoved = (await apiDecks()).find((d) => d.token === exampleToken);
-check("a deck moved by the CLI regroups live with its token unchanged", cliMoved?.project === "cli" && cliMoved?.token === exampleToken, JSON.stringify(cliMoved));
+check("a deck moved by the CLI regroups live with its token unchanged", cliMoved?.project === "Cli" && cliMoved?.token === exampleToken, JSON.stringify(cliMoved));
 
 await browser.close();
 await server.close();
