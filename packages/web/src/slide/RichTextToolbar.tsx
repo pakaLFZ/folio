@@ -77,12 +77,16 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, onC
     // Range's boundary nodes, so a Range restore would fail and the change
     // would be dropped. Offsets re-resolve against the current DOM.
     restore(el, ...place.offsets);
-    if (styleSelection(el, runChange(field, value, currentSelectionStyle(el, size, color, font)!), pack.colors)) onChange(domToMarkup(el));
+    // The place's style was read from the same offsets it restores, so it is
+    // still the current selection style; styleSelection returns the new markup
+    // so the save does not have to walk the DOM again.
+    const next = styleSelection(el, runChange(field, value, place.style), pack.colors);
+    if (next !== null) onChange(next);
     // Keep the toolbar open while its own control has focus: the document
     // selection may be briefly out of the slot during the edit, and a null
     // place would unmount the toolbar before the next control can be used.
-    const next = placeOf(el, size, color, font);
-    if (next) setPlace(next);
+    const place2 = placeOf(el, size, color, font);
+    if (place2) setPlace(place2);
   };
   const onList = (kind: 'bullet' | 'number') => {
     const el = root.current;

@@ -135,31 +135,34 @@ export function selectedOffsets(root: HTMLElement): [number, number] | null {
   return [Math.min(a, b), Math.max(a, b)];
 }
 
-/** Apply one character style to the current selection and keep the range selected. */
-export function styleSelection(root: HTMLElement, change: Partial<Run>, palette: Record<string, string> = {}): boolean {
+/** Apply one character style to a markup string at the given offsets, returning the new markup. */
+export function applyStyleToMarkup(source: string, change: Partial<Run>, offsets: [number, number], paragraphs: boolean): string {
+  if (!paragraphs) return serializeMarkup(changeRuns(parseMarkup(source), change, offsets, 0));
+  let cursor = 0;
+  return parseParagraphs(source).map((paragraph, index) => {
+    const runs = changeRuns(paragraph.runs, change, offsets, cursor);
+    cursor += paragraph.runs.reduce((sum, run) => sum + run.text.length, 0);
+    const prefix = paragraph.kind ? `${"  ".repeat(paragraph.level - 1)}${paragraph.kind === "bullet" ? "- " : "1. "}` : "";
+    const content = serializeMarkup(runs);
+    return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
+  }).join("\n");
+}
+
+/** Apply one character style to the current selection and keep the range selected. Returns the new markup, or null without a selection. */
+export function styleSelection(root: HTMLElement, change: Partial<Run>, palette: Record<string, string> = {}, source?: string): string | null {
   const offsets = selectedOffsets(root);
-  if (!offsets) return false;
-  const source = domToMarkup(root);
-  if (root.querySelector('[data-paragraph]')) {
-    let cursor = 0;
-    const next = parseParagraphs(source).map((paragraph, index) => {
-      const runs = changeRuns(paragraph.runs, change, offsets, cursor);
-      cursor += paragraph.runs.reduce((sum, run) => sum + run.text.length, 0);
-      const prefix = paragraph.kind ? `${"  ".repeat(paragraph.level - 1)}${paragraph.kind === "bullet" ? "- " : "1. "}` : "";
-      const content = serializeMarkup(runs);
-      return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
-    }).join("\n");
+  if (!offsets) return null;
+  const markup = source ?? domToMarkup(root);
+  const next = applyStyleToMarkup(markup, change, offsets, root.querySelector('[data-paragraph]') !== null);
+  // A no-op change (for example re-applying the size the selection already
+  // has) must not rewrite the DOM: it would drop an active IME composition
+  // and detach the caret for nothing.
+  if (next !== markup) {
     root.innerHTML = markupToHtml(next, palette);
-    restore(root, ...offsets);
     root.dispatchEvent(new Event("input", { bubbles: true }));
-    return true;
   }
-  const runs = parseMarkup(source);
-  const next = changeRuns(runs, change, offsets, 0);
-  root.innerHTML = markupToHtml(serializeMarkup(next), palette);
   restore(root, ...offsets);
-  root.dispatchEvent(new Event("input", { bubbles: true }));
-  return true;
+  return next;
 }
 
 function changeRuns(runs: Run[], change: Partial<Run>, offsets: [number, number], origin: number): Run[] {

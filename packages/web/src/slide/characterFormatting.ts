@@ -44,19 +44,20 @@ export function selectionStyle(runs: Run[], from: number, to: number, baseSize: 
   };
 }
 
-export function currentSelectionStyle(root: HTMLElement, baseSize: number, baseColor?: string, baseFont?: string): SelectionStyle | null {
+export function currentSelectionStyle(root: HTMLElement, baseSize: number, baseColor?: string, baseFont?: string, source?: string): SelectionStyle | null {
   const offsets = selectedOffsets(root);
   if (!offsets) return null;
-  const source = domToMarkup(root);
-  const paragraphs = parseParagraphs(source);
-  const runs = root.querySelector('[data-paragraph]') ? paragraphs.flatMap((paragraph) => paragraph.runs) : parseMarkup(source);
+  const markup = source ?? domToMarkup(root);
+  const paragraphs = parseParagraphs(markup);
+  const runs = root.querySelector('[data-paragraph]') ? paragraphs.flatMap((paragraph) => paragraph.runs) : parseMarkup(markup);
   return selectionStyle(runs, ...offsets, baseSize, baseColor, baseFont);
 }
 
 /** Handle PowerPoint character shortcuts only while characters in this slot are selected. */
 export function characterShortcut(e: KeyboardEvent, root: HTMLElement, baseSize: number, palette: Record<string, string>): boolean {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || !selectedOffsets(root)) return false;
-  const state = currentSelectionStyle(root, baseSize)!;
+  const source = domToMarkup(root);
+  const state = currentSelectionStyle(root, baseSize, undefined, undefined, source)!;
   const key = e.key.toLowerCase();
   let change: Partial<Run> | null = null;
   if (e.shiftKey && (e.key === '>' || e.code === 'Period')) change = { size: stepFontSize(state.size ?? baseSize, 1) };
@@ -71,7 +72,7 @@ export function characterShortcut(e: KeyboardEvent, root: HTMLElement, baseSize:
   if (!change) return false;
   e.preventDefault();
   e.stopPropagation();
-  styleSelection(root, change, palette);
+  styleSelection(root, change, palette, source);
   document.dispatchEvent(new Event('selectionchange'));
   return true;
 }
