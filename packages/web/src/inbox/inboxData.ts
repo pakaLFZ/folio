@@ -7,6 +7,7 @@ import type { InboxRow, InboxView } from "@folio/core";
 import { call } from "../api";
 import { at, boot } from "../boot";
 import { subscribe } from "../stream/client";
+import { inboxEventAffects } from "./inboxEvents";
 
 /**
  * Send a move to the server: to Done this resolves the comment, the same
@@ -68,15 +69,34 @@ export function deckScope(search = location.search): string | null {
  */
 export function useInbox(filter: string): InboxData | null {
   const [data, setData] = useState<InboxData | null>(null);
+  const scope = deckScope();
   useEffect(() => {
     let pending: ReturnType<typeof setTimeout> | undefined;
-    const load = () => void call<InboxData>(`api/inbox?${filter}`).then(setData, () => {});
-    const soon = () => (clearTimeout(pending), (pending = setTimeout(load, 60)));
+    let loadedAt = 0;
+    const load = () => {
+      loadedAt = Date.now();
+      void call<InboxData>(`api/inbox?${filter}`).then(setData, () => {});
+    };
+    // One trailing timer coalesces event bursts and the polling fallback, so
+    // an event and the timer firing together re-fetch once, not twice.
+    const soon = () => {
+      clearTimeout(pending);
+      pending = setTimeout(load, 60);
+    };
     load();
-    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "draft" || m.type === "resync" ? soon() : undefined));
-    const timer = setInterval(load, 30_000);
-    return () => (off(), clearInterval(timer), clearTimeout(pending));
-  }, [filter]);
+    const off = subscribe(scope ? [scope] : ["*"], (m) => (inboxEventAffects(m, scope) ? soon() : undefined));
+    // Polling fallback for events the stream missed (a drop, another tab):
+    // only re-fetch when the stream has not kept the board fresh already.
+    const timer = setInterval(() => {
+      if (Date.now() - loadedAt < 30_000) return;
+      soon();
+    }, 30_000);
+    return () => {
+      off();
+      clearInterval(timer);
+      clearTimeout(pending);
+    };
+  }, [filter, scope]);
   return data;
 }
 
