@@ -141,9 +141,14 @@ export class DeckStore {
     else if (message.type === "file") this.applyFile(String(data.path), typeof data.v === "string" ? data.v : null);
   }
 
-  /** A deck file changed: it takes its new content version; a gone one takes a version no cached copy has. */
+  /**
+   * A deck file changed: it takes its new content version; a gone one takes a
+   * version no cached copy has. Comment files are versioned like every other
+   * deck file, so a comment asset read through `fileUrl` can never be served
+   * stale from the browser cache.
+   */
   private applyFile(path: string, version: string | null): void {
-    if (path.startsWith("comments/") || this.state.files?.[path] === version) return;
+    if (this.state.files?.[path] === version) return;
     this.set((s) => ({ ...s, files: { ...s.files, [path]: version ?? `gone-${Date.now().toString(36)}` } }));
   }
 
