@@ -167,12 +167,14 @@
   glass with 13 px rows; a right-click outside the selection first selects
   that slide alone, inside a multi-selection the menu acts on all of them and
   is headed "N slides". Each row shows its key binding at the right in mono:
-  - **Cut** (Ctrl/Cmd+X): holds the slides' JSON in the page (same clipboard
-    Copy uses) and also puts it on the system clipboard, then archives the
-    slides in one request. Nothing is erased: the files move to
+  - **Cut** (Ctrl/Cmd+X): keeps the slides' JSON in the browser's storage
+    (shared by every tab of the workspace; the same clipboard Copy uses) and
+    also puts it on the system clipboard, then archives the slides in one
+    request. Nothing is erased: the files move to
     `slides/.archive/<date>/`, same as Delete;
-  - **Copy** (Ctrl/Cmd+C): holds the slides' JSON in the page, and also puts
-    it on the system clipboard;
+  - **Copy** (Ctrl/Cmd+C): keeps the slides' JSON in the browser's storage
+    (shared by every tab of the workspace), and also puts it on the system
+    clipboard;
   - **Paste** (Ctrl/Cmd+V): inserts the copied slides after the current
     slide as new slides with fresh ids, and selects them; a deck of another
     pack refuses with a notice. This holds whether the clipboard came from

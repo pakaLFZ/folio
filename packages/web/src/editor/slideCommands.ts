@@ -2,8 +2,9 @@
  * What the rail's menu and key bindings do to the selected slides: cut,
  * copy, paste, duplicate and delete. Delete archives (the files move to
  * `slides/.archive/<date>/`), so it can be undone by hand; cut copies then
- * archives, so nothing is erased either. Copied slides are held here, in the
- * page, and also written to the system clipboard as JSON.
+ * archives, so nothing is erased either. Copied slides are kept in the
+ * browser's storage so every tab of the workspace pastes them, and also
+ * written to the system clipboard as JSON.
  */
 import type { SlideSpec } from "@folio/core";
 import { api } from "../api";
@@ -12,8 +13,19 @@ import type { DeckStore } from "./deckState";
 import { markCopied } from "./elementCommands";
 import { selectedIds, selectSlides } from "./railSelection";
 
+const SLIDE_CLIP_KEY = "folio.slide-clip";
+
 /** Copied slides and the pack they were made in. */
-let clip: { template: string; specs: SlideSpec[] } | null = null;
+interface SlideClip { template: string; specs: SlideSpec[] }
+
+/** The copied slides, read from the browser's storage so every tab of the workspace pastes them. */
+function slideClip(): SlideClip | null {
+  try {
+    return JSON.parse(localStorage.getItem(SLIDE_CLIP_KEY) ?? "null") as SlideClip | null;
+  } catch {
+    return null;
+  }
+}
 
 export const slidesLabel = (n: number): string => (n === 1 ? "1 slide" : `${n} slides`);
 
@@ -40,12 +52,18 @@ async function insert(store: DeckStore, specs: SlideSpec[], after: string | null
 async function copyIds(store: DeckStore, ids: string[]): Promise<SlideSpec[]> {
   const specs = await specsOf(store, ids);
   if (!specs.length) return specs;
-  clip = { template: template(), specs };
+  const clip: SlideClip = { template: template(), specs };
+  try {
+    localStorage.setItem(SLIDE_CLIP_KEY, JSON.stringify(clip));
+  } catch {
+    store.notify("Copy failed: this browser keeps no storage for the page", "error");
+    return [];
+  }
   markCopied("slides");
   try {
     await navigator.clipboard?.writeText(JSON.stringify({ folio: "slides", template: clip.template, slides: specs }, null, 2));
   } catch {
-    /* The in-page copy is the one paste reads; the system clipboard is a courtesy. */
+    /* The stored copy is the one paste reads; the system clipboard is a courtesy. */
   }
   return specs;
 }
@@ -70,10 +88,14 @@ export async function cutSlides(store: DeckStore): Promise<void> {
 }
 
 /** Whether there is anything to paste into this deck. */
-export const canPaste = (): boolean => clip !== null && clip.template === template();
+export const canPaste = (): boolean => {
+  const clip = slideClip();
+  return clip !== null && clip.template === template();
+};
 
 /** Paste the copied slides after the current slide. */
 export async function pasteSlides(store: DeckStore): Promise<void> {
+  const clip = slideClip();
   if (!clip) return store.notify("Nothing copied yet: select slides and press Copy first.", "error");
   if (clip.template !== template()) return store.notify(`The copied slides use ${clip.template}; this deck uses ${template()}.`, "error");
   await insert(store, clip.specs, store.get().current, "Pasted");
