@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import { TOOLS, toolList, toolNames } from "../src/tools.js";
 
 const CLI_VERB: Record<string, string> = {
+  init_deck: "folio init-deck",
   list_decks: "deck list",
   list_slides: "folio slide list",
   read_slide: "folio show",
   new_slide: "folio new",
   patch_slide: "folio patch",
+  pack_import: "folio pack import",
   check: "folio check",
   fits: "folio fits",
   shot: "folio shot",
+  deck_export: "folio deck export",
   list_comments: "folio comments",
   read_comment: "folio comment show",
   reply_comment: "folio comment reply",
@@ -34,6 +37,9 @@ describe("tool table", () => {
     expect(byName.patch_slide).toEqual(["deck", "slide", "ops"]);
     expect(byName.read_slide).toEqual(["deck", "slide"]);
     expect(byName.reply_comment).toEqual(["comment", "text"]);
+    expect(byName.init_deck).toEqual(["dir"]);
+    expect(byName.pack_import).toEqual(["source"]);
+    expect(byName.deck_export).toEqual(["deck"]);
     expect(byName.list_decks).toEqual([]);
   });
 

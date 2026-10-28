@@ -33,3 +33,8 @@ export function missingComment(cid: string, root: string): string {
 export function missingChromium(): string {
   return `Playwright is not installed, so check and shot cannot render; run: pnpm add -w playwright@1.62.1 && pnpm exec playwright install chromium`;
 }
+
+/** A pack import has no workspace to install into; name the `into` argument and the fix. */
+export function missingPackWorkspace(): string {
+  return `no folio workspace here and no into given; a pack import installs into a workspace, so name it with the into argument (or run folio init-deck <dir> first)`;
+}

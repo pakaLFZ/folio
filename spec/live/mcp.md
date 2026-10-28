@@ -29,13 +29,16 @@
 
   | Tool | CLI verb | Calls (the same functions the CLI calls) |
   |------|----------|-------------------------------------------|
+  | `init_deck` | `folio init-deck <dir> [--template P@V] [--title T]` | `createDeck` + `EXPORT_FOLIO_TOML` (writes the minimal `folio.toml` when missing) |
   | `list_decks` | the deck list (`GET /api/decks`) | `Workspace` + `deckRow` + `freshManifest` + `deckSummary` |
   | `list_slides` | `folio slide list <deck>` | `FolioApp` + `manifestEntry` + `warnings.deckWarnings` + `summarize` |
   | `read_slide` | `folio show <deck>/<id>` | `DeckStore.readSlide` |
   | `new_slide` | `folio new <deck> --template --props` | `packOf` + `slideWriteGuard` + `DeckStore.newSlide` |
   | `patch_slide` | `folio patch <deck>/<id>` | `slideWriteGuard` + `DeckStore.patchSlide` |
+  | `pack_import` | `folio pack import <folder|git-url> [--into WORKSPACE]` | `loadPackDir` + `archive` + `toPosix` (a git URL is cloned first) |
   | `check` | `folio check <deck>` | `openPrintPage` + `warnings.slideWarnings` + `summarize` |
   | `shot` | `folio shot <deck>` | `openPrintPage` + `page.screenshot` |
+  | `deck_export` | `folio deck export <deck> [--out F.folio.zip]` | `defaultDeckArchive` (the Download menu's archive), written to `out` or returned as base64 |
   | `list_comments` | `folio comments <deck>` | `listComments` + `rankOf` |
   | `read_comment` | `folio comment show <cid>` | `readComment` |
   | `reply_comment` | `folio comment reply <cid>` | `CommentService.reply` |
@@ -79,6 +82,21 @@
   exactly as `folio comments`/`comment show`/`comment reply` do, without a
   server and without screenshots (no Chromium): a reply writes the message and
   leaves screenshots to `folio comment reshoot`.
+- **`init_deck`, `pack_import` and `deck_export` bootstrap and ship a deck.**
+  `init_deck` makes a deck folder with a minimal `deck.json` by reusing
+  `createDeck`, and writes the minimal `folio.toml` (`EXPORT_FOLIO_TOML`) when
+  no workspace holds the folder, exactly as `folio init-deck` does; without a
+  `template` it uses the built-in `plain@1`, and a missing pack is refused with
+  `createDeck`'s wording naming the packs there are. `pack_import` validates a
+  pack folder (or a git URL, cloned with `git clone --depth 1`) through
+  `loadPackDir`, installs it under `templates/<name>` and moves a replaced pack
+  to `templates/.archive` with `archive`, the same functions `folio pack import`
+  calls; without a workspace it refuses naming the `into` argument (or
+  `folio init-deck`). `deck_export` produces the `.folio.zip` archive through
+  `defaultDeckArchive` — the same function the Download menu's
+  `POST /<deck>/export-folio` calls — and returns its bytes as base64 plus the
+  manifest, or writes it to `out` when the agent names a file (refused when
+  that file already exists, as the CLI refuses to replace a file).
 - A tool result is `{ content: [{ type: "text", text }] }` with `text` the
   JSON of the result. A tool that cannot run returns `{ isError: true, content:
   [{ type: "text", text: <refusal> }] }`; a malformed request or unknown
@@ -109,7 +127,9 @@
 
 ## Status
 
-- Not yet built (this file is written before the code).
+- Built and running; `init_deck`, `pack_import` and `deck_export` are added
+  (2026-10-28) so an agent can bootstrap a deck, install a pack and ship a
+  deck without the write tools needing one to already exist.
 - `check` and `shot` return structured results (warnings and base64 PNGs)
   rather than the CLI's printed report and files; the renderer and the warning
   wording are shared, the presentation is not. This is the intended MCP shape
@@ -134,8 +154,10 @@ dispatch, error objects for malformed requests and unknown methods),
 deck, missing pack, missing slide, missing comment and missing Chromium each
 name the missing thing and the fixing command), `handlers.test.ts`
 (`list_decks`, `list_slides`, `read_slide`, `new_slide`, `patch_slide`,
-`list_comments`, `read_comment`, `reply_comment` against a temporary workspace
-and deck; a refused `new_slide` writes nothing and names the allowed slots; a
+`pack_import`, `deck_export`, `init_deck`, `list_comments`, `read_comment`,
+`reply_comment` against a temporary workspace and deck; a refused `new_slide`
+writes nothing and names the allowed slots, `pack_import` refuses without a
+workspace and `deck_export` refuses a missing pack and an existing file; a
 `patch_slide` op path of `/slot` or `props.slot` patches the slot, while an
 `/elements/...` path stays raw). `core.test.ts` (or `patch.test.ts`) covers
 `slotPointer` and `setSlotOp` path building.

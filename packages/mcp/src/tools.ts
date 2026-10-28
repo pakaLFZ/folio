@@ -29,6 +29,16 @@ function schema(required: string[], props: Record<string, unknown>): Record<stri
  */
 export const TOOLS: ToolDefinition[] = [
   {
+    name: "init_deck",
+    description: "Mirrors `folio init-deck <dir> [--template PACK@V] [--title T]`: create a deck folder with a minimal deck.json, writing the minimal folio.toml when no workspace holds it.",
+    inputSchema: schema(["dir"], {
+      dir: { type: "string", description: "The new deck's folder." },
+      template: { type: "string", description: "A pack reference such as plain@1; default the built-in plain@1." },
+      title: { type: "string", description: "The deck's title; default the folder name." },
+      workspace: workspaceRef.workspace,
+    }),
+  },
+  {
     name: "list_decks",
     description: "Mirrors the deck list (folio's landing page / GET /api/decks): every deck of the workspace with its token, title, template, slide count and warning summary.",
     inputSchema: schema([], {
@@ -69,6 +79,14 @@ export const TOOLS: ToolDefinition[] = [
     }),
   },
   {
+    name: "pack_import",
+    description: "Mirrors `folio pack import <folder|git-url> [--into WORKSPACE]`: validate and install a pack folder (or a git URL, cloned) under templates/.",
+    inputSchema: schema(["source"], {
+      source: { type: "string", description: "A pack folder path or a git URL." },
+      into: { type: "string", description: "The workspace to install into; default the one around the current folder." },
+    }),
+  },
+  {
     name: "check",
     description: "Mirrors `folio check <deck>`: render every slide headless, measure it, and return every warning with the error/warning/note summary. Requires Chromium.",
     inputSchema: schema(["deck"], {
@@ -94,6 +112,15 @@ export const TOOLS: ToolDefinition[] = [
       slides: { type: "array", items: { type: "string" }, description: "Limit to these slide ids; default every slide." },
       width: { type: "number", description: "Pixel width of each shot; default 960." },
       marks: { type: "boolean", description: "Outline every slot; default false." },
+    }),
+  },
+  {
+    name: "deck_export",
+    description: "Mirrors `folio deck export <deck> [--out F.folio.zip]`: the deck, its pack and manifest as a .folio.zip, returned as base64 or written to out.",
+    inputSchema: schema(["deck"], {
+      ...deckRef,
+      out: { type: "string", description: "Write the archive to this path; default return it as base64." },
+      workspace: workspaceRef.workspace,
     }),
   },
   {

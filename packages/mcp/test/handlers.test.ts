@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -137,6 +137,61 @@ describe("handlers", () => {
   it("read_comment refuses a missing comment by name", async () => {
     const root = workspace();
     await expect(HANDLERS.read_comment({ workspace: root, comment: "nope" })).rejects.toThrow(/no comment nope in any deck/);
+  });
+
+  it("init_deck writes the minimal folio.toml and creates the deck through createDeck", async () => {
+    const root = mkdtempSync(join(tmpdir(), "folio-mcp-init-"));
+    const result = (await HANDLERS.init_deck({ workspace: root, dir: join(root, "decks/talk"), title: "Talk" })) as {
+      dir: string; token: string; title: string; template: string; installed: string | null;
+    };
+    expect(existsSync(join(root, "folio.toml"))).toBe(true);
+    expect(result.dir).toBe(join(root, "decks/talk"));
+    expect(result.title).toBe("Talk");
+    expect(result.template).toBe("plain@1");
+    expect(result.token).toMatch(/^[0-9a-f]{8}$/);
+    expect(existsSync(join(result.dir, "deck.json"))).toBe(true);
+  });
+
+  it("pack_import validates, installs and archives a replaced pack", async () => {
+    const root = mkdtempSync(join(tmpdir(), "folio-mcp-pack-"));
+    const source = join(root, "src-nus-icl");
+    cpSync(nusIcl, source, { recursive: true });
+    const result = (await HANDLERS.pack_import({ source, into: root })) as {
+      name: string; version: number; dir: string; workspace: string; archived: string | null; layouts: number; roles: number;
+    };
+    expect(result.name).toBe("nus-icl");
+    expect(result.version).toBe(2);
+    expect(result.workspace).toBe(root);
+    expect(result.archived).toBeNull();
+    expect(existsSync(join(root, "templates/nus-icl/pack.json"))).toBe(true);
+    expect(existsSync(join(root, "folio.toml"))).toBe(true);
+
+    const again = (await HANDLERS.pack_import({ source, into: root })) as { archived: string | null };
+    expect(again.archived).toBeTruthy();
+  });
+
+  it("deck_export returns the archive as base64 and writes it to out, refusing an existing file", async () => {
+    const root = workspace();
+    const result = (await HANDLERS.deck_export({ workspace: root, deck: "talk" })) as {
+      file: string; bytesBase64: string; manifest: { deck: { folder: string }; slides: unknown[] };
+    };
+    expect(result.file).toBe("talk.folio.zip");
+    expect(result.bytesBase64).toBeTruthy();
+    expect(result.manifest.deck.folder).toBe("talk");
+    expect(result.manifest.slides).toHaveLength(1);
+
+    const out = join(root, "out/talk.folio.zip");
+    const written = (await HANDLERS.deck_export({ workspace: root, deck: "talk", out })) as { path: string; file: string };
+    expect(written.path).toBe(out);
+    expect(existsSync(out)).toBe(true);
+
+    await expect(HANDLERS.deck_export({ workspace: root, deck: "talk", out })).rejects.toThrow(/already exists/);
+  });
+
+  it("deck_export refuses a deck whose pack is missing, naming the pack", async () => {
+    const root = workspace();
+    writeFileSync(join(deckDir(root), "deck.json"), JSON.stringify({ id: DECK_ID, title: "Talk", template: "ghost@1", order: ["s001"] }));
+    await expect(HANDLERS.deck_export({ workspace: root, deck: "talk" })).rejects.toThrow(/pack ghost@1 is not installed/);
   });
 });
 

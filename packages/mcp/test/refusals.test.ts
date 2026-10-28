@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  missingChromium, missingComment, missingDeck, missingLayout, missingPack, missingSlide,
+  missingChromium, missingComment, missingDeck, missingLayout, missingPack, missingPackWorkspace, missingSlide,
 } from "../src/refusals.js";
 
 describe("refusals name what is missing and the fix", () => {
@@ -47,8 +47,15 @@ describe("refusals name what is missing and the fix", () => {
     expect(missingChromium()).toContain("playwright install chromium");
   });
 
+  it("missingPackWorkspace names the into argument and the init-deck fix", () => {
+    const message = missingPackWorkspace();
+    expect(message).toContain("no folio workspace");
+    expect(message).toContain("into");
+    expect(message).toContain("folio init-deck");
+  });
+
   it("no refusal is a stack trace", () => {
-    for (const message of [missingDeck("x", "/d"), missingPack("p", "/t", []), missingLayout("l", "p", []), missingSlide("d", "s", []), missingComment("c", "/r"), missingChromium()]) {
+    for (const message of [missingDeck("x", "/d"), missingPack("p", "/t", []), missingLayout("l", "p", []), missingSlide("d", "s", []), missingComment("c", "/r"), missingChromium(), missingPackWorkspace()]) {
       expect(message).not.toMatch(/\n {2}at |Error:|\.ts:\d+/);
     }
   });
