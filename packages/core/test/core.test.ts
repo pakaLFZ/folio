@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   applyAcks, loadHookDef, applySlidePatch, buildCatalog, deckToken, diffWarnings, loadPack, makeSlideSpec, makeWarning,
-  nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slideContentWarnings, slideWriteProblems, summarize, textSlots,
+  nextSlideId, overflowWarnings, parseMarkup, placeholderOf, plainText, serializeMarkup, setSlotOp, slotPointer, slideContentWarnings, slideWriteProblems, summarize, textSlots,
 } from "../src/index.js";
 
 const AT = "2026-10-12T00:00:00.000Z";
@@ -175,6 +175,13 @@ describe("slides", () => {
     const ok = applySlidePatch(spec, [setSlotOp(spec, "label:a", "B")]);
     expect(ok.ok && ok.spec.elements.s!.props["label:a"]).toBe("B");
     expect(applySlidePatch(spec, [{ op: "test", path: "/elements/s/props/title", value: "Z" }]).ok).toBe(false);
+  });
+  it("slotPointer maps a slot name to its slide-document path, escaped", () => {
+    const spec = makeSlideSpec("title", {});
+    expect(slotPointer(spec, "body")).toBe("/elements/s/props/body");
+    expect(slotPointer(spec, "label:a")).toBe("/elements/s/props/label:a");
+    expect(slotPointer(spec, "a/b")).toBe("/elements/s/props/a~1b");
+    expect(setSlotOp(spec, "body", "x").path).toBe("/elements/s/props/body");
   });
   it("allocates ids and tokens", () => {
     expect(nextSlideId(["s001", "s009", "x"])).toBe("s010");
