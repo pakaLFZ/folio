@@ -4,7 +4,7 @@
  * button shows on hover or keyboard focus, just left of the token; clicking it
  * never follows the row's link.
  */
-import { Archive, ArchiveRestore, Search } from "lucide-react";
+import { Archive, ArchiveRestore, Folder, Presentation, Search } from "lucide-react";
 import type { MouseEvent } from "react";
 import { at } from "../boot";
 import { Button } from "../ui/button";
@@ -51,9 +51,51 @@ export function DeckToolbar({ query, onQuery, sort, onSort, archivedCount, showA
   );
 }
 
+/** A date as Explorer's Date modified column shows it. */
+export function modified(iso: string): string {
+  return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "";
+}
+
+const ROW = "grid grid-cols-[minmax(0,1fr)_3.75rem_8.5rem_3.5rem_5rem] items-center gap-x-3 px-4 py-2";
+
+/** The column headings above the rows. */
+export function ColumnHeads() {
+  return (
+    <div className={cn(ROW, "border-b border-line-soft py-1.5 text-[11px] text-ink-faint")}>
+      <span>Name</span>
+      <span />
+      <span>Date modified</span>
+      <span>Type</span>
+      <span>Address</span>
+    </div>
+  );
+}
+
 /**
- * One deck: its title, the archive and move buttons and its token, all one
- * link. The buttons show on hover or keyboard focus, just left of the token.
+ * One folder, a row like a deck's: the folder icon, its name, the newest edit
+ * of its decks and how many it holds. Clicking it opens the folder.
+ */
+export function FolderItem({ name, decks, onOpen }: { name: string; decks: DeckRow[]; onOpen: (name: string) => void }) {
+  const newest = decks.reduce((a, d) => (d.editedAt > a ? d.editedAt : a), "");
+  return (
+    <li>
+      <button type="button" onClick={() => onOpen(name)} aria-label={`Open folder ${name}`} className={cn(ROW, "w-full text-left hover:bg-whisper")}>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Folder aria-hidden className="size-4 shrink-0 fill-folder text-folder" />
+          <span className="truncate font-medium">{name}</span>
+        </span>
+        <span className="num text-right text-[11px] text-ink-faint">{decks.length} {decks.length === 1 ? "deck" : "decks"}</span>
+        <span className="num text-[12px] text-ink-muted">{modified(newest)}</span>
+        <span className="text-[12px] text-ink-muted">Folder</span>
+        <span />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * One deck: its icon and title, the archive and move buttons, its last edit
+ * and its token, all one link. The buttons show on hover or keyboard focus, just left of the token.
  *
  * @param props.onArchive - called with the deck when its button is clicked.
  * @param props.onMove - called with the deck and its new folder when moved.
@@ -63,14 +105,21 @@ export function DeckItem({ deck, folders, onArchive, onMove }: { deck: DeckRow; 
   const click = (e: MouseEvent) => (e.preventDefault(), e.stopPropagation(), onArchive(deck));
   return (
     <li className="group">
-      <a href={at(`${deck.token}/`)} className="flex items-center gap-x-3 px-4 py-3 hover:bg-whisper">
-        <span className={cn("min-w-0 flex-1 truncate font-medium", deck.archived && "text-ink-muted")}>{deck.title}</span>
+      <a href={at(`${deck.token}/`)} className={cn(ROW, "hover:bg-whisper")}>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Presentation aria-hidden className="size-4 shrink-0 text-ink-faint" />
+          <span className={cn("truncate font-medium", deck.archived && "text-ink-muted")}>{deck.title}</span>
+        </span>
+        <span className="flex items-center justify-end gap-1">
         <Tip label={verb}>
           <button type="button" aria-label={`${verb} ${deck.title}`} onClick={click} className="-my-1.5 flex size-7 shrink-0 items-center justify-center rounded-chip text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-[120ms] hover:bg-line-soft hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [&_svg]:size-3.5">
             {deck.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
           </button>
         </Tip>
         <MoveDeck deck={deck} folders={folders} onMove={onMove} />
+        </span>
+        <span className="num text-[12px] text-ink-muted">{modified(deck.editedAt)}</span>
+        <span className="text-[12px] text-ink-muted">Deck</span>
         <span className="num text-[11px] text-ink-faint">/{deck.token}/</span>
       </a>
     </li>

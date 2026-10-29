@@ -6,6 +6,10 @@
   deck" *(user, 2026-10-28)*.
 - "change the concept of project to folder" *(user, 2026-10-28)*: the
   feature, its commands, API, tools and labels all say folder.
+- "I dont like the collaspable bug, I want windows system folder design.
+  redesign it"; "I mean I dont like the collasbable thing desig. I want fodler
+  thing" *(user, 2026-10-29)*: the home list browses folders like Windows
+  File Explorer instead of collapsible sections.
 
 ## Behaviour
 
@@ -107,13 +111,22 @@ Each tool's description names the CLI verb it mirrors.
 
 ### Web: the home deck list
 
-- The home deck list groups decks under their folder, matching the existing
-  landing page style exactly (cavitas tokens, the existing components). Decks
-  not in a folder stay ungrouped at the top, as the rows are today. Then each
-  folder is a **collapsible** section: a header row with the folder name and
-  a chevron (lucide `ChevronRight`/`ChevronDown`), and its deck rows beneath.
-  Clicking the header toggles it; the open/closed state lives in component
-  state, all sections open by default.
+- The home deck list browses like Windows File Explorer, in its Details
+  view, matching the landing page style (cavitas tokens, the existing
+  components). *(Supersedes the collapsible folder sections of 2026-10-28.)*
+  - An **address bar** above the search: an **Up** button (lucide `ArrowUp`,
+    disabled at the top level) and a breadcrumb field, `All decks`, then
+    `›` and the open folder's name. Clicking `All decks` or Up goes to the top.
+  - One list with **column headings**: Name, Date modified, Type, Address.
+  - At the top level the list holds every folder first (a filled yellow
+    lucide `Folder` icon in `--color-folder`, the name, how many decks it
+    holds, the newest edit of its decks, Type `Folder`), then the decks in no
+    folder (a lucide `Presentation` icon, the title, the edit time, Type
+    `Deck`, the `/<deck8>/` address). Clicking a folder opens it: the list then
+    holds only that folder's decks.
+  - The open folder is the page address's `?folder=<name>`, pushed to the
+    history, so the browser's Back, a reload and a deck's way back keep it.
+  - An empty folder opens to "This folder is empty."
 - The header gains a **New folder** button (outline, small, lucide
   `FolderPlus`) next to New deck. It opens the same kind of popover New deck
   uses: a one-line **Name** field (focused on open) and Cancel/Create. Create
@@ -128,12 +141,13 @@ Each tool's description names the CLI verb it mirrors.
   folder plus **No folder** (the deck's current place marked), one
   `RadioItem` each; choosing one posts `POST /api/decks/<deck8>/move` with
   `{ folder: name | null }` and the list updates in place (the row moves to
-  the chosen group). The click never follows the row's link.
-- Search and sort keep working across the whole list: search narrows decks in
-  every group (empty folders hide while searching), sort orders the decks
-  within each group, and the Archived toggle still lists archived decks,
-  grouped the same way. The search text, the sort, the Archived toggle, the
-  scroll and each section's open/closed state stay when rows change in place.
+  the chosen folder). The click never follows the row's link.
+- Search at the top level lists every matching deck, in any folder, and the
+  folders whose name matches; inside a folder it narrows that folder's decks.
+  Opening a folder clears the search. Sort orders the decks; folders stay
+  first, by name. The Archived toggle lists archived decks the same way. The
+  search text, the sort, the Archived toggle, the scroll and the open folder
+  stay when rows change in place.
 - Live updates: the deck list follows the workspace channel exactly as today
   (`deck.added`/`deck.changed`/`deck.removed`), and the rows' new `folder`
   field is applied, so a deck moved or created by the CLI, another tab or an
@@ -145,6 +159,9 @@ Each tool's description names the CLI verb it mirrors.
   editor's Slide tab is untouched.
 
 ## Never
+
+- Collapsible folder sections with chevrons on the home list (replaced
+  2026-10-29: "I dont like the collasbable thing desig").
 
 - Storing the folder in `deck.json`: it would mean rewriting the deck file on
   a move, and a move must not change the token or the undo history.
@@ -192,7 +209,7 @@ commands.ts`, `packages/mcp/src/tools.ts` and `handlers.ts`,
   (names, schemas, the CLI-verb map) and their handlers against a temporary
   workspace.
 - `e2e/folders.mjs` (written, not run on this machine — no Chromium): the
-  home page groups decks under collapsible folder sections, New folder makes
-  an empty section, Move puts a deck into a folder and out again with the
+  home page lists folders like File Explorer and opens one by click and
+  `?folder=`, Up returns to the top, New folder makes an empty folder, Move puts a deck into a folder and out again with the
   token unchanged, search and sort apply across groups, and a deck moved by the
   CLI regroups live.

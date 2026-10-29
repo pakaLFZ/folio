@@ -1,21 +1,23 @@
 /**
  * The landing page at `/`: every deck the server holds, by title and address,
- * the way to the inbox, and the New deck and New folder buttons. Decks not in
- * a folder stay ungrouped at the top; each folder is a collapsible section
- * of its decks. A search field narrows the rows by title or token as it is
+ * the way to the inbox, and the New deck and New folder buttons. It browses
+ * like a file manager: the top level lists the folders, then the decks in no
+ * folder; opening a folder lists its decks, with an address bar (Up and a
+ * breadcrumb) to go back. The open folder is the address's `?folder=`, so the
+ * browser's Back and a reload keep it. A search field narrows the rows by title or token as it is
  * typed; the sort, by last edit (newest first) or by name, is remembered per
  * browser. Archiving a deck hides it; the Archived toggle lists the archived
  * decks, each with Unarchive. The list follows the workspace live
  * (`liveDecks.ts`), keeping the search, the sort and the scroll. Also the page
  * a forgotten deck address falls back to.
  */
-import { ChevronDown, ChevronRight, Inbox } from "lucide-react";
+import { ArrowUp, ChevronRight, Inbox } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
-import { DeckItem, DeckToolbar, type DeckRow, type SortKey } from "./DeckRows";
+import { ColumnHeads, DeckItem, DeckToolbar, FolderItem, type DeckRow, type SortKey } from "./DeckRows";
 import { useLiveDecks } from "./liveDecks";
 import { NewDeck } from "./NewDeck";
 import { NewFolder } from "./NewFolder";
@@ -49,6 +51,41 @@ function shownDecks(decks: DeckRow[], query: string, sort: SortKey): DeckRow[] {
   return decks.filter((d) => d.title.toLowerCase().includes(q) || d.token.includes(q)).sort(ORDER[sort]);
 }
 
+function folderInAddress(): string | null {
+  return new URLSearchParams(location.search).get("folder");
+}
+
+/** The open folder (null at the top level), kept in the address and its history. */
+function useOpenFolder(): [string | null, (name: string | null) => void] {
+  const [open, setOpen] = useState(folderInAddress);
+  useEffect(() => {
+    const onPop = () => setOpen(folderInAddress());
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+  const go = (name: string | null) => {
+    const url = new URL(location.href);
+    if (name === null) url.searchParams.delete("folder");
+    else url.searchParams.set("folder", name);
+    history.pushState(history.state, "", url);
+    setOpen(name);
+  };
+  return [open, go];
+}
+
+/** Up and the breadcrumb: the top level, then the open folder. */
+function AddressBar({ folder, onGo }: { folder: string | null; onGo: (name: string | null) => void }) {
+  return (
+    <nav aria-label="Location" className="mb-3 flex items-center gap-1.5">
+      <Button variant="ghost" size="sm" aria-label="Up" disabled={folder === null} onClick={() => onGo(null)} className="shrink-0 px-1.5"><ArrowUp /></Button>
+      <div className="flex min-w-0 flex-1 items-center gap-1 rounded-control border border-line bg-surface px-2.5 py-1 text-[12px]">
+        <button type="button" onClick={() => onGo(null)} className={folder === null ? "text-ink" : "text-ink-muted hover:text-ink hover:underline"}>All decks</button>
+        {folder !== null ? <><ChevronRight aria-hidden className="size-3.5 shrink-0 text-ink-faint" /><span className="truncate text-ink">{folder}</span></> : null}
+      </div>
+    </nav>
+  );
+}
+
 /** Every deck, archived ones included, the folder names, the unread count, archiving and moving. */
 function useWorkspace() {
   const { decks, setDecks, error, setError, folders, refreshFolders } = useLiveDecks();
@@ -73,10 +110,10 @@ function useWorkspace() {
 /** The page. */
 export function Landing() {
   const { decks, error, unread, folders, refreshFolders, toggleArchived, moveDeck } = useWorkspace();
+  const [openFolder, goFolder] = useOpenFolder();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>(storedSort);
   const [showArchived, setShowArchived] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const pool = useMemo(() => (decks ?? []).filter((d) => d.archived === showArchived), [decks, showArchived]);
   const shown = useMemo(() => shownDecks(pool, query, sort), [pool, query, sort]);
   const archivedCount = decks?.filter((d) => d.archived).length ?? 0;
@@ -86,28 +123,14 @@ export function Landing() {
   }, [showArchived, decks, archivedCount]);
 
   const searching = query.trim().length > 0;
-  const { loose, groups, names } = useMemo(() => {
-    const by = new Map<string, DeckRow[]>();
-    const loose: DeckRow[] = [];
-    for (const d of shown) {
-      if (d.folder) {
-        const list = by.get(d.folder);
-        if (list) list.push(d);
-        else by.set(d.folder, [d]);
-      } else loose.push(d);
-    }
-    const names = [...new Set([...folders, ...by.keys()])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));
-    return { loose, groups: by, names };
-  }, [shown, folders]);
-
-  const toggle = (name: string) => setCollapsed((prev) => {
-    const next = new Set(prev);
-    if (next.has(name)) next.delete(name);
-    else next.add(name);
-    return next;
-  });
-  const renderDeck = (d: DeckRow) => <DeckItem key={d.token} deck={d} folders={folders} onArchive={toggleArchived} onMove={moveDeck} />;
-  const deckList = (items: DeckRow[]) => <ul className="divide-y divide-line-soft">{items.map(renderDeck)}</ul>;
+  const names = useMemo(
+    () => [...new Set([...folders, ...pool.flatMap((d) => (d.folder ? [d.folder] : []))])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })),
+    [pool, folders],
+  );
+  const atTop = openFolder === null;
+  const folderRows = atTop ? names.filter((n) => !searching || n.toLowerCase().includes(query.trim().toLowerCase())) : [];
+  const deckRows = atTop ? (searching ? shown : shown.filter((d) => !d.folder)) : shown.filter((d) => d.folder === openFolder);
+  const empty = !folderRows.length && !deckRows.length;
 
   return (
     <div className="h-full overflow-y-auto">
@@ -124,24 +147,23 @@ export function Landing() {
         {error ? <p role="alert" className="mb-3 text-danger">{error}</p> : null}
         {decks === null && !error ? <p className="text-ink-faint">Reading the workspace</p> : null}
         {decks?.length === 0 && folders.length === 0 ? <p className="text-ink-muted">No decks yet. Make one with New deck, or: folio init-deck decks/NAME --template PACK</p> : null}
-        {decks?.length ? <DeckToolbar query={query} onQuery={setQuery} sort={sort} onSort={onSort} archivedCount={archivedCount} showArchived={showArchived} onShowArchived={setShowArchived} /> : null}
-        {decks?.length && !pool.length ? <p className="text-ink-muted">Every deck is archived.</p> : null}
-        {pool.length && !shown.length ? <p className="text-ink-muted">No deck matches {query.trim()}.</p> : null}
-        {loose.length ? <div className="mb-3 overflow-hidden rounded-card border border-line bg-surface">{deckList(loose)}</div> : null}
-        {names.map((name) => {
-          const items = groups.get(name) ?? [];
-          if (searching && !items.length) return null;
-          const open = !collapsed.has(name);
-          return (
-            <section key={name} className="mb-3 overflow-hidden rounded-card border border-line bg-surface">
-              <button type="button" onClick={() => toggle(name)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[12px] font-medium text-ink-muted transition-colors duration-[120ms] hover:bg-whisper">
-                {open ? <ChevronDown aria-hidden className="size-3.5 shrink-0 text-ink-faint" /> : <ChevronRight aria-hidden className="size-3.5 shrink-0 text-ink-faint" />}
-                <span className="min-w-0 flex-1 truncate">{name}</span>
-              </button>
-              {open ? (items.length ? deckList(items) : <p className="px-4 pb-3 text-[12px] text-ink-faint">No decks</p>) : null}
-            </section>
-          );
-        })}
+        {decks?.length || folders.length ? (
+          <>
+            <AddressBar folder={openFolder} onGo={goFolder} />
+            <DeckToolbar query={query} onQuery={setQuery} sort={sort} onSort={onSort} archivedCount={archivedCount} showArchived={showArchived} onShowArchived={setShowArchived} />
+            <div className="overflow-hidden rounded-card border border-line bg-surface">
+              <ColumnHeads />
+              {empty ? (
+                <p className="px-4 py-6 text-center text-[12px] text-ink-faint">{searching ? `No deck matches ${query.trim()}.` : atTop ? "Every deck is archived." : "This folder is empty."}</p>
+              ) : (
+                <ul className="divide-y divide-line-soft">
+                  {folderRows.map((n) => <FolderItem key={`folder:${n}`} name={n} decks={pool.filter((d) => d.folder === n)} onOpen={(name) => (setQuery(""), goFolder(name))} />)}
+                  {deckRows.map((d) => <DeckItem key={d.token} deck={d} folders={folders} onArchive={toggleArchived} onMove={moveDeck} />)}
+                </ul>
+              )}
+            </div>
+          </>
+        ) : null}
       </div>
     </div>
   );
