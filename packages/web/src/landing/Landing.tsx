@@ -77,8 +77,8 @@ function useOpenFolder(): [string | null, (name: string | null) => void] {
 function AddressBar({ folder, onGo }: { folder: string | null; onGo: (name: string | null) => void }) {
   return (
     <nav aria-label="Location" className="mb-3 flex items-center gap-1.5">
-      <Button variant="ghost" size="sm" aria-label="Up" disabled={folder === null} onClick={() => onGo(null)} className="shrink-0 px-1.5"><ArrowUp /></Button>
-      <div className="flex min-w-0 flex-1 items-center gap-1 rounded-control border border-line bg-surface px-2.5 py-1 text-[12px]">
+      <Button variant="ghost" size="iconSm" aria-label="Up" disabled={folder === null} onClick={() => onGo(null)} className="shrink-0 text-ink-muted hover:text-ink"><ArrowUp /></Button>
+      <div className="flex min-w-0 flex-1 items-center gap-1 text-[12px] leading-4">
         <button type="button" onClick={() => onGo(null)} className={folder === null ? "text-ink" : "text-ink-muted hover:text-ink hover:underline"}>All decks</button>
         {folder !== null ? <><ChevronRight aria-hidden className="size-3.5 shrink-0 text-ink-faint" /><span className="truncate text-ink">{folder}</span></> : null}
       </div>
