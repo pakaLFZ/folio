@@ -10,6 +10,10 @@
   redesign it"; "I mean I dont like the collasbable thing desig. I want fodler
   thing" *(user, 2026-10-29)*: the home list browses folders like Windows
   File Explorer instead of collapsible sections.
+- "the path row should not have border. ... the search bar should not have
+  border. all icon and their text title should aligned vertically"; "remove
+  type column as well"; "since we have folder icon, well yes it makes sense to
+  have deck icon. add pls" *(user, 2026-10-29)*.
 
 ## Behaviour
 
@@ -114,15 +118,17 @@ Each tool's description names the CLI verb it mirrors.
 - The home deck list browses like Windows File Explorer, in its Details
   view, matching the landing page style (cavitas tokens, the existing
   components). *(Supersedes the collapsible folder sections of 2026-10-28.)*
-  - An **address bar** above the search: an **Up** button (lucide `ArrowUp`,
-    disabled at the top level) and a breadcrumb field, `All decks`, then
-    `›` and the open folder's name. Clicking `All decks` or Up goes to the top.
-  - One list with **column headings**: Name, Date modified, Type, Address.
+  - An **address bar** above the search, with no border: an **Up** button
+    (lucide `ArrowUp`, muted ink, ink on hover, disabled at the top level) and
+    a breadcrumb, `All decks`, then `›` and the open folder's name.
+  - The search field has no border; it sits on the `whisper` fill. Clicking `All decks` or Up goes to the top.
+  - One list with **column headings**: Name, Date modified, Address. Every
+    cell has one 16 px line height, so icons and text centre on one line.
   - At the top level the list holds every folder first (a filled yellow
     lucide `Folder` icon in `--color-folder`, the name, how many decks it
-    holds, the newest edit of its decks, Type `Folder`), then the decks in no
-    folder (a lucide `Presentation` icon, the title, the edit time, Type
-    `Deck`, the `/<deck8>/` address). Clicking a folder opens it: the list then
+    holds, the newest edit of its decks), then the decks in no folder (a muted
+    lucide `Presentation` icon, the title, the edit time, the `/<deck8>/`
+    address). Folder names and deck titles start in one column. Clicking a folder opens it: the list then
     holds only that folder's decks.
   - The open folder is the page address's `?folder=<name>`, pushed to the
     history, so the browser's Back, a reload and a deck's way back keep it.

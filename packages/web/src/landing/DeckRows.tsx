@@ -4,7 +4,7 @@
  * button shows on hover or keyboard focus, just left of the token; clicking it
  * never follows the row's link.
  */
-import { Archive, ArchiveRestore, Folder, Search } from "lucide-react";
+import { Archive, ArchiveRestore, Folder, Presentation, Search } from "lucide-react";
 import type { MouseEvent } from "react";
 import { at } from "../boot";
 import { Button } from "../ui/button";
@@ -104,7 +104,10 @@ export function DeckItem({ deck, folders, onArchive, onMove }: { deck: DeckRow; 
   return (
     <li className="group">
       <a href={at(`${deck.token}/`)} className={cn(ROW, "hover:bg-whisper")}>
-        <span className={cn("truncate pl-[26px] font-medium", deck.archived && "text-ink-muted")}>{deck.title}</span>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Presentation aria-hidden className="size-4 shrink-0 text-ink-muted" />
+          <span className={cn("truncate font-medium", deck.archived && "text-ink-muted")}>{deck.title}</span>
+        </span>
         <span className="flex items-center justify-end gap-1">
         <Tip label={verb}>
           <button type="button" aria-label={`${verb} ${deck.title}`} onClick={click} className="-my-1.5 flex size-7 shrink-0 items-center justify-center rounded-chip text-ink-muted opacity-0 transition-[opacity,background-color,color] duration-[120ms] hover:bg-line-soft hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [&_svg]:size-3.5">
