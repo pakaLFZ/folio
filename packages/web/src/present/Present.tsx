@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, StickyNote, X } from "lucide-react";
-import { speakerNotes, type Pack } from "@folio/core";
+import { speakerNotes, parseLinkTarget, type Pack } from "@folio/core";
 import { api } from "../api";
 import { boot, type SlideRecord } from "../boot";
 import { deckFileUrl, limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
@@ -157,6 +157,12 @@ export function Present() {
     selectedSlot: null,
     figure: (slot, value) => resolve(record.id, slot, value),
     fileUrl: (path) => deckFileUrl(token, path),
+    openLink: (target) => {
+      const parsed = parseLinkTarget(target);
+      if (parsed?.kind !== "slide") return;
+      const idx = slides.findIndex((s) => s.id === parsed.id);
+      if (idx >= 0) setIndex(idx);
+    },
   };
   const fit = Math.min((size.w - PAD * 2) / (pack.canvas.w * PX_PER_PT), (size.h - PAD * 2) / (pack.canvas.h * PX_PER_PT));
   const notes = speakerNotes(pack, record.spec);

@@ -1,9 +1,9 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar } from 'radix-ui';
-import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered } from 'lucide-react';
+import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered, Link as LinkIcon, Unlink } from 'lucide-react';
 import { cssColor, type Pack } from '@folio/core';
-import { domToMarkup, restore, selectedOffsets, styleSelection } from './markupDom';
+import { domToMarkup, restore, selectedLink, selectedOffsets, styleSelection } from './markupDom';
 import { currentSelectionStyle, runChange, type Field, type SelectionStyle } from './characterFormatting';
 import { listSelectionKind, toggleList } from './listEditing';
 import { toolbarPlace } from './toolbarPlace';
@@ -24,7 +24,7 @@ function placeOf(root: HTMLElement, size: number, color?: string, font?: string)
 const iconClass = 'size-[28px] rounded-control flex items-center justify-center hover:bg-whisper focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
 const controlClass = 'h-[28px] rounded-control border border-line bg-transparent px-1 text-[11px]';
 
-function Controls({ pack, style, apply, listKind, onList }: { pack: Pack; style: SelectionStyle; apply: (field: Field | 'clear', value?: string | number | boolean) => void; listKind: string | null; onList?: (kind: 'bullet' | 'number') => void }) {
+function Controls({ pack, style, apply, listKind, onList, onLink, linked }: { pack: Pack; style: SelectionStyle; apply: (field: Field | 'clear', value?: string | number | boolean) => void; listKind: string | null; onList?: (kind: 'bullet' | 'number') => void; onLink?: () => void; linked?: boolean }) {
   const colors = Object.keys(pack.colors);
   const fonts = [...new Set(pack.fonts.map((f) => f.family))];
   const button = (name: string, icon: React.ReactNode, action: () => void, pressed?: boolean) => <Toolbar.Button className={iconClass} title={name} aria-label={name} aria-pressed={pressed} data-pressed={pressed || undefined} onMouseDown={(e) => e.preventDefault()} onClick={action}>{icon}</Toolbar.Button>;
@@ -45,12 +45,15 @@ function Controls({ pack, style, apply, listKind, onList }: { pack: Pack; style:
     {button('Clear formatting', <Eraser size={14} />, () => apply('clear'))}
     {onList && button('Bullets', <List size={14} />, () => onList('bullet'), listKind === 'bullet')}
     {onList && button('Numbering', <ListOrdered size={14} />, () => onList('number'), listKind === 'number')}
+    {onLink && button('Link', linked ? <Unlink size={14} /> : <LinkIcon size={14} />, onLink, linked)}
   </>;
 }
 
 /** A toolbar for a range in one slot; buttons restore the saved range before changing it. */
-export function RichTextToolbar({ root, pack, size, color, font, allowLists, onChange, onDone }: { root: RefObject<HTMLDivElement | null>; pack: Pack; size: number; color?: string; font?: string; allowLists?: boolean; onChange: (value: string) => void; onDone?: () => void }) {
+export function RichTextToolbar({ root, pack, size, color, font, allowLists, slides, onChange, onDone }: { root: RefObject<HTMLDivElement | null>; pack: Pack; size: number; color?: string; font?: string; allowLists?: boolean; slides?: { id: string; title: string }[]; onChange: (value: string) => void; onDone?: () => void }) {
   const [place, setPlace] = useState<Place | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [url, setUrl] = useState('');
   useLayoutEffect(() => {
     const update = () => {
       if (document.activeElement?.closest('[data-rich-text-toolbar]')) return;
@@ -84,10 +87,45 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, onC
     const next = placeOf(el, size, color, font);
     if (next) setPlace(next);
   };
+  const applyLink = (target: string | undefined) => {
+    const el = root.current;
+    if (!el || !place) return;
+    restore(el, ...place.offsets);
+    if (styleSelection(el, { link: target }, pack.colors)) onChange(domToMarkup(el));
+    setLinkOpen(false);
+    setUrl('');
+    const next = placeOf(el, size, color, font);
+    if (next) setPlace(next);
+  };
   if (!place) return null;
+  const linked = root.current ? selectedLink(root.current) : undefined;
   return createPortal(
     <Toolbar.Root data-rich-text-toolbar='' aria-label='Character formatting' className='fixed z-[100] flex max-w-[min(96vw,720px)] flex-wrap items-center gap-1 rounded-control border border-line bg-raised p-[5px] font-sans text-[13px] text-ink shadow-[var(--sheet-lift)]' style={{ left: place.x, top: place.y, transform: `translate(-50%, ${place.above ? '-100%' : '0'})` }} onBlurCapture={(e) => { if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest('[data-rich-text-toolbar]'))) onDone?.(); }} onMouseDown={(e) => { if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) e.preventDefault(); }}>
-      <Controls pack={pack} style={place.style} apply={apply} listKind={allowLists && root.current ? listSelectionKind(root.current) : null} onList={allowLists ? onList : undefined} />
+      <Controls pack={pack} style={place.style} apply={apply} listKind={allowLists && root.current ? listSelectionKind(root.current) : null} onList={allowLists ? onList : undefined} onLink={slides ? () => setLinkOpen((v) => !v) : undefined} linked={linked !== undefined} />
+      {linkOpen ? <LinkMenu linked={linked} slides={slides ?? []} url={url} onUrl={setUrl} onPick={(target) => applyLink(target)} onClear={() => applyLink(undefined)} /> : null}
     </Toolbar.Root>, document.body,
+  );
+}
+
+/** The "go to" control: pick a slide from the deck's titles, or type a URL. */
+function LinkMenu({ linked, slides, url, onUrl, onPick, onClear }: { linked: string | undefined; slides: { id: string; title: string }[]; url: string; onUrl: (value: string) => void; onPick: (target: string) => void; onClear: () => void }) {
+  return (
+    <div className='absolute left-0 top-full z-[101] mt-1 flex max-h-[280px] w-[220px] flex-col gap-1 overflow-auto rounded-control border border-line bg-raised p-2 font-sans text-[12px] text-ink shadow-[var(--sheet-lift)]' onMouseDown={(e) => e.stopPropagation()}>
+      <span className='section-title'>Go to slide</span>
+      {slides.length ? slides.map((s) => (
+        <button key={s.id} type='button' className='flex items-center gap-2 rounded-control px-2 py-1 text-left hover:bg-whisper' onClick={() => onPick(`#${s.id}`)}>
+          <span className='num text-ink-muted'>{s.id}</span>
+          <span className='truncate'>{s.title || '(untitled)'}</span>
+        </button>
+      )) : <span className='text-ink-faint'>No other slides</span>}
+      <label className='mt-1 flex items-center gap-1'>
+        <span className='text-ink-muted'>URL</span>
+        <input className={controlClass + ' flex-1'} placeholder='https://...' value={url} onChange={(e) => onUrl(e.target.value)} />
+      </label>
+      <div className='flex items-center gap-1'>
+        <button type='button' className='rounded-control border border-line px-2 py-1 hover:bg-whisper' onClick={() => url.trim() && onPick(url.trim())}>Link URL</button>
+        {linked !== undefined ? <button type='button' className='rounded-control border border-line px-2 py-1 hover:bg-whisper' onClick={onClear}>Remove</button> : null}
+      </div>
+    </div>
   );
 }

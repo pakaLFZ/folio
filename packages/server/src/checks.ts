@@ -98,7 +98,7 @@ export class WarningService {
     if (!store.deck.order.includes(id)) current.push(makeWarning("FOLIO-ORD-001", where, {}, { at }));
     if (!record.spec) current.push(makeWarning("FOLIO-SPEC-003", where, { reason: record.error ?? "unreadable" }, { at }));
     else if (pack) {
-      current.push(...slideContentWarnings(where, record.spec, pack.pack, at, slideOutputs(store, id)), ...this.figureWarnings(store, id, record.spec, at));
+      current.push(...slideContentWarnings(where, record.spec, pack.pack, at, slideOutputs(store, id), store.slideIds()), ...this.figureWarnings(store, id, record.spec, at));
       current.push(...slideVocabWarnings(where, record.spec, pack.pack, deckBank(this.workspace, store).resolved.entries, at));
     }
     const fresh = measured && measured.rev === record.rev ? measured : null;

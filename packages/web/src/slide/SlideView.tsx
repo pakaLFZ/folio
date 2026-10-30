@@ -5,7 +5,7 @@
  */
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { memo, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import type { SlideSpec } from "@folio/core";
+import { parseLinkTarget, type SlideSpec } from "@folio/core";
 import { SlideEnvContext, type SlideEnv } from "./env";
 import { PX_PER_PT } from "./measure";
 import { registryOf } from "./registry";
@@ -35,6 +35,33 @@ function useNoNativeDrag(root: RefObject<HTMLElement | null>) {
 }
 
 /**
+ * Follow a click on a rendered link. In Edit a plain click selects (no
+ * navigation); Ctrl/Cmd-click follows. In View, present and thumbnails the
+ * anchor's own `href` handles URLs and the PDF, so only slide links need this.
+ */
+function useLinkClicks(root: RefObject<HTMLElement | null>, env: SlideEnv) {
+  const { mode, openLink } = env;
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const onClick = (event: Event) => {
+      const e = event as MouseEvent;
+      const anchor = (e.target as HTMLElement | null)?.closest?.("a[data-link-target]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const target = anchor.getAttribute("data-link-target");
+      if (!target) return;
+      const kind = anchor.getAttribute("data-link-kind");
+      if (mode === "edit" && !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      if (kind === "url") window.open(target, "_blank", "noopener");
+      else if (parseLinkTarget(target)?.kind === "slide") openLink?.(target);
+    };
+    el.addEventListener("click", onClick);
+    return () => el.removeEventListener("click", onClick);
+  }, [root, mode, openLink]);
+}
+
+/**
  * Render a slide.
  *
  * @param props.spec - the slide spec, or null when the file is unreadable.
@@ -50,6 +77,7 @@ export const SlideView = memo(function SlideView({ spec, env, scale, overlay, er
   const renderSpec = useMemo(() => spec ? structuredClone(spec) : null, [spec]);
   const root = useRef<HTMLDivElement>(null);
   useNoNativeDrag(root);
+  useLinkClicks(root, env);
   return (
     <div style={{ width: w * PX_PER_PT * scale, height: h * PX_PER_PT * scale, position: "relative", flex: "none" }}>
       <div ref={root} className="folio-slide" data-slide={env.slideId} style={{ width: `${w}pt`, height: `${h}pt`, transform: `scale(${scale})` }}>

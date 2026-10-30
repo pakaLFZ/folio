@@ -24,6 +24,7 @@ import { stopCommand } from "./homecmd.js";
 import { openCommand, restartCommand } from "./opencmd.js";
 import { shapeCommand } from "./shapecmd.js";
 import { textCommand } from "./textcmd.js";
+import { linkCommand } from "./linkcmd.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
@@ -53,6 +54,7 @@ export const COMMANDS: Record<string, Command> = {
   shape: shapeCommand,
   block: blockCommand,
   text: textCommand,
+  link: linkCommand,
   prompt: promptCommand,
   layouts: layoutsCommand,
   vocab: vocabCommand,
@@ -106,6 +108,7 @@ export const USAGES: Record<string, string> = {
   shape: "usage: folio shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--text T] [--style S]\n       folio shape rm <deck>/<id> shape:a",
   block: "usage: folio block add <deck>/<id> --style S --box x,y,w,h [--text T | --code-file F --language L] [--columns N]\n       folio block rm <deck>/<id> block:a",
   text: "usage: folio text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]\n       folio text rm <deck>/<id> text:a",
+  link: "usage: folio link <deck>/<slide> <slot> [--to sNNN|URL] [--clear] [--rev R] [--worker NAME] [--json]\n  read, set or clear a slot's whole-slot link (a slide id or a URL); inline links are written in the text with [text](#sNNN) or [text](https://...)",
   prompt: "usage: folio prompt <deck>\n  print the agent instructions for the deck's pack, and its vocabulary bank",
   layouts: "usage: folio layouts <deck> [--json] [LAYOUT ...]\n  every layout of the deck's pack: slide size, each slot's box in pt, role and limits",
   vocab: "usage: folio vocab show <deck> [--resolved] [--json]\n       folio vocab init <deck> [--from <deck|pack>]\n       folio vocab inherit <deck> <deck|pack>\n       folio vocab import <deck> <file.md|deck|pack>\n       folio vocab add <deck> --use T --never \"a, b\" [--quote Q] [--slide sNNN]\n       folio vocab edit <deck> --use T [--never \"a, b\"] [--quote Q]\n       folio vocab edits <deck> [--since DATE] [--json]\n       folio vocab export <deck>",
@@ -190,6 +193,8 @@ export function usage(): string {
     "  text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]",
     "                                                 add the next free text:<letter> box (a body text slot) in one write; prints the slot",
     "  text rm <deck>/<id> text:a                     remove a text box: its added slot and its words",
+    "  link <deck>/<slide> <slot> [--to sNNN|URL] [--clear]  read, set or clear a slot's whole-slot link; inline links in text are",
+    "                                                 [text](#sNNN) for a slide or [text](https://...) for a URL",
     "  prompt <deck>                                  print the agent instructions for the deck's pack, and its vocabulary bank",
     "  vocab show <deck> [--resolved] [--json]        the deck's vocabulary bank: its files, its own words; --resolved the effective bank by origin",
     "  vocab init <deck> [--from <deck|pack>]         make decks/<deck>/vocabulary.md inheriting the pack's bank, or a copy of another bank",

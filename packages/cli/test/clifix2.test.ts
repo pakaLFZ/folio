@@ -77,8 +77,8 @@ describe("folio slide list counts findings by severity", () => {
     const root = workspace();
     const run = folio(root, ["slide", "list", "decks/talk", "--json"]);
     expect(run.status, run.stderr).toBe(0);
-    const rows = JSON.parse(run.stdout) as { id: string; layout: string; title: string; counts: { error: number; warning: number; note: number } }[];
-    expect(rows[0]).toEqual({ id: "s001", layout: "note-figure", title: "One", counts: { error: 0, warning: 0, note: 1 } });
-    expect(rows[1]).toEqual({ id: "s002", layout: "note-figure", title: "Two", counts: { error: 0, warning: 1, note: 0 } });
+    const rows = JSON.parse(run.stdout) as { id: string; layout: string; title: string; links: { slot: string; target: string }[]; counts: { error: number; warning: number; note: number } }[];
+    expect(rows[0]).toEqual({ id: "s001", layout: "note-figure", title: "One", links: [], counts: { error: 0, warning: 0, note: 1 } });
+    expect(rows[1]).toEqual({ id: "s002", layout: "note-figure", title: "Two", links: [], counts: { error: 0, warning: 1, note: 0 } });
   }, 60_000);
 });

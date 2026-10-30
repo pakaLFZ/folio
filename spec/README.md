@@ -30,6 +30,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 |--------|------|-------|
 | `slides/` | `packs.md` | Portable template packs: theme, layouts, slots, roles, aliases, export and import; the Slide tab's template manager |
 | | `rich-text.md` | Per-character formatting in slide text and editable PPTX runs |
+| | `links.md` | In-deck hyperlinks: inline `[text](#s012)` / `[text](https://...)` and a whole-slot link, followed in the viewer and present mode, kept in PDF and PPTX |
 | | `latex.md` | Inline and display LaTeX mathematics in text slots and editable PPTX Office Math |
 | | `lists.md` | Bullet and numbered lists in text slots, editing keys and PPTX bullets |
 | | `overflow.md` | Line limits per slot, measured in the rendered page; never shrink; warnings only |

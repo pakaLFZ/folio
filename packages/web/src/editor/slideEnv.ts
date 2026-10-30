@@ -2,8 +2,9 @@
  * Build the environment a slide renders with, from the deck state.
  */
 import type { Pack } from "@folio/core";
-import { shapeTextSlots, slideLayout, textSlots } from "@folio/core";
+import { parseLinkTarget, shapeTextSlots, slideLayout, textSlots } from "@folio/core";
 import { at } from "../boot";
+import { NO_SELECTION } from "./railSelection";
 import type { FigureState, SlideEnv, SlideMode } from "../slide/env";
 import type { DeckState, DeckStore } from "./deckState";
 
@@ -72,5 +73,13 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     onHistory: (slot, direction) => void store.historySlot(id, slot, direction),
     onSelectSlot: (slot) => store.set((s) => ({ ...s, selectedSlot: slot })),
     onEditing: (slot) => slot && store.beginEdit(id, slot),
+    openLink: (target) => {
+      const parsed = parseLinkTarget(target);
+      if (parsed?.kind !== "slide") return;
+      if (!state.manifest.some((m) => m.id === parsed.id)) return;
+      store.set((s) => ({ ...s, current: parsed.id, selectedSlot: null, selection: NO_SELECTION }));
+      void store.ensure(parsed.id);
+    },
+    slideTitles: state.manifest.map((m) => ({ id: m.id, title: m.title })),
   };
 }

@@ -4,7 +4,7 @@
  * call, so a running server and open browsers see the change live.
  */
 import { parseArgs } from "node:util";
-import { summarize, type FolioSeverity, type FolioWarning } from "@folio/core";
+import { summarize, type FolioSeverity, type FolioWarning, parseLinkTarget, parseMarkup, resolveOverrides, slideRoot, type Pack, type SlideSpec } from "@folio/core";
 import { loadConfig, manifestEntry, FolioApp, findWorkspace, recordDeckWrite, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 
@@ -91,7 +91,7 @@ function countsText(counts: Record<FolioSeverity, number>): string {
   return parts.length ? parts.join(", ") : "0 warnings";
 }
 
-/** `folio slide list <deck>`: id, layout, title text and findings by severity, in presentation order. */
+/** `folio slide list <deck>`: id, layout, title text, links and findings by severity, in presentation order. */
 export async function slideListCommand(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
   if (!positionals[0]) throw new Error(LIST_USAGE);
@@ -99,15 +99,37 @@ export async function slideListCommand(args: string[]): Promise<number> {
   try {
     const store = app.workspace.findDeck(positionals[0]);
     if (!store) throw new Error(`no deck at ${positionals[0]}; decks live under ${app.config.decksDir}`);
+    const pack = app.workspace.packOf(store)?.pack;
     const active = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent");
     const rows = store.slideIds().map((id) => {
-      const entry = manifestEntry(store.readSlide(id)!);
-      return { id, layout: entry.layout, title: entry.title, counts: severityCounts(active.filter((w) => w.location.slide === id)) };
+      const record = store.readSlide(id)!;
+      const entry = manifestEntry(record);
+      return { id, layout: entry.layout, title: entry.title, links: slideLinks(record, pack), counts: severityCounts(active.filter((w) => w.location.slide === id)) };
     });
     if (values.json) process.stdout.write(`${JSON.stringify(rows)}\n`);
-    else for (const r of rows) process.stdout.write(`${r.id}  ${r.layout ?? "(unreadable)"}  ${JSON.stringify(r.title)}  ${countsText(r.counts)}\n`);
+    else for (const r of rows) {
+      const links = r.links.length ? `  -> ${r.links.map((l) => `${l.slot} ${l.target}`).join(", ")}` : "";
+      process.stdout.write(`${r.id}  ${r.layout ?? "(unreadable)"}  ${JSON.stringify(r.title)}  ${countsText(r.counts)}${links}\n`);
+    }
     return 0;
   } finally {
     await app.close();
   }
+}
+
+/** A slide's links, whole-slot and inline, each `{slot, target}` in slot order. */
+function slideLinks(record: { spec: SlideSpec | null }, pack: Pack | undefined): { slot: string; target: string }[] {
+  if (!record.spec || !pack) return [];
+  const root = slideRoot(record.spec);
+  if (!root) return [];
+  const layout = resolveOverrides(pack, root.layout, root.props.overrides).layout ?? pack.layouts[root.layout];
+  if (!layout) return [];
+  const out: { slot: string; target: string }[] = [];
+  for (const [name, slot] of Object.entries(layout.slots)) {
+    if (slot.link) out.push({ slot: name, target: slot.link });
+    const value = root.props[name];
+    if (typeof value !== "string") continue;
+    for (const run of parseMarkup(value)) if (run.link && parseLinkTarget(run.link)) out.push({ slot: name, target: run.link });
+  }
+  return out;
 }

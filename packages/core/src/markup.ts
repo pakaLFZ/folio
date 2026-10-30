@@ -12,6 +12,8 @@ export interface Run {
   strike?: boolean;
   highlight?: string;
   math?: "inline" | "display";
+  /** A link target as written: `#s012` for a slide, or a URL. */
+  link?: string;
 }
 export type RunStyle = Omit<Run, "text">;
 const TOKEN = /\*\*|_\{([^{}]*)\}|\^\{([^{}]*)\}/g;
@@ -34,7 +36,20 @@ function legacyPlain(source: string, base: Partial<RunStyle> = {}): Run[] {
   return runs;
 }
 
-/** Split math before the legacy markup parser can consume TeX scripts. */
+/** A markdown link `[text](target)` starting at `at`, or null. */
+function linkAt(source: string, at: number): { end: number; text: string; target: string } | null {
+  const close = source.indexOf("](", at + 1);
+  if (close < 0) return null;
+  const text = source.slice(at + 1, close);
+  if (!text || /[\[\]]/.test(text)) return null;
+  const end = source.indexOf(")", close + 2);
+  if (end < 0) return null;
+  const target = source.slice(close + 2, end);
+  if (!target || /[\s()]/.test(target)) return null;
+  return { end: end + 1, text, target };
+}
+
+/** Split math and links before the legacy markup parser can consume TeX scripts. */
 function legacy(source: string, base: Partial<RunStyle> = {}): Run[] {
   const runs: Run[] = [];
   let start = 0;
@@ -44,6 +59,16 @@ function legacy(source: string, base: Partial<RunStyle> = {}): Run[] {
     if ((text.match(/\*\*/g)?.length ?? 0) % 2) bold = !bold;
   };
   for (let i = 0; i < source.length; i++) {
+    if (source[i] === "[" && source[i - 1] !== "\\" && source[i + 1] !== "[") {
+      const link = linkAt(source, i);
+      if (link) {
+        plain(source.slice(start, i));
+        runs.push(...legacy(link.text, { ...base, link: link.target }));
+        i = link.end - 1;
+        start = link.end;
+        continue;
+      }
+    }
     if (source[i] !== "$" || (i > 0 && source[i - 1] === "\\")) continue;
     const delimiter = source.startsWith("$$", i) ? "$$" : "$";
     let end = i + delimiter.length;
@@ -126,11 +151,36 @@ function attributes(run: Run): string[] {
   return attrs;
 }
 
+/** The explicit attributes of a link run, laid over the markdown link as a styled span. */
+function linkSpanAttrs(run: Run): string {
+  const attrs: string[] = [];
+  if (run.size !== undefined) attrs.push(`size=${run.size}`);
+  if (run.color) attrs.push(`color=${run.color}`);
+  if (run.font) attrs.push(`font=${run.font}`);
+  if (run.highlight) attrs.push(`highlight=${run.highlight}`);
+  if (run.italic) attrs.push("italic");
+  if (run.underline) attrs.push("underline");
+  if (run.strike) attrs.push("strike");
+  return attrs.join(";");
+}
+
 /** Serialize runs, retaining the original syntax where possible. */
 export function serializeMarkup(runs: Run[]): string {
   let out = "";
   let bold = false;
-  for (const run of runs) {
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i]!;
+    if (run.link !== undefined) {
+      if (bold) out += "**", bold = false;
+      // Consecutive runs sharing one link (a subscript or bold inside the link
+      // text) serialize as one `[...](target)` around their merged content.
+      const group: Run[] = [run];
+      while (i + 1 < runs.length && runs[i + 1]!.link === run.link) group.push(runs[++i]!);
+      const inner = serializeMarkup(group.map((r) => ({ ...r, link: undefined, size: undefined, color: undefined, font: undefined, highlight: undefined, italic: undefined, underline: undefined, strike: undefined })));
+      const span = group.length === 1 ? linkSpanAttrs(run) : "";
+      out += span ? `[[${span}|[${inner}](${run.link})]]` : `[${inner}](${run.link})`;
+      continue;
+    }
     if (run.math) {
       if (bold) out += "**", bold = false;
       const delimiter = run.math === "display" ? "$$" : "$";

@@ -21,6 +21,7 @@ export * from "./hookdef.js";
 export * from "./catalog.js";
 export * from "./layoutsheet.js";
 export * from "./markup.js";
+export * from "./links.js";
 export * from "./notes.js";
 export * from "./warnings.js";
 export * from "./baseline.js";

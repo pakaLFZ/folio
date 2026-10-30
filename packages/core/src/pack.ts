@@ -9,6 +9,7 @@ import { z } from "zod";
 import { blockSlotProblems, blockStyleProblems, blockStyleSchema } from "./blockstyle.js";
 import { colorProblem, colorsSchema, INK, isPackColor } from "./colors.js";
 import { boxStyleFields, boxStyleProblems } from "./boxstyle.js";
+import { parseLinkTarget } from "./links.js";
 import { ROLE_STYLE_EXAMPLE, textStyleFieldsSchema, textStyleSchema } from "./textstyle.js";
 
 export { textStyleFieldsSchema, textStyleSchema, type TextStyle } from "./textstyle.js";
@@ -121,6 +122,16 @@ const belowSchema = z.strictObject({
   gap: z.number().default(0),
 }).describe('{"slot": "<slot in this layout>", "gap": <pt>}: the top follows that slot\'s rendered bottom plus the gap; the box bottom stays fixed.');
 
+/** A whole-slot link: `#s012` for a slide of the deck, or a URL. */
+const linkSchema = z
+  .string({ error: 'a link is "#sNNN" for a slide of this deck, or a URL like "https://..."' })
+  .trim()
+  .min(1, { error: 'a link is empty: write "#sNNN" for a slide, or a URL like "https://..."' })
+  .nullable()
+  .optional()
+  .refine((v) => v === undefined || v === null || parseLinkTarget(v) !== null, { error: 'a link must be "#sNNN" for a slide of this deck, or a URL starting with http:// or https://' })
+  .describe('A slide link target ("#s012") or a URL; the whole box is clickable.');
+
 const SLOT_EXAMPLE = '{"role": "body", "box": [40, 40, 880, 460]}';
 
 export const slotSchema = z.object(
@@ -141,6 +152,7 @@ export const slotSchema = z.object(
       .default(null),
     tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
     below: belowSchema.nullable().default(null),
+    link: linkSchema,
     ...boxStyleFields,
     draft: z.boolean().default(false).describe("Added slots only: the user drew this in the editor as a sketch of intent; it shows in Edit only, and folio check asks an agent to draw the real element (FOLIO-DRF-001)."),
   },

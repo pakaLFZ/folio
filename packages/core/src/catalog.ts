@@ -219,6 +219,12 @@ const FIGURE_LINES = [
   "  `folio box <deck>/<slide> <slot>` prints the same size. When the box changes, `folio check` says so and names the command that draws it again.",
 ];
 
+/** How agents are told to link inside a deck: inline markup and a whole-slot link, both naming slide ids. */
+const LINK_LINES = [
+  "Links: a link goes to another slide by its id, never by position, so it survives reordering. Inline in text: `[text](#s012)` for a slide, `[text](https://...)` for a URL; the link text may be bold, sub or superscript. A whole slot (text, figure, shape or text box) links with its override: `folio link <deck>/<slide> <slot> --to sNNN|URL`, removed with `--clear`.",
+  "  Targets are `#sNNN` slide ids or http(s) URLs. A link to a slide that no longer exists is drawn inert and `folio check` reports it (FOLIO-LNK-001) naming the slot and the missing id.",
+];
+
 /**
  * Generate the agent instructions for a pack's catalog.
  *
@@ -245,6 +251,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     ...shapeLines(pack),
     ...blockLines(pack),
     ...FIGURE_LINES,
+    ...LINK_LINES,
     "",
     "## Layouts",
   ];

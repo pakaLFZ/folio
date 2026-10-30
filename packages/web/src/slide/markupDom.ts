@@ -1,12 +1,31 @@
 /** Slot markup to HTML and edited DOM back to markup. */
-import { cssColor, parseMarkup, parseParagraphs, renderMath, serializeMarkup, type Run } from "@folio/core";
+import { cssColor, parseLinkTarget, parseMarkup, parseParagraphs, renderMath, serializeMarkup, type Run } from "@folio/core";
+
+/** How a slide is shown, which decides how a link behaves. */
+export type MarkupMode = "view" | "edit" | "print" | "thumb";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const attrs = (run: Run) => Object.entries(run).filter(([k, v]) => !["text", "bold", "script"].includes(k) && v !== undefined && v !== false);
+const attrs = (run: Run) => Object.entries(run).filter(([k, v]) => !["text", "bold", "script", "link"].includes(k) && v !== undefined && v !== false);
 const data = (run: Run) => attrs(run).map(([k, v]) => ` data-run-${k}="${escapeHtml(String(v))}"`).join("");
 
+/** The accent colour links default to: the pack's first named colour, else the ink. */
+const accent = (palette: Record<string, string>, ink: string): string => Object.values(palette)[0] ?? ink;
+
+/** Wrap a run's visible HTML in its link, with the href and data a click or the PDF needs. */
+function linkAnchor(run: Run, html: string, mode: MarkupMode, palette: Record<string, string>, ink: string): string {
+  const target = parseLinkTarget(run.link ?? "");
+  if (!target) return html;
+  const color = accent(palette, ink);
+  const data = ` data-link-target="${escapeHtml(run.link!)}" data-link-kind="${target.kind}"`;
+  const style = ` class="folio-link" style="color:${cssColor(color, palette, ink)};text-decoration:underline;cursor:pointer"`;
+  if (mode === "edit" || mode === "thumb") return `<a${data}${style}>${html}</a>`;
+  if (target.kind === "url") return `<a${data}${style} href="${escapeHtml(target.href)}" target="_blank" rel="noopener">${html}</a>`;
+  return mode === "print" ? `<a${data}${style} href="#slide-${escapeHtml(target.id)}">${html}</a>` : `<a${data}${style} href="#">${html}</a>`;
+}
+
 /** HTML for the common Edit, View, thumbnail and print renderer. */
-function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, editing = false): string {
+function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, mode: MarkupMode = "view"): string {
+  const editing = mode === "edit";
   return runs.map((run) => {
     let html: string;
     if (run.math && !editing) {
@@ -20,29 +39,32 @@ function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, e
     if (run.italic) html = `<i>${html}</i>`;
     if (run.underline) html = `<u>${html}</u>`;
     if (run.strike) html = `<s>${html}</s>`;
-    if (!attrs(run).length) return html;
-    const styles = [
-      run.size ? `font-size:${run.size}pt;line-height:${run.size * 1.2}pt` : "",
-      run.color ? `color:${cssColor(run.color, palette, ink)}` : "",
-      run.highlight ? `background-color:${cssColor(run.highlight, palette, ink)}` : "",
-      run.font ? `font-family:${escapeHtml(run.font)}` : "",
-    ].filter(Boolean).join(";");
-    return `<span${data(run)} style="${styles}">${html}</span>`;
+    if (attrs(run).length) {
+      const styles = [
+        run.size ? `font-size:${run.size}pt;line-height:${run.size * 1.2}pt` : "",
+        run.color ? `color:${cssColor(run.color, palette, ink)}` : "",
+        run.highlight ? `background-color:${cssColor(run.highlight, palette, ink)}` : "",
+        run.font ? `font-family:${escapeHtml(run.font)}` : "",
+      ].filter(Boolean).join(";");
+      html = `<span${data(run)} style="${styles}">${html}</span>`;
+    }
+    if (run.link !== undefined) html = linkAnchor(run, html, mode, palette, ink);
+    return html;
   }).join("");
 }
 
-export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000", editing = false): string {
+export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000", mode: MarkupMode = "view"): string {
   const paragraphs = parseParagraphs(source);
   if (!paragraphs.some((p) => p.kind)) {
-    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink, editing) || "<br>"}</div>`).join("");
-    return runsToHtml(parseMarkup(source), palette, ink, editing);
+    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink, mode) || "<br>"}</div>`).join("");
+    return runsToHtml(parseMarkup(source), palette, ink, mode);
   }
   return paragraphs.map((p) => {
     const marker = p.kind ? ` data-list="${p.kind}" data-level="${p.level}" data-marker="${p.marker}"` : "";
     const first = p.runs[0];
     const color = first?.color ? cssColor(first.color, palette, ink) : "currentColor";
     const css = p.kind ? ` style="--list-marker-color:${color};--list-marker-size:${first?.size ? `${first.size}pt` : "1em"}"` : "";
-    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink, editing) || "<br>"}</div>`;
+    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink, mode) || "<br>"}</div>`;
   }).join("");
 }
 
@@ -68,6 +90,7 @@ function walk(node: Node, state: Omit<Run, "text">, out: Run[]): void {
     italic: state.italic || tag === "I" || tag === "EM",
     underline: state.underline || tag === "U",
     strike: state.strike || tag === "S" || tag === "STRIKE",
+    link: source.linkTarget ?? state.link,
   };
   const block = (tag === "DIV" || tag === "P") && out.length > 0 && !out[out.length - 1]!.text.endsWith("\n");
   if (block) out.push({ ...state, text: "\n" });
@@ -135,6 +158,22 @@ export function selectedOffsets(root: HTMLElement): [number, number] | null {
   return [Math.min(a, b), Math.max(a, b)];
 }
 
+/** The link target of the whole current selection, or undefined when the runs do not all share it. */
+export function selectedLink(root: HTMLElement): string | undefined {
+  const offsets = selectedOffsets(root);
+  if (!offsets) return undefined;
+  const source = domToMarkup(root);
+  const runs = root.querySelector("[data-paragraph]") ? parseParagraphs(source).flatMap((p) => p.runs) : parseMarkup(source);
+  let cursor = 0;
+  const selected = runs.filter((run) => {
+    const hit = cursor < offsets[1] && cursor + run.text.length > offsets[0];
+    cursor += run.text.length;
+    return hit;
+  });
+  const first = selected[0]?.link;
+  return selected.length > 0 && selected.every((run) => run.link === first) ? first : undefined;
+}
+
 /** Apply one character style to the current selection and keep the range selected. */
 export function styleSelection(root: HTMLElement, change: Partial<Run>, palette: Record<string, string> = {}): boolean {
   const offsets = selectedOffsets(root);
@@ -149,14 +188,14 @@ export function styleSelection(root: HTMLElement, change: Partial<Run>, palette:
       const content = serializeMarkup(runs);
       return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
     }).join("\n");
-    root.innerHTML = markupToHtml(next, palette);
+    root.innerHTML = markupToHtml(next, palette, undefined, "edit");
     restore(root, ...offsets);
     root.dispatchEvent(new Event("input", { bubbles: true }));
     return true;
   }
   const runs = parseMarkup(source);
   const next = changeRuns(runs, change, offsets, 0);
-  root.innerHTML = markupToHtml(serializeMarkup(next), palette);
+  root.innerHTML = markupToHtml(serializeMarkup(next), palette, undefined, "edit");
   restore(root, ...offsets);
   root.dispatchEvent(new Event("input", { bubbles: true }));
   return true;

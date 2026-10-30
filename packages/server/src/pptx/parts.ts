@@ -16,8 +16,8 @@ export const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g,
 export const emu = (pt: number): number => Math.round(pt * 12700);
 
 /** A relationships part. */
-export function rels(list: { id: string; type: string; target: string }[]): string {
-  const items = list.map((r) => `<Relationship Id="${r.id}" Type="${r.type.startsWith("http") ? r.type : `${REL}/${r.type}`}" Target="${esc(r.target)}"/>`).join("");
+export function rels(list: { id: string; type: string; target: string; mode?: "external" }[]): string {
+  const items = list.map((r) => `<Relationship Id="${r.id}" Type="${r.type.startsWith("http") ? r.type : `${REL}/${r.type}`}" Target="${esc(r.target)}"${r.mode === "external" ? ' TargetMode="External"' : ""}/>`).join("");
   return `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items}</Relationships>`;
 }
 

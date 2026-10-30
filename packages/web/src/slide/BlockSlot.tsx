@@ -99,7 +99,7 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   useLayoutEffect(() => {
     const el = contentRef.current;
     if (!editing && el) {
-      el.innerHTML = markupToHtml(shown, env.pack.colors);
+      el.innerHTML = markupToHtml(shown, env.pack.colors, undefined, env.mode);
       editingHtml.current = false;
     }
     el?.toggleAttribute("data-empty", !el.textContent);
@@ -124,7 +124,7 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
           const el = contentRef.current;
           if (el && !editingHtml.current) {
             const offsets = selectedOffsets(el);
-            el.innerHTML = markupToHtml(raw, env.pack.colors, undefined, true);
+            el.innerHTML = markupToHtml(raw, env.pack.colors, undefined, "edit");
             editingHtml.current = true;
             if (offsets) restore(el, ...offsets);
           }
@@ -133,7 +133,7 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
           env.onSelectSlot?.(name);
         }}
         onBlur={(e) => { if (!(e.relatedTarget instanceof HTMLElement && e.relatedTarget.closest("[data-rich-text-toolbar]"))) commit(); }} onPaste={(e) => { if (pasteMarkup(e.clipboardData.getData("text/html"), env.pack.colors)) e.preventDefault(); }} onKeyDown={(e) => { if (!listKey(e.nativeEvent, e.currentTarget) && !characterShortcut(e.nativeEvent, e.currentTarget, style.size, env.pack.colors)) blockTextKey(e, raw, name, env.onHistory); }} />
-      {env.mode === "edit" ? <RichTextToolbar root={contentRef} pack={env.pack} size={style.size} color={style.color ?? '#000000'} font={style.font ?? env.pack.fonts[0]?.family} allowLists onChange={(next) => env.onCommit?.(name, next)} onDone={commit} /> : null}
+      {env.mode === "edit" ? <RichTextToolbar root={contentRef} pack={env.pack} size={style.size} color={style.color ?? '#000000'} font={style.font ?? env.pack.fonts[0]?.family} allowLists slides={env.slideTitles} onChange={(next) => env.onCommit?.(name, next)} onDone={commit} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={hooked} /> : null}
     </>
   );
@@ -147,7 +147,7 @@ function blockTextKey(e: KeyboardEvent<HTMLDivElement>, raw: string, name: strin
     el.blur();
     onHistory?.(name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
   } else if (e.key === "Escape") {
-    el.innerHTML = markupToHtml(raw);
+    el.innerHTML = markupToHtml(raw, undefined, undefined, "edit");
     el.blur();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
     e.preventDefault();

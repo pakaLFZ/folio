@@ -104,6 +104,27 @@ describe("deck PowerPoint writer", () => {
     expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).toContain("/image");
     expect(result.approximations).toEqual([{ slide: "s002", slot: figure, reason: "rendered figure" }]);
   });
+  it("writes a slide-jump hyperlink and an external hyperlink from inline links", () => {
+    const slide = makeSlideSpec("plot-table", { caption: "See [next](#s002) and [the web](https://example.com)." });
+    const result = writeDeckPptx(pack, packDir, root, [
+      { id: "s001", spec: slide },
+      { id: "s002", spec: makeSlideSpec("plot-table", { caption: "Two" }) },
+    ]);
+    const files = unzipSync(result.bytes);
+    const part = xml(files, "ppt/slides/slide1.xml");
+    expect(part).toContain('action="ppaction://hlinksldjump"');
+    const rels = xml(files, "ppt/slides/_rels/slide1.xml.rels");
+    expect(rels).toContain('Target="slide2.xml"');
+    expect(rels).toContain('TargetMode="External"');
+    expect(rels).toContain('Target="https://example.com"');
+  });
+  it("leaves a link to a missing slide out of the pptx", () => {
+    const slide = makeSlideSpec("plot-table", { caption: "See [gone](#s099)." });
+    const result = writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }]);
+    const files = unzipSync(result.bytes);
+    expect(xml(files, "ppt/slides/slide1.xml")).not.toContain("hlinksldjump");
+    expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).not.toContain("slide99");
+  });
   it("selects code and text blocks for pictures while keeping ordinary slots native", () => {
     expect(["block", "title", "body", "table", "shape", "figure"].filter((role) => isBlockPictureSlot({ role }))).toEqual(["block"]);
   });

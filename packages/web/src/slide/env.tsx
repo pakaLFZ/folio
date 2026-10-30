@@ -49,6 +49,10 @@ export interface SlideEnv {
   onHistory?: (slot: string, direction: "undo" | "redo") => void;
   onSelectSlot?: (slot: string | null) => void;
   onEditing?: (slot: string | null) => void;
+  /** Follow a slide link (`#sNNN`); the caller moves to that slide. URLs open in a new tab. */
+  openLink?: (target: string) => void;
+  /** The deck's slides as `{id, title}`, for the text popover's link control. */
+  slideTitles?: { id: string; title: string }[];
   /** Draw the user's drafts outside Edit and the rail: a shot taken with `--drafts` or `--marks`. */
   showDrafts?: boolean;
 }

@@ -9,7 +9,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { columnAlign, fontFamilyOf, hookedTableOf, placeholderOf, readTableFile, tableDataSchema, tableStyleOf, type Box, type RefinedSlot, type Slot, type TableData, type TableStyle, type WrappedCell } from "@folio/core";
-import { useSlideEnv, type FigureState } from "./env";
+import { useSlideEnv, type FigureState, type SlideMode } from "./env";
 import { HookBadge } from "./FigureSlot";
 import { markupToHtml } from "./markupDom";
 import { PX_PER_PT } from "./measure";
@@ -48,7 +48,7 @@ export function TableSlot({ name, slot, box, value, ink, onReach }: { name: stri
   return (
     <div className="folio-slot" data-slot={name} data-table-style={styleName} data-overflow={over ? "table" : undefined} data-folio-loading={loading ? "" : undefined} onClick={() => chrome && env.onSelectSlot?.(name)} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, justifyContent: "flex-start", outline, outlineOffset: -1 }}>
       {data ? (
-        <Table tableRef={tableRef} data={data} style={style} ink={ink} family={fontFamilyOf(env.pack, style)} />
+        <Table tableRef={tableRef} data={data} style={style} ink={ink} family={fontFamilyOf(env.pack, style)} mode={env.mode} palette={env.pack.colors} />
       ) : chrome || env.mode === "thumb" ? (
         <EmptyTable name={name} slot={slot} style={style} message={error} />
       ) : null}
@@ -58,7 +58,7 @@ export function TableSlot({ name, slot, box, value, ink, onReach }: { name: stri
 }
 
 /** The table element itself: header row, then body rows, every cell one line of markup. */
-function Table({ tableRef, data, style, ink, family }: { tableRef: RefObject<HTMLTableElement | null>; data: TableData; style: TableStyle; ink: string; family: string }) {
+function Table({ tableRef, data, style, ink, family, mode, palette }: { tableRef: RefObject<HTMLTableElement | null>; data: TableData; style: TableStyle; ink: string; family: string; mode: SlideMode; palette: Record<string, string> }) {
   const pitch = style.size * style.lineHeight;
   const rule = style.rule.width > 0 ? style.rule : null;
   const cell = (row: number, col: number, header: boolean): CSSProperties => {
@@ -75,7 +75,7 @@ function Table({ tableRef, data, style, ink, family }: { tableRef: RefObject<HTM
       boxShadow: shadows.length ? shadows.join(", ") : undefined,
     };
   };
-  const text = (s: string) => <div className="folio-text folio-cell" style={{ lineHeight: `${pitch}pt` }} dangerouslySetInnerHTML={{ __html: markupToHtml(s) }} />;
+  const text = (s: string) => <div className="folio-text folio-cell" style={{ lineHeight: `${pitch}pt` }} dangerouslySetInnerHTML={{ __html: markupToHtml(s, palette, ink, mode) }} />;
   return (
     <table ref={tableRef} style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontFamily: family, fontSize: `${style.size}pt`, lineHeight: `${pitch}pt`, outline: rule?.outer ? `${rule.width}pt solid ${rule.color}` : undefined, outlineOffset: rule?.outer ? `-${rule.width}pt` : undefined, flex: "none" }}>
       {style.header ? (

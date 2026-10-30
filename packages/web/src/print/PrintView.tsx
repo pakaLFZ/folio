@@ -164,7 +164,7 @@ export function PrintView({ figure, pending }: { figure: FigureResolver | null; 
           onRenderError: (message) => void (failed.current[s.id] ??= message),
         };
         return (
-          <section key={s.id} className="folio-print-page" data-slide={s.id}>
+          <section key={s.id} id={`slide-${s.id}`} className="folio-print-page" data-slide={s.id}>
             <SlideView spec={spec} error={s.error} scale={slideScale} env={env} overlay={comment && comment.slide === s.id ? <ShotOverlay canvas={pack.canvas} comment={comment} /> : undefined} />
             {notes && noteStyle ? <NotesArea text={speakerNotes(pack, s.spec).join("\n")} pack={pack} style={noteStyle} /> : null}
           </section>

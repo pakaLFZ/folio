@@ -11,7 +11,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 export type FolioSeverity = "error" | "warning" | "note";
 export type FolioState = "new" | "unchanged" | "updated" | "absent";
-export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render" | "draft" | "vocabulary" | "shape";
+export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render" | "draft" | "vocabulary" | "shape" | "link";
 
 export interface FolioLocation {
   deck: string;
@@ -94,6 +94,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-DRF-001": { severity: "note", kind: "open", source: "draft", template: "Slot {slot} is {what}, drawn by the user in the editor: a sketch of intent, left out of the PDF and shots. Treat it as an instruction: draw the real element ({add}, with the template's styles, sized and aligned to the layout) or ask the user, then remove the draft ({rm}). Never just mark a draft final without making it right." },
   "FOLIO-VOC-001": { severity: "warning", kind: "fail", source: "vocabulary", template: "{slide}/{slot} uses \"{term}\"; the vocabulary bank says use \"{use}\" ({since})." },
   "FOLIO-ORD-001": { severity: "note", kind: "open", source: "order", template: "This slide file is not listed in the deck's order; it still renders, appended at the end in id order. Add it with `folio slide move <deck> <id> --to N`, or remove the file with `folio slide rm <deck> <id>`." },
+  "FOLIO-LNK-001": { severity: "warning", kind: "fail", source: "link", template: "Slot {slot} links to slide {target}, which is not in the deck. Remove it with `folio link <deck>/<slide> <slot> --clear`, or point it at a slide that exists (folio slide list <deck>)." },
 };
 
 /**

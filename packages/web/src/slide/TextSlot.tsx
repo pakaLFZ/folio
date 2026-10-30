@@ -73,7 +73,7 @@ export function TextSlot({ text: declared, value, ink, box, onReach }: { text: R
     <div ref={boxRef} className="folio-slot" data-slot={text.name} data-overflow={overflow} style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, padding: text.slot.padding ? `${text.slot.padding}pt` : undefined, justifyContent: JUSTIFY[text.style.anchor], outline, outlineOffset: -1 }} onMouseDown={env.mode === "edit" ? (e) => e.target === boxRef.current && caretAtStart(e, textRef.current) : undefined}>
       <BoxBackdrop fill={text.slot.fill ?? null} border={text.slot.border ?? null} w={w} h={h} palette={env.pack.colors} ink={ink} />
       <div ref={textRef} className="folio-text" data-placeholder={sample} style={{ ...textStyle(text, fontFamilyOf(env.pack, text.style), ink, env.pack.colors), minHeight: sample ? `${linePitch(text.style)}pt` : undefined, flexShrink: 0, position: text.slot.fill || text.slot.border ? "relative" : undefined }} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} {...edit} />
-      {env.mode === "edit" ? <RichTextToolbar root={textRef} pack={env.pack} size={text.style.size} color={text.style.color ?? ink} font={text.style.font ?? env.pack.fonts[0]?.family} allowLists={text.style.wrap && text.slot.role !== "title"} onChange={(next) => env.onCommit?.(text.name, next)} onDone={edit.onDone} /> : null}
+      {env.mode === "edit" ? <RichTextToolbar root={textRef} pack={env.pack} size={text.style.size} color={text.style.color ?? ink} font={text.style.font ?? env.pack.fonts[0]?.family} allowLists={text.style.wrap && text.slot.role !== "title"} slides={env.slideTitles} onChange={(next) => env.onCommit?.(text.name, next)} onDone={edit.onDone} /> : null}
       {hooked && env.mode === "edit" ? <HookBadge figure={textHookState(hooked, raw)} /> : null}
     </div>
   );
@@ -117,7 +117,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
   };
   useLayoutEffect(() => {
     if (!editing && textRef.current) {
-      textRef.current.innerHTML = markupToHtml(shown, env.pack.colors, ink);
+      textRef.current.innerHTML = markupToHtml(shown, env.pack.colors, ink, env.mode);
       editingHtml.current = false;
     }
     measure();
@@ -142,7 +142,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
       // so a toolbar control that restored its saved range right before this
       // focus keeps working on it.
       const offsets = selectedOffsets(el);
-      el.innerHTML = markupToHtml(raw, env.pack.colors, ink, true);
+      el.innerHTML = markupToHtml(raw, env.pack.colors, ink, "edit");
       editingHtml.current = true;
       if (offsets) restore(el, ...offsets);
     }
@@ -198,7 +198,7 @@ function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown
     el.blur();
     onHistory?.(text.name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
   } else if (e.key === "Escape") {
-    if (el) el.innerHTML = markupToHtml(shown);
+    if (el) el.innerHTML = markupToHtml(shown, palette, undefined, "edit");
     el?.blur();
   } else if (mod && e.key.toLowerCase() === "s") {
     e.preventDefault();
