@@ -4,6 +4,7 @@
   "template": "nus-icl@2",
   "order": [
     "s001",
+    "s003",
     "s002"
   ]
 }

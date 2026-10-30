@@ -122,7 +122,10 @@ prompt section); `packages/cli/src/linkcmd.ts`, `commands.ts`,
 (the navigation callbacks), `TextSlot.tsx`, `BlockSlot.tsx`, `ShapeSlot.tsx`
 (link clicks and the popover control), `present/Present.tsx`;
 `packages/server/src/pptx/deck.ts` (hyperlink runs and relationships);
-`packages/web/src/print/PrintView.tsx` (slide anchors).
+`packages/web/src/print/PrintView.tsx` (slide anchors). Worked examples live in
+`templates/lectern/vocabulary.md` and `templates/nus-icl/vocabulary.md` (a Links
+section with a contents entry), and the contents slide with links is
+`decks/example/slides/s003.json` (ordered right after the title).
 
 ## Checks
 

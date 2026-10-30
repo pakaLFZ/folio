@@ -58,6 +58,15 @@ describe("folio link", () => {
     expect(rows[0]!.links).toEqual([{ slot: "note", target: "#s002" }]);
   });
 
+  it("counts one link whose text carries a subscript once", () => {
+    const root = workspace();
+    writeFileSync(join(root, "decks/talk/slides/s001.json"), JSON.stringify(makeSlideSpec("note-figure", { title: "One", note: "See [x_{2}](#s002) and [y](https://e.com)." })));
+    const list = folio(root, ["slide", "list", "decks/talk", "--json"]);
+    expect(list.status, list.stderr).toBe(0);
+    const rows = JSON.parse(list.stdout) as { id: string; links: { slot: string; target: string }[] }[];
+    expect(rows[0]!.links).toEqual([{ slot: "note", target: "#s002" }, { slot: "note", target: "https://e.com" }]);
+  });
+
   it("refuses a slot the layout does not have, naming the fix", () => {
     const root = workspace();
     const run = folio(root, ["link", "decks/talk/s001", "nope", "--to", "s002"]);

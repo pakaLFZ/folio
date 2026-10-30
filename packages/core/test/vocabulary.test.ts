@@ -17,7 +17,7 @@ describe("parsing", () => {
     expect(bank.inherits).toBeNull();
     expect(bank.entries).toHaveLength(18);
     expect(bank.entries.at(-1)).toEqual({ use: "the SC the H passes through", never: "pocket", since: '2026-10-10, user: "consider change pocket to cavity"' });
-    expect(bank.sections.map((s) => s.heading)).toEqual(["Words to use, and their replacements", "Phrasing", "Abstract structure", "Content", "Status (log of the user's edits)"]);
+    expect(bank.sections.map((s) => s.heading)).toEqual(["Words to use, and their replacements", "Phrasing", "Abstract structure", "Content", "Links", "Status (log of the user's edits)"]);
     expect(bank.sections.find((s) => s.heading === "Abstract structure")!.lines.join("\n")).toContain("> For one step, every formate rotates at once");
   });
   it("reads the front matter's inherits and drop", () => {

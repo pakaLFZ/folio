@@ -45,6 +45,11 @@ describe("inline link markup", () => {
   it("keeps the link's own formatting inside the link text", () => {
     expect(parseMarkup("[**bold**](https://example.com)")[0]).toMatchObject({ text: "bold", bold: true, link: "https://example.com" });
   });
+  it("splits a link with a subscript into runs that share the link", () => {
+    const runs = parseMarkup("[x_{2}](#s003)");
+    expect(runs.map((r) => [r.text, r.link])).toEqual([["x", "#s003"], ["2", "#s003"]]);
+    expect(runs[1]).toMatchObject({ script: "sub" });
+  });
   it("keeps a styled span laid over a link round-tripping", () => {
     const source = "[[color=magenta|[text](#s012)]]";
     const runs = parseMarkup(source);

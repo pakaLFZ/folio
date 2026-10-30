@@ -24,4 +24,9 @@ The pack's starting conventions; replace any of them with the user's own as they
 
 - A page holding one item that does not fill it (a code block, a single table) centres the item vertically between the rule and the caption.
 
+## Links
+
+- A slide's text links to another slide or to a URL. A slide link names the slide by id, never by position: `[Results](#s004)` jumps to slide `s004`; `[full paper](https://doi.org/...)` opens a URL. A contents slide lists its sections as links, one per line: `[Introduction](#s002)` · `[Results](#s004)` · `[Conclusion](#s008)`.
+- A whole slot (a figure, shape or text box) links with `folio link <deck>/<slide> <slot> --to s004`, cleared with `--clear`; inline links are written with `patch` like any text. A link to a slide that no longer exists is drawn inert and `folio check` reports it (FOLIO-LNK-001) naming the slot and the missing id.
+
 ## Status (log of the user's edits)

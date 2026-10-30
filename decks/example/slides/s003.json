@@ -1,0 +1,13 @@
+{
+  "root": "s",
+  "elements": {
+    "s": {
+      "type": "agenda",
+      "props": {
+        "title": "Outline",
+        "body": "- [CO_{2} movement](#s001)\n- [Abstract](#s002)"
+      },
+      "children": []
+    }
+  }
+}

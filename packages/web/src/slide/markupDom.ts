@@ -23,34 +23,47 @@ function linkAnchor(run: Run, html: string, mode: MarkupMode, palette: Record<st
   return mode === "print" ? `<a${data}${style} href="#slide-${escapeHtml(target.id)}">${html}</a>` : `<a${data}${style} href="#">${html}</a>`;
 }
 
+/** HTML of one run without its link wrapper: math, escaping, script, bold, italic and the explicit style span. */
+function runHtml(run: Run, palette: Record<string, string>, ink: string, editing: boolean): string {
+  let html: string;
+  if (run.math && !editing) {
+    try { html = `<span data-math-source="${escapeHtml(`${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}`)}">${renderMath(run.text, run.math === "display")}</span>`; }
+    catch { html = escapeHtml(`${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}`); }
+  } else html = escapeHtml(run.math ? `${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}` : editing ? run.text : run.text.replace(/\\\$/g, "$"));
+  html = html.replace(/\u2028/g, "<br>");
+  if (run.script === "sub") html = `<sub>${html}</sub>`;
+  if (run.script === "sup") html = `<sup>${html}</sup>`;
+  if (run.bold) html = `<b>${html}</b>`;
+  if (run.italic) html = `<i>${html}</i>`;
+  if (run.underline) html = `<u>${html}</u>`;
+  if (run.strike) html = `<s>${html}</s>`;
+  if (attrs(run).length) {
+    const styles = [
+      run.size ? `font-size:${run.size}pt;line-height:${run.size * 1.2}pt` : "",
+      run.color ? `color:${cssColor(run.color, palette, ink)}` : "",
+      run.highlight ? `background-color:${cssColor(run.highlight, palette, ink)}` : "",
+      run.font ? `font-family:${escapeHtml(run.font)}` : "",
+    ].filter(Boolean).join(";");
+    html = `<span${data(run)} style="${styles}">${html}</span>`;
+  }
+  return html;
+}
+
 /** HTML for the common Edit, View, thumbnail and print renderer. */
 function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, mode: MarkupMode = "view"): string {
   const editing = mode === "edit";
-  return runs.map((run) => {
-    let html: string;
-    if (run.math && !editing) {
-      try { html = `<span data-math-source="${escapeHtml(`${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}`)}">${renderMath(run.text, run.math === "display")}</span>`; }
-      catch { html = escapeHtml(`${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}`); }
-    } else html = escapeHtml(run.math ? `${run.math === "display" ? "$$" : "$"}${run.text}${run.math === "display" ? "$$" : "$"}` : editing ? run.text : run.text.replace(/\\\$/g, "$"));
-    html = html.replace(/\u2028/g, "<br>");
-    if (run.script === "sub") html = `<sub>${html}</sub>`;
-    if (run.script === "sup") html = `<sup>${html}</sup>`;
-    if (run.bold) html = `<b>${html}</b>`;
-    if (run.italic) html = `<i>${html}</i>`;
-    if (run.underline) html = `<u>${html}</u>`;
-    if (run.strike) html = `<s>${html}</s>`;
-    if (attrs(run).length) {
-      const styles = [
-        run.size ? `font-size:${run.size}pt;line-height:${run.size * 1.2}pt` : "",
-        run.color ? `color:${cssColor(run.color, palette, ink)}` : "",
-        run.highlight ? `background-color:${cssColor(run.highlight, palette, ink)}` : "",
-        run.font ? `font-family:${escapeHtml(run.font)}` : "",
-      ].filter(Boolean).join(";");
-      html = `<span${data(run)} style="${styles}">${html}</span>`;
-    }
-    if (run.link !== undefined) html = linkAnchor(run, html, mode, palette, ink);
-    return html;
-  }).join("");
+  const parts: string[] = [];
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i]!;
+    if (run.link === undefined) { parts.push(runHtml(run, palette, ink, editing)); continue; }
+    // One link may span several runs (a subscript or bold inside its text); wrap the whole group in a single anchor.
+    let end = i;
+    while (end + 1 < runs.length && runs[end + 1]!.link === run.link) end++;
+    const inner = runs.slice(i, end + 1).map((r) => runHtml(r, palette, ink, editing)).join("");
+    parts.push(linkAnchor(run, inner, mode, palette, ink));
+    i = end;
+  }
+  return parts.join("");
 }
 
 export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000", mode: MarkupMode = "view"): string {

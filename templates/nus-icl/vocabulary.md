@@ -70,6 +70,11 @@ Worked example, slide 347 (the user's text):
 - An abstract states the question, the results and what they mean; checks such as "VASP gives the same picture" stay on their own pages (2026-10-09, 347).
 - A figure on a summary page carries a panel title like every other plot ("(a) Barrier against ..."); the text does not point at it with "(right)" (2026-10-09).
 
+## Links
+
+- A slide's text links to another slide or to a URL. A slide link names the slide by id, never by position: `[Results](#s004)` jumps to slide `s004`; `[full paper](https://doi.org/...)` opens a URL. A contents slide lists its sections as links, one per line: `[Two formates](#s003)` · `[Conclusion](#s006)`. The link text may carry the same markup as any text, e.g. `[1 CO_{2}](#s004)`.
+- A whole slot (a figure, shape or text box) links with `folio link <deck>/<slide> <slot> --to s004`, cleared with `--clear`; inline links are written with `patch` like any text. A link to a slide that no longer exists is drawn inert and `folio check` reports it (FOLIO-LNK-001) naming the slot and the missing id.
+
 ## Status (log of the user's edits)
 
 - 2026-10-09, week-7_co2-movement.pptx: the user retitled a section "UNIT CELL SIZE" (proposed "CELL SIZE SENSITIVITY") and set the deck title in capitals.

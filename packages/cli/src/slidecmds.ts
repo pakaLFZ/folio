@@ -129,7 +129,14 @@ function slideLinks(record: { spec: SlideSpec | null }, pack: Pack | undefined):
     if (slot.link) out.push({ slot: name, target: slot.link });
     const value = root.props[name];
     if (typeof value !== "string") continue;
-    for (const run of parseMarkup(value)) if (run.link && parseLinkTarget(run.link)) out.push({ slot: name, target: run.link });
+    const runs = parseMarkup(value);
+    for (let i = 0; i < runs.length; i++) {
+      const run = runs[i]!;
+      if (!run.link || !parseLinkTarget(run.link)) continue;
+      out.push({ slot: name, target: run.link });
+      // One link may span several runs (a subscript or bold inside its text); count the group once.
+      while (i + 1 < runs.length && runs[i + 1]!.link === run.link) i++;
+    }
   }
   return out;
 }
