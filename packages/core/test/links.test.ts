@@ -64,6 +64,20 @@ describe("inline link markup", () => {
     expect(parseMarkup("a [b] c")).toEqual([expect.objectContaining({ text: "a [b] c" })]);
     expect(serializeMarkup(parseMarkup("a [b] c"))).toBe("a [b] c");
   });
+  it("keeps $...$ math and a link separate in one slot", () => {
+    const runs = parseMarkup("See [results](#s012) and $x + y$.");
+    expect(runs.find((r) => r.link)).toMatchObject({ text: "results", link: "#s012" });
+    expect(runs.find((r) => r.math)).toMatchObject({ text: "x + y", math: "inline" });
+    expect(serializeMarkup(runs)).toBe("See [results](#s012) and $x + y$.");
+  });
+  it("keeps math before a link and round-trips", () => {
+    expect(serializeMarkup(parseMarkup("$x + y$ then [results](#s012)"))).toBe("$x + y$ then [results](#s012)");
+  });
+  it("allows math inside a link's text", () => {
+    const runs = parseMarkup("[$x + y$](#s012)");
+    expect(runs[0]).toMatchObject({ text: "x + y", math: "inline", link: "#s012" });
+    expect(serializeMarkup(runs)).toBe("[$x + y$](#s012)");
+  });
 });
 
 describe("whole-slot link", () => {

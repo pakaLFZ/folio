@@ -50,8 +50,7 @@ function runHtml(run: Run, palette: Record<string, string>, ink: string, editing
 }
 
 /** HTML for the common Edit, View, thumbnail and print renderer. */
-function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, mode: MarkupMode = "view"): string {
-  const editing = mode === "edit";
+function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, mode: MarkupMode = "view", editing = false): string {
   const parts: string[] = [];
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i]!;
@@ -66,18 +65,23 @@ function runsToHtml(runs: Run[], palette: Record<string, string>, ink: string, m
   return parts.join("");
 }
 
-export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000", mode: MarkupMode = "view"): string {
+/**
+ * Slot markup to HTML. `mode` decides how a link behaves (follow, inert,
+ * print anchor); `editing` is the focused slot showing its raw source: math
+ * stays `$...$` and `\$` stays literal until the slot is rendered again.
+ */
+export function markupToHtml(source: string, palette: Record<string, string> = {}, ink = "#000000", mode: MarkupMode = "view", editing = false): string {
   const paragraphs = parseParagraphs(source);
   if (!paragraphs.some((p) => p.kind)) {
-    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink, mode) || "<br>"}</div>`).join("");
-    return runsToHtml(parseMarkup(source), palette, ink, mode);
+    if (source.split("\n").some((line) => /^\\(?:- |\d+\. )/.test(line))) return paragraphs.map((p, index) => `<div data-paragraph=""${/^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? ' data-literal=""' : ""}>${runsToHtml(p.runs, palette, ink, mode, editing) || "<br>"}</div>`).join("");
+    return runsToHtml(parseMarkup(source), palette, ink, mode, editing);
   }
   return paragraphs.map((p) => {
     const marker = p.kind ? ` data-list="${p.kind}" data-level="${p.level}" data-marker="${p.marker}"` : "";
     const first = p.runs[0];
     const color = first?.color ? cssColor(first.color, palette, ink) : "currentColor";
     const css = p.kind ? ` style="--list-marker-color:${color};--list-marker-size:${first?.size ? `${first.size}pt` : "1em"}"` : "";
-    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink, mode) || "<br>"}</div>`;
+    return `<div data-paragraph=""${marker}${css}>${runsToHtml(p.runs, palette, ink, mode, editing) || "<br>"}</div>`;
   }).join("");
 }
 

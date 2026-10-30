@@ -142,7 +142,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
       // so a toolbar control that restored its saved range right before this
       // focus keeps working on it.
       const offsets = selectedOffsets(el);
-      el.innerHTML = markupToHtml(raw, env.pack.colors, ink, "edit");
+      el.innerHTML = markupToHtml(raw, env.pack.colors, ink, env.mode, true);
       editingHtml.current = true;
       if (offsets) restore(el, ...offsets);
     }

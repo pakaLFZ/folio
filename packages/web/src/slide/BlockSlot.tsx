@@ -124,7 +124,7 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
           const el = contentRef.current;
           if (el && !editingHtml.current) {
             const offsets = selectedOffsets(el);
-            el.innerHTML = markupToHtml(raw, env.pack.colors, undefined, "edit");
+            el.innerHTML = markupToHtml(raw, env.pack.colors, undefined, env.mode, true);
             editingHtml.current = true;
             if (offsets) restore(el, ...offsets);
           }
