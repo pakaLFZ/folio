@@ -21,6 +21,9 @@ Added slots: a slot name the layout lacks adds a slot to that slide alone, given
 Brand: a deck overrides the pack's named colours, shipped font families and the one brand logo in deck.json's "brand", by the pack's own keys, without editing the pack or a layout:
   {"fonts": {"<shipped family>": "<shipped or generic family>"}, "colors": {"<colour>": "#hex"}, "logo": {"image": "logo.svg", "wordmark": "MY LAB"}}
   Colours: magenta, red, orange, green, smoke, rose; fonts: Liberation Sans, Roboto, Liberation Mono; no logo. A key the pack does not define is refused. Set it with folio brand <deck> PATH=JSON.
+Page numbers: the pack numbers every shown slide in deck order, counted from 1 (archived slides do not count; a skipped layout still counts, so a number matches a printed deck) and draws them from its pageNumbers setting:
+  position bottom-right, inset [24,14], style footnote, format {n}, no number on: title, title-classic, separator, section-header, agenda, closing, end, blank.
+  A deck shows them with `folio deck page-numbers <deck> on` (off by default), or `--position bottom-left` to move them without editing the pack; the editor, viewer, thumbnails, present, shot, PDF and PPTX (a real text box) all draw them. A single layout that should show none sets "pageNumber": false in its pack layout.
 Shapes: rectangles, ellipses (a circle is an ellipse in a square box), arrows and lines are slots of role `shape`, named `shape:<x>`. Add one in one write:
   folio shape add <deck>/s010 rect --box 100,120,200,80 --fill "#f5f5f5" --text "Step 1"   (prints the slot name; `folio shape rm <deck>/s010 shape:a` removes it)
   Also: `circle --box x,y,d`, `arrow --from x,y --to x,y` (slide pt; the box is made round them), `--stroke C --stroke-width PT --dash solid|dash|dot --heads end|start|both|none --radius PT --style S`.

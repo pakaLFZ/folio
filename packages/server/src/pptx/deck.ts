@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, fontFamily, parseLinkTarget, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, speakerNotes, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, cssColor, fontFamily, pageNumberPlacement, pageNumbersFor, pageNumberText, parseLinkTarget, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, speakerNotes, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
 import { officeMath } from "./math.js";
 import { contentTypes, emu, esc, HEAD, NS, notesMaster, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
@@ -13,7 +13,7 @@ export interface DraftLeftOut { slide: string; slot: string }
 export interface DeckPptx { bytes: Uint8Array; approximations: Approximation[]; drafts: DraftLeftOut[]; notes: number }
 export interface RenderedSlot { png?: Uint8Array; text?: string; box?: Box; table?: { columns: string[]; rows: string[][] } }
 export type RenderedSlots = Record<string, RenderedSlot>;
-interface Context { pack: Pack; deckDir: string; files: Record<string, Uint8Array>; rels: { id: string; type: string; target: string; mode?: "external" }[]; shapes: string[]; next: number; slide: string; slideIndex: Map<string, number>; linkRels: Map<string, { rid: string; action: string }>; approximations: Approximation[]; drafts: DraftLeftOut[]; rendered: RenderedSlots }
+interface Context { pack: Pack; deckDir: string; files: Record<string, Uint8Array>; rels: { id: string; type: string; target: string; mode?: "external" }[]; shapes: string[]; next: number; slide: string; slideIndex: Map<string, number>; total: number; pageNumbers: unknown; linkRels: Map<string, { rid: string; action: string }>; approximations: Approximation[]; drafts: DraftLeftOut[]; rendered: RenderedSlots }
 const xfrm = (b: Box) => `<a:xfrm><a:off x="${emu(b[0])}" y="${emu(b[1])}"/><a:ext cx="${emu(b[2])}" cy="${emu(b[3])}"/></a:xfrm>`;
 const color = (v: string, pack?: Pack, ink = "#000000") => {
   const raw = pack ? cssColor(v, pack.colors, ink) : v;
@@ -208,12 +208,18 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
     else if (rendered?.png) { imageBytes(c, name, rendered.png, ".png", box, undefined, slot.link); c.approximations.push({ slide: slide.id, slot: name, reason: "rendered picture" }); }
     else throw new Error(`${slide.id}/${name} could not be rendered as a PowerPoint object or picture`);
   }
+  const pageSpec = pageNumbersFor(c.pack, root.layout, c.pageNumbers);
+  if (pageSpec) {
+    const n = c.slideIndex.get(slide.id)!;
+    const placement = pageNumberPlacement(c.pack.canvas, pageSpec, n, c.total);
+    textShape(c, "Page number", pageNumberText(pageSpec, n, c.total), placement.box, { ...pageSpec.style, align: placement.align, anchor: placement.anchor }, bg.ink, undefined, undefined, 0, undefined);
+  }
   const tree = `<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${c.shapes.join("")}</p:spTree>`;
   const bgXml = `<p:bg><p:bgPr>${color(bg.fill)}<a:effectLst/></p:bgPr></p:bg>`;
   return { xml: `${HEAD}<p:sld ${NS}><p:cSld>${bgXml}${tree}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`, layout: bg.name === layout.background ? root.layout : `${root.layout} ${bg.name}` };
 }
 /** Reuse the pack export, adding slide parts and media in deck order. */
-export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slides: DeckSlide[], rendered: RenderedSlots = {}, thumbnails: Record<string, Uint8Array> = {}): DeckPptx {
+export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slides: DeckSlide[], rendered: RenderedSlots = {}, thumbnails: Record<string, Uint8Array> = {}, pageNumbers: unknown = false): DeckPptx {
   const files: Record<string, Uint8Array> = unzipSync(writePptx(pack, packDir, deckDir));
   const approximations: Approximation[] = [];
   const drafts: DraftLeftOut[] = [];
@@ -221,7 +227,7 @@ export function writeDeckPptx(pack: Pack, packDir: string, deckDir: string, slid
   const notesByIndex = new Map<number, string>();
   const slideIndex = new Map(slides.map((s, i) => [s.id, i + 1]));
   for (const [i, slide] of slides.entries()) {
-    const c: Context = { pack, deckDir, files, rels: [], shapes: [], next: 2, slide: slide.id, slideIndex, linkRels: new Map(), approximations, drafts, rendered };
+    const c: Context = { pack, deckDir, files, rels: [], shapes: [], next: 2, slide: slide.id, slideIndex, total: slides.length, pageNumbers, linkRels: new Map(), approximations, drafts, rendered };
     const part = writeSlide(c, slide);
     const note = speakerNotes(pack, slide.spec).join("\n");
     const slideRels = [{ id: "rId1", type: "slideLayout", target: `../slideLayouts/slideLayout${names.indexOf(part.layout) + 1}.xml` }, ...c.rels];

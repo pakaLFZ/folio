@@ -172,7 +172,7 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
     const pack = themedPack(loaded.pack, store.deck.brand);
     const rendered = await renderedSlots(page, pack, slides);
     const thumbnails = await slideThumbnails(page, slides);
-    const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered, thumbnails);
+    const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered, thumbnails, store.deck.pageNumbers ?? false);
     return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`), notes: result.notes };
   } finally { await page.close(); }
 }

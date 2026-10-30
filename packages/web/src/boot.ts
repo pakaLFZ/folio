@@ -33,7 +33,7 @@ export interface Boot {
   cursor?: string;
   user?: string;
   /** `dir` is the deck's folder relative to the workspace root, e.g. `decks/example`: what an agent passes to every `folio` CLI command for this deck. */
-  deck?: { token: string; title: string; template: string; slides: ManifestEntry[]; dir: string };
+  deck?: { token: string; title: string; template: string; slides: ManifestEntry[]; dir: string; pageNumbers?: boolean | { position?: import("@folio/core").PageNumberPosition; inset?: [number, number]; style?: string; format?: import("@folio/core").PageNumberFormat } };
   pack?: Pack | null;
   hooks?: Record<string, HookSummary>;
   slides?: SlideRecord[];

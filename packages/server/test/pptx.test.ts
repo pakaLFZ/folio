@@ -118,6 +118,22 @@ describe("deck PowerPoint writer", () => {
     expect(rels).toContain('TargetMode="External"');
     expect(rels).toContain('Target="https://example.com"');
   });
+  it("writes page numbers as an editable text box, numbered by deck order, and skips a skipped layout", () => {
+    const slides = [
+      { id: "s001", spec: makeSlideSpec("plot-table", { caption: "One" }) },
+      { id: "s002", spec: makeSlideSpec("plot-table", { caption: "Two" }) },
+      { id: "s003", spec: makeSlideSpec("title", { title: "Cover" }) },
+    ];
+    const files = unzipSync(writeDeckPptx(pack, packDir, root, slides, {}, {}, true).bytes);
+    expect(xml(files, "ppt/slides/slide1.xml")).toContain('name="Page number"');
+    expect(xml(files, "ppt/slides/slide1.xml")).toContain(">1</a:t>");
+    expect(xml(files, "ppt/slides/slide2.xml")).toContain(">2</a:t>");
+    // The title slide is in the pack's skip, so it has no number.
+    expect(xml(files, "ppt/slides/slide3.xml")).not.toContain('name="Page number"');
+    // Off by default: no page number text box at all.
+    const off = unzipSync(writeDeckPptx(pack, packDir, root, [slides[0]!]).bytes);
+    expect(xml(off, "ppt/slides/slide1.xml")).not.toContain('name="Page number"');
+  });
   it("leaves a link to a missing slide out of the pptx", () => {
     const slide = makeSlideSpec("plot-table", { caption: "See [gone](#s099)." });
     const result = writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }]);

@@ -26,6 +26,9 @@ function fixturePack(): Pack {
       },
     },
   };
+  // The fixture keeps only its one layout, so the pack's pageNumbers.skip
+  // would point at layouts that are gone; this test is about overrides.
+  delete json.pageNumbers;
   rawPack = json;
   const r = loadPack(json);
   if (!r.ok) throw new Error(r.problems.join("\n"));

@@ -39,7 +39,7 @@ function initialStore(): DeckStore {
   const slides = Object.fromEntries((boot.slides ?? []).map((s) => [s.id, s]));
   const wanted = params.get("slide");
   const current = wanted && deck.slides.some((s) => s.id === wanted) ? wanted : (deck.slides[0]?.id ?? null);
-  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: modeFromUrl(params.get("mode")), selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null });
+  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: modeFromUrl(params.get("mode")), selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null, pageNumbers: deck.pageNumbers ?? false });
 }
 
 /** Follow the window width, in px. */

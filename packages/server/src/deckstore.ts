@@ -115,6 +115,29 @@ export class DeckStore {
   }
 
   /**
+   * Write the deck's `pageNumbers` (removed when off) under the deck lock,
+   * revision-checked against `ifRev` and refused by `refuse` naming each bad path.
+   *
+   * @param value - true, false, or an override object; off is removed so an
+   *   existing deck stays unchanged.
+   * @returns the written deck, or 409 on a stale revision and 422 on a refusal.
+   */
+  async writePageNumbers(value: unknown, ifRev: string | null, worker: string, refuse?: (value: unknown) => string | null): Promise<{ ok: true; deck: Deck } | { ok: false; status: 409 | 422; reason: string }> {
+    return withLock(join(this.stateDir, "locks", "deck"), () => {
+      this.reloadDeck();
+      if (ifRev && this.deckRevision() !== ifRev) return { ok: false, status: 409, reason: `deck.json is at ${this.deckRevision()}, not ${ifRev}` };
+      const refused = refuse?.(value);
+      if (refused) return { ok: false, status: 422, reason: refused };
+      const { pageNumbers: _pageNumbers, ...rest } = this.deck as Deck & { pageNumbers?: unknown };
+      const off = value === undefined || value === null || value === false;
+      this.deck = (off ? rest : { ...rest, pageNumbers: value }) as Deck;
+      atomicWrite(join(this.dir, "deck.json"), formatJson(this.deck));
+      this.log({ worker, op: "page-numbers", value });
+      return { ok: true, deck: this.deck };
+    });
+  }
+
+  /**
    * Ids of the slide files present, in presentation order.
    *
    * @returns `deck.order` first, then any unlisted slide file.

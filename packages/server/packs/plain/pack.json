@@ -213,6 +213,13 @@
       "lineNumbers": false
     }
   },
+  "pageNumbers": {
+    "position": "bottom-right",
+    "inset": [24, 14],
+    "style": "caption",
+    "format": "{n}",
+    "skip": ["title", "section"]
+  },
   "layouts": {
     "canvas": {
       "description": "An empty page for freeform content: every element is a slot the slide adds itself.",

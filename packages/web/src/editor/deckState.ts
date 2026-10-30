@@ -33,6 +33,8 @@ export interface DeckState {
   slides: Record<string, SlideRecord>;
   current: string | null;
   mode: EditorMode;
+  /** The deck's `pageNumbers` setting: true, false, or an override object. */
+  pageNumbers?: boolean | { position?: string; inset?: [number, number]; style?: string; format?: string };
   selectedSlot: string | null;
   /** The slides selected in the rail; see railSelection.ts. */
   selection: RailSelection;
@@ -136,7 +138,7 @@ export class DeckStore {
     const data = message.data as Record<string, unknown>;
     if (message.type === "pack") void this.refreshPack();
     if (message.type === "resync" || message.type === "pack") void this.resync();
-    else if (message.type === "order") this.applyOrder(data.order as string[], data.title as string);
+    else if (message.type === "order") this.applyOrder(data.order as string[], data.title as string, data.pageNumbers as DeckState["pageNumbers"]);
     else if (message.type === "slide") this.applySlide(data as never);
     else if (message.type === "file") this.applyFile(String(data.path), typeof data.v === "string" ? data.v : null);
   }
@@ -152,10 +154,10 @@ export class DeckStore {
     this.set((s) => ({ ...s, files: { ...s.files, [path]: version ?? `gone-${Date.now().toString(36)}` } }));
   }
 
-  private applyOrder(order: string[], title: string): void {
+  private applyOrder(order: string[], title: string, pageNumbers?: DeckState["pageNumbers"]): void {
     const known = new Map(this.state.manifest.map((e) => [e.id, e]));
     if (order.some((id) => !known.has(id))) return void this.resync();
-    this.set((s) => ({ ...s, title, manifest: order.map((id) => known.get(id)!) }));
+    this.set((s) => ({ ...s, title, pageNumbers: pageNumbers === undefined ? s.pageNumbers : pageNumbers, manifest: order.map((id) => known.get(id)!) }));
   }
 
   private applySlide(change: { id: string; rev: string; baseRev: string | null; patch: PatchOp[] | null; removed: boolean; entry: ManifestEntry | null }): void {

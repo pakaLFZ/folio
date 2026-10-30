@@ -4,7 +4,7 @@
  * props to a component, so this travels by React context.
  */
 import { createContext, useContext } from "react";
-import type { MeasuredSlot, Pack } from "@folio/core";
+import type { MeasuredSlot, Pack, PageNumberSpec } from "@folio/core";
 
 export type SlideMode = "view" | "edit" | "print" | "thumb";
 
@@ -55,6 +55,8 @@ export interface SlideEnv {
   slideTitles?: { id: string; title: string }[];
   /** Draw the user's drafts outside Edit and the rail: a shot taken with `--drafts` or `--marks`. */
   showDrafts?: boolean;
+  /** The resolved page number to draw on this slide, or null when it shows none. */
+  pageNumber?: { spec: PageNumberSpec; n: number; total: number } | null;
 }
 
 export const SlideEnvContext = createContext<SlideEnv | null>(null);

@@ -12,7 +12,7 @@
  * Until then `window.__FOLIO_PENDING__()` names what it is still waiting for.
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { cssColor, fitProps, fontFamilyOf, speakerNotes, type FolioComment, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec, type TextStyle } from "@folio/core";
+import { cssColor, fitProps, fontFamilyOf, pageNumbersFor, speakerNotes, type FolioComment, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec, type TextStyle } from "@folio/core";
 import { api, call } from "../api";
 import { MarksLayer, RegionCorners } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
@@ -144,17 +144,23 @@ export function PrintView({ figure, pending }: { figure: FigureResolver | null; 
   useEffect(() => void (window.__FOLIO_PENDING__ = () => pendingItems({ "the slide files": !!slides, "the pack fonts": fonts, "the hook states": !!figure, "the hook figures": pending.length === 0, "the comment": comment !== undefined })), [slides, fonts, figure, pending, comment]);
   const resolve = useMemo<FigureResolver>(() => figure ?? ((_id, _slot, value) => staticFigure(boot.deck!.token, value)), [figure]);
   if (!slides || !fonts || !figure || comment === undefined) return null;
+  const order = boot.deck!.slides;
+  const indexOf = new Map(order.map((e, i) => [e.id, i]));
+  const setting = boot.deck!.pageNumbers ?? false;
   return (
     <div className="folio-print">
       <style>{`@page{size:${pageW}pt ${pageH}pt;margin:0}html,body{overflow:visible;background:#fff}.folio-print-page{break-after:page;width:${pageW}pt;height:${pageH}pt;overflow:hidden}`}</style>
       {slides.map((s) => {
         const spec = fitLayout ? fitSpecOf(s.spec, fitLayout) : s.spec;
         const layout = fitLayout ?? (s.spec ? (s.spec.elements[s.spec.root]?.type ?? null) : null);
+        const index = indexOf.get(s.id);
+        const pageSpec = layout ? pageNumbersFor(pack, layout, setting) : null;
         const env: SlideEnv = {
           pack,
           slideId: s.id,
           mode: "print",
           showDrafts,
+          pageNumber: pageSpec && index !== undefined ? { spec: pageSpec, n: index + 1, total: order.length } : null,
           overflow: {},
           limits: limitsOf(pack, layout, spec?.elements[spec.root]?.props),
           selectedSlot: null,

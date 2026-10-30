@@ -4,8 +4,8 @@
  * Slots that sit `below` another are placed from the measured reach of the
  * slot above, so their boxes follow it on every render.
  */
-import { useCallback, useId, useMemo, useState } from "react";
-import { backgroundOf, flowBoxes, followedSlots, fontFamilyOf, linePitch, logoDecoration, requestedBackground, resolveAliases, slideLayout, textSlots, type Box, type BrandedPack, type Pack, type ResolvedLayout, type ResolvedTextSlot } from "@folio/core";
+import { useCallback, useId, useMemo, useState, type CSSProperties } from "react";
+import { backgroundOf, cssColor, flowBoxes, followedSlots, fontFamilyOf, INK, linePitch, logoDecoration, pageNumberText, requestedBackground, resolveAliases, slideLayout, textSlots, type Box, type BrandedPack, type Pack, type PageNumberSpec, type ResolvedLayout, type ResolvedTextSlot } from "@folio/core";
 import { at } from "../boot";
 import { imageLoading, useSlideEnv } from "./env";
 import { DraftMark, draftShown } from "./DraftMark";
@@ -51,6 +51,42 @@ function LayoutBody({ layout, background, props }: { layout: ResolvedLayout; bac
         const drawn = slotView(name, slot, props[name], boxes[name]!, texts.get(name), bg.ink, followed.has(name) ? (pt: number) => onReach(name, pt) : undefined);
         return slot.draft ? [drawn, <DraftMark key={`${name}:draft`} scope={scope} name={name} box={boxes[name]!} />] : drawn;
       })}
+      {env.pageNumber ? <PageNumber spec={env.pageNumber.spec} n={env.pageNumber.n} total={env.pageNumber.total} ink={bg.ink} /> : null}
+    </div>
+  );
+}
+
+/** The page number drawn on a slide: the resolved role style at its corner, never editable or clickable. */
+function PageNumber({ spec, n, total, ink }: { spec: PageNumberSpec; n: number; total: number; ink: string }) {
+  const env = useSlideEnv();
+  const s = spec.style;
+  const [ix, iy] = spec.inset;
+  const position = spec.position;
+  const horizontal: CSSProperties = position.includes("left")
+    ? { left: `${ix}pt`, textAlign: "left" }
+    : position.includes("right")
+      ? { right: `${ix}pt`, textAlign: "right" }
+      : { left: "50%", transform: "translateX(-50%)", textAlign: "center" };
+  const vertical: CSSProperties = position.startsWith("top") ? { top: `${iy}pt` } : { bottom: `${iy}pt` };
+  return (
+    <div
+      data-folio-page-number=""
+      style={{
+        position: "absolute",
+        ...horizontal,
+        ...vertical,
+        pointerEvents: "none",
+        fontFamily: fontFamilyOf(env.pack, s),
+        fontSize: `${s.size}pt`,
+        fontWeight: s.weight,
+        fontStyle: s.italic ? "italic" : "normal",
+        lineHeight: `${linePitch(s)}pt`,
+        color: !s.color || s.color === INK ? ink : cssColor(s.color, env.pack.colors, s.color),
+        textTransform: s.transform === "uppercase" ? "uppercase" : "none",
+        whiteSpace: "pre",
+      }}
+    >
+      {pageNumberText(spec, n, total)}
     </div>
   );
 }

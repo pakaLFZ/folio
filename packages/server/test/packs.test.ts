@@ -24,6 +24,7 @@ function twoPacks(): LoadedPack[] {
   const json = JSON.parse(readFileSync(join(dir, "pack.json"), "utf8"));
   json.name = "plain";
   json.layouts = { title: json.layouts.title };
+  delete json.pageNumbers;
   writeFileSync(join(dir, "pack.json"), JSON.stringify(json));
   return [dir, nusIcl].map((d) => {
     const result = loadPackDir(d);

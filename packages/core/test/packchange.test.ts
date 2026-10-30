@@ -6,6 +6,9 @@ const raw = () => JSON.parse(readFileSync(new URL("../../../templates/nus-icl/pa
 const pack = (edit: (json: any) => void = () => {}): Pack => {
   const json = raw();
   edit(json);
+  // A removed layout also leaves it in pageNumbers.skip; the version rule
+  // reads layouts, so drop those names as a real pack edit would.
+  if (Array.isArray(json.pageNumbers?.skip)) json.pageNumbers.skip = json.pageNumbers.skip.filter((name: string) => json.layouts[name]);
   const result = loadPack(json);
   if (!result.ok) throw new Error(result.problems.join("; "));
   return result.pack;

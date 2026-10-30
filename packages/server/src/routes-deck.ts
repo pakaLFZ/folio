@@ -11,6 +11,7 @@ import type { DeckStore } from "./deckstore.js";
 import type { LoadedPack } from "./workspace.js";
 import { readBody, sendFile, sendJson, sendProblem, type Router } from "./httpkit.js";
 import { brandRoutes } from "./routes-brand.js";
+import { pageNumberRoutes } from "./routes-pagenumbers.js";
 import { overrideRoutes } from "./routes-overrides.js";
 import { fileVersion } from "./settle.js";
 import { recordTableDrawn } from "./hooks/tablefiles.js";
@@ -109,6 +110,7 @@ export function deckRoutes(router: Router, app: FolioApp): void {
   slideActionRoutes(router, app);
   overrideRoutes(router, app);
   brandRoutes(router, app);
+  pageNumberRoutes(router, app);
   vocabRoutes(router, app);
   warningRoutes(router, app);
   fileRoutes(router, app);

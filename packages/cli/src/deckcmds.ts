@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { createDeck, DEFAULT_PACK, DeckStore, findWorkspace, loadConfig, recordDeckWrite, slideWriteGuard, Workspace } from "@folio/server";
-import { EXPORT_FOLIO_TOML, makeSlideSpec, type PatchOp } from "@folio/core";
+import { deckPageNumbersProblem, EXPORT_FOLIO_TOML, makeSlideSpec, pageNumberPositionSchema, type PatchOp } from "@folio/core";
 import { skillHint } from "./skillcmd.js";
 import { vocabularyPrompt } from "./vocabcmds.js";
 
@@ -164,6 +164,37 @@ export async function showCommand(args: string[]): Promise<number> {
   const record = openDeck(deck).store.readSlide(slide);
   if (!record) throw new Error(`no slide ${slide}`);
   process.stdout.write(`${JSON.stringify({ id: record.id, rev: record.rev, spec: record.spec, error: record.error }, null, 2)}\n`);
+  return 0;
+}
+
+const PAGE_NUMBERS_USAGE = "usage: folio deck page-numbers <deck> on|off [--position P]\n  on shows the pack's page numbers (the default position, or --position to move them); off removes them";
+
+/** `folio deck page-numbers <deck> on|off [--position P]`: turn page numbers on or off for a deck. */
+export async function pageNumbersCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { position: { type: "string" } } });
+  const [deckRef, state] = positionals;
+  if (!deckRef || (state !== "on" && state !== "off")) throw new Error(PAGE_NUMBERS_USAGE);
+  const { workspace, store } = openDeck(deckRef);
+  const pack = workspace.packOf(store);
+  const on = state === "on";
+  let value: unknown = on;
+  if (on && values.position !== undefined) {
+    const position = pageNumberPositionSchema.safeParse(values.position);
+    if (!position.success) throw new Error(`--position ${values.position}: ${position.error.issues[0]!.message}`);
+    value = { position: position.data };
+  }
+  if (on && !pack?.pack.pageNumbers) {
+    throw new Error(`pack ${store.deck.template} declares no pageNumbers (position, inset, style, format) in pack.json; add one before turning page numbers on`);
+  }
+  const refused = on && pack ? deckPageNumbersProblem(pack.pack, value) : null;
+  if (refused) return refusal(refused, "deck.json unchanged");
+  const result = await recordDeckWrite(store, "cli", ["page-numbers"], () => store.writePageNumbers(value, null, "cli", (v) => (pack ? deckPageNumbersProblem(pack.pack, v) : null)));
+  if (!result.ok) {
+    process.stderr.write(`${result.status} ${result.reason}\n`);
+    return result.status === 409 ? 3 : 2;
+  }
+  const at = pack?.pack.pageNumbers?.position ?? "";
+  process.stdout.write(`${relative(workspace.config.root, store.dir)} page numbers ${on ? `on${values.position ? `, moved to ${values.position}` : ` (${at})`}` : "off"}\n`);
   return 0;
 }
 

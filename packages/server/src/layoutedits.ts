@@ -5,7 +5,7 @@
  */
 import { packSchema } from "@folio/core";
 import type { JSONPath } from "jsonc-parser";
-import type { PackChange, PackHandle } from "./packedit.js";
+import type { PackChange, PackEdit, PackHandle } from "./packedit.js";
 
 const LAYOUT_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -19,6 +19,14 @@ function needLayout(handle: PackHandle, name: string): void {
 function freeName(handle: PackHandle, name: string): void {
   if (!LAYOUT_NAME.test(name)) throw new Error(`"${name}" is not a layout name: use lower-case letters, digits and hyphens`);
   if (handle.raw.layouts?.[name]) throw new Error(`layout "${name}" already exists; choose another name, or folio pack edit <pack> layout remove ${name} first`);
+}
+
+/** Edits that keep pageNumbers.skip in step when a layout is renamed or removed. */
+function skipEdits(handle: PackHandle, from: string, to?: string): PackEdit[] {
+  const skip = handle.raw.pageNumbers?.skip;
+  if (!Array.isArray(skip) || !skip.includes(from)) return [];
+  const next = to === undefined ? skip.filter((n) => n !== from) : skip.map((n) => (n === from ? to : n));
+  return [{ op: "set", path: ["pageNumbers", "skip"], value: next }];
 }
 
 /**
@@ -37,7 +45,7 @@ export function layoutAdd(handle: PackHandle, name: string, from: { layout: stri
 export function layoutRename(handle: PackHandle, from: string, to: string): PackChange {
   needLayout(handle, from);
   freeName(handle, to);
-  return { edits: [{ op: "rename", path: ["layouts", from], to }], lines: [`renamed layout ${from} to ${to}`] };
+  return { edits: [{ op: "rename", path: ["layouts", from], to }, ...skipEdits(handle, from, to)], lines: [`renamed layout ${from} to ${to}`] };
 }
 
 /** Move a layout out of pack.json into the pack's archive. */
@@ -45,7 +53,7 @@ export function layoutRemove(handle: PackHandle, name: string): PackChange {
   needLayout(handle, name);
   if (Object.keys(handle.raw.layouts).length === 1) throw new Error(`"${name}" is the pack's only layout; add another before removing it`);
   return {
-    edits: [{ op: "remove", path: ["layouts", name] }],
+    edits: [{ op: "remove", path: ["layouts", name] }, ...skipEdits(handle, name)],
     archive: [{ name, value: handle.raw.layouts[name] }],
     lines: [`removed layout ${name}; kept in .archive/<day>/layouts/${name}.json`],
   };

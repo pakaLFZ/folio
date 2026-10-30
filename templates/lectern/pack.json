@@ -286,6 +286,13 @@
       }
     }
   },
+  "pageNumbers": {
+    "position": "bottom-right",
+    "inset": [24, 14],
+    "style": "footnote",
+    "format": "{n}",
+    "skip": ["title", "title-classic", "separator", "section-header", "agenda", "closing", "end", "blank"]
+  },
   "layouts": {
     "title": {
       "description": "Title page: the talk name large in serif above a ruled footer, the presenter at the bottom right.",

@@ -148,10 +148,10 @@ export class FolioApp {
     this.emit(store.token, "vocabulary", {});
   }
 
-  /** Re-read `deck.json` and publish the new order. */
+  /** Re-read `deck.json` and publish the new order and page-number setting. */
   deckTouched(store: DeckStore): void {
     store.reloadDeck();
-    this.emit(store.token, "order", { order: store.slideIds(), title: store.deck.title });
+    this.emit(store.token, "order", { order: store.slideIds(), title: store.deck.title, pageNumbers: store.deck.pageNumbers ?? false });
   }
 
   /**

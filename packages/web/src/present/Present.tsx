@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, StickyNote, X } from "lucide-react";
-import { speakerNotes, parseLinkTarget, type Pack } from "@folio/core";
+import { speakerNotes, parseLinkTarget, pageNumbersFor, type Pack } from "@folio/core";
 import { api } from "../api";
 import { boot, type SlideRecord } from "../boot";
 import { deckFileUrl, limitsOf, staticFigure, type FigureResolver } from "../editor/slideEnv";
@@ -148,10 +148,12 @@ export function Present() {
   const i = Math.min(index, slides.length - 1);
   const record = slides[i]!;
   const rootEl = record.spec?.elements[record.spec.root];
+  const pageSpec = rootEl?.type ? pageNumbersFor(pack, rootEl.type, boot.deck!.pageNumbers ?? false) : null;
   const env: SlideEnv = {
     pack,
     slideId: record.id,
     mode: "view",
+    pageNumber: pageSpec ? { spec: pageSpec, n: i + 1, total: slides.length } : null,
     overflow: {},
     limits: limitsOf(pack, rootEl?.type ?? null, rootEl?.props ?? {}),
     selectedSlot: null,

@@ -270,6 +270,13 @@
    "lineNumbers": false
   }
  },
+ "pageNumbers": {
+  "position": "bottom-right",
+  "inset": [24, 14],
+  "style": "footnote",
+  "format": "{n}",
+  "skip": ["title", "title-classic", "separator", "section-header", "agenda", "closing", "end", "blank"]
+ },
  "layouts": {
   "title": {
    "description": "Main title page: the talk name large at the bottom left, the presenter at the bottom right, group and university marks at the top.",

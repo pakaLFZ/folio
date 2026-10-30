@@ -9,6 +9,7 @@ import { z } from "zod";
 import { blockSlotProblems, blockStyleProblems, blockStyleSchema } from "./blockstyle.js";
 import { colorProblem, colorsSchema, INK, isPackColor } from "./colors.js";
 import { boxStyleFields, boxStyleProblems } from "./boxstyle.js";
+import { layoutPageNumberSchema, pageNumberSettingsSchema } from "./pagenumbers.js";
 import { parseLinkTarget } from "./links.js";
 import { ROLE_STYLE_EXAMPLE, textStyleFieldsSchema, textStyleSchema } from "./textstyle.js";
 
@@ -221,6 +222,7 @@ export const layoutSchema = z.object(
     slots: z.record(z.string(), slotSchema, { error: (issue) => (issue.input === undefined ? `is missing; write "slots": ${SLOTS_EXAMPLE}` : `must be an object of slots; write "slots": ${SLOTS_EXAMPLE}`) }),
     decorations: z.array(decorationSchema).default([]),
     aliases: z.record(z.string(), z.string()).default({}),
+    pageNumber: layoutPageNumberSchema.nullable().default(null).describe("false shows no page number on this layout; an object moves or restyles it for this layout alone."),
   },
   { error: (issue) => (issue.input === undefined ? `is missing; a layout is ${LAYOUT_EXAMPLE}` : `must be an object; a layout is ${LAYOUT_EXAMPLE}`) },
 );
@@ -256,6 +258,7 @@ export const packSchema = z.object({
   brand: brandSchema,
   shapes: z.record(z.string(), shapeStyleSchema).default({}).describe('Named shape styles; "default" is implied: no fill, an ink stroke of 1.5 pt.'),
   blocks: z.record(z.string(), blockStyleSchema).default({}).describe('Named block styles (text boxes and code blocks); "default" is implied: a text block, no fill, no border, 12 pt padding, one column, grows.'),
+  pageNumbers: pageNumberSettingsSchema.nullable().default(null).describe('How page numbers look and sit; a deck turns them on with "pageNumbers": true in deck.json.'),
   defaultBackground: z
     .never({ error: 'is no longer read: there is no pack-wide background. Remove it and give every layout "background": "<name>"' })
     .describe('Removed: each layout names its own "background".')
@@ -281,7 +284,7 @@ export function loadPack(json: unknown): PackLoad {
     const known = backgroundNames(json);
     return { ok: false, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}${i.path.at(-1) === "background" && known ? ` (${known})` : ""}`) };
   }
-  const problems = packReferenceProblems(parsed.data);
+  const problems = [...packReferenceProblems(parsed.data), ...packPageNumbersProblems(parsed.data)];
   return problems.length ? { ok: false, problems } : { ok: true, pack: parsed.data };
 }
 
@@ -297,8 +300,9 @@ function backgroundNames(json: unknown): string | null {
  * @param pack - a schema-valid pack.
  * @returns one message per layout whose background is not a theme background,
  *   per text slot whose role has no style, per table slot without a known
- *   table style, and per `below` that names no slot or closes a cycle.
- *   Empty when the pack is consistent.
+ *   table style, per `below` that names no slot or closes a cycle, and per
+ *   layout whose `pageNumber.style` names no role. Empty when the pack is
+ *   consistent.
  */
 export function packReferenceProblems(pack: Pack): string[] {
   const problems: string[] = [];
@@ -306,6 +310,9 @@ export function packReferenceProblems(pack: Pack): string[] {
   for (const [layoutName, layout] of Object.entries(pack.layouts)) {
     if (!pack.backgrounds[layout.background]) {
       problems.push(`layouts.${layoutName}.background: "${layout.background}" is not one of the theme's backgrounds (known: ${backgrounds})`);
+    }
+    if (layout.pageNumber && typeof layout.pageNumber === "object" && layout.pageNumber.style && !pack.roles[layout.pageNumber.style]) {
+      problems.push(`layouts.${layoutName}.pageNumber.style: "${layout.pageNumber.style}" is not a role of the pack (roles: ${Object.keys(pack.roles).join(", ")})`);
     }
     for (const [slotName, slot] of Object.entries(layout.slots)) {
       const at = `layouts.${layoutName}.slots.${slotName}`;
@@ -319,6 +326,23 @@ export function packReferenceProblems(pack: Pack): string[] {
     problems.push(...belowProblems(layoutName, layout));
   }
   return [...problems, ...shapeStyleProblems(pack), ...blockStyleProblems(pack), ...brandLogoProblems(pack)];
+}
+
+/**
+ * The pack's own `pageNumbers` references: its style must be a role and its
+ * skipped names layouts. Checked only when the whole pack loads (an override
+ * re-check lays one layout over the pack, so its layout list is not the
+ * pack's).
+ */
+function packPageNumbersProblems(pack: Pack): string[] {
+  if (!pack.pageNumbers) return [];
+  const problems: string[] = [];
+  const style = pack.pageNumbers.style;
+  if (!pack.roles[style]) problems.push(`pageNumbers.style: "${style}" is not a role of the pack (roles: ${Object.keys(pack.roles).join(", ")})`);
+  for (const name of pack.pageNumbers.skip ?? []) {
+    if (!pack.layouts[name]) problems.push(`pageNumbers.skip: "${name}" is not a layout of this pack (layouts: ${Object.keys(pack.layouts).join(", ")})`);
+  }
+  return problems;
 }
 
 /** Problems of the pack's brand logo: its style role and its background names. */

@@ -66,7 +66,7 @@ function deckBoot(app: FolioApp, token: string, opening: string | null): Record<
   const first = ids.map((id) => store.readSlide(id));
   const hooks = loaded ? Object.fromEntries(Object.entries(loaded.hooks).map(([k, h]) => [k, { name: h.name, version: h.version, inputs: h.inputs }])) : {};
   const dir = relative(app.config.root, store.dir);
-  return { view: "deck", cursor, deck: { token, title: store.deck.title, template: store.deck.template, slides, dir }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
+  return { view: "deck", cursor, deck: { token, title: store.deck.title, template: store.deck.template, slides, dir, pageNumbers: store.deck.pageNumbers ?? false }, pack: loaded?.pack ?? null, hooks, slides: first.filter(Boolean), editor: { showDeckList: app.config.showDeckList } };
 }
 
 /**

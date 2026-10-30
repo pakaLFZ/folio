@@ -2,7 +2,7 @@
  * Build the environment a slide renders with, from the deck state.
  */
 import type { Pack } from "@folio/core";
-import { parseLinkTarget, shapeTextSlots, slideLayout, textSlots } from "@folio/core";
+import { pageNumbersFor, parseLinkTarget, shapeTextSlots, slideLayout, textSlots } from "@folio/core";
 import { at } from "../boot";
 import { NO_SELECTION } from "./railSelection";
 import type { FigureState, SlideEnv, SlideMode } from "../slide/env";
@@ -58,10 +58,13 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
   const record = state.slides[id];
   const root = record?.spec ? record.spec.elements[record.spec.root] : undefined;
   const layout = root?.type ?? null;
+  const spec = layout ? pageNumbersFor(pack, layout, state.pageNumbers ?? false) : null;
+  const index = state.manifest.findIndex((m) => m.id === id);
   return {
     pack,
     slideId: id,
     mode,
+    pageNumber: spec && index >= 0 ? { spec, n: index + 1, total: state.manifest.length } : null,
     overflow: state.overflow[id] ?? {},
     limits: limitsOf(pack, layout, root?.props),
     selectedSlot: mode === "edit" ? state.selectedSlot : null,

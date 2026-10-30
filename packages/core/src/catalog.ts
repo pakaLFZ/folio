@@ -219,6 +219,17 @@ const FIGURE_LINES = [
   "  `folio box <deck>/<slide> <slot>` prints the same size. When the box changes, `folio check` says so and names the command that draws it again.",
 ];
 
+/** How agents are told about page numbers: the pack's setting, the deck switch and the CLI. */
+function pageNumberLines(pack: Pack): string[] {
+  const pn = pack.pageNumbers;
+  if (!pn) return ["Page numbers: this pack declares no `pageNumbers` in pack.json, so a deck cannot show page numbers until the pack declares one (position, inset, style, format, and the layouts to skip)."];
+  return [
+    "Page numbers: the pack numbers every shown slide in deck order, counted from 1 (archived slides do not count; a skipped layout still counts, so a number matches a printed deck) and draws them from its pageNumbers setting:",
+    `  position ${pn.position}, inset ${JSON.stringify(pn.inset)}, style ${pn.style}, format ${pn.format}${pn.skip?.length ? `, no number on: ${pn.skip.join(", ")}` : ""}.`,
+    "  A deck shows them with `folio deck page-numbers <deck> on` (off by default), or `--position bottom-left` to move them without editing the pack; the editor, viewer, thumbnails, present, shot, PDF and PPTX (a real text box) all draw them. A single layout that should show none sets \"pageNumber\": false in its pack layout.",
+  ];
+}
+
 /** How agents are told to link inside a deck: inline markup and a whole-slot link, both naming slide ids. */
 const LINK_LINES = [
   "Links: a link goes to another slide by its id, never by position, so it survives reordering. Inline in text: `[text](#s012)` for a slide, `[text](https://...)` for a URL; the link text may be bold, sub or superscript. A whole slot (text, figure, shape or text box) links with its override: `folio link <deck>/<slide> <slot> --to sNNN|URL`, removed with `--clear`.",
@@ -248,6 +259,7 @@ function slidePrompt(context: PromptContext, extras: PromptExtras): string {
     ...oneCallLines(pack),
     ...OVERRIDE_LINES,
     ...brandLines(pack),
+    ...pageNumberLines(pack),
     ...shapeLines(pack),
     ...blockLines(pack),
     ...FIGURE_LINES,

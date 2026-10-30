@@ -5,6 +5,7 @@
  * renamed or moved deck keeps its address.
  */
 import { z } from "zod";
+import { deckPageNumbersSchema } from "./pagenumbers.js";
 
 export const deckSchema = z.object({
   id: z.string().min(8),
@@ -12,6 +13,7 @@ export const deckSchema = z.object({
   template: z.string(),
   order: z.array(z.string()).default([]),
   brand: z.unknown().optional(),
+  pageNumbers: deckPageNumbersSchema.optional().describe('true shows the pack\'s page numbers on every shown slide, false hides them (the default), or an object {position, inset, style, format} overrides the pack\'s.'),
   archived: z.boolean().optional(),
   archivedAt: z.string().optional(),
 });

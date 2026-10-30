@@ -1,4 +1,5 @@
 export * from "./pack.js";
+export * from "./pagenumbers.js";
 export * from "./brand.js";
 export * from "./overrides.js";
 export * from "./overridepaths.js";
