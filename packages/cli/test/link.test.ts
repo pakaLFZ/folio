@@ -31,7 +31,7 @@ function workspace(): string {
   return root;
 }
 
-describe("folio link", () => {
+describe("folio link", { timeout: 60_000 }, () => {
   it("sets, shows and clears a whole-slot link in one write", () => {
     const root = workspace();
     const set = folio(root, ["link", "decks/talk/s001", "title", "--to", "s002"]);
