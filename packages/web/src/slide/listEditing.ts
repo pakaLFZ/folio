@@ -5,20 +5,20 @@ const prefix = /^( *)(?:- |\d+\. )/;
 const conversions = new WeakMap<HTMLElement, { before: string; after: string }>();
 const literal = (value: string) => /^(?:- |\d+\. )/.test(value) ? `\\${value}` : value;
 
-function lineIndex(root: HTMLElement, node: Node | null): number {
+function lineIndex(root: HTMLElement, node: Node | null, offset: number): number {
   const paragraph = (node instanceof Element ? node : node?.parentElement)?.closest('[data-paragraph]');
   if (paragraph) return [...root.querySelectorAll('[data-paragraph]')].indexOf(paragraph);
   if (!node) return 0;
   const range = document.createRange();
   range.selectNodeContents(root);
-  range.setEnd(node, getSelection()?.anchorOffset ?? 0);
+  range.setEnd(node, offset);
   return Math.max(0, range.toString().split('\n').length - 1);
 }
 
 function selectionLines(root: HTMLElement): [number, number] {
   const selection = getSelection();
-  const a = lineIndex(root, selection?.anchorNode ?? null);
-  const b = lineIndex(root, selection?.focusNode ?? null);
+  const a = lineIndex(root, selection?.anchorNode ?? null, selection?.anchorOffset ?? 0);
+  const b = lineIndex(root, selection?.focusNode ?? null, selection?.focusOffset ?? 0);
   return [Math.min(a, b), Math.max(a, b)];
 }
 
@@ -42,7 +42,8 @@ function replace(root: HTMLElement, lines: string[], index: number, atEnd = fals
 
 function current(root: HTMLElement): { lines: string[]; index: number; match: RegExpExecArray | null } {
   const lines = domToMarkup(root).split('\n');
-  const index = Math.min(lineIndex(root, getSelection()?.anchorNode ?? null), lines.length - 1);
+  const selection = getSelection();
+  const index = Math.min(lineIndex(root, selection?.anchorNode ?? null, selection?.anchorOffset ?? 0), lines.length - 1);
   return { lines, index, match: prefix.exec(lines[index] ?? '') };
 }
 

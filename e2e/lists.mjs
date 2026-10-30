@@ -32,7 +32,28 @@ async function selectFirst() {
 }
 
 try {
+  const plain = JSON.parse(readFileSync(slideFile, 'utf8'));
+  plain.elements.s.props.note = '**(a)** 1 CO_{2} at the pore centre, in a random orientation per seed.\n\n**(b)** The CO_{2} centre of mass every 50 fs.';
+  writeFileSync(slideFile, JSON.stringify(plain, null, 2));
   await page.goto(server.base + '/' + server.token('example-b') + '/?slide=s001', { waitUntil: 'load' });
+  await until(async () => await slot.locator('sub').count() === 2);
+  await slot.evaluate((el) => {
+    el.focus();
+    const long = [...el.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.length > 30);
+    const short = el.querySelectorAll('sub')[1].firstChild;
+    getSelection().setBaseAndExtent(long, 20, short, 1);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const plainToolbar = page.locator('[data-rich-text-toolbar]');
+  check('a selection from deep in a long run into a short sub run shows the toolbar', !!await until(async () => await plainToolbar.isVisible()));
+  check('the same selection leaves the slide rendered', await page.locator('main').getByText('did not render').count() === 0 && await slot.count() === 1);
+  const plainBullets = plainToolbar.getByRole('button', { name: 'Bullets' });
+  check('the toolbar reads plain lines across that selection as no list', await plainBullets.count() === 1 && await plainBullets.getAttribute('aria-pressed') === 'false');
+  await page.keyboard.press('Escape');
+  plain.elements.s.props.note = '';
+  writeFileSync(slideFile, JSON.stringify(plain, null, 2));
+  await page.goto(server.base + '/' + server.token('example-b') + '/?slide=s001', { waitUntil: 'load' });
+  await until(async () => await slot.evaluate((el) => el.textContent === ''));
   await caretAtStart();
   await page.keyboard.type('- ');
   check('typed hyphen converts to a bullet', await slot.locator('[data-list="bullet"][data-marker="•"]').count() === 1);

@@ -40,6 +40,12 @@
   - The floating character toolbar gains two toggle buttons, Bullets and
     Numbering, that do the same and show pressed when every selected line
     is that kind. Nothing is added to the Slide tab.
+  - Any selection in a slot of plain (non-list) text, wherever its two ends
+    fall (inside `**bold**`, a `_{sub}` or across lines), shows the toolbar
+    and never breaks the slide: each end of the selection is read at its own
+    node and offset. Reported by the user on 2026-10-30: editing text on a
+    slide whose body held `**(a)**` and `CO_{2}` replaced the slide with
+    "did not render — The index is not in the allowed range".
 - **Agents.** `folio prompt` documents the `- ` / `1. ` / indentation form.
   A line with a bad indentation (odd spaces, level above 3) is refused by
   path and line with its repair.
@@ -53,6 +59,9 @@
 - Lists in titles or code blocks.
 - Typed numbers rendered as-is instead of renumbered.
 - List controls in the Slide tab.
+- Reading the selection's focus node at the anchor's offset: a selection from
+  far into a long run to a short one (`CO<sub>2</sub>`) threw IndexSizeError
+  while the toolbar rendered, and the slide's error boundary hid the slide.
 
 ## Status
 
