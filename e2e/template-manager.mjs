@@ -16,6 +16,7 @@ const plainDir = join(root, "templates/plain");
 cpSync(join(root, "templates/nus-icl"), plainDir, { recursive: true });
 const plain = JSON.parse(readFileSync(join(plainDir, "pack.json"), "utf8"));
 const deckLayouts = Object.keys(plain.layouts).length;
+delete plain.pageNumbers;
 writeFileSync(join(plainDir, "pack.json"), JSON.stringify({ ...plain, name: "plain", layouts: { title: plain.layouts.title } }));
 const server = await start(root);
 const deckJson = () => readFileSync(join(server.deckDir("example-b"), "deck.json"), "utf8");

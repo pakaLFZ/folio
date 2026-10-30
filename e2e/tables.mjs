@@ -16,6 +16,7 @@ const packDir = join(root, "templates/table-pack");
 cpSync(join(root, "templates/nus-icl"), packDir, { recursive: true });
 rmSync(join(packDir, "hooks"), { recursive: true, force: true });
 const nus = JSON.parse(readFileSync(join(packDir, "pack.json"), "utf8"));
+delete nus.pageNumbers;
 const TABLE_BOX = [25, 100, 500, 300];
 const MINIMAL = { description: "No fills: a bold header and thin rules between rows.", size: 14, lineHeight: 1.2, align: "left", header: true, headerWeight: 700, cellPad: [3.6, 7.2, 3.6, 7.2], rule: { color: "#7F7F7F", width: 0.5, outer: false, rows: true, columns: false } };
 const NOTE_BOX = [25, 100, 500, 420];
