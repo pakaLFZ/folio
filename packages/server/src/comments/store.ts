@@ -2,6 +2,9 @@
  * Comment files: `comments/<cid>.json` with its screenshots in `comments/<cid>/`,
  * one file per comment so the user and parallel workers never share a file. A
  * resolved comment moves to `comments/.archive/YYYY-MM-DD/`; nothing is deleted.
+ * The folder decides resolved: an archived file reads as resolved whatever its
+ * status says. A file whose `deck` names another deck's token came with a
+ * copied folder and is not this deck's: every read here skips it.
  * Unsent drafts live in `.folio/drafts/<user>/`, where workers never look.
  */
 import { randomBytes } from "node:crypto";
@@ -45,10 +48,22 @@ export function commentPath(store: DeckStore, cid: string): string | null {
   return null;
 }
 
+/**
+ * Read a comment file as its deck sees it.
+ *
+ * @returns the comment, resolved when it lies in the archive; null when the
+ *   file is unreadable or names another deck.
+ */
+function readOwnComment(store: DeckStore, path: string): FolioComment | null {
+  const comment = readJson<FolioComment | null>(path, null);
+  if (!comment || comment.deck !== store.token) return null;
+  return dirname(path) === commentsDir(store) ? comment : { ...comment, status: "resolved" };
+}
+
 /** Read one comment, live or archived. */
 export function readComment(store: DeckStore, cid: string): FolioComment | null {
   const p = commentPath(store, cid);
-  return p ? readJson<FolioComment | null>(p, null) : null;
+  return p ? readOwnComment(store, p) : null;
 }
 
 /** Write a comment where it currently lives. */
@@ -63,13 +78,33 @@ export function writeComment(store: DeckStore, comment: FolioComment): void {
  * @returns comments, oldest first.
  */
 export function listComments(store: DeckStore, archived = false): FolioComment[] {
+  return commentFiles(store, archived).map((f) => readOwnComment(store, f)).filter((c): c is FolioComment => !!c).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+}
+
+/** The comment files in a deck's folder, live and, with `archived`, archived. */
+function commentFiles(store: DeckStore, archived: boolean): string[] {
   const dir = commentsDir(store);
   if (!existsSync(dir)) return [];
   const files = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => join(dir, f));
   if (archived && existsSync(join(dir, ".archive"))) {
     for (const day of readdirSync(join(dir, ".archive")).filter((d) => !d.startsWith("."))) files.push(...readdirSync(join(dir, ".archive", day)).filter((f) => f.endsWith(".json")).map((f) => join(dir, ".archive", day, f)));
   }
-  return files.map((f) => readJson<FolioComment | null>(f, null)).filter((c): c is FolioComment => !!c).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+  return files;
+}
+
+/**
+ * Comment files in a deck's folder that name another deck: they came with a
+ * copied folder, and the deck skips them.
+ *
+ * @returns the count per deck token they name.
+ */
+export function foreignComments(store: DeckStore): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const file of commentFiles(store, true)) {
+    const deck = readJson<{ deck?: string } | null>(file, null)?.deck;
+    if (deck && deck !== store.token) counts.set(deck, (counts.get(deck) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** A fresh comment id. */

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-import { makeSlideSpec, revisionOf } from "@folio/core";
+import { deckToken, makeSlideSpec, revisionOf } from "@folio/core";
 
 const bin = fileURLToPath(new URL("../bin/folio.mjs", import.meta.url));
 const nusIcl = fileURLToPath(new URL("../../../templates/nus-icl", import.meta.url));
@@ -33,7 +33,7 @@ function workspace(): { root: string; cid: string } {
   mkdirSync(join(deck, "comments"), { recursive: true });
   const cid = "cmvtest0001";
   writeFileSync(join(deck, "comments", `${cid}.json`), JSON.stringify({
-    id: cid, deck: "talk", slide: "s001", slideRev: rev, region: [0, 0, 960, 540], marks: [], components: [], shots: null,
+    id: cid, deck: deckToken("c0ffee00c0ffee00"), slide: "s001", slideRev: rev, region: [0, 0, 960, 540], marks: [], components: [], shots: null,
     thread: [{ author: "user", at: "2026-10-28T00:00:00.000Z", text: "please use a line plot", slideRev: rev }],
     status: "open", assignee: null, followers: ["user", "agent"], createdAt: "2026-10-28T00:00:00.000Z", updatedAt: "2026-10-28T00:00:00.000Z",
   }));

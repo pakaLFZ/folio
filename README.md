@@ -80,6 +80,7 @@ folio prompt decks/example
 | Take the next task | `folio comment next --worker w1` |
 | Answer a comment | `folio comment reply CID "text" [--attach FILE] [--answered] --worker w1` |
 | Wait for the user | `folio comment watch CID --worker w1 --until-reply` |
+| Resolve comments the user told you to | `folio comment resolve CID... --user-asked` or `folio comment resolve --deck D --user-asked` |
 | Search any comment | `folio comment search "QUERY" [--deck D] [--slot X] [--status open,held,resolved] [--author A] [--since DATE] [--json]` (every deck and status, the whole chat and file names) |
 | Read a whole chat | `folio comment show CID [--json]` |
 | Ask the user a decision only they can make | `folio ask decks/D --file q.json --worker w1` (prints the id; kinds single, multi, text, long) |

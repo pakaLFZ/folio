@@ -9,7 +9,7 @@ import { basename, extname, join, resolve } from "node:path";
 import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
 import { commentLink, commentTurn, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
-import { findWorkspace, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, staleWebBuild, type DeckStore } from "@folio/server";
+import { findWorkspace, foreignComments, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, staleWebBuild, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { draftNotes } from "./draftnotes.js";
 import { startHeadless } from "./headless.js";
@@ -56,6 +56,7 @@ export async function commentsCommand(args: string[]): Promise<number> {
     .filter((c) => values.all || c.status !== "resolved")
     .sort((a, b) => rankOf(a) - rankOf(b));
   printComments(app, store, list, !!values.json);
+  if (!values.json) for (const [deck, count] of foreignComments(store)) process.stdout.write(`skipped ${count} comment files that name deck ${deck}: they came with a copied folder\n`);
   await app.close();
   return 0;
 }
@@ -92,10 +93,11 @@ export async function commentCommand(args: string[]): Promise<number> {
   if (args[0] === "search") return searchCommand(args.slice(1));
   if (args[0] === "show") return showCommentCommand(args.slice(1));
   if (args[0] === "reshoot") return reshootCommand(args.slice(1));
+  if (args[0] === "resolve") return resolveCommand(args.slice(1));
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { worker: { type: "string" }, answered: { type: "boolean" }, attach: { type: "string", multiple: true } } });
   const [verb, cid, ...rest] = positionals;
   if (verb === "next") return claimNextCommand(values.worker ?? "agent");
-  if (!verb || !cid) throw new Error('usage: folio comment next [--worker W] | search "QUERY" | show <cid> | reshoot <cid>|--all [--force] | reply <cid> "text" [--answered] [--attach F] | answered <cid> | assign <cid> <worker>');
+  if (!verb || !cid) throw new Error('usage: folio comment next [--worker W] | search "QUERY" | show <cid> | reshoot <cid>|--all [--force] | reply <cid> "text" [--answered] [--attach F] | answered <cid> | assign <cid> <worker> | resolve <cid>...|--deck D --user-asked');
   const app = new FolioApp(loadConfig(findWorkspace(".")));
   const store = deckOfComment(app, cid);
   const worker = values.worker ?? "agent";
@@ -111,7 +113,7 @@ export async function commentCommand(args: string[]): Promise<number> {
   } else if (verb === "answered") result = await commentAction(app, store, worker, `comments/${cid}/status`, { status: "answered" }, () => comments.setStatus(store, cid, "answered", worker));
   else if (verb === "follow" || verb === "unfollow") result = await commentAction(app, store, worker, `comments/${cid}/follow`, { follow: verb === "follow" }, () => comments.follow(store, cid, worker, verb === "follow"));
   else if (verb === "assign") result = await commentAction(app, store, worker, `comments/${cid}/assign`, { assignee: rest[0] ?? null }, () => comments.assign(store, cid, rest[0] ?? null));
-  else throw new Error(`unknown comment action ${verb}; use next, reply, answered, assign, follow, unfollow, watch, search, show or reshoot`);
+  else throw new Error(`unknown comment action ${verb}; use next, reply, answered, assign, follow, unfollow, watch, search, show, reshoot or resolve`);
   const c = result as FolioComment;
   process.stdout.write(`${c.id} ${c.status}, ${c.thread.length} messages${c.assignee ? `, assigned ${c.assignee}` : ""}, followed by ${(c.followers ?? []).join(", ") || "nobody"}\n`);
   await app.close();
@@ -126,6 +128,33 @@ async function showCommentCommand(args: string[]): Promise<number> {
   try {
     const store = deckOfComment(app, positionals[0]);
     printComments(app, store, [readComment(store, positionals[0])!], !!values.json);
+  } finally {
+    await app.close();
+  }
+  return 0;
+}
+
+/**
+ * `folio comment resolve <cid>... | --deck <deck> --user-asked`: resolve as the
+ * user, as the editor's Resolve does, on the user's word only.
+ *
+ * @returns 0 once every named comment, or every live comment of the deck, is resolved.
+ */
+async function resolveCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { deck: { type: "string" }, "user-asked": { type: "boolean" } } });
+  if (!positionals.length && !values.deck) throw new Error("usage: folio comment resolve <cid>... --user-asked | folio comment resolve --deck <deck> --user-asked");
+  if (!values["user-asked"]) throw new Error("only the user resolves a comment; pass --user-asked only when the user has told you to resolve these comments");
+  const deck = values.deck ? openDeck(values.deck).store : null;
+  const app = new FolioApp(loadConfig(findWorkspace(deck?.dir ?? ".")));
+  try {
+    const { comments } = attachServices(app, false);
+    const local = deck ? app.workspace.findDeck(deck.dir)! : null;
+    const targets = local ? listComments(local).map((c) => ({ store: local, cid: c.id })) : positionals.map((cid) => ({ store: deckOfComment(app, cid), cid }));
+    if (!targets.length) process.stdout.write("no comment to resolve\n");
+    for (const { store, cid } of targets) {
+      await commentAction(app, store, comments.user, `comments/${cid}/status`, { status: "resolved" }, () => comments.setStatus(store, cid, "resolved", comments.user));
+      process.stdout.write(`${cid} resolved\n`);
+    }
   } finally {
     await app.close();
   }
