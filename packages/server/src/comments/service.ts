@@ -28,7 +28,7 @@ export class CommentService {
   constructor(private readonly app: FolioApp, readonly user = app.config.user) {
     app.warnings.addProvider((store, slide, _spec, at) => this.warningsOf(store, slide, at));
     app.listen((token, type, data) => {
-      const m = type === "file" ? /^comments\/([^/]+)\.json$/.exec((data as { path: string }).path) : null;
+      const m = type === "file" ? /^comments\/(?:\.archive\/[^/]+\/)?([^/]+)\.json$/.exec((data as { path: string }).path) : null;
       const store = m ? app.workspace.decks.get(token) : undefined;
       const comment = store && m ? readComment(store, m[1]!) : null;
       if (store && comment) this.changed(store, comment);

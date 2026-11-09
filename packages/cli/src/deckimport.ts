@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
-import { DECK_EXPORT_FORMAT, EXPORT_FOLIO_TOML, MANIFEST_FILE, packDifferences, packFileKept, parsePackRef, verifyExport, type DeckExportManifest } from "@folio/core";
+import { deckToken, DECK_EXPORT_FORMAT, EXPORT_FOLIO_TOML, MANIFEST_FILE, packDifferences, packFileKept, parsePackRef, verifyExport, type DeckExportManifest } from "@folio/core";
 import { findWorkspace, listFiles, loadConfig, readJson, sha256, Workspace } from "@folio/server";
 
 const USAGE = "usage: folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
@@ -77,6 +77,18 @@ function importedDeckJson(ws: Workspace, raw: Uint8Array, template: string): { b
   return { bytes: Buffer.from(`${JSON.stringify({ ...deck, template, ...(newId ? { id: newId } : {}) }, null, 2)}\n`), newId };
 }
 
+/** The deck's comment files, live and archived, re-pointed from the exported deck's token to the new one; comments that name another deck are left as they are. */
+function adoptedComments(files: Record<string, Uint8Array>, oldId: string, newId: string): Record<string, Uint8Array> {
+  const adopted: Record<string, Uint8Array> = {};
+  for (const [path, bytes] of Object.entries(files)) {
+    if (!/^comments\/(\.archive\/[^/]+\/)?[^/]+\.json$/.test(path)) continue;
+    const comment = JSON.parse(Buffer.from(bytes).toString("utf8")) as { deck?: string };
+    if (comment.deck !== deckToken(oldId)) continue;
+    adopted[path] = Buffer.from(`${JSON.stringify({ ...comment, deck: deckToken(newId) }, null, 2)}\n`);
+  }
+  return adopted;
+}
+
 /** The workspace to import into; a folder without folio.toml gets the minimal one. */
 function targetWorkspace(into: string | undefined): Workspace {
   const root = into ? resolve(into) : findWorkspace(".");
@@ -108,11 +120,12 @@ export async function importDeckCommand(args: string[]): Promise<number> {
   mkdirSync(ws.config.decksDir, { recursive: true });
   mkdirSync(ws.config.templatesDir, { recursive: true });
   if (installs) writeFolder(packDir, pack);
-  writeFolder(deckDir, { ...deckFiles, "deck.json": deckJson.bytes });
+  const comments = deckJson.newId ? adoptedComments(deckFiles, manifest.deck.id, deckJson.newId) : {};
+  writeFolder(deckDir, { ...deckFiles, ...comments, "deck.json": deckJson.bytes });
   const lines = [
     `imported ${manifest.deck.title} (${manifest.slides.length} slides) into ${deckDir}; every file matched its sha256`,
     installs ? `installed ${packName}@${manifest.pack.version} at ${packDir}` : `reused ${packDir}: the same ${packName}@${manifest.pack.version}, file for file`,
-    ...(deckJson.newId ? [`the workspace already has a deck with id ${manifest.deck.id}: this one now has id ${deckJson.newId}`] : []),
+    ...(deckJson.newId ? [`the workspace already has a deck with id ${manifest.deck.id}: this one now has id ${deckJson.newId}${Object.keys(comments).length ? `, and its ${Object.keys(comments).length} comments name it` : ""}`] : []),
     `check it: folio check ${deckDir}`,
   ];
   process.stdout.write(`${lines.join("\n")}\n`);

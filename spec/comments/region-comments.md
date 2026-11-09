@@ -57,6 +57,15 @@
   already does (the bubble opens on it); and nothing on a slide is ever
   natively dragged by the browser, in any comment tool, at any zoom including
   the column view, and in the rail thumbnails.
+- A deck copied by copying its folder (a new id in `deck.json`) showed the
+  original's 15 threads as its own in the editor; moving those comment files
+  into `comments/.archive/<date>/` by hand left them in the panel, because
+  their `status` still read `answered`; and an agent asked by the user to
+  clear them had no CLI verb to resolve a comment. "fix this bug"
+  *(user, 2026-11-10, relayed by another session)*: a copy does not show the
+  original's threads, a comment's place in `.archive/` and its status agree,
+  and an agent can resolve comments from the CLI when the user explicitly
+  asks.
 
 ## Behaviour
 
@@ -260,6 +269,27 @@
   `--answered` (or `folio comment answered`) moves it to Review.
 - **Resolve** (the user only) moves the comment and its folder to
   `comments/.archive/YYYY-MM-DD/`; Reopen brings it back. Nothing is deleted.
+- **The folder decides resolved** *(user, 2026-11-10)*. A comment file under
+  `comments/.archive/` reads as `resolved` whatever its `status` field says,
+  so a file moved there by hand is resolved everywhere: the editor's panel,
+  the board, `folio comments`, the warnings. An open editor drops it at once:
+  the live file's removal is reported as a change of that comment.
+- **Resolving for the user from the CLI** *(user, 2026-11-10)*:
+  `folio comment resolve <cid>... --user-asked`, or
+  `folio comment resolve --deck <deck> --user-asked` for every comment of the
+  deck not yet resolved. It does what the editor's Resolve does, as the user,
+  through the running server when there is one. Without `--user-asked` it is
+  refused, naming the flag: an agent passes it only when the user has told it
+  to resolve those comments.
+- **A comment belongs to the deck its `deck` token names** *(user,
+  2026-11-10)*. A file in a deck's `comments/`, live or archived, whose `deck`
+  is another deck's token came with a copied folder. The deck does not list,
+  count, serve, warn about, search or board it, and `folio comment` verbs do
+  not find it there; `folio comments <deck>` prints one line saying how many
+  such files it skipped and the deck token they name. The files stay on disk
+  untouched. `folio deck import --with-comments` that gives the deck a fresh
+  id rewrites each imported comment's `deck` to the new token, since there
+  the comments were asked for.
 - Every browser sees new comments and replies live, from any writer, a CLI
   without a server included.
 
@@ -270,7 +300,10 @@
 - One tool that guesses between typing and drawing from where a drag starts
   or how far it travels.
 - Comments inside the slide source (open-slide stores base64 markers in JSX).
-- A worker resolving a comment.
+- A worker resolving a comment on its own judgement; `folio comment resolve`
+  needs `--user-asked`, given only on the user's word *(user, 2026-11-10)*.
+- A copied deck showing the original's comments as its own threads, and an
+  archived file's `status` field outranking its folder *(user, 2026-11-10)*.
 - Red pins: danger red is for warnings only; pins are ink.
 - The hint "No region yet: drag on the slide, or click a slot." in the
   composer; a resize grip, the word "Attach" or "or paste, or drop files"

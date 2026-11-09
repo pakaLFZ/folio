@@ -105,6 +105,6 @@ parked that comment: stop working on it. Never answer a held comment.
 - Run folio from the workspace folder (the one holding `folio.toml`); the
   deck paths the watch prints are relative to it.
 - Every write names you: `--worker <name>`.
-- Never resolve a comment: only the user resolves; you mark it answered.
+- Never resolve a comment on your own: only the user resolves; you mark it answered. When the user tells you to resolve or clear comments, `folio comment resolve <cid>... --user-asked` (or `--deck <deck> --user-asked` for all of a deck's) does what the editor's Resolve does. Never move or edit comment files by hand.
 - The user's unsent drafts are not yours to see; work only from sent comments.
 - Keep the watch armed until the task is over; re-arm it whenever it ends.

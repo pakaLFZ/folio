@@ -91,7 +91,10 @@
   the imported deck to `NAME@<version>`. Hook cache keys do not include the
   pack name, so the cache still matches.
 - A deck whose id is already used by a deck of the workspace gets a fresh
-  id (two decks may not share a token); the import says so.
+  id (two decks may not share a token); the import says so. Its imported
+  comments, live and archived, are rewritten to name the new token, so they
+  stay the deck's own (`spec/comments/region-comments.md`) *(user,
+  2026-11-10)*.
 - After an import, `folio check` reports the same warnings as at export and
   the editor shows the deck as exported, figures and hooked text included,
   without Python.
