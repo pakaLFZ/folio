@@ -1,9 +1,9 @@
 // Browser check for text boxes in the editor (spec/slides/drawing.md, "Text boxes in the editor" and
 // "Alignment help"), on its own workspace with one canvas slide on the built-in plain pack and one text box an
-// agent added with `folio text add`: the Text box tool opens its popover above it; the options set there (size,
+// agent added with `folio text add`: the Text box tool opens its toolbar in the top row; the options set there (size,
 // colour, background, border) go into the next box drawn; a box drawn 2 pt right of the agent's box's left edge
 // lands exactly on it; the caret is in the new box and Ctrl+S saves what was typed; with the box selected the
-// popover edits it; dragging its edge moves it; Escape then Delete removes its slot and its words. Every step is
+// toolbar edits it; dragging its edge moves it; Escape then Delete removes its slot and its words. Every step is
 // asserted on the slide file on disk.
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -44,31 +44,36 @@ async function drag(a, b) {
   await page.mouse.move(q[0], q[1], { steps: 6 });
   await page.mouse.up();
 }
-const popover = page.locator('[role="dialog"][aria-label="Text box options"]');
+const popover = page.locator('[role="toolbar"][aria-label="Text box options"]');
+const pickColor = async (button, swatch) => {
+  await popover.getByRole("button", { name: button, exact: true }).click();
+  await page.getByRole("button", { name: swatch, exact: true }).click();
+  await page.keyboard.press("Escape");
+};
 
 await page.getByRole("radio", { name: "Text box", exact: true }).click();
-check("the Text box tool opens its popover, headed Next text box", (await popover.count()) === 1 && (await popover.innerText()).startsWith("Next text box"), await popover.innerText().catch(() => "none"));
+check("the Text box tool opens its toolbar, headed Next text box", (await popover.count()) === 1 && (await popover.innerText()).startsWith("Next text box"), await popover.innerText().catch(() => "none"));
 await popover.getByLabel("Font size in pt").fill("20");
 await popover.getByLabel("Font size in pt").press("Enter");
-await popover.getByRole("button", { name: "Text colour: red", exact: true }).click();
-await popover.getByRole("button", { name: "Background: light", exact: true }).click();
-await popover.getByRole("button", { name: "Border: blue", exact: true }).click();
+await pickColor("Text colour", "Text colour: red");
+await pickColor("Fill", "Background: light");
+await pickColor("Border", "Border: blue");
 
 await drag([102, 250], [300, 320]);
 const made = await until(() => slots()["text:b"]);
 check("a box drawn 2 pt right of another's left edge snaps onto it", made?.box?.[0] === 100 && made.box[1] === 250, JSON.stringify(made?.box));
-check("the next box takes the popover's size, colour, background and border", made?.role === "body" && made.text?.size === 20 && made.text?.color === "red" && made.fill === "light" && made.border?.color === "blue" && made.padding === 4, JSON.stringify(made));
+check("the next box takes the toolbar's size, colour, background and border", made?.role === "body" && made.text?.size === 20 && made.text?.color === "red" && made.fill === "light" && made.border?.color === "blue" && made.padding === 4, JSON.stringify(made));
 const focused = await until(() => page.evaluate(() => document.activeElement?.closest("[data-slot]")?.getAttribute("data-slot")));
 check("the caret is in the new box", focused === "text:b", String(focused));
 await page.keyboard.type("Hello box");
 await page.keyboard.press("ControlOrMeta+s");
 const typed = await until(() => props()["text:b"] === "Hello box");
 check("what is typed is saved as the box's words", !!typed, JSON.stringify(props()["text:b"]));
-check("with the box selected the popover edits it", (await popover.getAttribute("data-text-options")) === "text:b", await popover.getAttribute("data-text-options"));
+check("with the box selected the toolbar edits it", (await popover.getAttribute("data-text-options")) === "text:b", await popover.getAttribute("data-text-options"));
 await popover.getByLabel("Font size in pt").fill("24");
 await popover.getByLabel("Font size in pt").press("Enter");
 const resized = await until(() => slots()["text:b"]?.text?.size === 24);
-check("the popover writes the selected box's font size", !!resized, JSON.stringify(slots()["text:b"]?.text));
+check("the toolbar writes the selected box's font size", !!resized, JSON.stringify(slots()["text:b"]?.text));
 
 await page.keyboard.press("Escape");
 await page.locator("main .folio-slide").click({ position: { x: 5, y: 5 } });

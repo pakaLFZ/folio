@@ -274,9 +274,12 @@
   .mode-pill {
     /* The rail toggle, the Home button and the Copy button (each --corner-hit wide), plus .corner-row's own 2px gaps between them and 2px padding on each side. */
     --rail-toggles-w: calc(var(--corner-hit) * 3 + 8px);
+    --mode-left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
     position: fixed;
     top: var(--corner-x);
-    left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
+    left: var(--mode-left);
+    /* The row ends one gutter short of the open panel, or of the shut panel's toggle; a toolbar too long for it scrolls inside itself. */
+    max-width: calc(100vw - var(--mode-left) - max(var(--scene-right, 0px), var(--corner-x) + var(--corner-hit)) - var(--gutter));
     height: var(--corner-btn);
     align-items: center;
     z-index: var(--z-panel);
@@ -351,7 +354,7 @@
   }
 
   .mode-pill[data-rail="open"] {
-    left: calc(var(--panel-inset) + var(--rail-w) + var(--gutter));
+    --mode-left: calc(var(--panel-inset) + var(--rail-w) + var(--gutter));
   }
 
   /*

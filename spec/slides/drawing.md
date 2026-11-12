@@ -25,6 +25,11 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   2026-10-13)*. Reading: a Text box tool beside the Shape tool draws an added
   text slot; its popover, pinned like the Shape tool's, sets font size,
   font ("type"), text colour, and the box's background and border.
+- On a screenshot of the text box popover: "make these a tool bar on the
+  top in same line as view and edit row and thus remove this popover"
+  *(user, 2026-11-12)*. Reading: the Text tool's options become one toolbar
+  in the top row right of the View/Edit switch; the popover is gone. The
+  Shape tool keeps its popover.
 - "for all element, there should be copy, paste, delete, cut for keybind
   and right click. this include all textblock figures, and table"
   *(user, 2026-10-13)*. Reading: every slot on a slide, of the template or
@@ -164,23 +169,34 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   `text:z`, then `text:aa`), with the popover's options, goes back to the
   Cursor, selects the box and puts the caret in it, so typing starts at once.
   The empty box shows its role's placeholder like any empty text slot.
-- **Its popover.** While the Text tool is on, or a text box is selected, a
-  popover stays pinned beside the Text tool, moved to a side that does not
-  cover the selected box, in the same material as the Shape tool's: font
-  size (pt), font (the families the pack ships in `fonts`
-  and those its roles name; folio draws only fonts a pack carries; "Role
-  font" leaves the role's), bold and italic, text colour (`ink`, the pack's
-  named colours, any hex; "Role" leaves the role's), alignment (left,
-  centre, right, justify), background (None, `ink`, pack colours, hex),
-  border: colour (None removes it), width (pt) and dash, and padding (pt);
-  setting a background or border on a box without padding gives it 4 pt. With nothing
-  selected it is headed "Next text box" and sets the next box drawn (kept
-  in the page); with a box selected it is headed "Text box a" and each change
-  is one write of the box's overrides. It closes on its X, on Escape and on
-  a click outside it and its button, as the Shape tool's does.
+- **Its toolbar.** "make these a tool bar on the top in same line as view
+  and edit row and thus remove this popover" *(user, 2026-11-12)*. While the
+  Text tool is on, or a text box or block is selected, in Edit, a toolbar
+  stands in the top row right after the View/Edit switch, one gutter from
+  it, in glass: what it edits ("Next text box", "Text box a", "Block a"),
+  Draft or Final, the block style (and a code block's language), font (the
+  families the pack ships in `fonts` and those its roles name; folio draws
+  only fonts a pack carries; "Role font" leaves the role's), font size (pt),
+  bold and italic, text colour, alignment (left, centre, right, justify),
+  fill, border and padding (pt), then an X. Text colour, fill and border are
+  each a button showing its colour as a bar under its icon; a click opens a
+  small card under it with the swatches (`ink`, the pack's named colours,
+  any hex; None for fill and border), and the border card also holds its
+  width (pt) and dash. Escape in a card closes the card only. Setting a
+  background or border on a box without padding gives it 4 pt. With nothing
+  selected it sets the next box drawn (kept in the page); with a box
+  selected each change is one write of the box's overrides. It closes on its
+  X, on Escape and on a click outside it and the Text tool, as the Shape
+  tool's popover does. The row ends one gutter short of the open panel (or
+  the shut panel's toggle); a toolbar longer than that scrolls sideways
+  inside itself: "make it horizontally scrollable in case screen is small"
+  *(user, 2026-11-12)*. A trackpad's sideways swipe or a touch drag scrolls
+  it, and so does a mouse wheel's vertical turn over it.
+  *Superseded 2026-11-12: the options were a popover pinned beside the Text
+  tool, moved to a side that did not cover the selected box.*
 - **Typing versus selecting.** A click inside the box puts the caret there:
   the box is typed into in place and is also the selected box, so its
-  popover and its frame with handles show. The box is moved by dragging its
+  toolbar and its frame with handles show. The box is moved by dragging its
   edge and resized by its eight handles; neither starts typing. As in
   PowerPoint, the frame is drawn exactly on the box outline and each handle's
   square is centred on its corner or edge, for every box (text box, text
@@ -355,6 +371,8 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
 - A tool options popover drawn as a `position:fixed` panel floating over the
   slide, or a docked drawer that reflows the slide: the popover stays in the
   toolbar, absolutely positioned beside its button (2026-10-28).
+- A popover for the Text tool's options (2026-11-12): they are the top-row
+  toolbar.
 - A right-click that opens the element menu at the end of a right drag:
   a right drag pans.
 - Delete on a template slot removing the slot itself: the slot belongs to

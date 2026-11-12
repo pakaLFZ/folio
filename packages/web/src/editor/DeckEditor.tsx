@@ -9,6 +9,7 @@ import { subscribe, onStatus } from "../stream/client";
 import { installPackFonts } from "../slide/fonts";
 import { Notice } from "../ui/notice";
 import { ModePill, RailToggles, useRailOpen } from "./chrome";
+import { TextBar } from "./TextTools";
 import { DeckStore, modeFromUrl, useDeck } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab } from "./Panel";
 import { PANE_INSET, WIDE_MIN, usePaneWidths } from "./paneWidths";
@@ -118,8 +119,8 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles store={store} open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
-      <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} />
       <div className="contents" style={sceneInsetVars(inset)}>
+        <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} tools={<TextBar store={store} state={state} pack={pack} />} />
         {ext.chrome}
         <Notice notice={state.notice} />
       </div>

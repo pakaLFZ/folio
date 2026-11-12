@@ -1,5 +1,5 @@
 /**
- * Draft or Final, at the top of the Shape and Text box popovers. What the user
+ * Draft or Final, at the top of the Shape popover and at the start of the Text toolbar. What the user
  * draws is a draft by default: a sketch of intent for an agent, shown in Edit
  * only (spec/slides/drafts.md). The toggle marks the selected item final, or
  * makes the next one final from the start.
@@ -25,11 +25,11 @@ export function draftOps(spec: SlideSpec, name: string, draft: boolean): PatchOp
 }
 
 /** The toggle. */
-export function DraftToggle({ draft, onChange }: { draft: boolean; onChange: (draft: boolean) => void }) {
+export function DraftToggle({ draft, onChange, className = "w-full" }: { draft: boolean; onChange: (draft: boolean) => void; className?: string }) {
   return (
     <Segmented<Status>
       label="Draft or final"
-      className="w-full"
+      className={className}
       value={draft ? "draft" : "final"}
       onChange={(v) => onChange(v === "draft")}
       options={[
@@ -44,9 +44,9 @@ export function DraftToggle({ draft, onChange }: { draft: boolean; onChange: (dr
  * The toggle for a popover: the selected item's status, written at once, or,
  * with no `name`, the status the next item is drawn with.
  */
-export function ItemDraftToggle({ store, state, name }: { store: DeckStore; state: DeckState; name?: string }) {
+export function ItemDraftToggle({ store, state, name, className }: { store: DeckStore; state: DeckState; name?: string; className?: string }) {
   const id = state.current;
   const spec = id ? state.slides[id]?.spec : null;
-  if (name && id && spec) return <DraftToggle draft={isDraft(propsOf(spec), name)} onChange={(draft) => void writeShape(store, id, name, (now) => draftOps(now, name, draft))} />;
-  return <DraftToggle draft={!state.nextFinal} onChange={(draft) => store.set((s) => ({ ...s, nextFinal: !draft }))} />;
+  if (name && id && spec) return <DraftToggle className={className} draft={isDraft(propsOf(spec), name)} onChange={(draft) => void writeShape(store, id, name, (now) => draftOps(now, name, draft))} />;
+  return <DraftToggle className={className} draft={!state.nextFinal} onChange={(draft) => store.set((s) => ({ ...s, nextFinal: !draft }))} />;
 }

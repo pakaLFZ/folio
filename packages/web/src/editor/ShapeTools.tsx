@@ -164,6 +164,7 @@ function onShapeKey(store: DeckStore, e: KeyboardEvent): boolean {
   if (typingIn(e.target) && !(e.key === "Escape" && escapesPopover(e.target))) return false;
   if (e.key === "Escape") {
     if (!selectedItem(s) && !s.shapeTool && !s.textTool) return false;
+    if (e.target instanceof Element && e.target.closest("[data-color-card]")) return false;
     if (escapesPopover(e.target)) (e.target as HTMLElement).blur();
     closeToolPopover(store);
     return true;

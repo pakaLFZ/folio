@@ -13,6 +13,13 @@ import { Tip } from "../ui/tooltip";
 const INK_SWATCH = "#111111";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
+/** The paint a written colour shows: `ink`, a pack name or a hex as its hex; none or the style's own as undefined. */
+export function colorFill(value: string | null | undefined, palette: Record<string, string>): string | undefined {
+  if (!value) return undefined;
+  if (value === INK) return INK_SWATCH;
+  return HEX.test(value) ? value : palette[value];
+}
+
 /** One square swatch; pressed when it is the shape's colour. */
 function Swatch({ name, fill, pressed, onPick, label }: { name: string; fill: string; pressed: boolean; onPick: () => void; label: string }) {
   return (

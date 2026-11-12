@@ -53,7 +53,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
     overlay: pack ? <Sketch model={comments} state={state} pack={pack} /> : null,
     chrome: (
       <>
-        <CommentToolbar model={comments} state={state} shape={pack ? { active: !!state.shapeTool || !!state.textTool, drop: () => dropShapeTool(store), button: <><ShapeToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /><TextToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /></> } : undefined} />
+        <CommentToolbar model={comments} state={state} shape={pack ? { active: !!state.shapeTool || !!state.textTool, drop: () => dropShapeTool(store), button: <><ShapeToolButton store={store} state={state} pack={pack} onPick={() => comments.setTool("cursor")} /><TextToolButton store={store} state={state} onPick={() => comments.setTool("cursor")} /></> } : undefined} />
         {pack ? <CommentBubble model={comments} state={state} pack={pack} /> : null}
       </>
     ),
