@@ -203,6 +203,7 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
     else if (t && typeof value === "string") textShape(c, name, slot.hook ? rendered?.text ?? value : value, box, t.style, bg.ink, slot.fill, slot.border, slot.padding ?? 0, ph, slot.link);
     else if (slot.role === "table" && tableShape(c, name, value, box, slot, bg.ink, rendered?.table)) continue;
     else if (slot.role === "shape" && shapeShape(c, name, value, { ...slot, box }, bg.ink)) continue;
+    else if (slot.role === "figure" && slot.fit === "fill" && typeof value === "string" && imageShape(c, name, value, box, slot.link)) continue;
     else if (slot.role === "figure" && rendered?.png) { imageBytes(c, name, rendered.png, ".png", box, undefined, slot.link); if (typeof value !== "string" || value.toLowerCase().endsWith(".svg")) c.approximations.push({ slide: slide.id, slot: name, reason: "rendered figure" }); }
     else if (slot.role === "figure" && typeof value === "string" && imageShape(c, name, value, box, slot.link)) continue;
     else if (rendered?.png) { imageBytes(c, name, rendered.png, ".png", box, undefined, slot.link); c.approximations.push({ slide: slide.id, slot: name, reason: "rendered picture" }); }

@@ -159,6 +159,7 @@ function slotProblems(pack: Pack, layoutName: string, layout: Layout, merged: Re
     const role = merged?.slots[name]?.role ?? layout.slots[name]?.role;
     if (!role) continue;
     if (over.text && !isTextRole(role) && role !== "shape" && role !== "block") out.push({ path: ["slots", name, "text"], message: `only a text, shape or block slot takes text style fields; slot ${name} is a ${role}` });
+    if (over.fit !== undefined && role !== "figure") out.push({ path: ["slots", name, "fit"], message: `only a figure slot takes fit; slot ${name} is a ${role}` });
     if (over.table && role !== "table") out.push({ path: ["slots", name, "table"], message: `only a table slot takes table style fields; slot ${name} is a ${role}` });
     if (over.block && role !== "block") out.push({ path: ["slots", name, "block"], message: `only a block slot takes block style fields; slot ${name} is a ${role}` });
     else if (over.block && merged?.slots[name]) out.push(...blockRefinementProblems(pack, merged.slots[name]).map((p) => ({ path: ["slots", name, "block", ...p.path], message: p.message })));

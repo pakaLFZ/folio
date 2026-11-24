@@ -15,9 +15,18 @@ import { textBoxesOf } from "./textBoxModel";
 /** Where a slot that flows below another is drawn now, or null to use its declared box. */
 export type FlowedBox = (name: string) => Box | null;
 
+/** A figure's image width over height as drawn now, or null when unknown. */
+export type ImageRatio = (name: string) => number | null;
+
 const tree = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const overrideOf = (spec: SlideSpec, name: string) => tree(tree(tree(propsOf(spec).overrides).slots)[name]);
 const noFlow: FlowedBox = () => null;
+const noRatio: ImageRatio = () => null;
+
+/** A figure slot holding a plain image (a path, not a hook call): one the editor resizes as a PowerPoint picture. */
+function pictureOf(slot: { role: string; fit?: string }, value: unknown, ratio: number | null): Shape["picture"] {
+  return slot.role === "figure" && typeof value === "string" && value ? { fill: slot.fit === "fill", ratio } : undefined;
+}
 
 /** The shapes, text boxes and blocks a slide added: moved by their own rules (a shape by its body, a text by its edge). Ordered by the renderer's own paint order (the overrides slot key order), so the top item the user sees is the one a click selects. */
 export function addedItems(props: Record<string, unknown>): Shape[] {
@@ -41,8 +50,9 @@ function baseSlot(pack: Pack, spec: SlideSpec, name: string) {
  * blocks, so these lie on top for the pointer as they do on the slide.
  *
  * @param flowed - the drawn box of a slot placed `below` another.
+ * @param ratioOf - a figure's image ratio, for a picture's first corner resize.
  */
-export function allItems(pack: Pack, spec: SlideSpec, flowed: FlowedBox = noFlow): Shape[] {
+export function allItems(pack: Pack, spec: SlideSpec, flowed: FlowedBox = noFlow, ratioOf: ImageRatio = noRatio): Shape[] {
   const root = spec.elements[spec.root];
   const layout = root ? slideLayout(pack, root.type, root.props) : undefined;
   const added = addedItems(propsOf(spec));
@@ -53,6 +63,7 @@ export function allItems(pack: Pack, spec: SlideSpec, flowed: FlowedBox = noFlow
     box: (slot.below ? flowed(name) : null) ?? slot.box,
     content: { kind: "rect" },
     text: isTextRole(slot.role as Role) || slot.role === "block",
+    picture: pictureOf(slot, root?.props[name], slot.role === "figure" ? ratioOf(name) : null),
   }));
   return [...boxes, ...added];
 }
@@ -64,11 +75,33 @@ export const drawnBox: FlowedBox = (name) => {
   return pt.length === 4 && pt.every(Number.isFinite) ? (pt as Box) : null;
 };
 
-/** The ops that store a box where a drag or nudge left it. */
+/** The image width over height of a figure drawn on the slide in view, from its loaded image; null when it is not drawn. */
+export const drawnRatio: ImageRatio = (name) => {
+  const img = typeof document === "undefined" ? null : (document.querySelector(`main [data-slot="${CSS.escape(name)}"] img`) as HTMLImageElement | null);
+  return img?.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : null;
+};
+
+/** The ops that store a box where a drag or nudge left it; a resized picture also gets `fit: "fill"`. */
 export function boxOps(pack: Pack, spec: SlideSpec, shape: Shape): PatchOp[] {
-  if (!baseSlot(pack, spec, shape.name)?.below) return placeOps(spec, shape);
-  const placed = setOverride(propsOf(spec).overrides, `slots.${shape.name}.box`, shape.box);
-  return overridesPatch(spec, setOverride(placed, `slots.${shape.name}.below`, null));
+  const below = !!baseSlot(pack, spec, shape.name)?.below;
+  if (!below && !shape.fill) return placeOps(spec, shape);
+  let overrides = setOverride(propsOf(spec).overrides, `slots.${shape.name}.box`, shape.box);
+  if (below) overrides = setOverride(overrides, `slots.${shape.name}.below`, null);
+  if (shape.fill) overrides = setOverride(overrides, `slots.${shape.name}.fit`, "fill");
+  return overridesPatch(spec, overrides);
+}
+
+/**
+ * Reset a stretched picture's aspect ratio: its left, top and width kept, its
+ * height set from the image's own ratio (spec/slides/images.md).
+ *
+ * @returns the ops, or none when the slot is not on the slide.
+ */
+export function resetRatioOps(pack: Pack, spec: SlideSpec, name: string, ratio: number, flowed: FlowedBox = noFlow): PatchOp[] {
+  const item = allItems(pack, spec, flowed).find((s) => s.name === name);
+  if (!item || !(ratio > 0)) return [];
+  const [x, y, w] = item.box;
+  return boxOps(pack, spec, { ...item, box: [x, y, w, Math.round((w / ratio) * 10) / 10] });
 }
 
 /** Whether a slot of the layout has a box this slide moved: what "Reset position and size" undoes. */

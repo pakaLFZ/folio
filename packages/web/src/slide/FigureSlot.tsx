@@ -36,7 +36,7 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
       style={{ left: `${x}pt`, top: `${y}pt`, width: `${w}pt`, height: `${Math.max(0, h)}pt`, overflow: figure.box ? "hidden" : undefined, outline: chrome && (selected || danger) ? `1px solid ${danger ? "var(--color-danger)" : "rgb(0 0 0 / 0.35)"}` : undefined, outlineOffset: -1 }}
     >
       {figure.url ? (
-        <img src={figure.url} alt="" draggable={false} loading={imageLoading(env.mode)} decoding="async" data-drawn-for={figure.box ? `${figure.box.w}x${figure.box.h}` : undefined} style={{ ...pictureSize(figure), opacity: figure.state === "drawing" ? 0.55 : 1 }} />
+        <img src={figure.url} alt="" draggable={false} loading={imageLoading(env.mode)} decoding="async" data-drawn-for={figure.box ? `${figure.box.w}x${figure.box.h}` : undefined} style={{ ...pictureSize(figure, slot.fit), opacity: figure.state === "drawing" ? 0.55 : 1 }} />
       ) : chrome || env.mode === "thumb" ? (
         <EmptyFigure name={name} slot={slot} size={chrome} />
       ) : null}
@@ -48,10 +48,12 @@ export function FigureSlot({ name, slot, value, box }: { name: string; slot: Slo
 /**
  * The size a picture is drawn at: a hook figure at the box it was made for
  * (top left, clipped by the slot while a redraw for a new box runs), a plain
- * image fitted to the slot.
+ * image fitted to the slot, or stretched to it with `fit: "fill"`
+ * (spec/slides/images.md).
  */
-function pictureSize(figure: FigureState): CSSProperties {
-  return figure.box ? { width: `${figure.box.w}pt`, height: `${figure.box.h}pt`, display: "block" } : { width: "100%", height: "100%", objectFit: "contain" };
+function pictureSize(figure: FigureState, fit: Slot["fit"]): CSSProperties {
+  if (figure.box) return { width: `${figure.box.w}pt`, height: `${figure.box.h}pt`, display: "block" };
+  return { width: "100%", height: "100%", objectFit: fit === "fill" ? "fill" : "contain", display: fit === "fill" ? "block" : undefined };
 }
 
 /** Whether a slot's hook state is drawn as a problem. */

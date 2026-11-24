@@ -32,6 +32,10 @@ export interface Shape {
   content: ShapeContent;
   /** A text box: moved and resized like a rectangle, its words and look kept apart. */
   text?: boolean;
+  /** A figure holding a plain image (spec/slides/images.md): whether it is drawn stretched (`fit: "fill"`), and the image's width over height when known. */
+  picture?: { fill: boolean; ratio: number | null };
+  /** Set by a resize of a picture: the write also stores `fit: "fill"`. */
+  fill?: boolean;
 }
 
 /** The fields each kind takes besides `kind`, as the shape schema allows them (core `shapes.ts`). */
@@ -160,9 +164,10 @@ function scaledEnds(shape: Shape, box: Box): ShapeContent {
 /**
  * The shape with one handle dragged to `p`; the opposite edges stay put.
  *
- * @param keepRatio - Shift: a corner handle keeps the box's proportions.
+ * @param keepRatio - a corner handle keeps a width-to-height ratio (Shift for shapes, no Shift for pictures).
+ * @param ratio - the ratio kept: the box's own by default.
  */
-export function resized(shape: Shape, handle: Handle, p: Pt, keepRatio: boolean): Shape {
+export function resized(shape: Shape, handle: Handle, p: Pt, keepRatio: boolean, ratio = shape.box[2] / shape.box[3]): Shape {
   const [x, y, w, h] = shape.box;
   let [left, top, right, bottom] = [x, y, x + w, y + h];
   if (handle.includes("w")) left = p[0];
@@ -170,11 +175,12 @@ export function resized(shape: Shape, handle: Handle, p: Pt, keepRatio: boolean)
   if (handle.includes("n")) top = p[1];
   if (handle.includes("s")) bottom = p[1];
   if (keepRatio && handle.length === 2) {
-    const scale = Math.max(Math.abs(right - left) / w, Math.abs(bottom - top) / h);
-    if (handle.includes("w")) left = right - Math.sign(right - left || 1) * w * scale;
-    else right = left + Math.sign(right - left || 1) * w * scale;
-    if (handle.includes("n")) top = bottom - Math.sign(bottom - top || 1) * h * scale;
-    else bottom = top + Math.sign(bottom - top || 1) * h * scale;
+    const width = Math.max(Math.abs(right - left), Math.abs(bottom - top) * ratio);
+    const height = width / ratio;
+    if (handle.includes("w")) left = right - Math.sign(right - left || 1) * width;
+    else right = left + Math.sign(right - left || 1) * width;
+    if (handle.includes("n")) top = bottom - Math.sign(bottom - top || 1) * height;
+    else bottom = top + Math.sign(bottom - top || 1) * height;
   }
   const box = spanBox([left, top], [right, bottom]);
   return { ...shape, box, content: scaledEnds(shape, box) };

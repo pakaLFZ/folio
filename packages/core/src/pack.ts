@@ -154,6 +154,7 @@ export const slotSchema = z.object(
     tableStyle: z.string().nullable().default(null).describe("Table slots: the name of one of the pack's `tables` styles."),
     below: belowSchema.nullable().default(null),
     link: linkSchema,
+    fit: z.enum(["contain", "fill"]).optional().describe('Figure slots: "fill" stretches a plain image to exactly the box, as a deformed PowerPoint picture; "contain" (the default) draws it whole inside the box.'),
     ...boxStyleFields,
     draft: z.boolean().default(false).describe("Added slots only: the user drew this in the editor as a sketch of intent; it shows in Edit only, and folio check asks an agent to draw the real element (FOLIO-DRF-001)."),
   },

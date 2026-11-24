@@ -21,7 +21,7 @@ import { applyDrag, drawn, preview, type Drag, type SnapContext } from "./shapeD
 import { EdgeBand, ElementFrame, Guides, HitArea, Outline, Selection } from "./shapeMarks";
 import { fitted, insertOps, nextShapeName, propsOf, type Pt, type Shape } from "./shapeModel";
 import { editText } from "./ShapeTools";
-import { allItems, boxOps, drawnBox } from "./slotBoxes";
+import { allItems, boxOps, drawnBox, drawnRatio } from "./slotBoxes";
 import { writeBox, writeShape } from "./shapeWrites";
 import { clearPreview, showPreview } from "./boxPreview";
 import { SNAP_PX, snapTargets } from "./snap";
@@ -79,7 +79,7 @@ function finish(store: DeckStore, pack: Pack, id: string, drag: Drag, ctx: SnapC
   if (drag.kind === "draw") return finishDraw(store, pack, id, drag, ctx), Promise.resolve();
   if (drag.kind === "move" && Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]) < 0.5) return Promise.resolve();
   return writeBox(store, id, drag.name, (now) => {
-    const item = allItems(pack, now, drawnBox).find((s) => s.name === drag.name);
+    const item = allItems(pack, now, drawnBox, drawnRatio).find((s) => s.name === drag.name);
     return item ? boxOps(pack, now, applyDrag(drag, item, ctx).shape) : [];
   });
 }
@@ -188,7 +188,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   const svg = useRef<SVGSVGElement>(null);
   const id = state.current;
   const spec = id ? state.slides[id]?.spec : null;
-  const items = useMemo(() => (spec ? allItems(env.pack, spec, drawnBox) : []), [env.pack, spec]);
+  const items = useMemo(() => (spec ? allItems(env.pack, spec, drawnBox, drawnRatio) : []), [env.pack, spec]);
   const boxes = useSlotBoxes(env.pack, state);
   const fallbackUnit = 1 / ((env.scale ?? 1) * PX_PER_PT);
   const [unit, setUnit] = useState(fallbackUnit);

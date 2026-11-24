@@ -55,6 +55,6 @@ export function imageFigureOps(pack: Pack, spec: SlideSpec, path: string, size: 
   const root = spec.elements[spec.root]!;
   const added = Object.keys(((root.props.overrides as { slots?: object } | undefined)?.slots ?? {}) as object);
   const name = nextElementName("fig", [...added, ...Object.keys(root.props), ...Object.keys(pack.layouts[root.type]?.slots ?? {})]);
-  const slot = { role: "figure", box: imageBox(pack.canvas, size, at) };
+  const slot = { role: "figure", box: imageBox(pack.canvas, size, at), fit: "fill" };
   return { name, ops: [...overridesPatch(spec, setOverride(root.props.overrides, `slots.${name}`, slot)), setSlotOp(spec, name, path)] };
 }

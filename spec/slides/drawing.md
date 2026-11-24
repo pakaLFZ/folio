@@ -243,7 +243,12 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   (the move cursor): a click selects, a drag moves.
 - **Moving and resizing.** Dragging the frame moves the box; a corner handle
   resizes both sides it touches, a side handle one; Shift on a corner keeps
-  the proportions. Snapping and guides as above; Alt turns snapping off
+  the proportions. A picture (a figure holding a plain image) is the
+  exception, as in PowerPoint: "make it like ppt, which menas I can deform
+  pic", "but like the 2 edge (not side) points keeps width height ratio"
+  *(user, 2026-11-24)*: its corner handles keep the ratio, Shift deforms,
+  side handles deform, and the resize writes `fit: "fill"` so the image
+  stretches with its box (`images.md`). Snapping and guides as above; Alt turns snapping off
   (shapes have no from-the-centre resize, so neither do slots). With the box
   selected and no caret, the arrow keys nudge it 1 pt, Shift+arrow 10 pt.
   The font size never changes: the text reflows in the new box, and the line

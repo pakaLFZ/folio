@@ -13,6 +13,14 @@ element copy, cut, paste and delete, as it nears 500 lines.
   copied elements and slides. The editor now takes an image from the system
   clipboard or from a dropped file and puts it on the slide as a figure.
 
+- "make it like ppt, which menas I can deform pic" *(user, 2026-11-24)*,
+  asked after learning a picture could not be deformed (a plain image was
+  always drawn whole inside its box, `object-fit: contain`), then "but like
+  the 2 edge (not side) points keeps width height ratio" *(user,
+  2026-11-24)*. Reading: as in PowerPoint, a picture is stretched to its box;
+  a side handle (an edge's midpoint) deforms it, a corner handle keeps its
+  width-to-height ratio, and Shift on a corner deforms freely.
+
 ## Behaviour
 
 - **Paste.** In Edit, with focus outside a text slot, an input, a menu or a
@@ -75,7 +83,48 @@ element copy, cut, paste and delete, as it nears 500 lines.
   (too large, not an image, the deck gone) is shown as an error notice and
   nothing is written.
 
+### Deforming a picture (PowerPoint)
+
+- **`fit`.** A figure slot may carry `"fit": "fill"` (in the pack or as
+  a slide override, `overrides.slots.fig:a.fit`): its plain image is drawn
+  stretched to exactly the slot's box, so its width-to-height ratio is the
+  box's. Without it (or with `"contain"`) the image is drawn whole inside
+  the box as before, so every existing deck looks as it did. `fit` on a
+  slot of another role is refused by name. A hook's figure (drawn at its
+  box) ignores it.
+- **Every output** draws it the same way: Edit, View, present, rail
+  thumbnails, `folio shot`, PDF (one renderer), and the PowerPoint
+  export, where a PNG, JPEG or GIF with `fit: "fill"` is the original
+  picture stretched to the box (`<a:stretch><a:fillRect/>`), not a
+  screenshot.
+- **Resizing in the editor.** Dragging a handle of a figure whose content is
+  a plain image (not a hook) writes its box and `fit: "fill"` in one write
+  (one undo step):
+  - a side handle (the midpoint of an edge) deforms it: only that side
+    moves;
+  - a corner handle keeps the width-to-height ratio: the box's own ratio
+    once the slot is `fill`; for a slot still `contain`, the image's own
+    ratio, so the first resize turns the frame into the picture's shape and
+    never distorts it;
+  - Shift with a corner drag deforms freely (the reverse of shapes and text
+    boxes, where Shift keeps the ratio, as in PowerPoint).
+- **Pasted and dropped images** are created with `fit: "fill"`; their box
+  already has the image's ratio, so nothing looks different until a side
+  handle deforms them. Replacing the picture of a selected figure keeps that
+  slot's `fit` and box.
+- **Reset aspect ratio.** The element menu of a figure with `fit: "fill"`
+  has a row "Reset aspect ratio": one write that keeps the box's left, top
+  and width and sets its height to the image's own ratio (PowerPoint's
+  Reset Picture & Size). Nothing is added to the Slide tab.
+
 ## Never
+
+- Changing how an existing figure is drawn without the user touching it:
+  `fit` defaults to `contain`, and only a handle drag, a paste or a drop
+  writes `fill`.
+- Distorting a picture on its first corner resize: a `contain` slot keeps
+  the image's ratio.
+- A "lock aspect ratio" or "Reset aspect ratio" control in the Slide tab.
 
 - Embedding the image in the slide JSON (a data URL): a slide holds the
   path, the deck folder holds the file.
@@ -101,6 +150,12 @@ trace), `packages/server/src/hooks/figurefiles.ts`,
 `packages/cli/src/boxcmd.ts` (`folio trace` lines),
 `packages/web/src/editor/imageFigure.ts` (the box and the patch, pure),
 `elementGeometry.ts` (the element and the pt under a pointer),
+`packages/core/src/pack.ts` (`fit`), `overrides.ts` (refused off
+figures), `packages/web/src/slide/FigureSlot.tsx` (drawn stretched),
+`slotBoxes.ts` (picture items, `fit` written with the box, reset ratio),
+`shapeModel.ts` (`resized` with a ratio), `shapeDrag.ts` (corner
+keeps, Shift deforms), `packages/server/src/pptx/deck.ts` (stretched
+picture),
 `packages/web/src/editor/imagePaste.ts` (paste and drop listeners, the
 upload), `elementCommands.ts`, `slideKeys.ts`, `ElementMenu.tsx`.
 
@@ -116,7 +171,13 @@ pasted onto a selected figure replaces it; a file dropped onto a figure
 replaces it and one dropped elsewhere lands at the drop point; Ctrl+V in a
 text slot adds no figure; after a shape is copied Ctrl+V pastes the shape;
 `folio check` gives no FIG-002 or FIG-005; `folio trace` says "pasted by
-user"; bytes that are not an image are refused with 415).
+user"; bytes that are not an image are refused with 415),
+`packages/web/test/pictureResize.test.ts` (side handle deforms, corner
+keeps the box's or image's ratio, Shift deforms, only plain-image figures
+are pictures, fit written with the box and not by a move, reset ratio, a
+pasted image stretched, fit refused off figures), `e2e/image-resize.mjs` (side
+deform, corner keep, Shift corner deform, Reset aspect ratio, the picture's
+drawn size on the slide, a stretched picture in the PPTX and its PDF page).
 
 ## Status
 

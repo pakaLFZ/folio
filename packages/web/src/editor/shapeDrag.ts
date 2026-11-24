@@ -47,6 +47,19 @@ function handleDragged(shape: Shape, drag: Extract<Drag, { kind: "resize" }>): P
   return [hx + drag.b[0] - drag.a[0], hy + drag.b[1] - drag.a[1]];
 }
 
+/**
+ * A resize: Shift keeps a shape's ratio on a corner; a picture is the
+ * reverse, as in PowerPoint (a corner keeps its ratio, Shift deforms), keeps
+ * the image's own ratio while it is still drawn whole, and is stretched from
+ * then on (spec/slides/images.md).
+ */
+export function resizedBox(shape: Shape, handle: Handle, p: Pt, shift: boolean): Shape {
+  const pic = shape.picture;
+  if (!pic) return resized(shape, handle, p, shift);
+  const ratio = !pic.fill && pic.ratio ? pic.ratio : undefined;
+  return { ...resized(shape, handle, p, !shift, ratio), fill: true };
+}
+
 /** A new shape or text box from a draw drag, its corners snapped. */
 export function drawn(drag: Extract<Drag, { kind: "draw" }>, ctx: SnapContext): { box: Shape["box"]; content: ShapeContent; guides: Guide[] } | null {
   const a = point(drag.a, drag.free, ctx);
@@ -69,7 +82,7 @@ export function applyDrag(drag: Exclude<Drag, { kind: "draw" }>, shape: Shape, c
   }
   if (drag.kind === "resize") {
     const p = point(handleDragged(shape, drag), drag.free, ctx, handleAxes(drag.handle));
-    return { shape: resized(shape, drag.handle, p.p, drag.shift), guides: p.guides };
+    return { shape: resizedBox(shape, drag.handle, p.p, drag.shift), guides: p.guides };
   }
   const p = drag.shift ? { p: drag.b, guides: NONE } : point(drag.b, drag.free, ctx);
   return { shape: endDragged(shape, drag.end, p.p, drag.shift), guides: p.guides };
