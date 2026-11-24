@@ -29,8 +29,16 @@ export async function boxCommand(args: string[]): Promise<number> {
   return 0;
 }
 
-/** What `folio trace` says of a figure a script saved with `folio_hook.save_traced`. */
+/** What `folio trace` says of an image pasted or dropped in the editor: no regenerate line, nothing can draw it again. */
+function pastedLines(f: FigureFileTrace, pasted: NonNullable<FigureFileTrace["pasted"]>): string[] {
+  const lines = [`file: ${f.path} (pasted by ${pasted.by} in the editor at ${pasted.at}${pasted.name ? ` (from ${pasted.name})` : ""})`, `sha256: ${f.sha256 ?? "(missing)"}${f.matches ? ": the image pasted" : ""}`];
+  if (f.problem) lines.push(`problem: ${f.problem}`);
+  return lines;
+}
+
+/** What `folio trace` says of a figure a script saved with `folio_hook.save_traced`, or one pasted in the editor. */
 export function figureLines(f: FigureFileTrace): string[] {
+  if (f.pasted) return pastedLines(f, f.pasted);
   const lines = [`file: ${f.path} (saved by a script with its trace file)`, `sha256: ${f.sha256 ?? "(missing)"}${f.matches ? ": the image save_traced wrote" : ""}`];
   if (f.problem) lines.push(`problem: ${f.problem}`);
   if (f.box) lines.push(`drawn at ${f.box.w} x ${f.box.h} pt, ${f.dpi} dpi${f.boxNow ? `; the slot's box is now ${f.boxNow.w} x ${f.boxNow.h} pt` : ""}`);

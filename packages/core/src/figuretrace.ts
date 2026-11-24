@@ -22,7 +22,25 @@ export const figureFileTraceSchema = z.strictObject({
   source: tableSourceSchema,
   output: z.strictObject({ sha256: SHA256, bytes: z.number().int().nonnegative() }),
 });
-export type FigureFileRecord = z.infer<typeof figureFileTraceSchema>;
+export type ScriptFigureRecord = z.infer<typeof figureFileTraceSchema>;
+
+/** The trace file of an image the user pasted or dropped in the editor (spec/slides/images.md). */
+export const pastedFigureTraceSchema = z.strictObject({
+  trace: z.literal(1),
+  kind: z.literal("pasted"),
+  file: z.string().min(1),
+  name: z.string(),
+  type: z.string().min(1),
+  by: z.string().min(1),
+  at: z.string().min(1),
+  output: z.strictObject({ sha256: SHA256, bytes: z.number().int().nonnegative() }),
+});
+export type PastedFigureRecord = z.infer<typeof pastedFigureTraceSchema>;
+
+/** Either trace file that can sit beside an image. */
+export type FigureFileRecord = ScriptFigureRecord | PastedFigureRecord;
+
+const traceFileSchema = z.discriminatedUnion("kind", [figureFileTraceSchema, pastedFigureTraceSchema]);
 
 /** A box more than this many pt off the one a figure was drawn at needs a redraw. */
 export const BOX_TOLERANCE_PT = 0.5;
@@ -38,14 +56,15 @@ export function figureTraceName(image: string): string {
  * @returns the record, or the first problem with its path.
  */
 export function readFigureTrace(json: unknown): { ok: true; record: FigureFileRecord } | { ok: false; reason: string } {
-  const parsed = figureFileTraceSchema.safeParse(json);
+  const kind = json && typeof json === "object" ? (json as { kind?: unknown }).kind : undefined;
+  const parsed = (kind === "pasted" ? pastedFigureTraceSchema : kind === "figure-file" ? figureFileTraceSchema : traceFileSchema).safeParse(json);
   if (parsed.success) return { ok: true, record: parsed.data };
   const issue = parsed.error.issues[0];
   return { ok: false, reason: `${issue?.path.map(String).join(".") || "(root)"}: ${issue?.message ?? "invalid"}` };
 }
 
 /** The line that draws the figure again: the recorded command, run where it was run. */
-export function redrawLine(record: FigureFileRecord): string {
+export function redrawLine(record: ScriptFigureRecord): string {
   return `cd ${shellWord(record.cwd)} && ${record.source.command ?? `folio py ${shellWord(record.source.script)}`}`;
 }
 

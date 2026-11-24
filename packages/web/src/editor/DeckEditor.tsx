@@ -19,6 +19,7 @@ import { NO_SELECTION } from "./railSelection";
 import { Scene } from "./Scene";
 import { ShapeLayer } from "./ShapeLayer";
 import { useElementKeys } from "./elementCommands";
+import { useImagePaste } from "./imagePaste";
 import { ElementMenu } from "./ElementMenu";
 import { useShapeKeys } from "./ShapeTools";
 import { useSlideKeys } from "./slideKeys";
@@ -154,6 +155,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   useSlideKeys(store);
   useShapeKeys(store);
   useElementKeys(store);
+  useImagePaste(store);
   useViewingReport(store);
   return fontsReady;
 }

@@ -6,7 +6,9 @@
  * it; text is also put on the system clipboard as plain text. Keys act only
  * when no text is being typed into, focus is not in the rail, and an element
  * is selected (Ctrl+V also with nothing selected, when an element was the
- * last thing copied).
+ * last thing copied). Every copy also writes the system clipboard, so an image
+ * there is newer than it; Ctrl+V waits for its paste event, and one carrying
+ * an image pastes the image instead (spec/slides/images.md).
  */
 import { isTextRole, plainText, slideLayout, type Pack, type Role } from "@folio/core";
 import { useEffect } from "react";
@@ -15,6 +17,7 @@ import type { DeckState, DeckStore } from "./deckState";
 import { copyElement, pasteOps, removeOps, type ElementClip } from "./elementClip";
 import type { Pt } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
+import { clipboardImage, putImages, selectedFigure, unlessImagePasted } from "./imagePaste";
 
 const CLIP_KEY = "folio.element-clip";
 const LAST_KEY = "folio.last-copied";
@@ -62,7 +65,8 @@ export function copySelected(store: DeckStore, name = selectedElement(store.get(
     return false;
   }
   markCopied("element");
-  if (isTextRole(clip.role as Role) && typeof clip.content === "string") void navigator.clipboard?.writeText(plainText(clip.content)).catch(() => {});
+  const text = isTextRole(clip.role as Role) && typeof clip.content === "string" ? plainText(clip.content) : JSON.stringify({ folio: "element", name: clip.name, role: clip.role, content: clip.content });
+  void navigator.clipboard?.writeText(text).catch(() => {});
   store.notify(`Copied ${name}`);
   return true;
 }
@@ -94,6 +98,18 @@ export function pasteElement(store: DeckStore, at: Pt | null = null): void {
   store.set((x) => ({ ...x, selectedSlot: name }));
 }
 
+/**
+ * The element menu's Paste: an image on the system clipboard is put at the
+ * menu's point (onto the figure it was opened on); otherwise the element copy.
+ */
+export async function pasteFromMenu(store: DeckStore, name: string | null, at: Pt | null): Promise<void> {
+  const image = await clipboardImage();
+  const onto = name && selectedFigure(store.get()) === name ? name : null;
+  if (image) return putImages(store, [image], onto, onto ? null : at);
+  if (elementClip()) return pasteElement(store, name ? null : at);
+  store.notify("Nothing to paste: copy an element or an image first", "error");
+}
+
 /** Whether a key press belongs to text entry, a menu, a dialog or the rail. */
 function elsewhere(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -101,7 +117,7 @@ function elsewhere(target: EventTarget | null): boolean {
 }
 
 /** Handle one key for elements; returns whether it was taken. */
-function onElementKey(store: DeckStore, e: KeyboardEvent): boolean {
+function onElementKey(store: DeckStore, e: KeyboardEvent): boolean | "paste" {
   const s = store.get();
   if (s.mode !== "edit" || e.defaultPrevented || e.altKey || e.shiftKey || elsewhere(e.target)) return false;
   const mod = e.ctrlKey || e.metaKey;
@@ -109,7 +125,7 @@ function onElementKey(store: DeckStore, e: KeyboardEvent): boolean {
   const key = e.key.toLowerCase();
   if (!mod && (e.key === "Delete" || e.key === "Backspace")) return selected ? (deleteSelected(store), true) : false;
   if (!mod) return false;
-  if (key === "v") return elementClip() ? (pasteElement(store), true) : false;
+  if (key === "v") return elementClip() ? (unlessImagePasted(() => pasteElement(store)), "paste") : false;
   if (!selected || getSelection()?.isCollapsed === false) return false;
   if (key === "c") return copySelected(store);
   if (key === "x") return cutSelected(store), true;
@@ -123,8 +139,9 @@ function onElementKey(store: DeckStore, e: KeyboardEvent): boolean {
 export function useElementKeys(store: DeckStore): void {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (!onElementKey(store, e)) return;
-      e.preventDefault();
+      const taken = onElementKey(store, e);
+      if (!taken) return;
+      if (taken !== "paste") e.preventDefault();
       e.stopImmediatePropagation();
     };
     document.addEventListener("keydown", on, true);

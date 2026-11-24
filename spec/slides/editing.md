@@ -57,9 +57,12 @@
 - The Slide tab also offers: a new slide of any layout after this one.
   Duplicate, copy, paste and archive (the file moves to
   `slides/.archive/<date>/`) live on the rail's right-click menu and keys,
-  not in the panel. The rail reorders by dragging. A figure or table slot's
-  contents are set by an agent (`folio patch`), not by a control in the
-  Slide tab; its provenance is read with `folio trace`, never shown there
+  not in the panel. The rail reorders by dragging. A figure slot's picture
+  is set by an agent (`folio patch`) or by the user pasting or dropping an
+  image onto the slide (`images.md`, *user, 2026-11-24*), a table slot's
+  contents by an agent, never by a control in the Slide tab. *Superseded
+  2026-11-24: "A figure or table slot's contents are set by an agent
+  (`folio patch`)", only an agent.* A figure's provenance is read with `folio trace`, never shown there
   (`spec/hooks/provenance.md` **Never**). *Superseded 2026-10-13: it used to
   open a Figure section listing the pictures in the deck folder.*
 - **Background**: a slide's background comes from the deck's template (the

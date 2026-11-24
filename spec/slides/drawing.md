@@ -305,7 +305,10 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   their current scope: with no element selected they still act on slides
   anywhere outside a text slot, an input or a menu.* Ctrl+V pastes an
   element when the last thing copied was an element, slides when it was
-  slides.
+  slides; a paste carrying an image file pastes the image instead
+  (`images.md`, *user, 2026-11-24*). Copying an element also writes the
+  system clipboard (its plain text, or `{"folio": "element", ...}`), so
+  an image there is always newer than the copy.
 - **Right-click** on an element selects it and opens a small menu in the
   rail menu's glass and rows: Copy, Cut, Paste, and Delete (an added slot)
   or Clear (a slot of the layout), each with its key at the right. A

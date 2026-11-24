@@ -13,7 +13,8 @@ import type { Pack } from "@folio/core";
 import { cn } from "../ui/cn";
 import type { DeckState, DeckStore } from "./deckState";
 import { isAddedSlot } from "./elementClip";
-import { copySelected, cutSelected, deleteSelected, elementClip, pasteElement, selectedElement } from "./elementCommands";
+import { copySelected, cutSelected, deleteSelected, elementClip, pasteFromMenu, selectedElement } from "./elementCommands";
+import { elementAt, slidePoint } from "./elementGeometry";
 import type { Pt } from "./shapeModel";
 import { KEY_LABELS } from "./slideKeys";
 import { boxOverridden, resetBoxOps } from "./slotBoxes";
@@ -27,19 +28,6 @@ interface Open {
   y: number;
   name: string | null;
   at: Pt;
-}
-
-/** The element a press landed on: a shape's hit area, a text box's edge, or a slot. */
-function elementAt(target: EventTarget | null): string | null {
-  if (!(target instanceof Element)) return null;
-  const hit = target.closest("[data-shape-hit]")?.getAttribute("data-shape-hit");
-  return hit ?? target.closest("main [data-slot]")?.getAttribute("data-slot") ?? null;
-}
-
-/** A pointer position in the slide's pt. */
-function canvasPoint(slide: Element, e: PointerEvent, pack: Pack): Pt {
-  const r = slide.getBoundingClientRect();
-  return [Math.round(((e.clientX - r.left) * pack.canvas.w) / r.width), Math.round(((e.clientY - r.top) * pack.canvas.h) / r.height)];
 }
 
 /** Open on a right-click without movement on the current slide. */
@@ -56,7 +44,7 @@ function useRightClick(store: DeckStore, pack: Pack, onOpen: (o: Open) => void):
       const slide = document.querySelector("main .folio-slide");
       if (!p || e.button !== 2 || !slide || Math.hypot(e.clientX - p.x, e.clientY - p.y) >= CLICK_PX) return;
       if (p.name) store.set((s) => ({ ...s, selectedSlot: p.name }));
-      onOpen({ x: e.clientX, y: e.clientY, name: p.name, at: canvasPoint(slide, e, pack) });
+      onOpen({ x: e.clientX, y: e.clientY, name: p.name, at: slidePoint(slide, e, pack) });
     };
     addEventListener("pointerdown", down, true);
     addEventListener("pointerup", up, true);
@@ -113,7 +101,7 @@ export function ElementMenu({ store, state, pack }: { store: DeckStore; state: D
           {name ? <M.Label className="section-title px-2 pb-1 pt-0.5">{name}</M.Label> : null}
           {name ? <Row label="Cut" icon={Scissors} keys={KEY_LABELS.cut} onSelect={() => cutSelected(store, name)} title={added ? "Copies it, then removes it" : "Copies its content, then clears it; the slot stays in the layout"} /> : null}
           {name ? <Row label="Copy" icon={Copy} keys={KEY_LABELS.copy} onSelect={() => void copySelected(store, name)} /> : null}
-          <Row label="Paste" icon={ClipboardPaste} keys={KEY_LABELS.paste} disabled={!elementClip()} onSelect={() => pasteElement(store, name ? null : (open?.at ?? null))} title={name ? "Replaces its content with a copy of the same kind, or adds the copy beside it" : "Adds the copied element here"} />
+          <Row label="Paste" icon={ClipboardPaste} keys={KEY_LABELS.paste} disabled={!elementClip() && !navigator.clipboard?.read} onSelect={() => void pasteFromMenu(store, name, open?.at ?? null)} title={name ? "Replaces its content with a copy of the same kind, or adds the copy beside it" : "Adds the copied element here"} />
           {name && !added ? <Row label="Reset position and size" icon={RotateCcw} keys="" disabled={!moved} onSelect={reset} title="Puts the slot back at the template's box; its other changes stay" /> : null}
           {name ? <M.Separator className="mx-2 my-1.5 h-px bg-line-soft" /> : null}
           {name ? <Row label={added ? "Delete" : "Clear"} icon={added ? Trash2 : Eraser} keys={KEY_LABELS.delete} danger onSelect={() => deleteSelected(store, name)} title={added ? "Removes it from the slide" : "Clears its content; the slot belongs to the layout"} /> : null}

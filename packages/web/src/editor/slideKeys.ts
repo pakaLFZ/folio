@@ -4,11 +4,13 @@
  * Ctrl+C, Ctrl+X and Ctrl+V keep their meaning for text. Delete and
  * Backspace act only when focus is in the rail: anywhere else they never
  * touch slides (spec/slides/drawing.md, user 2026-10-14). A held key never
- * repeats the archive, the cut or the duplicate.
+ * repeats the archive, the cut or the duplicate. Paste waits for the paste
+ * event, so one carrying an image pastes the image (spec/slides/images.md).
  */
 import { useEffect } from "react";
 import type { DeckStore } from "./deckState";
 import { copySlides, cutSlides, deleteSlides, duplicateSlides, pasteSlides } from "./slideCommands";
+import { unlessImagePasted } from "./imagePaste";
 
 export type SlideCommand = "cut" | "copy" | "paste" | "duplicate" | "delete";
 
@@ -52,6 +54,7 @@ export function useSlideKeys(store: DeckStore): void {
       if (command === "delete" && !inRail(e.target)) return;
       if (NO_REPEAT[command] && e.repeat) return;
       if (command === "copy" && getSelection()?.isCollapsed === false) return;
+      if (command === "paste") return unlessImagePasted(() => void COMMANDS.paste(store));
       e.preventDefault();
       void COMMANDS[command](store);
     };

@@ -172,6 +172,17 @@ A one-off figure (a diagram, a chart no hook draws) is traced the way a
     the image changed after it was saved, or the trace file is not the
     shape above (the reason names the path). Saving again with
     `save_traced` clears it.
+- **A pasted image** (`spec/slides/images.md`, *user, 2026-11-24*: "I
+  realized I cannot paste images into folio, can u add that feature now")
+  has a trace file of its own kind, written by the server in the step that
+  saves the image: `{"trace": 1, "kind": "pasted", "file", "name", "type",
+  "by": "user", "at", "output": {"sha256", "bytes"}}`. It is traced by its
+  file: no `FOLIO-FIG-002`; `folio trace` prints `pasted by user in the
+  editor at <at> (from <name>)`, its sha256 and whether it is still the
+  image pasted, and no regenerate line; `FOLIO-FIG-004` when the image
+  changed after; never `FOLIO-FIG-003` (it was drawn at no box). Folio
+  saw the image saved, so this is not a guessed source: it records only who
+  pasted it, when and the file name the browser gave.
 - A script-drawn image is shown as any plain image is (fitted into the
   slot); `FOLIO-FIG-003` is what says it is the wrong size. folio never
   reruns the script itself.

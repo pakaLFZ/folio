@@ -19,6 +19,13 @@ describe("figure trace files", () => {
     expect(readFigureTrace({ ...RECORD, format: "jpg" })).toMatchObject({ ok: false, reason: expect.stringMatching(/^format:/) });
   });
 
+  it("of a pasted image read back, refused by path like the others", () => {
+    const pasted = { trace: 1, kind: "pasted", file: "pasted-20261124-090507-a1b2.png", name: "image.png", type: "image/png", by: "user", at: "2026-11-24T09:05:07Z", output: { sha256: "b".repeat(64), bytes: 10 } };
+    expect(readFigureTrace(pasted)).toEqual({ ok: true, record: pasted });
+    expect(readFigureTrace({ ...pasted, by: "" })).toMatchObject({ ok: false, reason: expect.stringMatching(/^by:/) });
+    expect(readFigureTrace({ ...pasted, kind: "guess" })).toMatchObject({ ok: false, reason: expect.stringMatching(/^kind:/) });
+  });
+
   it("redraw where the script ran, and need it when the box moves past half a point", () => {
     expect(redrawLine(RECORD as never)).toBe("cd '/my work' && python draw.py");
     expect(boxFits({ w: 300, h: 200 }, { w: 300.4, h: 199.6 })).toBe(true);

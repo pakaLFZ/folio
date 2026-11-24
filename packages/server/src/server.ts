@@ -14,6 +14,7 @@ import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckExportRoutes } from "./deckexport.js";
 import { deckRoutes, workerOf } from "./routes-deck.js";
+import { figurePasteRoutes } from "./figurepaste.js";
 import { newDeckRoutes } from "./newdeck.js";
 import { packRoutes } from "./routes-packs.js";
 import { folderRoutes } from "./routes-folders.js";
@@ -139,6 +140,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   packRoutes(router, app);
   viewingRoutes(router, app);
   deckRoutes(router, app);
+  figurePasteRoutes(router, app);
   deckExportRoutes(router, app);
   options.extraRoutes?.(router, app);
   for (const direction of ["undo", "redo"] as const) router.on("POST", `/:deck/${direction}`, async (_req, res, p) => {

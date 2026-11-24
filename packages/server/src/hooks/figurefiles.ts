@@ -9,9 +9,11 @@ import type { DeckStore } from "../deckstore.js";
 import type { TableFileTrace } from "./tablefiles.js";
 import { sha256File } from "./trace.js";
 
-/** What folio knows of a script-drawn figure; the table-file fields mean the same. */
+/** What folio knows of a script-drawn or pasted figure; the table-file fields mean the same. */
 export interface FigureFileTrace extends TableFileTrace {
   kind: "figure-file";
+  /** For an image pasted or dropped in the editor: who, when and the file name the browser gave. */
+  pasted: { by: string; at: string; name: string } | null;
   box: { w: number; h: number } | null;
   boxNow: { w: number; h: number } | null;
   dpi: number | null;
@@ -36,7 +38,8 @@ function problemOf(path: string, sha256: string | null, read: ReturnType<typeof 
   if (!sha256) return "the image does not exist";
   if (!read.ok) return `${figureTraceName(basename(path))} ${read.reason}`;
   if (read.record.file !== basename(path)) return `the trace is of ${read.record.file}, not ${basename(path)}`;
-  return read.record.output.sha256 === sha256 ? null : "the image changed after save_traced wrote it";
+  if (read.record.output.sha256 === sha256) return null;
+  return read.record.kind === "pasted" ? "the image changed after it was pasted" : "the image changed after save_traced wrote it";
 }
 
 /**
@@ -50,14 +53,17 @@ export function figureFileTrace(store: DeckStore, path: string, boxNow: { w: num
   const sha256 = existsSync(full) ? sha256File(full) : null;
   const read = readRecord(`${full}.trace.json`);
   const record: FigureFileRecord | null = read.ok ? read.record : null;
+  const script = record?.kind === "figure-file" ? record : null;
+  const pasted = record?.kind === "pasted" ? record : null;
   return {
     kind: "figure-file", path, sha256, boxNow,
-    drawn: record ? { sha256: record.output.sha256, at: record.source.at ?? "" } : null,
+    drawn: record ? { sha256: record.output.sha256, at: (pasted ? pasted.at : script?.source.at) ?? "" } : null,
     matches: record && sha256 ? record.output.sha256 === sha256 : null,
-    source: record?.source ?? null,
+    source: script?.source ?? null,
+    pasted: pasted ? { by: pasted.by, at: pasted.at, name: pasted.name } : null,
     problem: problemOf(path, sha256, read),
-    box: record?.box ?? null, dpi: record?.dpi ?? null,
-    command: record ? redrawLine(record) : null,
+    box: script?.box ?? null, dpi: script?.dpi ?? null,
+    command: script ? redrawLine(script) : null,
   };
 }
 
