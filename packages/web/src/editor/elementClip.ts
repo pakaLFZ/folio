@@ -3,7 +3,7 @@
  * slide, of the layout or added (spec/slides/drawing.md, "Elements: copy,
  * cut, paste, delete"). Pure: slides in, patches out.
  */
-import { clearOverride, isTextRole, overridesPatch, setOverride, setSlotOp, slideLayout, type Pack, type PatchOp, type Role, type SlideSpec } from "@folio/core";
+import { clearOverride, isTextRole, overridesPatch, setOverride, setSlotOp, slideLayout, slotRemove, type Pack, type PatchOp, type Role, type SlideSpec } from "@folio/core";
 import type { Pt } from "./shapeModel";
 
 /** A copied element: its slot definition and content, and whether it was a draft. */
@@ -91,14 +91,16 @@ export function pasteOps(pack: Pack, spec: SlideSpec, clip: ElementClip, selecte
 }
 
 /**
- * Delete an element: an added slot loses its slot and content; a layout slot
- * only its content, since the slot belongs to the layout.
- *
- * @returns the patch, and whether the slot stays (cleared) or goes.
+ * Delete an element: an added slot loses its slot and content; a slot of the
+ * layout is removed from this slide (`overrides.slots.<name>.hidden`) and loses
+ * its content. Either way it is one patch, so undo restores both.
  */
-export function removeOps(pack: Pack, spec: SlideSpec, name: string): { ops: PatchOp[]; cleared: boolean } {
+export function removeOps(pack: Pack, spec: SlideSpec, name: string): { ops: PatchOp[] } {
   const root = rootOf(spec)!;
+  if (!isAddedSlot(pack, spec, name)) {
+    const edit = slotRemove(spec, pack, name);
+    return { ops: edit.ok ? edit.ops : [] };
+  }
   const content: PatchOp[] = name in root.props ? [{ op: "remove", path: setSlotOp(spec, name, null).path }] : [];
-  if (!isAddedSlot(pack, spec, name)) return { ops: content, cleared: true };
-  return { ops: [...overridesPatch(spec, clearOverride(root.props.overrides, `slots.${name}`)), ...content], cleared: false };
+  return { ops: [...overridesPatch(spec, clearOverride(root.props.overrides, `slots.${name}`)), ...content] };
 }

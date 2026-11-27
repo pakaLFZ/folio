@@ -34,6 +34,13 @@
   template and applying to the template lose their browser controls, moved
   to **Never** below. The template manager under it, for inserting slides
   from a layout, stays.
+- "I found me cannot delete components like these. I should be able to delete
+  anything I can select." *(user, 2026-11-28)*, about the empty `set-id` slot
+  of the deng-group `title-only` layout, which could be selected but not
+  deleted (a slot of the layout was only ever cleared, and an empty slot has
+  nothing to clear). Reading: every element the editor can select is deleted
+  the same way. A slot of the layout is removed from that slide alone, by an
+  override, since the slot belongs to the layout; see "Removing a slot".
 
 ## Behaviour
 
@@ -124,6 +131,52 @@
   warnings (line limits from the overridden box and size), `folio check`,
   `folio pdf`, flow (`below`), hooked figures (box size and hook), rail
   thumbnails, comment snapshots.
+
+### Removing a slot
+
+- `overrides.slots.<name>.hidden: true` removes a slot of the slide's layout
+  from this slide (`SlotOverride.hidden`, core `overrides.ts`; one mechanism,
+  not a second flag). `false` or absent keeps the slot. It is only valid on a
+  slot of the layout: `hidden` on an added slot is refused
+  (`overrides.slots.headline.hidden: only a slot of layout L can be removed ...;
+  an added slot is deleted with --clear slots.headline`).
+- The resolved layout (`slideLayout`) leaves a removed slot out, so Edit
+  (no placeholder, nothing to select), View, `folio shot`, PDF, PPTX, flow,
+  overflow, overlap and every `folio check` warning never see it. A slot that
+  sat `below` the removed one keeps its own top (its `below` becomes null).
+- Removing drops the slot's content from the slide's props in the same write
+  (`slotRemove`, core `slotremoval.ts`), so one undo restores both. Content
+  left for a removed slot by a hand edit is FOLIO-SPEC-001: `"set-id" is a
+  slot this slide has removed; remove its content, or put the slot back with
+  folio slot restore <deck>/<slide> set-id`.
+- The slot's other overrides (box, text) stay while it is removed and apply
+  again when it is put back; the dropped content does not come back except by
+  undo.
+- CLI (through the same revision-checked write as `folio shape rm`, recorded
+  for `folio undo`/`folio redo`):
+  - `folio slot rm <deck>/<id> <slot>` removes it;
+  - `folio slot restore <deck>/<id> <slot>` puts it back;
+  - `folio slot list <deck>/<id>` lists the slide's slots, a removed one
+    marked `removed` with the restore command;
+  - `folio override <deck>/<id>` shows it as `slots.<slot>.hidden = true`.
+  Refusals name the problem and the fix: a name the layout lacks (listing its
+  slots, and `--clear slots.<name>` for an added slot), a slot already
+  removed (`folio slot restore`), a slot not removed.
+- Editor: Delete or Backspace on a selected element, and Delete in its
+  right-click menu (the menu row is "Delete" for every element; "Clear" is
+  gone), writes this removal for a slot of the layout and the existing
+  slot-and-content removal for an added slot, one write, undone by the
+  editor's undo. Cut copies, then does the same. Nothing is added to the
+  Slide tab.
+- **Promote** (`folio slide promote`): `--as NAME` carries the removal into
+  the new layout (the slot is left out of it, dependents' `below` cleared).
+  `--into-layout` is refused when the slide has removed slots, since the
+  other slides of that layout would be left with content for a slot that no
+  longer exists; the refusal names `--as`.
+- **Layout change**: the removal is an override of the slide, so it follows
+  the slide's overrides. A slide moved to a layout that lacks the named slot
+  gets the ordinary refusal for an unknown slot (`not a slot of layout L`),
+  with `folio slot restore` or `--clear slots.<name>` as the fix.
 
 ### Refusals
 
@@ -278,7 +331,8 @@ problems), `overridepaths.ts` (path edits), `promote.ts` (pack edits), `theme.ts
 (`tableStyleOf` reads `table`), `catalog.ts` (prompt), `slidecheck.ts`;
 `packages/server/src/routes-overrides.ts`, `promote.ts`, `packedit.ts`,
 `checks.ts`;
-`packages/cli/src/overridecmd.ts`; `packages/web/src/slide/LayoutView.tsx`
+`slotremoval.ts` (removing and restoring a slot);
+`packages/cli/src/overridecmd.ts`, `slotcmd.ts`; `packages/web/src/slide/LayoutView.tsx`
 (the merged layout still renders); `python/folio_client/client.py`.
 The removed browser UI is archived, not deleted:
 `.archive/web-overrides-20261013/OverridesSection.tsx`, `PromoteActions.tsx`.
@@ -305,3 +359,5 @@ HTTP says how many slides change and then changes them);
 pack; slots added to a `canvas` slide by `folio override` render in the page
 at their boxes, with text, an SVG figure and a table; an added text slot past
 its lines is reported; a partial added slot is refused naming the field).
+`packages/core/test/slotremoval.test.ts` (a removed slot leaves the layout and its content with it, restore keeps the slot's other overrides, refusals by name, checker silence, `below` freed, promote);
+`e2e/elements.mjs` (Delete on the empty set-id slot hides it, `folio slot list` marks it, `folio undo` restores it; a layout slot's menu row is Delete).

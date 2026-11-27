@@ -153,6 +153,7 @@ const OVERRIDE_LINES = [
   "  Prefer the template: override only when a slide truly needs a change, and set them with `folio override <deck>/<slide> PATH=JSON`.",
   "Added slots: a slot name the layout lacks adds a slot to that slide alone, given in full like a pack slot (at least `role` and `box`; figures are named `fig:<x>`, tables `table:<x>`). The slide's props then hold its content like any slot, and it is measured, warned about and hooked like one. Remove it with `--clear slots.NAME`.",
   `  Example: folio override <deck>/s010 'slots.headline={"role":"title","box":[60,200,840,80]}', then fill it with folio patch: [{"op": "add", "path": "/elements/s/props/headline", "value": "One clear claim"}].`,
+  "Removing a slot: `folio slot rm <deck>/<slide> SLOT` removes a slot of the layout from that slide alone (`overrides.slots.SLOT.hidden: true`): nothing is drawn, measured or checked for it and its content is dropped; `folio slot restore <deck>/<slide> SLOT` puts it back.",
 ];
 
 /** How agents are told they may override the pack's brand in deck.json. */

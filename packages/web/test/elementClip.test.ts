@@ -69,12 +69,12 @@ describe("blocks", () => {
 });
 
 describe("deleting", () => {
-  it("an added slot goes; a layout slot is only cleared", () => {
+  it("an added slot goes; a layout slot is removed from the slide with its content", () => {
     const added = removeOps(pack, source, "shape:a");
-    expect(added.cleared).toBe(false);
     expect(props(patched(source, added.ops))).not.toHaveProperty("overrides");
     const layout = removeOps(pack, source, "fig:a");
-    expect(layout.cleared).toBe(true);
-    expect(props(patched(source, layout.ops))).not.toHaveProperty("fig:a");
+    const after = props(patched(source, layout.ops));
+    expect(after).not.toHaveProperty("fig:a");
+    expect((after.overrides as { slots: Record<string, unknown> }).slots["fig:a"]).toEqual({ hidden: true });
   });
 });

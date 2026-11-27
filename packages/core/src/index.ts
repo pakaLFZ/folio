@@ -13,6 +13,7 @@ export * from "./blockedit.js";
 export * from "./shapes.js";
 export * from "./shapegeometry.js";
 export * from "./shapeedit.js";
+export * from "./slotremoval.js";
 export * from "./textedit.js";
 export * from "./drafts.js";
 export * from "./flow.js";

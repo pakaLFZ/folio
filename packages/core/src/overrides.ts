@@ -25,8 +25,13 @@ export interface SlotRefinement {
   block?: DeepPartial<BlockStyle>;
 }
 
+/** A slide removes a slot of its layout with `hidden: true`; the slot is then absent from the slide's layout everywhere. */
+export interface SlotRemoval {
+  hidden?: boolean;
+}
+
 /** One slot's override: any slot field, plus text and table style fields. */
-export type SlotOverride = DeepPartial<Slot> & SlotRefinement;
+export type SlotOverride = DeepPartial<Slot> & SlotRefinement & SlotRemoval;
 
 /** A slide's `overrides` prop. */
 export interface SlideOverrides {
@@ -67,6 +72,7 @@ const slotOverrideSchema = loosenObject(slotSchema.shape, {
   text: loosen(textStyleSchema).optional().describe("Fields of the slot's role style: font, size, weight, italic, lineHeight, align, transform, color, wrap, anchor."),
   table: loosen(tableStyleSchema).optional().describe("Fields of the table's named style, laid over it."),
   block: loosen(blockStyleSchema).optional().describe("Fields of the block's named style, laid over it."),
+  hidden: z.boolean().optional().describe("true removes this slot of the layout from the slide: nothing is drawn, measured or checked for it, and it shows no placeholder. false or absent keeps it."),
 });
 
 /** The zod schema of a slide's `overrides`, derived from the pack's own schemas. */
@@ -94,12 +100,14 @@ export function overridesOf(props: Record<string, unknown>): unknown {
 export function mergeOverrides(layout: Layout, overrides: SlideOverrides): ResolvedLayout {
   const slots: Record<string, RefinedSlot> = {};
   for (const [name, slot] of Object.entries(layout.slots)) {
-    const { text, table, block, ...fields } = overrides.slots?.[name] ?? {};
+    const { text, table, block, hidden, ...fields } = overrides.slots?.[name] ?? {};
+    if (hidden) continue;
     slots[name] = { ...deepMerge(slot, fields), ...refinements(text, table, block) };
   }
+  for (const slot of Object.values(slots)) if (slot.below && !slots[slot.below.slot] && layout.slots[slot.below.slot]) slot.below = null;
   for (const [name, over] of Object.entries(overrides.slots ?? {})) {
     if (layout.slots[name]) continue;
-    const { text, table, block, ...fields } = over;
+    const { text, table, block, hidden: _hidden, ...fields } = over;
     const added = slotSchema.safeParse(fields);
     if (added.success) slots[name] = { ...added.data, ...refinements(text, table, block) };
   }
@@ -151,11 +159,16 @@ function addedSlotProblems(layoutName: string, layout: Layout, name: string, ove
 function slotProblems(pack: Pack, layoutName: string, layout: Layout, merged: ResolvedLayout | null, overrides: SlideOverrides): OverrideProblem[] {
   const out: OverrideProblem[] = [];
   for (const [name, over] of Object.entries(overrides.slots ?? {})) {
+    if (over.hidden !== undefined && !layout.slots[name]) {
+      out.push({ path: ["slots", name, "hidden"], message: `only a slot of layout ${layoutName} can be removed with hidden; "${name}" is not one (slots: ${Object.keys(layout.slots).join(", ")}); an added slot is deleted with --clear slots.${name}` });
+      continue;
+    }
     if (!layout.slots[name] && !merged) {
       out.push(...addedSlotProblems(layoutName, layout, name, over));
       continue;
     }
     if (layout.slots[name] && over.draft !== undefined) out.push({ path: ["slots", name, "draft"], message: `only an added slot can be a draft; ${name} is a slot of layout ${layoutName}` });
+    if (over.hidden) continue;
     const role = merged?.slots[name]?.role ?? layout.slots[name]?.role;
     if (!role) continue;
     if (over.text && !isTextRole(role) && role !== "shape" && role !== "block") out.push({ path: ["slots", name, "text"], message: `only a text, shape or block slot takes text style fields; slot ${name} is a ${role}` });
@@ -206,6 +219,22 @@ export function resolveOverrides(pack: Pack, layoutName: string, raw: unknown): 
  */
 export function slideLayout(pack: Pack, layoutName: string, props: Record<string, unknown>): ResolvedLayout | undefined {
   return resolveOverrides(pack, layoutName, overridesOf(props)).layout ?? pack.layouts[layoutName];
+}
+
+/**
+ * The slots of its layout a slide has removed.
+ *
+ * @param pack - the deck's pack.
+ * @param layoutName - the slide's layout.
+ * @param props - the slide's props, which may carry `overrides`.
+ * @returns the layout's slot names whose override says `hidden: true`, in layout order; empty for invalid overrides.
+ */
+export function removedSlots(pack: Pack, layoutName: string, props: Record<string, unknown>): string[] {
+  const layout = pack.layouts[layoutName];
+  const raw = overridesOf(props);
+  const parsed = layout && raw !== null && raw !== undefined ? slideOverridesSchema.safeParse(raw) : null;
+  if (!layout || !parsed?.success) return [];
+  return Object.keys(layout.slots).filter((name) => parsed.data.slots?.[name]?.hidden);
 }
 
 /**

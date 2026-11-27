@@ -16,6 +16,7 @@ import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js"
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
 import { blockCommand } from "./blockcmd.js";
+import { slotCommand } from "./slotcmd.js";
 import { boxCommand } from "./boxcmd.js";
 import { pyCommand } from "./pycmd.js";
 import { doctorCommand } from "./doctor.js";
@@ -52,6 +53,7 @@ export const COMMANDS: Record<string, Command> = {
   redo: (args) => undoCommand(args, "redo"),
   shape: shapeCommand,
   block: blockCommand,
+  slot: slotCommand,
   text: textCommand,
   prompt: promptCommand,
   layouts: layoutsCommand,
@@ -105,6 +107,7 @@ export const USAGES: Record<string, string> = {
   redo: "usage: folio redo <deck>\n  redo the user's last deck write",
   shape: "usage: folio shape add <deck>/<id> rect|ellipse|circle|arrow|line --box x,y,w,h [--from x,y --to x,y] [--fill C] [--stroke C] [--text T] [--style S]\n       folio shape rm <deck>/<id> shape:a",
   block: "usage: folio block add <deck>/<id> --style S --box x,y,w,h [--text T | --code-file F --language L] [--columns N]\n       folio block rm <deck>/<id> block:a",
+  slot: "usage: folio slot rm <deck>/<id> <slot>\n       folio slot restore <deck>/<id> <slot>\n       folio slot list <deck>/<id> [--json]\n  remove a slot of the slide's layout from this slide (nothing is drawn or checked for it), put it back, or list the slots with the removed ones marked",
   text: "usage: folio text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]\n       folio text rm <deck>/<id> text:a",
   prompt: "usage: folio prompt <deck>\n  print the agent instructions for the deck's pack, and its vocabulary bank",
   layouts: "usage: folio layouts <deck> [--json] [LAYOUT ...]\n  every layout of the deck's pack: slide size, each slot's box in pt, role and limits",
@@ -187,6 +190,9 @@ export function usage(): string {
     "  block add <deck>/<id> --style S --box x,y,w,h [--text T | --code-file F --language L] [--columns N]",
     "                                                 add the next free block:<letter> slot (a text box or code block) in one write; prints the slot",
     "  block rm <deck>/<id> block:a                   remove a block: its added slot and its content",
+    "  slot rm <deck>/<id> <slot>                     remove a slot of the layout from this slide (undo with folio undo or slot restore)",
+    "  slot restore <deck>/<id> <slot>                put a removed slot back",
+    "  slot list <deck>/<id>                          the slide's slots, removed ones marked",
     "  text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]",
     "                                                 add the next free text:<letter> box (a body text slot) in one write; prints the slot",
     "  text rm <deck>/<id> text:a                     remove a text box: its added slot and its words",

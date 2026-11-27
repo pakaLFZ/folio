@@ -1,12 +1,12 @@
 /**
  * The element menu: a right-click on the slide in Edit, without movement,
  * selects the element under the pointer and opens Copy, Cut, Paste and
- * Delete (Clear for a slot of the layout) at the pointer, in the rail menu's
+ * Delete at the pointer, in the rail menu's
  * glass and rows; on the slide outside every element it opens with Paste
  * only, pasting at that point. A right drag pans instead (useZoom), and the
  * browser's own menu stays suppressed by the scene.
  */
-import { ClipboardPaste, Copy, Eraser, RotateCcw, Scissors, Trash2, type LucideIcon } from "lucide-react";
+import { ClipboardPaste, Copy, RotateCcw, Scissors, Trash2, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DropdownMenu as M } from "radix-ui";
 import type { Pack } from "@folio/core";
@@ -111,12 +111,12 @@ export function ElementMenu({ store, state, pack }: { store: DeckStore; state: D
           className="glass z-[30] min-w-52 origin-(--radix-dropdown-menu-content-transform-origin) rounded-menu p-1.5 transition-[opacity,scale] duration-[120ms] ease-[cubic-bezier(0.16,1,0.3,1)] starting:scale-[0.97] starting:opacity-0 motion-reduce:transition-none"
         >
           {name ? <M.Label className="section-title px-2 pb-1 pt-0.5">{name}</M.Label> : null}
-          {name ? <Row label="Cut" icon={Scissors} keys={KEY_LABELS.cut} onSelect={() => cutSelected(store, name)} title={added ? "Copies it, then removes it" : "Copies its content, then clears it; the slot stays in the layout"} /> : null}
+          {name ? <Row label="Cut" icon={Scissors} keys={KEY_LABELS.cut} onSelect={() => cutSelected(store, name)} title="Copies it, then removes it" /> : null}
           {name ? <Row label="Copy" icon={Copy} keys={KEY_LABELS.copy} onSelect={() => void copySelected(store, name)} /> : null}
           <Row label="Paste" icon={ClipboardPaste} keys={KEY_LABELS.paste} disabled={!elementClip()} onSelect={() => pasteElement(store, name ? null : (open?.at ?? null))} title={name ? "Replaces its content with a copy of the same kind, or adds the copy beside it" : "Adds the copied element here"} />
           {name && !added ? <Row label="Reset position and size" icon={RotateCcw} keys="" disabled={!moved} onSelect={reset} title="Puts the slot back at the template's box; its other changes stay" /> : null}
           {name ? <M.Separator className="mx-2 my-1.5 h-px bg-line-soft" /> : null}
-          {name ? <Row label={added ? "Delete" : "Clear"} icon={added ? Trash2 : Eraser} keys={KEY_LABELS.delete} danger onSelect={() => deleteSelected(store, name)} title={added ? "Removes it from the slide" : "Clears its content; the slot belongs to the layout"} /> : null}
+          {name ? <Row label="Delete" icon={Trash2} keys={KEY_LABELS.delete} danger onSelect={() => deleteSelected(store, name)} title="Removes it from the slide" /> : null}
         </M.Content>
       </M.Portal>
     </M.Root>
