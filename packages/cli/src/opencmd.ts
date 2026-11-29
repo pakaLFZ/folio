@@ -3,11 +3,12 @@
  * user's machine (`spec/live/vscode-open.md`); `folio restart`: reload the app
  * behind the held port (`spec/live/server-and-addresses.md`).
  */
-import { hostname } from "node:os";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { findWorkspace, loadConfig, openInEditor, Workspace } from "@folio/server";
 import { findServer } from "./queuecmds.js";
+import { openThroughSession, readOpener } from "./sessionopen.js";
+import { forwardLine, overSsh, plainSsh, sshAdvice } from "./sshline.js";
 
 const RESTART_MS = 180_000;
 
@@ -18,6 +19,8 @@ const SECOND_LOAD_MS = 4000;
 
 const notOpened = (url: string) => {
   const port = new URL(url).port;
+  if (plainSsh()) return `this ssh session carries no channel to \`folio opener\` on your machine. ${sshAdvice(url)}${openerSetup(port)}`;
+  if (overSsh()) return `no VS Code window answered. ${sshAdvice(url)}`;
   return `no VS Code window answered; open ${url} in a browser. If VS Code's Ports panel lists port ${port} but the page does not load, remove that forward and forward port ${port} again.\n`;
 };
 
@@ -27,9 +30,24 @@ const notOpened = (url: string) => {
  * @returns whether a VS Code window accepted the request.
  */
 export async function openAndSay(url: string): Promise<boolean> {
+  if (plainSsh()) return openHomeOrSay(url);
   const opened = await openInEditor(url).catch(() => null);
-  process.stdout.write(opened ? `VS Code accepted the forward and open request for ${url}; browser reachability was not checked\n` : notOpened(url));
-  return opened !== null;
+  if (opened) return (process.stdout.write(`VS Code accepted the forward and open request for ${url}; browser reachability was not checked\n`), true);
+  return openHomeOrSay(url);
+}
+
+/** The one-time setup on the user's machine that makes every later open pop the browser from a plain ssh terminal. */
+function openerSetup(port: string): string {
+  const opener = readOpener();
+  const channel = opener ? `RemoteForward ${opener.port} 127.0.0.1:4329` : "RemoteForward <port from folio opener setup> 127.0.0.1:4329";
+  return `to open the browser by itself next time: keep \`folio opener\` running on your machine, and give this host's block of its ~/.ssh/config\n    LocalForward ${port} 127.0.0.1:${port}\n    ${channel}\n  then reconnect${opener ? "" : " (run \`folio opener setup <ssh-host>\` there first)"}\n`;
+}
+
+/** Ask `folio opener` on the user's machine through the ssh session, else say how to reach the page. */
+async function openHomeOrSay(url: string): Promise<boolean> {
+  const home = overSsh() ? await openThroughSession(url) : null;
+  process.stdout.write(home ? `opened ${home} in your own browser through your ssh session\n` : notOpened(url));
+  return home !== null;
 }
 
 interface OpenPort {
@@ -65,9 +83,10 @@ export async function openChecked(base: string, path = "", waits: readonly [numb
   };
   const loadedOn = async (open: OpenPort, ms: number) =>
     !!(await askServer<{ loaded: boolean }>(base, "/api/open-port/wait", { port: open.port, after: open.loads, ms }))?.loaded;
+  if (plainSsh()) return openHomeOrSay(`${base}/${path}`);
   const first = await askServer<OpenPort>(base, "/api/open-port", {});
   if (!first?.port) return openAndSay(`${base}/${path}`);
-  if (!(await openInEditor(urlOn(first.port)).catch(() => null))) return (process.stdout.write(notOpened(`${base}/${path}`)), false);
+  if (!(await openInEditor(urlOn(first.port)).catch(() => null))) return openHomeOrSay(`${base}/${path}`);
   process.stdout.write(`asked VS Code to open ${urlOn(first.port)}; waiting for the page to load\n`);
   if (await loadedOn(first, waits[0])) return (process.stdout.write("the page loaded in your browser\n"), true);
   const second = await askServer<OpenPort>(base, "/api/open-port", {});
@@ -78,7 +97,7 @@ export async function openChecked(base: string, path = "", waits: readonly [numb
   const port = second?.port ?? first.port;
   process.stdout.write(
     `VS Code said it opened the page${second?.port ? ` on ports ${first.port} and ${second.port}` : ""}, and no browser loaded it. Forward it yourself:\n` +
-      `  ssh -L ${port}:127.0.0.1:${port} ${hostname()}\n  then open ${urlOn(port).replace("127.0.0.1", "localhost")}\n`,
+      `  ${forwardLine(port)}\n  then open ${urlOn(port).replace("127.0.0.1", "localhost")}\n`,
   );
   return false;
 }

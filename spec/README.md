@@ -54,6 +54,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `home.md` | `folio` alone opens the deck list, starting the server in the background; the default workspace; `folio stop` |
 | | `folders.md` | Folders: folders under `decks/` that hold decks; the home list, CLI, MCP and `/api/decks` show decks by folder |
 | | `vscode-open.md` | `folio open` and `serve --open`: VS Code's tunnel asked for through its CLI socket, stale sockets walked past |
+| | `session-opener.md` | From a plain ssh terminal, `folio opener` on the user's machine opens the page at once through the session; `folio connect` |
 | | `streams.md` | One event stream per browser, resume, events against readings |
 | | `workers.md` | Agents writing slides in parallel through the CLI and the HTTP API |
 | | `mcp.md` | The MCP stdio server: CLI verbs as tools for coding agents, same core/server functions |

@@ -21,6 +21,8 @@ import { pyCommand } from "./pycmd.js";
 import { doctorCommand } from "./doctor.js";
 import { serveCommand } from "./serve.js";
 import { stopCommand } from "./homecmd.js";
+import { CONNECT_USAGE, connectCommand } from "./connectcmd.js";
+import { OPENER_USAGE, openerCommand } from "./openercmd.js";
 import { openCommand, restartCommand } from "./opencmd.js";
 import { shapeCommand } from "./shapecmd.js";
 import { textCommand } from "./textcmd.js";
@@ -41,6 +43,8 @@ export const COMMANDS: Record<string, Command> = {
   stop: stopCommand,
   restart: restartCommand,
   open: openCommand,
+  connect: connectCommand,
+  opener: openerCommand,
   doctor: doctorCommand,
   "init-deck": initDeckCommand,
   new: newCommand,
@@ -95,6 +99,8 @@ export const USAGES: Record<string, string> = {
   stop: "usage: folio stop [workspace]\n  stop the workspace's server and wait until it is gone",
   restart: "usage: folio restart [workspace]\n  reload the app behind the running server's port; the port never closes",
   open: "usage: folio open [deck]\n  ask VS Code to forward the server's port and open the deck (or the list) on the user's machine",
+  connect: CONNECT_USAGE,
+  opener: OPENER_USAGE,
   doctor: "usage: folio doctor [path] [--json]\n  check this machine: Node, web build, Chromium, Python and matplotlib, workspace, port; each failure with the command that fixes it (exit 1)",
   "init-deck": "usage: folio init-deck <dir> [--template PACK@V] [--title T]\n  create a deck; without --template, the built-in pack plain@1",
   new: "usage: folio new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker NAME]",
@@ -167,8 +173,13 @@ export function usage(): string {
     "  serve [workspace|deck] [--port N] [--expose] [--open]  serve every deck of the workspace; the port is held",
     "                                                 across restarts; --open asks VS Code to forward it and open the deck list",
     "  restart [workspace]                            reload the app behind the running server's port; the port never closes",
-    "  open [deck]                                    ask VS Code to forward the server's port and open the deck (or the list)",
-    "                                                 on the user's machine; exit 1 with the manual step when no VS Code answers",
+    "  open [deck]                                    open the deck (or the list) on the user's machine: in a plain ssh terminal",
+    "                                                 through folio opener at once, in a VS Code terminal through VS Code;",
+    "                                                 exit 1 with the manual step when neither opens it",
+    "  connect <ssh-host> [workspace] [--local-port N] [--no-open]  on your own machine: start or find folio on the ssh",
+    "                                                 host, forward its port here and open the deck list; Ctrl-C closes it",
+    "  opener [--port N] | opener setup <ssh-host>     on your own machine: open the browser when folio on the ssh host",
+    "                                                 asks through your ssh session (setup shares the secret, prints ssh config)",
     "  init-deck <dir> [--template PACK@V] [--title T]  create a deck; without --template, the built-in pack plain@1",
     "  new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker W]",
     "                                                 add a slide with the next free id, filled from --props {slot: content} in one write",

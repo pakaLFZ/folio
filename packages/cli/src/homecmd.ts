@@ -65,6 +65,7 @@ export function browserCommand(platform = process.platform, env = process.env): 
 
 /** Open the deck list in the local browser, else through VS Code's forward, checked, else print it. */
 async function openHome(base: string): Promise<void> {
+  if (process.env.FOLIO_NO_OPEN) return void process.stdout.write(`open ${base}/ in a browser\n`);
   const browser = browserCommand();
   if (browser) {
     spawn(browser[0]!, [...browser.slice(1), `${base}/`], { detached: true, stdio: "ignore", windowsHide: true }).unref();

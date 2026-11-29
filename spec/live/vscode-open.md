@@ -18,6 +18,8 @@
 
 ## Behaviour
 
+- In a plain ssh terminal (no VS Code) none of this runs: the page opens through `folio opener` at once (`session-opener.md`).
+
 - **Why folio has to ask.** VS Code builds a port forward only for an open
   request that carries `allowTunneling`. An address that is printed, copied or
   clicked reaches the laptop's browser exactly as written and is never
