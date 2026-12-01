@@ -51,7 +51,7 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
           <PageLabel page={row.page} slide={row.slide} className="text-ink-muted" />
           <span className="num ml-auto shrink-0">{ago(row.updatedAt)}</span>
         </span>
-        <span className="mt-1 line-clamp-3 text-[12px] leading-snug">
+        <span className="mt-1 line-clamp-3 max-w-[68ch] text-[12px] leading-snug">
           {draft ? null : <span className="num text-[10px] text-ink-muted">{row.lastAuthor} </span>}
           {row.lastMessage || (draft ? "(sketch only)" : "(attachment)")}
         </span>
@@ -68,12 +68,17 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
   );
 }
 
-/** The region's screenshot; a draft, which has none yet, shows an empty dashed frame. */
+/**
+ * The region's screenshot, whole, at its own aspect ratio: at most 160 px high
+ * and the card's width, left-aligned with the text, never cropped, so a wide
+ * column shows the same picture a narrow one does. A draft, which has none
+ * yet, shows an empty dashed frame.
+ */
 function Preview({ row }: { row: InboxRow }) {
   if (row.view === "drafts") return <span aria-hidden className="mb-1.5 block h-14 rounded-chip bg-paper outline outline-1 -outline-offset-1 outline-dashed outline-line-strong" />;
   return (
-    <span className="mb-1.5 block h-14 overflow-hidden rounded-chip bg-paper outline outline-1 outline-line-soft">
-      <img src={at(`${row.deck}/comments/${row.id}/shot-region.png`)} alt="" draggable={false} className="size-full object-cover object-left-top" onError={(e) => ((e.target as HTMLImageElement).style.visibility = "hidden")} />
+    <span className="mb-1.5 flex">
+      <img src={at(`${row.deck}/comments/${row.id}/shot-region.png`)} alt="" draggable={false} data-preview className="block h-auto max-h-40 w-auto max-w-full rounded-chip bg-paper object-contain outline outline-1 outline-line-soft" onError={(e) => ((e.target as HTMLImageElement).style.display = "none")} />
     </span>
   );
 }

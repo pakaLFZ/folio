@@ -126,6 +126,17 @@
   and its author; the assignee, and "orphaned" when its slot or slide is
   gone. The message sits directly under the deck line. The comment's slots
   stay in its record, for the slot filter, the search and agents.
+- **The preview is the whole region screenshot** at its own aspect ratio,
+  never cropped: at most 160 px high and the card's inner width, left-aligned
+  with the card's text, its hairline and radius on the image itself (no empty
+  band beside a short picture). A wide column (one card column left beside
+  rails) shows the same picture a 280 px one does, only up to its cap. A
+  screenshot that fails to load takes no space. The last message's measure is
+  capped at 68 characters (`max-w-[68ch]` on the message only), so lines do
+  not run the column's full width; the card and its link, the drag target,
+  stay full width. *(coordinator, 2026-12-01, after the rails: a 1300 px
+  column cropped the preview to a thin band, "Binding strength for Zr" cut in
+  half)*
 - **Dragging** a card within Queue sets its priority; the moved comment takes
   the midpoint of its new neighbours' ranks, so only its own file is written.
   Dragging between columns: to Held parks it, to Queue releases it (and clears
@@ -385,6 +396,11 @@
   deck (2026-12-01: the page comes first, the id after it).
 - A "Mark all read" that asks for confirmation, or that marks comments
   outside the count it sits beside.
+
+- A card preview cropped to a fixed-height band (`h-14` with
+  `object-cover`), which in a wide column cut the picture in half (replaced
+  2026-12-01 by the whole picture, capped at 160 px high).
+- A message line running the full width of a wide column.
 
 ## Where it lives
 
