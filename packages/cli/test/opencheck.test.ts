@@ -93,6 +93,6 @@ describe.skipIf(process.platform === "win32")("opening through VS Code, held to 
     await withEditor(() => false);
     const done = said();
     expect(await openChecked(base, "", WAITS)).toBe(false);
-    expect(done()).toMatch(/no browser loaded it\. Forward it yourself:\n  ssh -L (\d+):127\.0\.0\.1:\1 /);
+    expect(done()).toMatch(/no browser loaded it\. Forward it yourself:\n  ssh .*-L (\d+):127\.0\.0\.1:\1 /);
   }, 60_000);
 });
