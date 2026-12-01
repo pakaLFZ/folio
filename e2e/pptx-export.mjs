@@ -19,6 +19,8 @@ const code = 'def greet(name):\n    return "A&B < C"\n\ndef finish():\n    retur
 const codeFile = join(server.root, "pptx-block-fixture.py");
 writeFileSync(codeFile, code);
 server.cli(["block", "add", "decks/example-b/s001", "--style", "code", "--box", "80,320,760,180", "--code-file", codeFile, "--columns", "2"]);
+// A rounded rect: the editor draws it inset by half its 2 pt stroke, so PowerPoint gets 198 x 58 pt and adj = 12 / 58 x 100000.
+server.cli(["shape", "add", "decks/example-b/s001", "rect", "--box", "700,40,200,60", "--radius", "12", "--stroke-width", "2"]);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const folder = dirname(server.deckDir("example-b"));
@@ -60,6 +62,10 @@ try {
   const encodedCode = code.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;").replaceAll("\n", "&#10;");
   const blockTextShape = [...slide.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].some(([shape]) => /<p:cNvPr[^>]*name="block:a"/.test(shape));
   check("two-column code block is a picture with searchable code alt text", picture.includes(`descr="${encodedCode}"`) && !blockTextShape);
+  const rounded = [...slide.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].map(([shape]) => shape).find((shape) => shape.includes('prst="roundRect"')) ?? "";
+  // The print page's measured box is within a hundredth of a pt of the slot box.
+  const near = (xml, attr, pt) => Math.abs(Number(xml.match(new RegExp(`${attr}="(\\d+)"`))?.[1]) - pt * EMU_PER_PT) <= 0.01 * EMU_PER_PT;
+  check("a rounded rect shape keeps its corner size: adj written for the stroke-inset box", near(rounded, "x", 701) && near(rounded, "y", 41) && near(rounded, "cx", 198) && near(rounded, "cy", 58) && rounded.includes('<a:gd name="adj" fmla="val 20690"/>'), rounded.match(/<a:xfrm>.*?<\/a:avLst>/)?.[0] ?? "no roundRect");
   check("block picture uses the rendered print-page box", picture.includes(`<a:off x="${box[0]}" y="${box[1]}"/>`) && picture.includes(`<a:ext cx="${box[2]}" cy="${box[3]}"/>`), box.join(","));
   const embed = picture.match(/<a:blip r:embed="([^"]+)"/)?.[1];
   const slideRels = strFromU8(files["ppt/slides/_rels/slide1.xml.rels"]);
