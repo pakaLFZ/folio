@@ -1,11 +1,12 @@
 /** Deck PowerPoint export: gather rendered fallbacks and stream OOXML bytes. */
 import { basename } from "node:path";
-import { resolveAliases, slideLayout, slideRoot, themedPack, type Pack } from "@folio/core";
+import { resolveAliases, slideLayout, slideRoot, speakerNotes, themedPack, type Pack } from "@folio/core";
 import { writeDeckPptx, type DeckSlide, type RenderedSlot, type RenderedSlots } from "./pptx/deck.js";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { deckOr404 } from "./routes-deck.js";
 import { sendProblem, type Router } from "./httpkit.js";
+import { sendExport } from "./downloads.js";
 import { openPrintPage } from "./pdf.js";
 
 export interface PptxExport { bytes: Uint8Array; file: string; slides: number; approximations: string[]; drafts: string[]; notes: number }
@@ -22,6 +23,9 @@ const PX_TO_PT = 72 / 96;
  * factor, so changing one never shifts the other.
  */
 const SCREENSHOT_DEVICE_SCALE = 3;
+
+/** At most this many print pages capture a deck's slots at once, each its own share of the slides. */
+export const CAPTURE_PAGES = 4;
 
 /** The slot's rendered rect, in points, relative to the slide. */
 async function slotBox(target: Locator) {
@@ -167,34 +171,53 @@ export async function exportDeckPptx(app: FolioApp, store: DeckStore, browser: {
     if (!record?.spec) throw new Error(`slide ${id} cannot be read: ${record?.error ?? "missing"}`);
     return { id, spec: record.spec };
   });
-  const { page } = await openPrintPage(await browser.get(), base, store.token, selected, 60_000, { deviceScaleFactor: SCREENSHOT_DEVICE_SCALE });
-  try {
-    const pack = themedPack(loaded.pack, store.deck.brand);
-    const rendered = await renderedSlots(page, pack, slides);
-    const thumbnails = await slideThumbnails(page, slides);
-    const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered, thumbnails, store.deck.pageNumbers ?? false);
-    return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`), notes: result.notes };
-  } finally { await page.close(); }
+  const pack = themedPack(loaded.pack, store.deck.brand);
+  const { rendered, thumbnails } = await captureSlides(await browser.get(), base, store.token, pack, slides);
+  const result = writeDeckPptx(pack, loaded.dir, store.dir, slides, rendered, thumbnails, store.deck.pageNumbers ?? false);
+  return { bytes: result.bytes, file: `${basename(store.dir)}.pptx`, slides: slides.length, approximations: result.approximations.map((a) => `${a.slide}/${a.slot}: ${a.reason}`), drafts: result.drafts.map((d) => `${d.slide}/${d.slot}`), notes: result.notes };
 }
 
-/** POST route used by the editor Download popover. */
+/**
+ * Split slides into at most `parts` runs of consecutive slides, as even as can be.
+ *
+ * @returns the runs, in order; none for no slides.
+ */
+export function slideShares<T>(slides: T[], parts: number): T[][] {
+  const count = Math.max(1, Math.min(parts, slides.length));
+  const size = Math.ceil(slides.length / count);
+  const out: T[][] = [];
+  for (let i = 0; i < slides.length; i += size) out.push(slides.slice(i, i + size));
+  return out;
+}
+
+/**
+ * Capture what the writer needs from the print page: every slot that needs
+ * browser rendering, and a thumbnail for each slide with speaker notes (the
+ * only slides whose notes page shows one). Up to `CAPTURE_PAGES` print
+ * pages work at once, each on its share of the slides, at the 3x scale.
+ *
+ * @returns the rendered slots and the thumbnails, keyed as the writer reads them.
+ */
+async function captureSlides(browser: import("playwright").Browser, base: string, token: string, pack: Pack, slides: DeckSlide[]): Promise<{ rendered: RenderedSlots; thumbnails: Record<string, Uint8Array> }> {
+  const parts = await Promise.all(slideShares(slides, CAPTURE_PAGES).map(async (share) => {
+    const { page } = await openPrintPage(browser, base, token, share.map((s) => s.id), 60_000, { deviceScaleFactor: SCREENSHOT_DEVICE_SCALE });
+    try {
+      const noted = share.filter((s) => speakerNotes(pack, s.spec).join("\n") !== "");
+      return { rendered: await renderedSlots(page, pack, share), thumbnails: await slideThumbnails(page, noted) };
+    } finally { await page.close(); }
+  }));
+  return { rendered: Object.assign({}, ...parts.map((p) => p.rendered)), thumbnails: Object.assign({}, ...parts.map((p) => p.thumbnails)) };
+}
+
+/** POST route used by the editor Download popover; `?link=1` answers a download link (`sendExport`). */
 export function pptxRoutes(router: Router, app: FolioApp, exportPptx: (store: DeckStore) => Promise<PptxExport>): void {
-  router.on("POST", "/:deck/export-pptx", async (_req, res, p) => {
+  router.on("POST", "/:deck/export-pptx", async (_req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
     try {
       const output = await exportPptx(store);
-      res.writeHead(200, {
-        "content-type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        "content-disposition": `attachment; filename="${output.file.replace(/"/g, "")}"`,
-        "cache-control": "no-store",
-        "x-folio-file": output.file,
-        "x-folio-slides": String(output.slides),
-        "x-folio-approximations": String(output.approximations.length),
-        "x-folio-drafts": String(output.drafts.length),
-        "x-folio-notes": String(output.notes),
-      });
-      res.end(output.bytes);
+      const summary = { slides: output.slides, approximations: output.approximations.length, drafts: output.drafts.length, notes: output.notes };
+      sendExport(app, store, res, url, { file: output.file, type: "application/vnd.openxmlformats-officedocument.presentationml.presentation", bytes: output.bytes, summary });
     } catch (error) { sendProblem(res, 500, "PowerPoint export failed", (error as Error).message.split("\n")[0]!); }
   });
 }

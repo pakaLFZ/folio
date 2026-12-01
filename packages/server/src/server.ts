@@ -13,6 +13,7 @@ import type { DeckStore } from "./deckstore.js";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
 import { deckExportRoutes } from "./deckexport.js";
+import { downloadRoutes, downloadsOf } from "./downloads.js";
 import { deckRoutes, workerOf } from "./routes-deck.js";
 import { figurePasteRoutes } from "./figurepaste.js";
 import { newDeckRoutes } from "./newdeck.js";
@@ -142,6 +143,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   deckRoutes(router, app);
   figurePasteRoutes(router, app);
   deckExportRoutes(router, app);
+  downloadRoutes(router, app);
   options.extraRoutes?.(router, app);
   for (const direction of ["undo", "redo"] as const) router.on("POST", `/:deck/${direction}`, async (_req, res, p) => {
     const store = app.workspace.decks.get(p.deck!);
@@ -249,6 +251,7 @@ export function createFolioServer(app: FolioApp, options: ServeOptions): Server 
   });
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 70_000;
+  server.on("close", () => downloadsOf(app).close());
   return server;
 }
 

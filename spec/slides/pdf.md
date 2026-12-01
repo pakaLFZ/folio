@@ -110,17 +110,22 @@
   (`Content-Disposition: attachment; filename="<name>.pdf"`), with the file
   name, the number of active warnings and the number of figures still drawing
   in response headers (`x-folio-file`, `x-folio-warnings`, `x-folio-stale`).
-  Nothing is written into the workspace by this route; see Never. The page
+  Nothing is written into the workspace by this route; see Never. ~~The page
   turns the response into a download with a blob URL and a click on a
-  hidden link, so the button keeps control of busy state and errors across
-  the render (`fetch` first, not a bare `<a href>` navigation, which Chrome
-  would otherwise just open or silently download with no feedback).
+  hidden link~~ *Superseded (user, 2026-12-01: "large file export have
+  download issue (ie too slow maybe)")*: the button posts with `?link=1`,
+  the server keeps the finished file behind a short-lived GET link, and a
+  hidden `<a download>` hands that link to the browser's own download
+  manager, which shows the progress; see `export-speed.md`. The POST still
+  comes first, not a bare navigation, so the button keeps control of busy
+  state and errors across the render.
 - Feedback is a toast at the top of the scene (the editor's notice, placed
   as `spec/chrome/style.md` says,
   `aria-live="polite"`): "Exporting PDF…" while it runs, kept until the
-  answer; then "Saved <name>.pdf" (with ", N warnings" and ", N figures still
-  drawing" when there are any), gone after about 4 s; or "PDF export failed:
-  <reason>".
+  answer; then ~~"Saved <name>.pdf"~~ "Downloading <name>.pdf (<size>)"
+  *(2026-12-01, `export-speed.md`)* (with ", N warnings" and ", N figures
+  still drawing" when there are any), gone after about 4 s; or "PDF export
+  failed: <reason>".
 - The button is disabled while its export runs.
 
 ## Never

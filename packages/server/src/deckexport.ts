@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { relative } from "./posixpath.js";
-import { zipSync } from "fflate";
+import { zipSync, type Zippable } from "fflate";
 import {
   cacheGapNotes, DECK_EXPORT_FORMAT, deckFileKept, EXPORT_FOLIO_TOML, EXPORT_SUFFIX, exportReadme, hookKeysOf, manifestWarnings, MANIFEST_FILE, packFileKept, pathCandidates, README_FILE,
   slideDetail, undrawnSlots, type DeckExportManifest, type DeckExportOptions, type SlideDetail,
@@ -21,11 +21,22 @@ import { readJson } from "./fsutil.js";
 import { hookedSlots } from "./hooks/slots.js";
 import { cachedExt } from "./hooks/state.js";
 import { sendProblem, type Router } from "./httpkit.js";
+import { sendExport } from "./downloads.js";
 import { deckOr404 } from "./routes-deck.js";
 import type { LoadedPack } from "./workspace.js";
 
 const SKIPPED_DIRS = new Set([".shots", ".git", "__pycache__", "node_modules"]);
 const FILE_EXTS = /\.(png|jpe?g|svg|gif|webp|pdf|json|csv|txt|py)$/i;
+/** Files already compressed: stored in the zip as they are, never deflated again. */
+const STORED_EXTS = /\.(png|jpe?g|gif|webp|pdf|zip|pptx|docx|xlsx|gz|woff2?)$/i;
+
+/**
+ * The zip entries, already-compressed files marked to be stored: the same
+ * bytes inside, far less time spent deflating pictures that do not shrink.
+ */
+export function zipEntries(entries: Record<string, Uint8Array>): Zippable {
+  return Object.fromEntries(Object.entries(entries).map(([path, bytes]) => [path, STORED_EXTS.test(path) ? [bytes, { level: 0 }] : bytes]));
+}
 
 export const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
@@ -140,7 +151,7 @@ export function deckArchive(input: DeckArchiveInput): DeckArchive {
   const files = Object.fromEntries(Object.entries(entries).map(([p, b]) => [p, sha256(b)]).sort(([a], [b]) => a!.localeCompare(b!)));
   const manifest = { ...head, files };
   entries[MANIFEST_FILE] = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
-  return { bytes: zipSync(entries), manifest, file: `${folder}${EXPORT_SUFFIX}` };
+  return { bytes: zipSync(zipEntries(entries)), manifest, file: `${folder}${EXPORT_SUFFIX}` };
 }
 
 /** A deck's archive as `folio deck export <deck>` writes it by default: hook cache in, comments and PDF out. */
@@ -152,23 +163,17 @@ export function defaultDeckArchive(app: FolioApp, store: DeckStore): DeckArchive
 }
 
 /**
- * The Download menu's folio deck item: `POST /<deck>/export-folio` streams
- * the archive as an attachment; nothing is written to the workspace.
+ * The Download menu's folio deck item: `POST /<deck>/export-folio` answers
+ * the archive through `sendExport` (a download link with `?link=1`, else the
+ * bytes); nothing is written to the workspace.
  */
 export function deckExportRoutes(router: Router, app: FolioApp): void {
-  router.on("POST", "/:deck/export-folio", (_req, res, p) => {
+  router.on("POST", "/:deck/export-folio", (_req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
     try {
       const { bytes, manifest, file } = defaultDeckArchive(app, store);
-      res.writeHead(200, {
-        "content-type": "application/zip",
-        "content-disposition": `attachment; filename="${file.replace(/"/g, "")}"`,
-        "cache-control": "no-store",
-        "x-folio-file": file,
-        "x-folio-slides": String(manifest.slides.length),
-      });
-      res.end(bytes);
+      sendExport(app, store, res, url, { file, type: "application/zip", bytes, summary: { slides: manifest.slides.length } });
     } catch (error) {
       sendProblem(res, 500, "Folio deck export failed", (error as Error).message.split("\n")[0]!);
     }

@@ -14,7 +14,7 @@
 - `folio pptx <deck> [--out FILE] [--slides ids]` writes a PowerPoint deck in slide order and reports approximations.
 - The export contains the pack's master, layouts, backgrounds and decorations, plus one slide for each selected deck slide. Plain text slots, pictures, tables and shapes remain editable objects. Text retains its declared font size; it never shrinks to fit.
 - Code blocks are captured from the print page as high-resolution pictures with source in PowerPoint alt text. Text, card and callout blocks export as editable text runs with run properties (`rich-text.md`). *Superseded 2026-10-13: every block used to be a picture.*
-- The server sends PPTX bytes as an attachment from `POST /<deck>/export-pptx`, without creating a deck file.
+- The server sends PPTX bytes as an attachment from `POST /<deck>/export-pptx`, without creating a deck file. The Download menu asks with `?link=1` and the browser fetches the file from a short-lived link (`export-speed.md`, 2026-12-01).
 - Any object represented by a rendered picture instead of a native object is named in the export report.
 - A draft (`spec/slides/drafts.md`) is left out of the pptx export, like the print page and `folio shot`: never a slide object, never an approximation. `folio pptx` reports each as `left out: <slide>/<slot> (draft)`.
 
