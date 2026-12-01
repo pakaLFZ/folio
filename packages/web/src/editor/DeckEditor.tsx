@@ -77,6 +77,8 @@ export interface EditorExtensions {
   cursor?: string;
   /** A tab to switch to, as `tab` or `tab:reason`; a new value switches the panel. */
   focusTab?: string | null;
+  /** The Reviews list, the panel's only content in Review mode. */
+  reviews?: PanelTab;
 }
 
 /** A hook that builds the editor's extensions from the live deck state. */
@@ -107,17 +109,21 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
     setTab(ext.focusTab.split(":")[0]!);
     setPanelOpen(true);
   }, [ext.focusTab]);
+  useEffect(() => {
+    if (state.mode === "review") setPanelOpen(true);
+  }, [state.mode]);
   if (!pack) return <p className="p-6 text-danger">The pack {boot.deck?.template} is not installed in this workspace.</p>;
   if (!fontsReady) return null;
   const figure = ext.figure ?? ((_id: string, _slot: string, value: unknown) => staticFigure(state.token, value, state.files));
-  const tabs: PanelTab[] = [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
+  const reviewing = state.mode === "review" && ext.reviews;
+  const tabs: PanelTab[] = reviewing ? [ext.reviews!] : [{ value: "slide", label: "Slide", icon: TAB_ICONS.slide, body: <SlideTab store={store} state={state} pack={pack} /> }, ...(ext.tabs ?? [])];
   const inset = { left: railOpen && wide ? PANE_INSET + sizing.widths.rail : 0, right: panelOpen && wide ? PANE_INSET + sizing.widths.panel : 0, bottom: panelOpen && !wide ? innerHeight * 0.45 : 0 };
   return (
     <>
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} cursor={ext.cursor} onZoom={onZoom} />
       <ElementMenu store={store} state={state} pack={pack} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} asked={ext.asked} open={railOpen} thumbWidth={sizing.thumb} />
-      <Panel store={store} state={state} tabs={tabs} tab={tab} onTab={setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
+      <Panel store={store} state={state} tabs={tabs} tab={reviewing ? ext.reviews!.value : tab} onTab={reviewing ? () => {} : setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
       <RailToggles store={store} open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <div className="contents" style={sceneInsetVars(inset)}>
@@ -149,8 +155,10 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
     if (state.current) void store.ensure(state.current);
     const url = new URL(location.href);
     if (state.current) url.searchParams.set("slide", state.current);
+    if (state.mode === "edit") url.searchParams.delete("mode");
+    else url.searchParams.set("mode", state.mode);
     history.replaceState(history.state, "", url);
-  }, [state.current, state.manifest, store]);
+  }, [state.current, state.manifest, state.mode, store]);
   useKeys(store);
   useSlideKeys(store);
   useShapeKeys(store);

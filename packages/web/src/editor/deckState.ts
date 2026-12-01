@@ -13,11 +13,16 @@ import type { BlockNext } from "./blockModel";
 import type { TextLook } from "./textBoxModel";
 import type { NoticeMessage, NoticeTone } from "../ui/notice";
 
-export type EditorMode = "edit" | "view";
+export type EditorMode = "edit" | "view" | "review";
 
 /** The mode a URL names; the retired `comment` (and anything unknown) is Edit. */
 export function modeFromUrl(value: string | null): EditorMode {
-  return value === "view" ? "view" : "edit";
+  return value === "view" || value === "review" ? value : "edit";
+}
+
+/** How the open slide is drawn in a mode: Review draws it read-only, as View does. */
+export function slideModeOf(mode: EditorMode): "edit" | "view" {
+  return mode === "edit" ? "edit" : "view";
 }
 
 export interface Conflict {

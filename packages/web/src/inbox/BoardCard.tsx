@@ -12,6 +12,7 @@ import { cn } from "../ui/cn";
 import { Tip } from "../ui/tooltip";
 import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
+import { ReviewCite } from "./ReviewCite";
 
 export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kind: "step"; delta: -1 | 1 } | { kind: "discard" };
 
@@ -54,6 +55,7 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
           {draft ? null : <span className="num text-[10px] text-ink-muted">{row.lastAuthor} </span>}
           {row.lastMessage || (draft ? "(sketch only)" : "(attachment)")}
         </span>
+        <ReviewCite row={row} />
         {row.assignee || row.orphaned ? (
           <span className="mt-1.5 flex flex-wrap gap-1">
             {row.assignee ? <span className="num rounded-chip border border-line px-2 text-[10px] leading-4 text-ink-muted">{row.assignee}</span> : null}

@@ -144,6 +144,23 @@ export const TOOLS: ToolDefinition[] = [
     }),
   },
   {
+    name: "add_review",
+    description: "Mirrors `folio review add <deck> --worker W [--slide S] [--region x,y,w,h] \"text\"`: write a review the user reads first. `@s012` in the text cites a page; an id that names no slide is refused. Anchored on slide, else the first cited slide, else the first slide; it lands in the board's Your turn.",
+    inputSchema: schema(["deck", "text"], {
+      ...deckRef,
+      text: { type: "string", description: "The review, citing pages as @<slide id>." },
+      slide: { type: "string", description: "The slide it is anchored on; default the first cited slide, else the deck's first." },
+      region: { type: "array", items: { type: "number" }, minItems: 4, maxItems: 4, description: "[x, y, w, h] in canvas units; default the whole slide." },
+      worker: { type: "string", description: "The agent writing it; default 'mcp'." },
+      workspace: workspaceRef.workspace,
+    }),
+  },
+  {
+    name: "list_reviews",
+    description: "Mirrors `folio review list <deck> [--all]`: the deck's open reviews (or all), oldest first, each with its anchor page and cited pages.",
+    inputSchema: schema(["deck"], { ...deckRef, all: { type: "boolean", description: "Include resolved reviews; default false." }, workspace: workspaceRef.workspace }),
+  },
+  {
     name: "create_folder",
     description: "Mirrors `folio folder create <name>`: make a folder (a folder under decks/) that holds decks, writing its folder.json marker so an empty folder persists.",
     inputSchema: schema(["name"], {

@@ -3,8 +3,12 @@
  * the views, unread state, and filtering.
  */
 import { commentTurn, rankOf, type FolioComment } from "./comments.js";
+import { parseCites, type PageCite } from "./reviews.js";
 
-/** The board's columns, left to right, then the user's drafts. */
+/**
+ * The board's columns, left to right, then the user's drafts. The column whose
+ * id is `review` is titled "Your turn" (a worker answered, or wrote a review).
+ */
 export type InboxView = "queue" | "progress" | "review" | "held" | "done" | "drafts";
 export const BOARD_COLUMNS = ["queue", "progress", "review", "held", "done"] as const;
 
@@ -30,6 +34,10 @@ export interface InboxRow {
   followers: string[];
   orphaned: string | null;
   text: string;
+  /** `review` for an agent's review; absent for a comment or a draft. */
+  kind?: "review";
+  /** A review's cited pages, from its first message. */
+  cites?: PageCite[];
 }
 
 /** Messages the user has seen, per comment id. */
@@ -65,15 +73,16 @@ export function clearable(comment: FolioComment, column: InboxView, user = "user
 /**
  * Build the inbox index.
  *
- * @param comments - every comment with its deck title and orphan reason.
+ * @param comments - every comment with its deck title, orphan reason and,
+ *   for a review's cites, its deck's slide order.
  * @param read - the user's read state.
  * @param user - the user's name.
  * @returns one row per comment on the board, newest activity first.
  */
-export function inboxIndex(comments: { comment: FolioComment; deckTitle: string; orphaned: string | null }[], read: ReadState, user = "user"): InboxRow[] {
+export function inboxIndex(comments: { comment: FolioComment; deckTitle: string; orphaned: string | null; order?: readonly string[] }[], read: ReadState, user = "user"): InboxRow[] {
   return comments
     .filter(({ comment }) => onBoard(comment))
-    .map(({ comment: c, deckTitle, orphaned }) => {
+    .map(({ comment: c, deckTitle, orphaned, order }) => {
       const last = c.thread[c.thread.length - 1];
       const unread = c.thread.slice(read[c.id] ?? 0).filter((m) => m.author !== user).length;
       return {
@@ -85,6 +94,7 @@ export function inboxIndex(comments: { comment: FolioComment; deckTitle: string;
         updatedAt: c.updatedAt, createdAt: c.createdAt, unread, orphaned,
         following: (c.followers ?? [c.thread[0]?.author ?? user]).includes(user), followers: c.followers ?? [c.thread[0]?.author ?? user],
         text: c.thread.map((m) => m.text).join("\n").toLowerCase(),
+        ...(c.kind === "review" ? { kind: c.kind, cites: parseCites(c.thread[0]?.text ?? "", order ?? []).cites } : {}),
       };
     })
     .sort(boardOrder);
@@ -126,6 +136,8 @@ export interface InboxQuery {
   newerThanDays?: number;
   search?: string;
   following?: boolean | string;
+  /** `comment` for comments (and drafts) only, `review` for reviews only; `all` or absent for both. */
+  kind?: "comment" | "review" | "all";
 }
 
 /**
@@ -141,6 +153,7 @@ export function filterInbox(rows: InboxRow[], q: InboxQuery, now = Date.now()): 
   const needle = q.search?.trim().toLowerCase();
   return rows.filter((r) => {
     if (q.view === "open" ? r.view === "done" || r.view === "drafts" : q.view === "board" ? r.view === "drafts" : q.view && q.view !== "all" && r.view !== q.view) return false;
+    if ((q.kind === "review" && r.kind !== "review") || (q.kind === "comment" && r.kind === "review")) return false;
     if ((q.deck && r.deck !== q.deck && r.deckTitle !== q.deck) || (q.slide && r.slide !== q.slide)) return false;
     if ((q.role && !r.roles.includes(q.role)) || (q.author && !r.authors.includes(q.author))) return false;
     if ((q.following === true || q.following === "true" || q.following === "1") && !r.following) return false;

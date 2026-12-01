@@ -69,11 +69,13 @@ export class CommentService {
    *
    * @param input - slide, region (or null to use the sketch's bounds), marks,
    *   text, staged upload ids to attach, and the questionnaire its first
-   *   message asks (the asker then holds it and the user follows it).
+   *   message asks (the asker then holds it and the user follows it), and
+   *   `kind: "review"` for an agent's review (the writer holds it and the user
+   *   follows it, as with a questionnaire).
    * @param author - `user` or a worker name.
    * @returns the comment; its screenshots arrive in a later `comment` event.
    */
-  create(store: DeckStore, input: { slide: string; region: Box | null; marks: Mark[]; text: string; uploads?: string[]; question?: QuestionRef }, author: string): FolioComment {
+  create(store: DeckStore, input: { slide: string; region: Box | null; marks: Mark[]; text: string; uploads?: string[]; question?: QuestionRef; kind?: "review" }, author: string): FolioComment {
     const record = store.readSlide(input.slide);
     if (!record) throw new Error(`slide ${input.slide} does not exist`);
     const canvas = this.app.workspace.packOf(store)?.pack.canvas ?? { w: 960, h: 540 };
@@ -81,11 +83,12 @@ export class CommentService {
     const now = new Date().toISOString();
     const id = freshCommentId();
     const attachments = claimUploads(store, id, input.uploads ?? []);
+    const held = !!input.question || input.kind === "review";
     const comment: FolioComment = {
-      id, deck: store.token, slide: input.slide, slideRev: record.rev, region, marks: input.marks,
+      id, ...(input.kind ? { kind: input.kind } : {}), deck: store.token, slide: input.slide, slideRev: record.rev, region, marks: input.marks,
       components: this.snapshot(store, input.slide, region), shots: null,
       thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}), ...(input.question ? { question: input.question } : {}) }],
-      status: "open", assignee: input.question ? author : null, followers: input.question ? withFollower([author], this.user) : [author], createdAt: now, updatedAt: now,
+      status: "open", assignee: held ? author : null, followers: held ? withFollower([author], this.user) : [author], createdAt: now, updatedAt: now,
     };
     writeComment(store, comment);
     this.changed(store, comment);

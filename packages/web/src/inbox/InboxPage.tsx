@@ -1,6 +1,6 @@
 /**
  * The inbox at `/inbox`, as a task board: the user's Drafts, then Queue, In
- * progress, Review, Held and Done. Comments are the agents' tasks. Dragging
+ * progress, Your turn, Held and Done. Comments are the agents' tasks. Dragging
  * orders the queue (agents take the top card) and moves cards between the task
  * columns; a draft opens on its slide. Board settings hide any column but the
  * last one shown.
@@ -15,6 +15,7 @@ import { BoardColumnView, COLUMNS, type Column } from "./BoardColumns";
 import { BoardSettings, HiddenMatches, hiddenColumns, hiddenOf, storedHidden, storeHidden } from "./BoardSettings";
 import { BoardDnd } from "./boardDnd";
 import { ChatPanel } from "./ChatPanel";
+import { KindSwitch } from "./KindSwitch";
 import { originParams, ReturnButton } from "./ReturnButton";
 import { useFollowNotifications } from "./notify";
 import { deckScope, filterFromUrl, moveCard, singleDeckMode, useInbox } from "./inboxData";
@@ -32,6 +33,7 @@ function BoardHeader({ data, filter, update, settings }: { data: ReturnType<type
       <ReturnButton />
       <h1 className="text-[13px] font-medium">Inbox</h1>
       <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : singleDeckMode ? "reading the deck" : "reading every deck"}</span>
+      <KindSwitch value={filter.get("kind")} onChange={(v) => update("kind", v)} />
       <span className="flex-1" />
       <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-control border border-line bg-raised px-3 text-[12px] sm:w-56" />
       {singleDeckMode ? null : <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />}

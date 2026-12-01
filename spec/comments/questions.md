@@ -76,7 +76,7 @@
   inbox badge, the board's dot and the closed card's bell all pick it up, and
   opening the conversation marks it read.
 - Whose turn: an open questionnaire is the asker's last message, so the
-  conversation is the user's turn (the board's Review column). Once the user
+  conversation is the user's turn (the board's Your turn column). Once the user
   answers, the message's mirrored status becomes `answered` and the turn
   passes back to the agent (`commentTurn`), with no new message in the
   thread. Withdrawing sets the mirrored status to `withdrawn`.

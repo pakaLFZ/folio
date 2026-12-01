@@ -118,7 +118,8 @@
   stands at the panes' top edge.
 - Of the Edit / Comment / View switch, circled: "merge comment and edit to
   edit" *(user, 2026-10-12)*. Two modes remain, Edit and View; Edit does
-  everything Comment did as well as text editing.
+  everything Comment did as well as text editing. *(Extended 2026-12-01: a
+  third mode, Review, `spec/comments/reviews.md`.)*
 - "change view's icon to eye" *(user, 2026-10-12)*.
 - "left and right panel drag to change width pls" *(user, 2026-10-12)*: the
   rail and the panel are each resized by dragging their inner edge.
@@ -253,8 +254,11 @@
   pane exactly one header row tall (`--header-row`), the segmented well
   sitting inside it at the header padding.~~ *Superseded (user, 2026-10-12):
   "can u remove the outer shell and let it align top directly".*
-- **Two modes: Edit and View** *(user, 2026-10-12: "merge comment and edit
-  to edit")*. The mode switch has two segments: Edit (pencil) and View (eye,
+- **Three modes: Edit, View and Review** *(user, 2026-10-12: "merge comment
+  and edit to edit"; Review added 2026-12-01, `spec/comments/reviews.md`,
+  a speech-bubble icon, read-only like View, the panel holding the deck's
+  reviews; below 640 px each segment is icon only with 4 px side padding so
+  the three fit beside the corner buttons at 200 px)*. The mode switch has two segments: Edit (pencil) and View (eye,
   *user, 2026-10-12: "change view's icon to eye"*). Edit is the default. It
   types into text slots and carries everything Comment mode did: the sketch
   toolbar (its Cursor tool, chosen on entering Edit, selects and edits text:

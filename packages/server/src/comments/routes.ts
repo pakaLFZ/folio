@@ -8,6 +8,7 @@ import { readBody, sendFile, sendJson, sendProblem, type Router } from "../httpk
 import type { DeckStore } from "../deckstore.js";
 import { deckOr404, workerOf } from "../routes-deck.js";
 import { stagedPath, stageUpload } from "./attachments.js";
+import { reviewRoutes } from "./reviews.js";
 import { searchQueryOf, searchWorkspace } from "./search.js";
 import type { CommentService } from "./service.js";
 import { listComments, listDrafts, markRead, readComment, readState, retireDraft, saveDraft, shotsDir, type Draft } from "./store.js";
@@ -18,7 +19,10 @@ import { listComments, listDrafts, markRead, readComment, readState, retireDraft
  * @returns rows for every draft of the user and every comment.
  */
 export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
-  const all = [...app.workspace.decks.values()].flatMap((store) => listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) })));
+  const all = [...app.workspace.decks.values()].flatMap((store) => {
+    const order = store.slideIds();
+    return listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, order, orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) }));
+  });
   const rows = inboxIndex(all, readState(app.config.root, comments.user), comments.user);
   const drafts = [...app.workspace.decks.values()].flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
     id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
@@ -60,6 +64,7 @@ export function commentRoutes(router: Router, app: FolioApp, comments: CommentSe
   draftRoutes(router, app, comments);
   uploadRoutes(router, app);
   inboxRoutes(router, app, comments);
+  reviewRoutes(router, app, comments);
 }
 
 /** Creating, replying and status. */

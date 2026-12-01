@@ -190,7 +190,7 @@
 - **Order of execution.** The list is in the order agents work the issues
   (`executionOrder` in core): the board's columns left to right, each in its
   board order. Queue first, by rank, top first: the order `folio comment
-  next` claims them; then In progress, Review and Held. Dragging a card on the
+  next` claims them; then In progress, Your turn and Held. Dragging a card on the
   board changes its rank, and the list follows live.
 - **The dash auto-contrasts with the background** *(user, 2026-10-14: "edit so
   that the selection tool's dash auto contrast with the background")*, and
@@ -266,7 +266,7 @@
   (`FOLIO-CMT-001`, "awaits a reply"), never a failure; a comment whose slot or
   slide is gone is `FOLIO-CMT-002`, orphaned, not lost.
 - **Replies**: `folio comment reply <cid> "text" [--attach F] [--answered]`.
-  `--answered` (or `folio comment answered`) moves it to Review.
+  `--answered` (or `folio comment answered`) moves it to Your turn.
 - **Resolve** (the user only) moves the comment and its folder to
   `comments/.archive/YYYY-MM-DD/`; Reopen brings it back. Nothing is deleted.
 - **The folder decides resolved** *(user, 2026-11-10)*. A comment file under
@@ -377,7 +377,7 @@ shut, the toolbar's centre is the centre between the rail and the panel, and
 no painted or bordered element wraps the button group; at 390x844 it is
 centred on the screen and above the sheet.
 `packages/core/test/pure.test.ts`: execution order (queue by rank, then
-In progress, Review, Held, Done).
+In progress, Your turn, Held, Done).
 `e2e/region-click.mjs`: with Region chosen, a press-and-drag of 30 px over a
 figure fires no `dragstart` on the page and draws a region box; a single
 click on a figure sets the region to that figure slot's own box and opens the

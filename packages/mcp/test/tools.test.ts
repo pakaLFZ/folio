@@ -16,6 +16,8 @@ const CLI_VERB: Record<string, string> = {
   list_comments: "folio comments",
   read_comment: "folio comment show",
   reply_comment: "folio comment reply",
+  add_review: "folio review add",
+  list_reviews: "folio review list",
   create_folder: "folio folder create",
   list_folders: "folio folder list",
   move_deck: "folio folder move",
@@ -40,6 +42,7 @@ describe("tool table", () => {
     expect(byName.patch_slide).toEqual(["deck", "slide", "ops"]);
     expect(byName.read_slide).toEqual(["deck", "slide"]);
     expect(byName.reply_comment).toEqual(["comment", "text"]);
+    expect(byName.add_review).toEqual(["deck", "text"]);
     expect(byName.init_deck).toEqual(["dir"]);
     expect(byName.pack_import).toEqual(["source"]);
     expect(byName.deck_export).toEqual(["deck"]);

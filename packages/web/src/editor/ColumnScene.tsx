@@ -17,7 +17,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import type { Pack } from "@folio/core";
 import { SlideView } from "../slide/SlideView";
 import { PX_PER_PT } from "../slide/measure";
-import type { DeckState, DeckStore } from "./deckState";
+import { slideModeOf, type DeckState, type DeckStore } from "./deckState";
 import { slideEnv, type FigureResolver } from "./slideEnv";
 
 const GAP = 16;
@@ -35,7 +35,7 @@ function Slot({ store, state, pack, figure, id, width, height, cursor, overlay }
   useEffect(() => void store.ensure(id), [id, store]);
   return (
     <div data-column-slide={id} data-current={live || undefined} className={`mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line${live ? "" : " select-none"}`} style={{ width, height, marginBottom: GAP, cursor: live ? undefined : (cursor ?? "default") }} onClick={() => live || store.set((s) => ({ ...s, current: id }))}>
-      {record ? <SlideView spec={live && state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, live ? state.mode : "thumb", figure)} overlay={live ? overlay : undefined} /> : null}
+      {record ? <SlideView spec={live && state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, live ? slideModeOf(state.mode) : "thumb", figure)} overlay={live ? overlay : undefined} /> : null}
     </div>
   );
 }

@@ -67,7 +67,8 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `provenance.md` | Every hook figure traced (`folio trace`, the PDF entry, "Made by"), called without a deck (`folio hook run`, `folio_hook.call`), redrawn at every box size |
 | `comments/` | `region-comments.md` | A region, a sketch and a message on a slide; screenshots and components |
 | | `attachments.md` | Files uploaded with any message |
-| | `board.md` | The inbox as a task board: Queue, In progress, Review, Held, Done |
+| | `board.md` | The inbox as a task board: Queue, In progress, Your turn, Held, Done; the Comments, Reviews, All switch |
+| | `reviews.md` | Reviews: an agent speaks first, cites pages with `@s012`; the editor's Review mode; `folio review add` |
 | | `chat-and-following.md` | Every comment a tiny chat; following by the user and by agents |
 | | `opening-a-comment.md` | From the board to the slide: region and sketch restored, then and now, drafts |
 | | `search.md` | Searching every comment, any status, the whole chat and file names |

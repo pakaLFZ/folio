@@ -17,7 +17,8 @@
  * input bar, no Resolve. A closed card with an unread reply shows a bell at
  * the same top-left corner; selecting the card clears it. A comment that was
  * just sent opens closed, like any other card. When the first message asks a
- * questionnaire, opening the card adds its form under the bubble.
+ * questionnaire, opening the card adds its form under the bubble. Reviews
+ * (`kind: "review"`) are not listed here; they live in Review mode's panel.
  */
 import { Bell, Check } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -32,7 +33,7 @@ import { bubbleClass, Chat, MessageItem, USER } from "./Chat";
 import type { CommentsModel, CommentView, Upload } from "./useComments";
 
 /** The card's Resolve icon, revealed by hover or focus within the card. */
-function ResolveButton({ c, model }: { c: CommentView; model: CommentsModel }) {
+export function ResolveButton({ c, model }: { c: CommentView; model: CommentsModel }) {
   return (
     <Tip label="Resolve" side="right">
       <Button size="iconSm" aria-label="Resolve" onClick={(e) => (e.stopPropagation(), void model.setStatus(c.id, "resolved"))} className="absolute left-1.5 top-1.5 text-ink-muted opacity-0 transition-opacity duration-[120ms] hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100 [&_svg]:size-3.5">
@@ -43,7 +44,7 @@ function ResolveButton({ c, model }: { c: CommentView; model: CommentsModel }) {
 }
 
 /** The closed card's unread bell, top-left, gone once the card is opened. */
-function UnreadBell() {
+export function UnreadBell() {
   return (
     <Tip label="New reply" side="right">
       <span aria-label="New reply" className="absolute left-1.5 top-1.5 text-ink opacity-100 transition-opacity duration-[120ms] group-hover:opacity-0 group-focus-within:opacity-0 [&_svg]:size-3.5">
@@ -90,7 +91,7 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
  * @param props.model - the comments model.
  */
 export function CommentsTab({ state, model }: { store: DeckStore; state: DeckState; pack: Pack; model: CommentsModel }) {
-  const issues = executionOrder(model.comments.filter((c) => c.slide === state.current && c.status !== "resolved"), USER);
+  const issues = executionOrder(model.comments.filter((c) => c.slide === state.current && c.status !== "resolved" && c.kind !== "review"), USER);
   const readOnly = state.mode === "view";
   const select = (c: CommentView) => {
     model.setFocus(model.focus === c.id ? null : c.id);

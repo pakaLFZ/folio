@@ -13,6 +13,7 @@ import { ackCommand, codesCommand, packCommand } from "./packcmds.js";
 import { pdfCommand } from "./pdf.js";
 import { pptxCommand } from "./pptx.js";
 import { commentCommand, commentsCommand, inboxCommand } from "./commentcmds.js";
+import { reviewCommand } from "./reviewcmds.js";
 import { queueCommand, runHookCommand } from "./queuecmds.js";
 import { hookCommand, traceCommand } from "./hookcmds.js";
 import { blockCommand } from "./blockcmd.js";
@@ -80,6 +81,7 @@ export const COMMANDS: Record<string, Command> = {
   comments: commentsCommand,
   comment: commentCommand,
   inbox: inboxCommand,
+  review: reviewCommand,
   ask: askCommand,
   answers: answersCommand,
   "run-hook": runHookCommand,
@@ -135,7 +137,8 @@ export const USAGES: Record<string, string> = {
   queue: "usage: folio queue [path] [--json] | folio queue resume <hook>\n  hook jobs running, queued, paused and failed; queue resume re-arms a paused hook",
   comments: "usage: folio comments <deck> [--json] [--all]\n  open comments: slots, thread, turn, screenshot paths",
   comment: "usage: folio comment next [--worker W] | search \"QUERY\" [--deck D] [--slide S] [--slot X] [--status S[,S]] [--author A] [--since DATE] [--limit N] [--json] | show <cid> [--json] | reshoot <cid>|--all [--force] | reply <cid> \"text\" [--answered] [--attach F] | answered <cid> | assign <cid> <worker> | follow|unfollow <cid> [--worker W] | watch <cid>|--following [--until-reply] [--timeout S] | resolve <cid>...|--deck D --user-asked",
-  inbox: "usage: folio inbox [--deck D] [--status open|queue|progress|review|held|done] [--json]\n  the board as a list",
+  inbox: "usage: folio inbox [--deck D] [--status open|queue|progress|your-turn|held|done] [--kind comment|review|all] [--json]\n  the board as a list (`review` is the old name of your-turn)",
+  review: "usage: folio review add <deck> --worker W [--slide sNNN] [--region x,y,w,h] \"text with @s012 cites\" | -\n       folio review list <deck> [--json] [--all]\n  an agent's review: you speak first, @sNNN cites a page; it lands in the user's Your turn",
   ask: "usage: folio ask <deck> [--comment C] [--file q.json] [--worker W] | folio ask --withdraw <id>\n  ask the user a questionnaire in comment C's chat",
   answers: "usage: folio answers [<deck>] <id> [--wait] [--timeout S]\n  the answers as JSON; --wait blocks until the user submits",
   "run-hook": "usage: folio run-hook <deck>/<slide>/<slot> | folio run-hook <deck>/<slide> <slot>\n  run one hook in the foreground, full output",
@@ -252,9 +255,11 @@ export function usage(): string {
     "  comment reshoot <cid>|--all [path] [--force]   re-take screenshots without the selection border",
     "  comment follow|unfollow <cid> [--worker W]     follow a comment's chat",
     "  comment watch <cid>|--following [--until-reply] [--timeout S]  print new messages as JSON lines",
-    "  comment answered <cid> | assign <cid> <worker> mark done for the user to review, or take a comment",
+    "  comment answered <cid> | assign <cid> <worker> mark done for the user (Your turn), or take a comment",
     "  comment resolve <cid>...|--deck D --user-asked  resolve as the user, only when the user told you to",
-    "  inbox [--deck D] [--status open|queue|progress|review|held|done] [--json]  the board as a list",
+    "  inbox [--deck D] [--status open|queue|progress|your-turn|held|done] [--kind comment|review|all] [--json]  the board as a list",
+    "  review add <deck> --worker W [--slide S] [--region x,y,w,h] \"text\"|-  write a review the user reads first; @s012 cites a page",
+    "  review list <deck> [--json] [--all]            the deck's reviews, grouped by agent, with their pages",
     "  ask <deck> [--comment C] [--file q.json] [--worker W]  ask the user a questionnaire in comment C's chat (a new",
     "                                                 conversation without --comment; stdin without --file); prints its id",
     "  ask --withdraw <id>                            withdraw a questionnaire that no longer matters",

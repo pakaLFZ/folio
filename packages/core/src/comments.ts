@@ -57,6 +57,8 @@ export type CommentStatus = "open" | "answered" | "held" | "resolved";
 
 export interface FolioComment {
   id: string;
+  /** `review` when an agent wrote the first message as a review (`spec/comments/reviews.md`); absent for a comment. */
+  kind?: "review";
   deck: string;
   slide: string;
   slideRev: string;

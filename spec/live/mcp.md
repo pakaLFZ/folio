@@ -42,6 +42,8 @@
   | `list_comments` | `folio comments <deck>` | `listComments` + `rankOf` |
   | `read_comment` | `folio comment show <cid>` | `readComment` |
   | `reply_comment` | `folio comment reply <cid>` | `CommentService.reply` |
+  | `add_review` | `folio review add <deck>` | `createReview` (`spec/comments/reviews.md`) |
+  | `list_reviews` | `folio review list <deck>` | `listReviews` + `parseCites` |
 
 - Each tool takes a `deck` reference (a deck folder, a folder name under
   `decks/`, or a token) and an optional `workspace` root; when `workspace` is

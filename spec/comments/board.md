@@ -50,6 +50,11 @@
   page consider give each column a min width and then allow horizontal
   scroll. and when one comment is opened, make it floating on top of all
   column thus dont take space" *(user, 2026-10-13)*
+- Reviews on the same board, with a switch: "it could use the same control
+  board as comments" *(user, 2026-12-01)*. Asked and answered the same day:
+  a switch in the top bar picks Comments | Reviews | All, kept in the URL;
+  the column "Review" is renamed "Your turn" everywhere so it never collides
+  with a review (`reviews.md`).
 
 ## Behaviour
 
@@ -81,7 +86,10 @@
     first. Agents never see them; they are not tasks yet.
   - **Queue**: open, the agent's turn, unclaimed; in priority order, top first.
   - **In progress**: claimed by a worker (`assignee`), the agent's turn.
-  - **Review**: a worker replied last or marked it answered; the user's turn.
+  - **Your turn**: a worker replied last or marked it answered, or an agent
+    wrote a review; the user's turn. *(Named "Review" until 2026-12-01; the
+    record's view id stays `review`, and `folio inbox --status review` still
+    works beside `--status your-turn`.)*
   - **Held**: parked by the user; agents must not work on it, and it raises no
     "awaits a reply" note.
   - **Done**: resolved and archived (the newest 30 shown, the rest on request).
@@ -115,7 +123,7 @@
   the midpoint of its new neighbours' ranks, so only its own file is written.
   Dragging between columns: to Held parks it, to Queue releases it (and clears
   the assignee), to Done resolves it, out of Done reopens it. In progress and
-  Review are entered by agents' actions. Drafts are neither a source nor a
+  Your turn are entered by agents' actions. Drafts are neither a source nor a
   target: a draft cannot be dragged, and no card can be dropped on Drafts.
   A draft becomes a Queue card only by being sent from the editor.
 - **A drag is real.** The card itself lifts and follows the pointer at full
@@ -166,7 +174,7 @@
   clear can be undone:
   - **Drafts**: the check discards every draft to the drafts archive, as
     "Discard draft" does.
-  - **Queue, In progress, Review, Held**: the check resolves each card, so it
+  - **Queue, In progress, Your turn, Held**: the check resolves each card, so it
     moves to Done.
   - **Done**: the check takes the cards off the board. Each comment keeps its
     status `resolved` and its archive folder and gains `clearedAt` (the
@@ -193,7 +201,8 @@
   the previous page is this site, else to the only deck when the workspace
   has one, else to `/`. It is always an `<a href>`, so a middle-click opens a
   new tab. The landing page at `/` still exists when visited directly.
-- The top bar holds, after the title: Search, the deck filter (deck list
+- The top bar holds, after the title: the Comments | Reviews | All switch
+  (`reviews.md`; the URL's `kind` key), Search, the deck filter (deck list
   mode only), board settings and the theme switch, all 32 px high with one
   8 px gap. The filter lives in the URL.
 - The deck filter is the chrome's `Select`: a 6 px button naming the current deck
@@ -223,7 +232,7 @@
   a later setting is one more row. It holds one switch per column, in board
   order: ~~"Show Questions column"~~ *(added and removed 2026-10-13 with the
   column)*, "Show Drafts column", "Show Queue column", "Show In progress
-  column", "Show Review column", "Show Held column", "Show Done column", all
+  column", "Show Your turn column", "Show Held column", "Show Done column", all
   on by default. (Supersedes the single "Show Done column" row.)
 - A hidden column leaves the layout and the remaining columns share the
   width; counts, drags between the shown columns and the card buttons work as
@@ -244,7 +253,8 @@
   `hide=done`.
 - **Agents**: `folio comment next --worker W` claims the top Queue card and
   prints it (parallel workers take different cards); `folio inbox [--status
-  queue|progress|review|held|done|open] [--json]` lists the board; `folio
+  queue|progress|your-turn|held|done|open] [--kind comment|review|all]
+  [--json]` lists the board (`review` is the old name of `your-turn`); `folio
   comments` lists a deck in queue order. Agents never see the user's drafts.
 
 ## Never
@@ -278,6 +288,7 @@
 - Dragging a draft into a task column, or a card into Drafts: a draft turns
   into a task only when it is sent.
 - Hiding every column: the last shown column's switch is disabled.
+- A column named "Review" beside reviews (renamed "Your turn" 2026-12-01).
 - Native `title` tooltips on the board (replaced 2026-10-12 by `Tip`).
 - A clear without confirmation; a clear that deletes a file; a clear sent as
   one request per card.
