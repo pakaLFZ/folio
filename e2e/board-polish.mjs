@@ -53,6 +53,20 @@ const phoneEmpty = await phone.locator("main > section").evaluateAll((els) => el
 check("on a phone an empty column keeps 280 px and its empty-state line", phoneEmpty.length > 0 && phoneEmpty.every((c) => Math.abs(c.width - 280) <= 1 && c.line > 0), JSON.stringify(phoneEmpty));
 await phone.close();
 
+// 1b. In a wide column the preview is the whole screenshot at its own ratio, capped at 160 px, never cropped.
+await until(async () => (await fetch(`${base}/${a}/comments/${onTwo.id}`).then((r) => r.json())).shots, 20000);
+await page.reload({ waitUntil: "load" });
+const preview = card(onTwo.id).locator("img[data-preview]");
+await preview.waitFor();
+await page.waitForFunction((id) => document.querySelector(`li[data-card="${id}"] img[data-preview]`)?.naturalWidth > 0, onTwo.id, { timeout: 10000 }).catch(() => {});
+const pic = await card(onTwo.id).evaluate((li) => {
+  const img = li.querySelector("img[data-preview]");
+  const r = img.getBoundingClientRect(), link = li.querySelector("a").getBoundingClientRect(), msg = li.querySelector("a > span.line-clamp-3").getBoundingClientRect();
+  return { natural: img.naturalWidth / img.naturalHeight, shown: r.width / r.height, height: r.height, width: r.width, fit: getComputedStyle(img).objectFit, left: r.left - msg.left, card: link.width, msg: msg.width };
+});
+check("a wide column shows the whole preview at its own ratio, at most 160 px high, left-aligned with the text", Math.abs(pic.shown / pic.natural - 1) < 0.03 && pic.height <= 160.5 && pic.height > 20 && pic.width <= pic.card && Math.abs(pic.left) <= 1 && pic.fit === "contain", JSON.stringify(pic));
+check("the message's measure is capped while the card stays full width", pic.card > pic.msg + 100 && pic.msg < 600, `card ${Math.round(pic.card)} px, message ${Math.round(pic.msg)} px`);
+
 // 2. Page numbers on cards, in the chat header and in the API.
 const rowTwo = (await inbox()).rows.find((r) => r.id === onTwo.id);
 const cardLine = await card(onTwo.id).locator("a > span").nth(1).innerText();
