@@ -21,6 +21,13 @@
   - The board column "Review" (a worker answered; the user's turn) is renamed
     "Your turn" everywhere, so the two words never collide
     (`board.md`).
+- On a board screenshot, a review card read "reviewer-b Binding order ... on
+  @s022 and ... after @s045.", then "review by reviewer-b [p. 2] [p. 6]",
+  then an assignee chip "reviewer-b": the agent's name three times and raw
+  `@sNNN` text. Asked: the message with each cite drawn inline as the same
+  page chip the Reviews panel uses, the agent's name once, no separate chips
+  line, chips linking to `/<token>/?slide=<id>&mode=review` *(coordinator for
+  the user, 2026-12-01)*.
 
 ## Behaviour
 
@@ -100,8 +107,14 @@
   Reviews | All** (default All). It is kept in the URL as `kind=comment` or
   `kind=review` (absent is All) and sent to `/api/inbox` with the rest of
   the filter; `filterInbox` applies it.
-- A review card names its agent ("review by w1") and shows the cite chips
-  of its first message. Its link opens `/<token>/?slide=<anchor>&mode=review
+- A review card reads like a comment card: the author prefix (the agent's
+  name, once), a quiet "review" marker that tells it apart under All, then
+  the last message with each cite drawn inline as the page chip the Reviews
+  panel uses ("p. 12"). A chip opens `/<token>/?slide=<id>&mode=review` in
+  place; the rest of the card opens the chat as before. A review card shows
+  no assignee chip (the assignee is its author) and no separate line of
+  chips. The row's `cites` hold every cited page of the whole thread, so the
+  last message's chips have their page numbers. The card's link opens `/<token>/?slide=<anchor>&mode=review
   &comment=<cid>`.
 - The floating chat panel draws cites in every message as links to
   `/<token>/?slide=<id>&mode=review`.
@@ -112,6 +125,9 @@
   with a kind.
 - A review written with a cite that names no slide of the deck.
 - Reviews in the Edit/View Comments tab, or drawn on the canvas.
+- A review card that names its agent more than once, prints `@sNNN` as raw
+  text, or lists its cites on a line of their own (replaced 2026-12-01 by
+  inline chips).
 - Two board words for two things: the column is "Your turn", a review is a
   review.
 - Review mode with editable slide text.

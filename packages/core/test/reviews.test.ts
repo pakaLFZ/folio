@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { citeParts, filterInbox, inboxIndex, isReview, parseCites, reviewAnchor, unknownCitesMessage, type FolioComment } from "../src/index.js";
+import { citeParts, citePartsByPage, filterInbox, inboxIndex, isReview, parseCites, reviewAnchor, unknownCitesMessage, type FolioComment } from "../src/index.js";
 
 const order = ["s001", "s002", "s010", "s012"];
 
@@ -34,6 +34,10 @@ describe("citeParts", () => {
     ]);
     expect(parts.map((p) => ("text" in p ? p.text : p.raw)).join("")).toBe(text);
   });
+  it("splits by a page table as the board does, leaving ids not in it as text", () => {
+    expect(citePartsByPage("on @s010 and @s001", { s010: 3 })).toEqual([{ text: "on " }, { cite: { slide: "s010", page: 3 }, raw: "@s010" }, { text: " and @s001" }]);
+    expect(citePartsByPage("@toString @s1", {})).toEqual([{ text: "@toString @s1" }]);
+  });
   it("gives one plain part for a text without cites, and none for an empty one", () => {
     expect(citeParts("no cites", order)).toEqual([{ text: "no cites" }]);
     expect(citeParts("", order)).toEqual([]);
@@ -65,6 +69,8 @@ describe("reviews on the board", () => {
     const review = rows.find((r) => r.id === "r1")!;
     expect([review.view, review.turn, review.kind, review.unread, review.following]).toEqual(["review", "user", "review", 1, true]);
     expect(review.cites).toEqual([{ slide: "s010", page: 3 }, { slide: "s012", page: 4 }]);
+    const replied = { ...comment("r2", "review"), thread: [...comment("r2", "review").thread, { author: "user", at, text: "and @s001?" }] };
+    expect(inboxIndex([{ comment: replied, deckTitle: "Talk", orphaned: null, order }], {})[0]!.cites).toEqual([{ slide: "s010", page: 3 }, { slide: "s012", page: 4 }, { slide: "s001", page: 1 }]);
     expect(rows.find((r) => r.id === "c1")!.kind).toBeUndefined();
   });
   it("filters by kind: comment, review or all", () => {

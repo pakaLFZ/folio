@@ -1,23 +1,30 @@
 /**
- * A review card's line on the board: who wrote the review and the pages its
- * first message cites, as chips (`spec/comments/reviews.md`). The chips are
- * not links here: the card itself is one, and opens the review's chat.
+ * A review card's message on the board (`spec/comments/reviews.md`): a quiet
+ * "review" marker, then the message with each `@s012` cite drawn inline as
+ * the Reviews panel's page chip. A chip opens the cited slide in Review mode;
+ * the rest of the card opens the chat, as for a comment.
  */
 import type { InboxRow } from "@folio/core";
-import { PageChip } from "../comments/CiteText";
+import { at } from "../boot";
+import { CiteText, type CiteDeck } from "../comments/CiteText";
 
 /**
- * The line, or nothing for a comment.
+ * The message of a review card.
  *
- * @param props.row - the board row.
+ * @param props.row - a review's board row; its `cites` give the pages.
+ * @returns the marker and the text with inline chips.
  */
-export function ReviewCite({ row }: { row: InboxRow }) {
-  if (row.kind !== "review") return null;
-  const agent = row.authors[0] ?? "agent";
+export function ReviewText({ row }: { row: InboxRow }) {
+  const deck: CiteDeck = {
+    order: [],
+    pages: Object.fromEntries((row.cites ?? []).map((c) => [c.slide, c.page])),
+    href: (slide) => at(`${row.deck}/?${new URLSearchParams({ slide, mode: "review" })}`),
+    nested: true,
+  };
   return (
-    <span className="mt-1 flex flex-wrap items-center gap-0.5 text-[10px] text-ink-muted" data-review-of={agent}>
-      <span className="num mr-0.5">review by {agent}</span>
-      {(row.cites ?? []).map((c) => <PageChip key={c.slide} cite={c} deck={{ order: [] }} className="mx-0" />)}
-    </span>
+    <>
+      <span className="num text-[10px] text-ink-faint" data-review-marker>review · </span>
+      {row.lastMessage ? <CiteText text={row.lastMessage} deck={deck} /> : "(attachment)"}
+    </>
   );
 }

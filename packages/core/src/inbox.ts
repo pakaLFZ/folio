@@ -38,7 +38,7 @@ export interface InboxRow {
   text: string;
   /** `review` for an agent's review; absent for a comment or a draft. */
   kind?: "review";
-  /** A review's cited pages, from its first message. */
+  /** A review's cited pages, from every message of its thread, so any message's chips have their pages. */
   cites?: PageCite[];
 }
 
@@ -102,7 +102,7 @@ export function inboxIndex(comments: { comment: FolioComment; deckTitle: string;
         updatedAt: c.updatedAt, createdAt: c.createdAt, unread, orphaned,
         following: follows(c, user), followers: c.followers ?? [c.thread[0]?.author ?? user],
         text: c.thread.map((m) => m.text).join("\n").toLowerCase(),
-        ...(c.kind === "review" ? { kind: c.kind, cites: parseCites(c.thread[0]?.text ?? "", order ?? []).cites } : {}),
+        ...(c.kind === "review" ? { kind: c.kind, cites: parseCites(c.thread.map((m) => m.text).join("\n"), order ?? []).cites } : {}),
       };
     })
     .sort(boardOrder);

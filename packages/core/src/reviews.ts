@@ -72,13 +72,25 @@ export function parseCites(text: string, order: readonly string[]): { cites: Pag
  *   a token that names no slide of the deck stays inside a plain part.
  */
 export function citeParts(text: string, order: readonly string[]): CitePart[] {
+  return citePartsByPage(text, Object.fromEntries(order.map((id, i) => [id, i + 1])));
+}
+
+/**
+ * A text split into plain parts and cites, by a page table instead of the
+ * deck order (the board knows a row's cited pages, not the whole order).
+ *
+ * @param text - a message.
+ * @param pages - page numbers by slide id; an id not in it stays plain text.
+ * @returns parts as `citeParts` gives them.
+ */
+export function citePartsByPage(text: string, pages: Readonly<Record<string, number>>): CitePart[] {
   const parts: CitePart[] = [];
   let at = 0;
   for (const t of citeTokens(text)) {
-    const index = order.indexOf(t.id);
-    if (index < 0) continue;
+    const page = Object.hasOwn(pages, t.id) ? pages[t.id] : undefined;
+    if (page === undefined) continue;
     if (t.start > at) parts.push({ text: text.slice(at, t.start) });
-    parts.push({ cite: { slide: t.id, page: index + 1 }, raw: text.slice(t.start, t.end) });
+    parts.push({ cite: { slide: t.id, page }, raw: text.slice(t.start, t.end) });
     at = t.end;
   }
   if (at < text.length) parts.push({ text: text.slice(at) });
