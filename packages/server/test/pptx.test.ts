@@ -6,6 +6,7 @@ import { loadPackDir } from "../src/workspace.js";
 import { emu } from "../src/pptx/parts.js";
 import { isBlockPictureSlot, pictureDescription, textRuns, writeDeckPptx } from "../src/pptx/deck.js";
 import { htmlToMarkup } from "../src/pptx.js";
+import { cornerAdj, roundRectGeometry } from "../src/pptx/geometry.js";
 
 const root = join(import.meta.dirname, "../../..");
 const packDir = join(root, "templates/nus-icl");
@@ -192,6 +193,47 @@ describe("deck PowerPoint writer", () => {
     expect(Object.keys(files).filter((p) => p.includes("notes"))).toEqual([]);
     expect(xml(files, "ppt/presentation.xml")).not.toContain("notesMasterIdLst");
     expect(xml(files, "ppt/slides/_rels/slide1.xml.rels")).not.toContain("notesSlide");
+  });
+});
+
+describe("rounded corners in the PowerPoint writer", () => {
+  it.each([
+    [4, 400, 80, 5000],
+    [6, 200, 80, 7500],
+    [10, 50, 300, 20000],
+    [40, 200, 60, 50000],
+    [30, 60, 60, 50000],
+    [0, 200, 80, 0],
+    [5, 0, 80, 0],
+  ])("radius %s on %s x %s pt gives adj %s", (radius, w, h, adj) => {
+    expect(cornerAdj(radius, w, h)).toBe(adj);
+  });
+  it("writes the adj into the roundRect, and a plain rect for radius 0", () => {
+    expect(roundRectGeometry(6, [0, 0, 200, 80])).toBe('<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 7500"/></a:avLst></a:prstGeom>');
+    expect(roundRectGeometry(0, [0, 0, 200, 80])).toBe('<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>');
+  });
+  it("draws a rounded rect shape on the stroke-inset box the editor draws, with its corner written out", () => {
+    const slide = makeSlideSpec("blank", {
+      overrides: { slots: { "shape:a": { role: "shape", box: [100, 120, 202, 82] }, "shape:b": { role: "shape", box: [100, 220, 200, 80] }, "shape:c": { role: "shape", box: [100, 320, 200, 40] } } },
+      "shape:a": { kind: "rect", radius: 8, strokeWidth: 2 },
+      "shape:b": { kind: "rect", strokeWidth: 0 },
+      "shape:c": { kind: "rect", radius: 50, strokeWidth: 0 },
+    });
+    const part = xml(unzipSync(writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }]).bytes), "ppt/slides/slide1.xml");
+    const sp = (name: string) => part.match(new RegExp(`<p:sp><p:nvSpPr><p:cNvPr id="\\d+" name="${name}"/>.*?</p:sp>`))![0];
+    expect(sp("shape:a")).toContain(`<a:off x="${emu(101)}" y="${emu(121)}"/><a:ext cx="${emu(200)}" cy="${emu(80)}"/>`);
+    expect(sp("shape:a")).toContain('<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 10000"/></a:avLst></a:prstGeom>');
+    expect(sp("shape:b")).toContain('<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>');
+    expect(sp("shape:b")).toContain('<a:ln w="0"><a:noFill/>');
+    expect(sp("shape:c")).toContain('<a:gd name="adj" fmla="val 50000"/>');
+    expect(part).not.toContain('prst="roundRect"><a:avLst/>');
+  });
+  it("exports a card block's radius as a rounded text box instead of a square one", () => {
+    const slide = makeSlideSpec("blank", { overrides: { slots: { "block:a": { role: "block", box: [60, 100, 400, 200], style: "card" } } }, "block:a": "Rounded card" });
+    const part = xml(unzipSync(writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: slide }], { "s001/block:a": { box: [60, 100, 400, 80] } }).bytes), "ppt/slides/slide1.xml");
+    const radius = pack.blocks.card!.radius;
+    expect(radius).toBeGreaterThan(0);
+    expect(part).toContain(`<a:ext cx="${emu(400)}" cy="${emu(80)}"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${cornerAdj(radius, 400, 80)}"/></a:avLst></a:prstGeom>`);
   });
 });
 

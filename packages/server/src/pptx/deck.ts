@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
 import { backgroundOf, columnAlign, cssColor, fontFamily, pageNumberPlacement, pageNumbersFor, pageNumberText, parseLinkTarget, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, speakerNotes, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
+import { roundRectGeometry, strokeInsetBox } from "./geometry.js";
 import { officeMath } from "./math.js";
 import { contentTypes, emu, esc, HEAD, NS, notesMaster, presentation, presentationRels, rels, srgb } from "./parts.js";
 import { writePptx } from "./write.js";
@@ -84,7 +85,7 @@ export function textRuns(value: string, pack: Pack, style: TextStyle, ink: strin
     return r.text.split("\u2028").map((part, index) => `${index ? "<a:br/>" : ""}<a:r>${properties}${hlink}<a:t xml:space="preserve">${esc(style.transform === "uppercase" ? part.toUpperCase() : part)}</a:t></a:r>`).join("");
   }).join("");
 }
-function textShape(c: Context, name: string, value: string, box: Box, style: TextStyle, ink: string, fill?: string | null, border?: { color: string; width: number; dash: string } | null, padding = 0, ph?: string, slotLink?: string | null): void {
+function textShape(c: Context, name: string, value: string, box: Box, style: TextStyle, ink: string, fill?: string | null, border?: { color: string; width: number; dash: string } | null, padding = 0, ph?: string, slotLink?: string | null, radius = 0): void {
   const id = c.next++;
   const phXml = ph === undefined ? "" : ph === "title" ? '<p:ph type="title"/>' : `<p:ph idx="${ph}"/>`;
   const link = (target: string) => hlinkClick(c, target);
@@ -98,7 +99,7 @@ function textShape(c: Context, name: string, value: string, box: Box, style: Tex
   })).join("");
   const paint = fill ? color(fill, c.pack, ink) : "<a:noFill/>";
   const stroke = border ? `<a:ln w="${emu(border.width)}">${color(border.color, c.pack, ink)}${border.dash === "dash" ? '<a:prstDash val="dash"/>' : border.dash === "dot" ? '<a:prstDash val="dot"/>' : ""}</a:ln>` : "<a:ln><a:noFill/></a:ln>";
-  c.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr>${phXml}</p:nvPr></p:nvSpPr><p:spPr>${xfrm(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${paint}${stroke}</p:spPr><p:txBody><a:bodyPr lIns="${emu(padding)}" rIns="${emu(padding)}" tIns="${emu(padding)}" bIns="${emu(padding)}" anchor="${anchor[style.anchor]}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`);
+  c.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr>${phXml}</p:nvPr></p:nvSpPr><p:spPr>${xfrm(box)}${roundRectGeometry(radius, box)}${paint}${stroke}</p:spPr><p:txBody><a:bodyPr lIns="${emu(padding)}" rIns="${emu(padding)}" tIns="${emu(padding)}" bIns="${emu(padding)}" anchor="${anchor[style.anchor]}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`);
 }
 function tableShape(c: Context, name: string, value: unknown, box: Box, slot: Parameters<typeof tableStyleOf>[1], ink: string, shown?: { columns: string[]; rows: string[][] }): boolean {
   if (!value || typeof value !== "object") return false;
@@ -152,15 +153,16 @@ function shapeShape(c: Context, name: string, value: unknown, slot: Parameters<t
   const s = resolveShape(c.pack, slot, value, ink);
   if (!s) return false;
   const line = s.kind === "line" || s.kind === "arrow";
-  const geometry = line ? "line" : s.kind === "ellipse" ? "ellipse" : s.radius ? "roundRect" : "rect";
+  const drawn = strokeInsetBox(slot.box, s.strokeWidth);
+  const geometry = line ? '<a:prstGeom prst="line"><a:avLst/></a:prstGeom>' : s.kind === "ellipse" ? '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>' : roundRectGeometry(s.radius, drawn);
   const lineBox: Box = [slot.box[0] + Math.min(s.from[0], s.to[0]), slot.box[1] + Math.min(s.from[1], s.to[1]), Math.max(0.01, Math.abs(s.to[0] - s.from[0])), Math.max(0.01, Math.abs(s.to[1] - s.from[1]))];
   const flipped = (s.to[0] - s.from[0]) * (s.to[1] - s.from[1]) < 0;
-  const transform = line ? xfrm(lineBox).replace("<a:xfrm>", `<a:xfrm${flipped ? ' flipV="1"' : ""}>`) : xfrm(slot.box);
+  const transform = line ? xfrm(lineBox).replace("<a:xfrm>", `<a:xfrm${flipped ? ' flipV="1"' : ""}>`) : xfrm(drawn);
   const heads = line ? `${s.heads === "start" || s.heads === "both" ? '<a:headEnd type="triangle"/>' : ""}${s.heads === "end" || s.heads === "both" ? '<a:tailEnd type="triangle"/>' : ""}` : "";
   const hlink = slot.link ? hlinkClick(c, slot.link) : "";
   const id = c.next++;
   const cNvPr = hlink ? `<p:cNvPr id="${id}" name="${esc(name)}">${hlink}</p:cNvPr>` : `<p:cNvPr id="${id}" name="${esc(name)}"/>`;
-  c.shapes.push(`<p:sp><p:nvSpPr>${cNvPr}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${transform}<a:prstGeom prst="${geometry}"><a:avLst/></a:prstGeom>${s.fill === "none" || line ? "<a:noFill/>" : color(s.fill)}<a:ln w="${emu(s.strokeWidth)}">${s.stroke === "none" ? "<a:noFill/>" : color(s.stroke)}${s.dash !== "solid" ? `<a:prstDash val="${s.dash === "dot" ? "dot" : "dash"}"/>` : ""}${heads}</a:ln></p:spPr></p:sp>`);
+  c.shapes.push(`<p:sp><p:nvSpPr>${cNvPr}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${transform}${geometry}${s.fill === "none" || line ? "<a:noFill/>" : color(s.fill)}<a:ln w="${emu(s.strokeWidth)}">${s.stroke === "none" || s.strokeWidth === 0 ? "<a:noFill/>" : color(s.stroke)}${s.dash !== "solid" ? `<a:prstDash val="${s.dash === "dot" ? "dot" : "dash"}"/>` : ""}${heads}</a:ln></p:spPr></p:sp>`);
   if (s.text) textShape(c, `${name} text`, s.text, slot.box, s.textStyle, ink, undefined, undefined, 0, undefined, slot.link);
   return true;
 }
@@ -192,7 +194,7 @@ function writeSlide(c: Context, slide: DeckSlide): { xml: string; layout: string
     const ph = baseIndex < 0 ? undefined : slot.role === "title" && !titleBefore ? "title" : String(baseIndex + 10);
     if (isBlockPictureSlot(slot) && resolveBlock(c.pack, slot, value, bg.ink).kind === "text" && typeof value === "string") {
       const block = resolveBlock(c.pack, slot, value, bg.ink);
-      textShape(c, name, slot.hook ? rendered?.text ?? value : value, box, block.textStyle, bg.ink, block.fill === "none" ? null : block.fill, block.border, block.padding, undefined, slot.link);
+      textShape(c, name, slot.hook ? rendered?.text ?? value : value, box, block.textStyle, bg.ink, block.fill === "none" ? null : block.fill, block.border, block.padding, undefined, slot.link, block.radius);
     }
     else if (isBlockPictureSlot(slot)) {
       if (!rendered?.png) throw new Error(`${slide.id}/${name} has no rendered block picture`);
