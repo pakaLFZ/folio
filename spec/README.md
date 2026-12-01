@@ -49,6 +49,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `pptx-export.md` | Editable PowerPoint deck export and the Download format menu (PDF, PowerPoint, folio deck) |
 | | `shots.md` | `folio shot`: one PNG per slide by id, range, page, change or warning; paginated contact sheets; a slot-box overlay |
 | | `deck-export.md` | `folio deck export`: one zip with the deck, its pack, its hook cache and a manifest of every page; `folio deck import` with sha256 checks |
+| | `export-speed.md` | Large exports: the browser's own download through a short-lived link, PDF pictures at 3x their printed size, PowerPoint capture in parallel |
 | | `vocabulary.md` | The vocabulary bank: the user's words for slide text, one bank per deck inheriting the pack's; FOLIO-VOC-001; user edits recorded; `folio vocab` |
 | `live/` | `server-and-addresses.md` | One server per workspace, the port band held across restarts (`folio restart`), `127.0.0.1` and `::1`, `/<deck8>/`, the bootstrap |
 | | `home.md` | `folio` alone opens the deck list, starting the server in the background; the default workspace; `folio stop` |

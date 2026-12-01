@@ -11,6 +11,8 @@ import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
 import { sendProblem, type Router } from "./httpkit.js";
 import { deckOr404 } from "./routes-deck.js";
+import { sendExport } from "./downloads.js";
+import { shrinkPrintPictures } from "./printpictures.js";
 import { pageTraces } from "./hooks/slottrace.js";
 import { deckHookState } from "./hooks/state.js";
 
@@ -80,6 +82,7 @@ export async function printDeck(app: FolioApp, store: DeckStore, browser: Browse
   if (!pack) throw new Error(`pack ${store.deck.template} is not installed`);
   const { page, measured } = await openPrintPage(browser, base, store.token, slides, timeoutMs);
   try {
+    await shrinkPrintPictures(page);
     const { w, h } = pack.pack.canvas;
     const printed = await page.pdf({ width: `${w * PX_PER_PT}px`, height: `${h * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
     const pdf = Buffer.from(addPdfInfo(printed, { FolioTrace: folioTraceValue(pageTraces(store, slides?.length ? slides : store.slideIds())) }));
@@ -97,6 +100,7 @@ export async function printDeck(app: FolioApp, store: DeckStore, browser: Browse
 export async function printDeckNotes(app: FolioApp, store: DeckStore, browser: Browser, base: string, slides?: string[], timeoutMs = 60_000): Promise<PrintedDeck> {
   const { page, measured } = await openPrintPage(browser, base, store.token, slides, timeoutMs, {}, false, undefined, true);
   try {
+    await shrinkPrintPictures(page);
     const printed = await page.pdf({ width: `${NOTES_W * PX_PER_PT}px`, height: `${NOTES_H * PX_PER_PT}px`, printBackground: true, preferCSSPageSize: true });
     const pdf = Buffer.from(addPdfInfo(printed, { FolioTrace: folioTraceValue(pageTraces(store, slides?.length ? slides : store.slideIds())) }));
     const warnings = store.slideIds().flatMap((id) => app.warnings.slideWarnings(store, id, measured[id] ?? null));
@@ -187,52 +191,27 @@ export async function exportDeckPdf(store: DeckStore, waitForFigures: (token: st
 }
 
 /**
- * The editor's export button: `POST /<deck>/export-pdf`. Streams the PDF
- * bytes back as an attachment (never written to the workspace), with the
- * filename, warning count and stale figures in headers the button reads.
+ * The editor's export buttons: `POST /<deck>/export-pdf` and
+ * `/export-pdf-notes`. Answer the PDF through `sendExport`: a short-lived
+ * download link with `?link=1`, else the bytes as an attachment, with the
+ * file name, warning count and stale figures the button reads. Nothing is
+ * written into the workspace.
  *
  * @param exportPdf - `exportDeckPdf` bound to this server's queue and printer.
  */
 export function pdfRoutes(router: Router, app: FolioApp, exportPdf: (store: DeckStore) => Promise<PdfExport>, exportPdfNotes?: (store: DeckStore) => Promise<PdfExport>): void {
-  router.on("POST", "/:deck/export-pdf", async (_req, res, p) => {
+  const route = (path: string, title: string, run: (store: DeckStore) => Promise<PdfExport>) => router.on("POST", `/:deck/${path}`, async (_req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
     try {
-      const { file, bytes, slides, warnings, stale } = await exportPdf(store);
-      res.writeHead(200, {
-        "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="${file.replace(/"/g, "")}"`,
-        "cache-control": "no-store",
-        "x-folio-file": file,
-        "x-folio-slides": String(slides),
-        "x-folio-warnings": String(warnings),
-        "x-folio-stale": stale.join(","),
-      });
-      res.end(bytes);
+      const { file, bytes, slides, warnings, stale } = await run(store);
+      sendExport(app, store, res, url, { file, type: "application/pdf", bytes, summary: { slides, warnings, stale } });
     } catch (error) {
-      sendProblem(res, 500, "PDF export failed", (error as Error).message.split("\n")[0]!);
+      sendProblem(res, 500, title, (error as Error).message.split("\n")[0]!);
     }
   });
-  if (!exportPdfNotes) return;
-  router.on("POST", "/:deck/export-pdf-notes", async (_req, res, p) => {
-    const store = deckOr404(app, res, p.deck!);
-    if (!store) return;
-    try {
-      const { file, bytes, slides, warnings, stale } = await exportPdfNotes(store);
-      res.writeHead(200, {
-        "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="${file.replace(/"/g, "")}"`,
-        "cache-control": "no-store",
-        "x-folio-file": file,
-        "x-folio-slides": String(slides),
-        "x-folio-warnings": String(warnings),
-        "x-folio-stale": stale.join(","),
-      });
-      res.end(bytes);
-    } catch (error) {
-      sendProblem(res, 500, "PDF with notes export failed", (error as Error).message.split("\n")[0]!);
-    }
-  });
+  route("export-pdf", "PDF export failed", exportPdf);
+  if (exportPdfNotes) route("export-pdf-notes", "PDF with notes export failed", exportPdfNotes);
 }
 
 /** One headless Chromium, launched on first use and kept for later exports. */

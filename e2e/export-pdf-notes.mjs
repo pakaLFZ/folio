@@ -31,9 +31,9 @@ try {
   check("the menu offers PDF with notes as its last choice", items.at(-1) === "PDF with notes", items.join(", "));
   const downloaded = page.waitForEvent("download", { timeout: 180_000 });
   await page.getByRole("menuitem", { name: "PDF with notes", exact: true }).click();
-  await page.waitForFunction(() => /Saved|failed/.test(document.querySelector('[role="status"]')?.textContent ?? ""), null, { timeout: 180_000 });
+  await page.waitForFunction(() => /Downloading|failed/.test(document.querySelector('[role="status"]')?.textContent ?? ""), null, { timeout: 180_000 });
   const status = await page.locator('[role="status"]').textContent();
-  check("the toast names the notes file", status.includes(`Saved ${stem}-notes.pdf`), `"${status}"`);
+  check("the toast names the notes file", status.includes(`Downloading ${stem}-notes.pdf`), `"${status}"`);
   const download = await downloaded;
   const bytes = await downloadBytes(download);
   check("the download is named for the notes PDF", download.suggestedFilename() === `${stem}-notes.pdf`, download.suggestedFilename());

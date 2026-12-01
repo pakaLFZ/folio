@@ -30,33 +30,28 @@ export async function call<T>(path: string, init: RequestInit & { json?: unknown
   return body as T;
 }
 
+/** What an export route answers with `?link=1` (spec/slides/export-speed.md). */
+export interface ExportLink { url: string; file: string; bytes: number; slides: number; warnings?: number; stale?: string[]; approximations?: number }
+
+/** What the Download menu reports once the browser has the file. */
+export interface ExportDone { file: string; bytes: number; warnings: number; stale: string[]; approximations: number }
+
 /**
- * POST a PDF export and hand the browser the bytes as a download: the
- * server never writes the file, so a `fetch` + blob link is the only way to
- * save it, and it keeps the caller able to show busy state and report
- * failures while a multi-second render runs.
+ * Build an export on the server and hand its short-lived link to the
+ * browser's own download manager: the POST waits for the build, so the
+ * caller keeps its busy state and errors; the bytes then go straight from
+ * the server to disk with the browser's progress, never through this page.
  *
- * @returns the saved file's name, its active warnings and its stale figures.
+ * @param path - the export route under the deck, e.g. `<deck>/export-pdf`.
+ * @returns the file's name, size and the counts the toast names.
  */
-async function downloadFile(path: string, fallback: string): Promise<{ file: string; warnings: number; stale: string[]; approximations: number }> {
-  const res = await fetch(at(path), { method: "POST" });
-  if (!res.ok) {
-    const problem = res.headers.get("content-type")?.includes("json") ? await res.json() : { detail: await res.text() };
-    throw new ApiError(res.status, problem);
-  }
-  const file = res.headers.get("x-folio-file") ?? fallback;
-  const warnings = Number(res.headers.get("x-folio-warnings") ?? "0");
-  const stale = (res.headers.get("x-folio-stale") ?? "").split(",").filter(Boolean);
-  const approximations = Number(res.headers.get("x-folio-approximations") ?? "0");
-  const url = URL.createObjectURL(await res.blob());
+async function downloadFile(path: string): Promise<ExportDone> {
+  const link = await call<ExportLink>(`${path}?link=1`, { method: "POST" });
   const a = document.createElement("a");
-  a.href = url;
-  a.download = file;
+  a.href = at(link.url);
+  a.download = link.file;
   a.click();
-  // Revoke after the download has begun: Firefox can cancel a download when
-  // the object URL is revoked in the same tick as the click.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return { file, warnings, stale, approximations };
+  return { file: link.file, bytes: link.bytes, warnings: link.warnings ?? 0, stale: link.stale ?? [], approximations: link.approximations ?? 0 };
 }
 
 export const api = {
@@ -70,10 +65,10 @@ export const api = {
   reorder: (deck: string, id: string, index: number) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { id, index } }),
   move: (deck: string, ids: string[], before: string | null) => call<{ order: string[] }>(`${deck}/order`, { method: "POST", json: { ids, before } }),
   paste: (deck: string, slides: unknown[], after: string | null) => call<{ ids: string[] }>(`${deck}/slides/paste`, { method: "POST", json: { slides, after } }),
-  exportPdf: (deck: string) => downloadFile(`${deck}/export-pdf`, "deck.pdf"),
-  exportPdfNotes: (deck: string) => downloadFile(`${deck}/export-pdf-notes`, "deck-notes.pdf"),
-  exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`, "deck.pptx"),
-  exportFolio: (deck: string) => downloadFile(`${deck}/export-folio`, "deck.folio.zip"),
+  exportPdf: (deck: string) => downloadFile(`${deck}/export-pdf`),
+  exportPdfNotes: (deck: string) => downloadFile(`${deck}/export-pdf-notes`),
+  exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`),
+  exportFolio: (deck: string) => downloadFile(`${deck}/export-folio`),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),
