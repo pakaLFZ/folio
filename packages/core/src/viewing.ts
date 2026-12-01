@@ -4,7 +4,7 @@
  * the text `folio viewing` and `folio status` print.
  */
 
-export type ViewingMode = "edit" | "view";
+export type ViewingMode = "edit" | "view" | "review";
 
 /** What one editor tab says it shows. */
 export interface ViewingReport {
@@ -56,7 +56,7 @@ export function parseViewingReport(body: unknown): { report: ViewingReport } | {
   if (b.slide !== null && !isText(b.slide)) return { error: "slide must be a slide id or null" };
   if (b.slot !== null && b.slot !== undefined && !isText(b.slot)) return { error: "slot must be a slot name or null" };
   const slides = Array.isArray(b.slides) ? b.slides.filter((s): s is string => isText(s)) : [];
-  const mode: ViewingMode = b.mode === "view" ? "view" : "edit";
+  const mode: ViewingMode = b.mode === "view" || b.mode === "review" ? b.mode : "edit";
   return { report: { tab: b.tab, token: b.token, slide: (b.slide as string | null) ?? null, mode, slot: (b.slot as string | null | undefined) ?? null, slides, visible: b.visible === true, focused: b.focused === true } };
 }
 

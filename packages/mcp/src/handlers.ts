@@ -7,9 +7,9 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { EXPORT_FOLIO_TOML, makeSlideSpec, rankOf, slotPointer, summarize, type PatchOp, type SlideSpec } from "@folio/core";
+import { EXPORT_FOLIO_TOML, makeSlideSpec, parseCites, rankOf, slotPointer, summarize, type Box, type PatchOp, type SlideSpec } from "@folio/core";
 import {
-  archive, CommentService, createDeck, createFolder, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
+  archive, CommentService, createDeck, createReview, listReviews, createFolder, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
   listComments, listFolders, loadConfig, loadPackDir, manifestEntry, moveDeckIntoFolder, readComment, slideWriteGuard, toPosix,
 } from "@folio/server";
 import { deckIn, deckOfComment, openApp, openDeck } from "./resolve.js";
@@ -171,6 +171,30 @@ async function replyComment(args: Record<string, unknown>): Promise<unknown> {
   }
 }
 
+/** `folio review add <deck>`: an agent's review; unknown cites are refused. No screenshots without a running server. */
+async function addReview(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const region = Array.isArray(args.region) && args.region.length === 4 && args.region.every((n) => typeof n === "number") ? (args.region as Box) : null;
+    return createReview(new CommentService(app), deckIn(app, str(args.deck)), { text: str(args.text), slide: str(args.slide) || null, region }, str(args.worker) || "mcp");
+  } finally {
+    await app.close();
+  }
+}
+
+/** `folio review list <deck>`: reviews with their anchor page and cited pages. */
+async function listReviewsHandler(args: Record<string, unknown>): Promise<unknown> {
+  const app = openApp(str(args.workspace));
+  try {
+    const store = deckIn(app, str(args.deck));
+    const order = store.slideIds();
+    const reviews = listReviews(store, args.all === true).map((c) => ({ ...c, page: order.indexOf(c.slide) + 1, cites: parseCites(c.thread[0]?.text ?? "", order).cites }));
+    return { deck: store.token, reviews };
+  } finally {
+    await app.close();
+  }
+}
+
 const SKIP = (src: string) => !/__pycache__|\/\.git(\/|$)/.test(toPosix(src));
 
 /** The workspace a new deck belongs to, as `folio init-deck` decides it: the nearest folio.toml, else the root (writing the minimal one). */
@@ -325,6 +349,8 @@ export const HANDLERS = {
   list_comments: listCommentsHandler,
   read_comment: readCommentHandler,
   reply_comment: replyComment,
+  add_review: addReview,
+  list_reviews: listReviewsHandler,
   create_folder: createFolderHandler,
   list_folders: listFoldersHandler,
   move_deck: moveDeck,

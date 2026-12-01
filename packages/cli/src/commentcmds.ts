@@ -237,17 +237,22 @@ async function uploadFile(base: string, store: DeckStore, path: string): Promise
   return body.id;
 }
 
-/** `folio inbox [path] [--deck D] [--status open|queue|progress|review|held|done|all] [--json]` */
+/** The `--status` names: `your-turn` is the view id `review` (its old column name, still accepted). */
+const STATUS_ALIASES: Record<string, string> = { "your-turn": "review" };
+
+/** `folio inbox [path] [--deck D] [--status open|queue|progress|your-turn|held|done|all] [--kind comment|review|all] [--json]` */
 export async function inboxCommand(args: string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { deck: { type: "string" }, status: { type: "string" }, search: { type: "string" }, json: { type: "boolean" } } });
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { deck: { type: "string" }, status: { type: "string" }, kind: { type: "string" }, search: { type: "string" }, json: { type: "boolean" } } });
+  if (values.kind && !["comment", "review", "all"].includes(values.kind)) throw new Error(`--kind ${values.kind}: use comment, review or all`);
   const app = new FolioApp(loadConfig(findWorkspace(positionals[0] ?? ".")));
   const { comments } = attachServices(app, false);
   const deck = values.deck ? (app.workspace.findDeck(values.deck)?.token ?? values.deck) : undefined;
-  const q: InboxQuery = { view: (values.status as InboxQuery["view"]) ?? "open", ...(deck ? { deck } : {}), ...(values.search ? { search: values.search } : {}) };
+  const status = values.status ? (STATUS_ALIASES[values.status] ?? values.status) : "open";
+  const q: InboxQuery = { view: status as InboxQuery["view"], ...(values.kind ? { kind: values.kind as InboxQuery["kind"] } : {}), ...(deck ? { deck } : {}), ...(values.search ? { search: values.search } : {}) };
   const rows = filterInbox(inboxRows(app, comments).filter((r) => r.view !== "drafts"), q);
   if (values.json) process.stdout.write(`${JSON.stringify({ rows })}\n`);
   else if (!rows.length) process.stdout.write("inbox empty for that filter\n");
-  else for (const r of rows) process.stdout.write(`${r.view.padEnd(9)} ${r.id}  ${r.deckTitle} ${r.slide}  [${r.slots.join(", ")}]  ${r.lastAuthor}: ${r.lastMessage.replace(/\s+/g, " ").slice(0, 100)}${r.unread ? `  (${r.unread} unread)` : ""}${r.orphaned ? `  orphaned: ${r.orphaned}` : ""}\n`);
+  else for (const r of rows) process.stdout.write(`${(r.view === "review" ? "your-turn" : r.view).padEnd(9)} ${r.id}${r.kind === "review" ? " review" : ""}  ${r.deckTitle} ${r.slide}  [${r.slots.join(", ")}]  ${r.lastAuthor}: ${r.lastMessage.replace(/\s+/g, " ").slice(0, 100)}${r.unread ? `  (${r.unread} unread)` : ""}${r.orphaned ? `  orphaned: ${r.orphaned}` : ""}\n`);
   await app.close();
   return 0;
 }

@@ -66,13 +66,24 @@ slide. `--json` gives one JSON object per line instead.
    worker does not answer it too.
 3. Do it.
 4. Reply: `folio comment reply <cid> "what changed" --answered --worker <name>`.
-   `--answered` moves it to Review for the user. Only the user resolves.
+   `--answered` moves it to Your turn for the user. Only the user resolves.
 5. Say in one line in chat what you did.
 
 A comment that arrives mid-task is handled before the task goes on, unless
 it is long; then reply at once with "seen, will do after <current step>"
 (without `--answered`) and come back to it. A `held` line means the user
 parked that comment: stop working on it. Never answer a held comment.
+
+## 2b. Reviews: when you speak first
+
+Asked to review a deck (or to leave notes the user should read), write a
+review instead of chatting: `folio review add decks/<deck> --worker <name>
+"text"` (or `-` and the text on stdin). Cite pages as `@s012` (slide ids,
+`folio slide list`); each becomes a page chip the user clicks to jump there.
+An id that names no slide is refused. One review per point; it anchors on
+`--slide`, else its first cite. The user reads them in the editor's Review
+mode and on the board (Your turn); their replies reach you through the watch
+like any comment. `folio review list decks/<deck>` shows yours.
 
 ## 3. The working loop
 

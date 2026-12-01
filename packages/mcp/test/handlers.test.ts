@@ -138,6 +138,15 @@ describe("handlers", () => {
     expect(replied.status).toBe("answered");
   });
 
+  it("add_review writes a review anchored on its first cite and refuses an unknown cite", async () => {
+    const root = workspace();
+    const review = (await HANDLERS.add_review({ workspace: root, deck: "talk", text: "Tighten @s001 please", worker: "w1" })) as { kind: string; slide: string; assignee: string };
+    expect([review.kind, review.slide, review.assignee]).toEqual(["review", "s001", "w1"]);
+    await expect(HANDLERS.add_review({ workspace: root, deck: "talk", text: "see @s099", worker: "w1" })).rejects.toThrow(/unknown slide cites: @s099/);
+    const listed = (await HANDLERS.list_reviews({ workspace: root, deck: "talk" })) as { reviews: { page: number; cites: { slide: string }[] }[] };
+    expect(listed.reviews.map((r) => [r.page, r.cites.map((c) => c.slide)])).toEqual([[1, ["s001"]]]);
+  });
+
   it("read_comment refuses a missing comment by name", async () => {
     const root = workspace();
     await expect(HANDLERS.read_comment({ workspace: root, comment: "nope" })).rejects.toThrow(/no comment nope in any deck/);

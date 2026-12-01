@@ -66,7 +66,7 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   const slide = state.current;
   const active = state.mode === "edit";
   const sketching = active && model.tool !== "cursor";
-  const focused = model.comments.find((c) => c.id === model.focus && c.slide === slide);
+  const focused = model.comments.find((c) => c.id === model.focus && c.slide === slide && c.kind !== "review");
   const draft = model.draft?.slide === slide ? model.draft : null;
   const record = slide ? state.slides[slide] : undefined;
   const root = record?.spec ? record.spec.elements[record.spec.root] : undefined;

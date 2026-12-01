@@ -3,7 +3,7 @@
  */
 import { pendingHookSlots, type Pack } from "@folio/core";
 import type { DeckStore } from "./editor/deckState";
-import { useDeck } from "./editor/deckState";
+import { modeFromUrl, useDeck } from "./editor/deckState";
 import type { EditorExtensions } from "./editor/DeckEditor";
 import { TAB_ICONS } from "./editor/Panel";
 import type { FigureResolver } from "./editor/slideEnv";
@@ -14,6 +14,7 @@ import { useWarnings } from "./warnings/useWarnings";
 import { useEffect, useState } from "react";
 import { call } from "./api";
 import { CommentsTab } from "./comments/CommentsTab";
+import { ReviewsTab } from "./comments/ReviewsTab";
 import { useFollowNotifications } from "./inbox/notify";
 import { CommentBubble } from "./comments/CommentBubble";
 import { CommentToolbar } from "./comments/CommentToolbar";
@@ -45,7 +46,9 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
   useOneToolAtATime(store, !!state.shapeTool || !!state.textTool, comments.tool, comments.setTool);
   useFollowNotifications();
   const jobs = (queue?.running.length ?? 0) + (queue?.queued.length ?? 0);
-  const open = comments.comments.filter((c) => c.status !== "resolved").length;
+  const open = comments.comments.filter((c) => c.status !== "resolved" && c.kind !== "review").length;
+  const reviews = comments.comments.filter((c) => c.status !== "resolved" && c.kind === "review").length;
+  const focusedReview = comments.comments.some((c) => c.id === comments.focus && c.kind === "review");
   return {
     figure,
     unread: inbox,
@@ -58,8 +61,9 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
       </>
     ),
     cursor: state.mode !== "edit" ? undefined : state.shapeTool || state.textTool ? "crosshair" : toolCursor(comments.tool),
-    focusTab: comments.focus ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
+    focusTab: comments.focus && !focusedReview ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
     warned: warnings.warned,
+    reviews: { value: "reviews", label: "Reviews", icon: TAB_ICONS.reviews, count: reviews, body: <ReviewsTab store={store} state={state} model={comments} /> },
     tabs: [
       ...(pack ? [{ value: "comments", label: "Comments", icon: TAB_ICONS.comments, count: open, body: <CommentsTab store={store} state={state} pack={pack} model={comments} /> }] : []),
       { value: "queue", label: "Queue", icon: TAB_ICONS.queue, count: jobs, body: <QueueTab snap={queue} /> },
@@ -151,13 +155,14 @@ function useOneToolAtATime(store: DeckStore, shapeTool: boolean, commentTool: st
 
 /**
  * Arriving from a comment link puts the editor in Edit on its slide, where
- * the comment's region and marks show.
+ * the comment's region and marks show; a link that names `mode=review` (a
+ * review on the board) keeps Review.
  *
  * @param focus - the comment id from the URL, if any.
  */
 function useArrival(store: DeckStore, focus: string | null): void {
   const [arrival] = useState(focus);
   useEffect(() => {
-    if (arrival) store.set((s) => ({ ...s, mode: "edit" }));
+    if (arrival && modeFromUrl(new URLSearchParams(location.search).get("mode")) !== "review") store.set((s) => ({ ...s, mode: "edit" }));
   }, [arrival, store]);
 }

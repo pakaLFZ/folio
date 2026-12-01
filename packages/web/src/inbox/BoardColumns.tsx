@@ -1,6 +1,6 @@
 /**
  * The board's columns: Drafts, then the task columns Queue, In progress,
- * Review, Held and Done. Task cards drag between the task columns; drafts are
+ * Your turn, Held and Done. Task cards drag between the task columns; drafts are
  * not tasks yet, so the Drafts column neither gives nor takes a card. On a
  * wide screen an empty column collapses to a slim rail, which opens again
  * while a dragged card is over it.
@@ -21,7 +21,7 @@ export const COLUMNS: Column[] = [
   { view: "drafts", title: "Drafts", drop: null },
   { view: "queue", title: "Queue", drop: "queue" },
   { view: "progress", title: "In progress", drop: null },
-  { view: "review", title: "Review", drop: null },
+  { view: "review", title: "Your turn", drop: null },
   { view: "held", title: "Held", drop: "held" },
   { view: "done", title: "Done", drop: "done" },
 ];

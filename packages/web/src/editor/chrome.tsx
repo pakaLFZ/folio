@@ -6,7 +6,7 @@
  * A Home button, the way to the deck list, and a Copy button for the deck's
  * CLI path always stand right of the rail toggle, in that order.
  */
-import { Check, Copy, Eye, House, PanelLeft, PanelRight, Pen } from "lucide-react";
+import { Check, Copy, Eye, House, MessageSquareText, PanelLeft, PanelRight, Pen } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
@@ -166,14 +166,15 @@ function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
   );
 }
 
-/** Edit (text and comments) and View, then the tool's toolbar (`tools`) on the same line, with the zoom chip after them once zoomed. */
+/** Edit (text and comments), View and Review (agents' reviews, `spec/comments/reviews.md`), then the tool's toolbar (`tools`) on the same line, with the zoom chip after them once zoomed. */
 export function ModePill({ store, state, railOpen, zoom, tools }: { store: DeckStore; state: DeckState; railOpen: boolean; zoom: Zoom; tools?: ReactNode }) {
   const [hover, setHover] = useState(false);
   return (
     <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <Segmented label="Mode" className="shrink-0" itemClassName="h-[var(--corner-hit)] rounded-chip px-3" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
+      <Segmented label="Mode" className="shrink-0" itemClassName="h-[var(--corner-hit)] rounded-chip px-1 sm:px-3" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
         { value: "edit", label: <><Pen /><span className="hidden md:inline">Edit</span></>, name: "Edit", title: "Type into text slots and comment on the slide" },
         { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, name: "View", title: "Look without changing anything" },
+        { value: "review", label: <><MessageSquareText /><span className="hidden md:inline">Review</span></>, name: "Review", title: "Read every agent's review of the deck and jump to the pages they cite" },
       ]} />
       {tools}
       {zoom.zoom !== 1 ? <ZoomChip zoom={zoom} hover={hover} /> : null}

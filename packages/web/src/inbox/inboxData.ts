@@ -28,7 +28,7 @@ export interface InboxData {
   unread: number;
 }
 
-export const FILTER_KEYS = ["view", "deck", "search", "newerThanDays", "hide", "done", "group"] as const;
+export const FILTER_KEYS = ["view", "deck", "search", "newerThanDays", "hide", "done", "group", "kind"] as const;
 
 /**
  * The inbox filter in a URL's query.
@@ -108,10 +108,11 @@ export function useInbox(filter: string): InboxData | null {
  * The address that opens a row where it was made.
  *
  * @param row - an inbox row.
- * @returns the editor URL for a comment, or for a draft.
+ * @returns the editor URL for a comment, or for a draft; a review opens in Review mode.
  */
 export function rowLink(row: InboxRow): string {
   const q = new URLSearchParams({ slide: row.slide });
+  if (row.kind === "review") q.set("mode", "review");
   if (row.view === "drafts") q.set("draft", row.id);
   else q.set("comment", row.id);
   return at(`${row.deck}/?${q}`);
