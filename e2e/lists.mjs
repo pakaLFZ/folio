@@ -100,7 +100,7 @@ try {
   await page.locator('main').click({ position: { x: 5, y: 5 } });
   await until(() => caption().includes('**Second**'));
   check('styled list text saves without changing its marker', caption().includes('1. **Second**'));
-  await page.getByRole('radio', { name: 'View' }).click();
+  await page.getByRole('radio', { name: 'View', exact: true }).click();
   check('View uses the same list markers', await slot.locator('[data-marker="•"]').count() === 1 && await slot.locator('[data-marker="1."]').count() === 1);
   await page.getByRole('radio', { name: 'Edit' }).click();
   await selectFirst();

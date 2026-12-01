@@ -1,5 +1,5 @@
 // Browser check for shapes in the editor (spec/slides/drawing.md, "Shapes in the editor"), on its own
-// workspace with one canvas slide on the built-in plain pack: the top row holds only Edit and View; the bottom
+// workspace with one canvas slide on the built-in plain pack: the top row holds only Edit, View and Review; the bottom
 // row's Shape tool opens a popover pinned above it whose options (a blue fill) shape the next drag; its
 // Rectangle kind draws a box by
 // dragging, the Ellipse tool with Shift pressed after the press (Shift before it pans) draws a circle (a square box) while the slide is zoomed, the Arrow
@@ -59,7 +59,7 @@ async function tool(kind) {
   await popover.getByRole("radio", { name: kind, exact: true }).click();
 }
 
-check("the top row holds only Edit and View", (await page.locator('[data-chrome="mode"] [role="radio"]').count()) === 2, `${await page.locator('[data-chrome="mode"] [role="radio"]').count()} radios`);
+check("the top row holds only Edit, View and Review", (await page.locator('[data-chrome="mode"] [role="radio"]').count()) === 3, `${await page.locator('[data-chrome="mode"] [role="radio"]').count()} radios`);
 await page.getByRole("radio", { name: "Shape", exact: true }).click();
 const pinned = await (async () => {
   const [pop, button] = [await popover.boundingBox(), await page.locator("[data-shape-tool-button]").boundingBox()];
