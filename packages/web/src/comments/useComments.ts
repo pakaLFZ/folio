@@ -120,7 +120,7 @@ function useUnread(token: string): [Record<string, number>, (cid: string) => voi
         () => {},
       );
     load();
-    return subscribe([token], (m) => (m.type === "comment" || m.type === "resync" ? load() : undefined));
+    return subscribe([token], (m) => (m.type === "comment" || m.type === "read" || m.type === "resync" ? load() : undefined));
   }, [token]);
   const clear = useCallback((cid: string) => setUnread((u) => (u[cid] ? { ...u, [cid]: 0 } : u)), []);
   return [unread, clear];
@@ -279,5 +279,3 @@ export async function uploadFile(token: string, file: File): Promise<Upload> {
   if (!res.ok) throw new Error(body.detail ?? `upload failed (${res.status})`);
   return body as Upload;
 }
-
-

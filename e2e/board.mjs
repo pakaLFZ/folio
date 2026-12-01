@@ -71,7 +71,12 @@ const moveTo = async (x, y) => (await page.mouse.move(x, y, { steps: 16 }), sett
 /** Where the lifted card is and how opaque it shows, against where the pointer has taken it. */
 async function lifted(id, from, at) {
   const overlay = page.locator(`[data-drag-overlay="${id}"]`);
-  const box = await overlay.boundingBox();
+  // The overlay's own box, before its lift (scale and tilt about the grab point): with
+  // empty columns collapsed a card can be very wide, and the tilt alone moves its centre.
+  const box = await overlay.evaluate((el) => {
+    const r = el.parentElement.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  });
   const opacity = await overlay.evaluate((el) => {
     let o = 1;
     for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
@@ -162,8 +167,9 @@ check("Space, ArrowRight, Space moves a card one column, announced", keyed === 1
 const fourth = await make("Fourth in the queue.", 25);
 await card(fourth.id).waitFor();
 await page.route("**/api/inbox/move", (route) => route.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ title: "Move refused", detail: "the test refuses it" }) }));
+const heldNow = await column("Held").locator("ul").boundingBox();
 await lift(fourth.id);
-await moveTo(heldBox.x + heldBox.width / 2, heldBox.y + 40);
+await moveTo(heldNow.x + heldNow.width / 2, heldNow.y + 40);
 await page.mouse.up();
 await column("Queue").locator('[role="alert"]').waitFor({ timeout: 5000 }).catch(() => {});
 const refusedIn = await column("Queue").locator(`li[data-card="${fourth.id}"]`).count();
@@ -255,7 +261,7 @@ await page.locator('button[aria-label="Board settings"]').click();
 const toggle = page.getByRole("switch", { name: "Show Done column" });
 await toggle.waitFor();
 const switchNames = await page.getByRole("switch").evaluateAll((els) => els.map((e) => document.querySelector(`label[for="${e.id}"]`)?.textContent));
-check("the settings button opens its popover with one switch per column, all on", (await toggle.getAttribute("aria-checked")) === "true" && switchNames.join(",") === allColumns.map((c) => `Show ${c} column`).join(","), `switches: ${switchNames.join(", ")}; Done checked: ${await toggle.getAttribute("aria-checked")}`);
+check("the settings button opens its popover with one switch per column, all on, then Group cards by page", (await toggle.getAttribute("aria-checked")) === "true" && switchNames.join(",") === [...allColumns.map((c) => `Show ${c} column`), "Group cards by page"].join(","), `switches: ${switchNames.join(", ")}; Done checked: ${await toggle.getAttribute("aria-checked")}`);
 await page.screenshot({ path: process.env.BOARD_SETTINGS_SHOT ?? join(shotDir, "board-settings.png") });
 await toggle.click();
 await page.keyboard.press("Escape");
@@ -377,9 +383,10 @@ check("Discard drafts moves every draft to the drafts archive", draftsLeft === 0
 const layout = await make("For layout checks.", 875);
 await card(layout.id).waitFor();
 await page.setViewportSize({ width: 1024, height: 900 });
-const widths = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+const widths = await page.locator("main > section").evaluateAll((els) => els.map((e) => ({ w: e.getBoundingClientRect().width, rail: e.dataset.collapsed === "true" })));
 const scrollInfo = await page.locator("main").evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
-check("each column keeps a 280 px floor and the board scrolls past it instead of squeezing", widths.every((w) => w >= 279) && scrollInfo.scrollWidth > scrollInfo.clientWidth, `widths ${widths.map((w) => Math.round(w)).join(",")}; scrollWidth ${scrollInfo.scrollWidth} > clientWidth ${scrollInfo.clientWidth}`);
+const floors = widths.reduce((n, c) => n + (c.rail ? c.w : 280) + 8, 0);
+check("each column with cards keeps a 280 px floor (empty ones are rails) and the board scrolls past it instead of squeezing", widths.every((c) => (c.rail ? c.w <= 48 : c.w >= 279)) && (floors <= scrollInfo.clientWidth || scrollInfo.scrollWidth > scrollInfo.clientWidth), `widths ${widths.map((c) => `${Math.round(c.w)}${c.rail ? "r" : ""}`).join(",")}; scrollWidth ${scrollInfo.scrollWidth}, clientWidth ${scrollInfo.clientWidth}`);
 
 const widthsBefore = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
 await card(layout.id).locator("a").click();

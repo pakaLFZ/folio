@@ -65,7 +65,7 @@ export function Chat({ comment, compact = false, from = 0, reply = true, openOnC
     void end.current?.scrollIntoView({ block: "nearest" });
   }, [comment.thread.length]);
   useEffect(() => {
-    void call("api/inbox/read", { method: "POST", json: { seen: { [comment.id]: comment.thread.length } } }).catch(() => {});
+    void call("api/inbox/read", { method: "POST", json: { seen: { [comment.id]: comment.thread.length }, deck: comment.deck } }).catch(() => {});
   }, [comment.id, comment.thread.length]);
   const send = async (text: string, uploads: Upload[]) => void (await call(`${comment.deck}/comments/${comment.id}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
   return (

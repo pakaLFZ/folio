@@ -151,7 +151,9 @@
   foot with attach, paste and drop. New messages appear live and the panel
   scrolls to them. A modified click on a card opens its slide instead. The
   editor's Comments tab draws a thread with the same chat.
-- **The panel's header is one line**: the deck, slide, a Resolve button (the
+- **The panel's header is one line**: the deck, the page and slide ("p. 12
+  · s029", the id alone once the slide left the deck; *user, 2026-12-01*,
+  see `board.md`), a Resolve button (the
   Check icon, tooltip and aria-label "Resolve"), a link to open the comment on
   its slide, and Close. *(Supersedes: a follow bell in that spot, replaced
   2026-10-13; and a second mono line below the title naming the comment's

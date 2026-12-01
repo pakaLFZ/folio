@@ -3,7 +3,8 @@
  * glass popover with one "Show <column>" switch per column. The hidden columns
  * are kept per browser (`folio.board.hiddenColumns`, a JSON list) and in the
  * URL as `hide=<view>,<view>`. The older `folio.board.showDone = "0"` key and
- * `done=hidden` address still read as Done hidden.
+ * `done=hidden` address still read as Done hidden. A last row, "Group cards
+ * by page", is kept the same way (`folio.board.groupByPage`, `group=page`).
  */
 import { SlidersHorizontal } from "lucide-react";
 import { Popover } from "radix-ui";
@@ -13,6 +14,25 @@ import { Tip } from "../ui/tooltip";
 
 const HIDDEN_KEY = "folio.board.hiddenColumns";
 const LEGACY_DONE_KEY = "folio.board.showDone";
+const GROUP_KEY = "folio.board.groupByPage";
+
+/** Whether this browser last chose to group cards by page; off when unknown. */
+export function storedGroupByPage(): boolean {
+  try {
+    return localStorage.getItem(GROUP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Keep this browser's choice to group cards by page. */
+export function storeGroupByPage(on: boolean) {
+  try {
+    localStorage.setItem(GROUP_KEY, on ? "1" : "0");
+  } catch {
+    return;
+  }
+}
 
 export interface NamedColumn {
   view: string;
@@ -63,13 +83,16 @@ export function hiddenOf(filter: URLSearchParams, columns: NamedColumn[]): strin
  * @param props.columns - every column, in board order.
  * @param props.hidden - the hidden ones.
  * @param props.onShown - called with a column and whether it is now shown.
+ * @param props.grouped - whether cards are grouped by page.
+ * @param props.onGrouped - called with the new grouping choice.
  */
-export function BoardSettings({ columns, hidden, onShown }: { columns: NamedColumn[]; hidden: string[]; onShown: (view: string, shown: boolean) => void }) {
+export function BoardSettings({ columns, hidden, onShown, grouped, onGrouped }: { columns: NamedColumn[]; hidden: string[]; onShown: (view: string, shown: boolean) => void; grouped: boolean; onGrouped: (on: boolean) => void }) {
   const lastShown = columns.length - hidden.length <= 1;
   const rows: SettingsRow[] = columns.map((c) => {
     const shown = !hidden.includes(c.view);
     return { label: `Show ${c.title} column`, control: (id) => <Toggle id={id} checked={shown} disabled={shown && lastShown} onChange={(on) => onShown(c.view, on)} /> };
   });
+  rows.push({ label: "Group cards by page", control: (id) => <Toggle id={id} checked={grouped} onChange={onGrouped} /> });
   return (
     <Popover.Root>
       <Tip label="Board settings">

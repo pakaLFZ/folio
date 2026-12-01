@@ -8,7 +8,7 @@ import type { StreamMessage } from "@folio/core";
 /**
  * Whether a live-stream message means the inbox must re-fetch.
  *
- * A comment, draft or resync can change the board; other events (slide edits,
+ * A comment, draft, read-state change or resync can change the board; other events (slide edits,
  * presence, …) cannot. In single deck mode only the scoped deck's events
  * matter, so a message from another deck is ignored.
  *
@@ -17,6 +17,6 @@ import type { StreamMessage } from "@folio/core";
  * @returns true when the message should schedule a reload.
  */
 export function inboxEventAffects(message: Pick<StreamMessage, "type" | "deck">, scope: string | null): boolean {
-  if (message.type !== "comment" && message.type !== "draft" && message.type !== "resync") return false;
+  if (!["comment", "draft", "read", "resync"].includes(message.type)) return false;
   return scope === null || message.deck === scope;
 }

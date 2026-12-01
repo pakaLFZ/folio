@@ -28,7 +28,7 @@ export interface InboxData {
   unread: number;
 }
 
-export const FILTER_KEYS = ["view", "deck", "search", "newerThanDays", "hide", "done"] as const;
+export const FILTER_KEYS = ["view", "deck", "search", "newerThanDays", "hide", "done", "group"] as const;
 
 /**
  * The inbox filter in a URL's query.
@@ -73,9 +73,13 @@ export function useInbox(filter: string): InboxData | null {
   useEffect(() => {
     let pending: ReturnType<typeof setTimeout> | undefined;
     let loadedAt = 0;
+    let latest = 0;
+    // Only the newest request's answer is kept: an older one that arrives
+    // late would put back counts from before a change (a stale unread count).
     const load = () => {
       loadedAt = Date.now();
-      void call<InboxData>(`api/inbox?${filter}`).then(setData, () => {});
+      const asked = ++latest;
+      void call<InboxData>(`api/inbox?${filter}`).then((d) => asked === latest && setData(d), () => {});
     };
     // One trailing timer coalesces event bursts and the polling fallback, so
     // an event and the timer firing together re-fetch once, not twice.

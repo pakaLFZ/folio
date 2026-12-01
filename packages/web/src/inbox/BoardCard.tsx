@@ -8,8 +8,8 @@
 import { ArrowDown, ArrowUp, Check, Pause, Play, X } from "lucide-react";
 import type { InboxRow } from "@folio/core";
 import { at } from "../boot";
-import { cn } from "../ui/cn";
 import { Tip } from "../ui/tooltip";
+import { PageLabel } from "./BoardGroups";
 import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
 
@@ -47,7 +47,7 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
         <span className="flex items-center gap-1.5 text-[11px] text-ink-faint">
           {row.unread && row.following ? <span className="size-1.5 shrink-0 rounded-full bg-ink" aria-label={`${row.unread} unread`} /> : null}
           {deckShown ? <span className="truncate text-ink-muted">{row.deckTitle}</span> : null}
-          <span className={cn("num shrink-0", !deckShown && "text-ink-muted")}>{row.slide}</span>
+          <PageLabel page={row.page} slide={row.slide} className="text-ink-muted" />
           <span className="num ml-auto shrink-0">{ago(row.updatedAt)}</span>
         </span>
         <span className="mt-1 line-clamp-3 text-[12px] leading-snug">

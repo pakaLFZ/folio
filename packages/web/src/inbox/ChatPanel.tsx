@@ -11,6 +11,7 @@ import { Chat } from "../comments/Chat";
 import { subscribe } from "../stream/client";
 import { Button } from "../ui/button";
 import { Tip } from "../ui/tooltip";
+import { PageLabel } from "./BoardGroups";
 import { moveCard, rowLink } from "./inboxData";
 
 /**
@@ -42,7 +43,7 @@ export function ChatPanel({ row, onClose }: { row: InboxRow; onClose: () => void
   return (
     <aside aria-label="Comment chat" className="glass fixed inset-0 z-[25] flex flex-col sm:absolute sm:inset-auto sm:bottom-3 sm:right-3 sm:top-0 sm:w-[380px] sm:rounded-pane">
       <header className="flex items-center gap-1 px-3 pb-1 pt-2.5">
-        <p className="min-w-0 flex-1 truncate text-[13px] font-medium">{row.deckTitle} <span className="num text-[11px] font-normal text-ink-faint">{row.slide}</span></p>
+        <p className="min-w-0 flex-1 truncate text-[13px] font-medium">{row.deckTitle} <PageLabel page={row.page} slide={row.slide} className="text-[11px] font-normal text-ink-faint" /></p>
         {comment && comment.status !== "resolved" ? (
           <Tip label="Resolve">
             <Button size="iconSm" aria-label="Resolve" onClick={() => void moveCard(row, "done")}>

@@ -4,8 +4,8 @@ import { inboxEventAffects } from "../src/inbox/inboxEvents";
 const event = (type: string, deck: string) => ({ type, deck });
 
 describe("inbox reload decision", () => {
-  it("re-fetches on a comment, draft or resync for the scoped deck", () => {
-    for (const type of ["comment", "draft", "resync"]) {
+  it("re-fetches on a comment, draft, read-state change or resync for the scoped deck", () => {
+    for (const type of ["comment", "draft", "read", "resync"]) {
       expect(inboxEventAffects(event(type, "aaaaaaaa"), "aaaaaaaa")).toBe(true);
     }
   });
