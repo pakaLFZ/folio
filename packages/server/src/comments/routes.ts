@@ -10,6 +10,7 @@ import { deckOr404, workerOf } from "../routes-deck.js";
 import { stagedPath, stageUpload } from "./attachments.js";
 import { searchQueryOf, searchWorkspace } from "./search.js";
 import type { CommentService } from "./service.js";
+import { markAllRead, publishRead, slidePages } from "./readall.js";
 import { listComments, listDrafts, markRead, readComment, readState, retireDraft, saveDraft, shotsDir, type Draft } from "./store.js";
 
 /**
@@ -18,10 +19,12 @@ import { listComments, listDrafts, markRead, readComment, readState, retireDraft
  * @returns rows for every draft of the user and every comment.
  */
 export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
-  const all = [...app.workspace.decks.values()].flatMap((store) => listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) })));
+  const pages = new Map([...app.workspace.decks.values()].map((store) => [store.token, slidePages(store)]));
+  const pageOf = (store: DeckStore, slide: string) => pages.get(store.token)!.get(slide) ?? null;
+  const all = [...app.workspace.decks.values()].flatMap((store) => listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, page: pageOf(store, comment.slide), orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) })));
   const rows = inboxIndex(all, readState(app.config.root, comments.user), comments.user);
   const drafts = [...app.workspace.decks.values()].flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
-    id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
+    id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, page: pageOf(store, d.slide), slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
     lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, rank: 0, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, following: true, followers: [comments.user], orphaned: null, text: d.text.toLowerCase(),
   })));
   return [...drafts, ...rows];
@@ -160,8 +163,15 @@ function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): v
     sendJson(res, 200, { rows: filterInbox(rows, q), counts: inboxCounts(rows), unread });
   });
   router.on("POST", "/api/inbox/read", async (req, res) => {
-    markRead(app.config.root, comments.user, (await readBody<{ seen: Record<string, number> }>(req)).seen);
+    const body = await readBody<{ seen: Record<string, number>; deck?: string }>(req);
+    markRead(app.config.root, comments.user, body.seen);
+    publishRead(app, body.deck && app.workspace.decks.has(body.deck) ? [body.deck] : [...app.workspace.decks.keys()]);
     sendJson(res, 200, { ok: true });
+  });
+  router.on("POST", "/api/inbox/read-all", async (req, res) => {
+    const scope = (await readBody<{ scope?: string | null }>(req))?.scope ?? null;
+    if (scope && !app.workspace.decks.has(scope)) return sendProblem(res, 404, "No such deck", scope);
+    sendJson(res, 200, markAllRead(app, comments.user, scope));
   });
   router.on("POST", "/api/inbox/move", async (req, res) => {
     const body = await readBody<{ deck: string; id: string; column: "queue" | "held" | "review" | "done" | "progress"; rank?: number }>(req);

@@ -111,7 +111,7 @@ function useUnread(): number {
   useEffect(() => {
     const load = () => void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
     load();
-    return subscribe(["*"], (m) => (m.type === "comment" ? load() : undefined));
+    return subscribe(["*"], (m) => (m.type === "comment" || m.type === "read" ? load() : undefined));
   }, []);
   return unread;
 }

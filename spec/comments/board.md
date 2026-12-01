@@ -50,6 +50,13 @@
   page consider give each column a min width and then allow horizontal
   scroll. and when one comment is opened, make it floating on top of all
   column thus dont take space" *(user, 2026-10-13)*
+- "consider improve the inbox page" *(user, 2026-12-01)*, said alongside a
+  request for a review mode. Seen then: Queue, In progress, Held and Done
+  sat empty at 280 px or more each while Review held 19 cards in one
+  column. The user approved four changes: empty columns collapse to a slim
+  rail; cards name their page ("p. 12 · s029"), since users think in
+  pages, not slide ids; a "Mark all read" button beside the unread count;
+  and a "Group cards by page" setting.
 
 ## Behaviour
 
@@ -195,7 +202,9 @@
   new tab. The landing page at `/` still exists when visited directly.
 - The top bar holds, after the title: Search, the deck filter (deck list
   mode only), board settings and the theme switch, all 32 px high with one
-  8 px gap. The filter lives in the URL.
+  8 px gap. The filter lives in the URL, on the `/inbox` path (until
+  2026-12-01 a filter change rewrote the address to `/?...`, so a reload
+  opened the landing page instead of the board).
 - The deck filter is the chrome's `Select`: a 6 px button naming the current deck
   (or "Every deck") with a small chevron, its hairline darker while a deck is
   set. It opens a glass menu (10 px radius, `--radius-menu`, hairline edge, soft lift) with a
@@ -216,7 +225,8 @@
   squeezing a column's cards illegibly thin. A phone keeps scrolling one
   column at a time by its existing snap points; a desktop's scroll has no
   snap. *(user, 2026-10-13, superseding "Columns are equal on a desktop":
-  they no longer squeeze past 280 px, they scroll)*
+  they no longer squeeze past 280 px, they scroll)*. An empty column is the
+  exception: it collapses to a rail (below).
 - **Board settings**: an icon button ("Board settings") at the far right of
   the top bar opens a small glass popover, operable by keyboard and closed by
   Esc or a click outside. It holds a list of rows, each a label and a control;
@@ -242,6 +252,58 @@
   over: the old `folio.board.showDone = "0"` key reads as Done hidden while
   the new key is unset, and an old `done=hidden` address reads as
   `hide=done`.
+- **Empty columns collapse** (from `sm` up). A shown column with no cards
+  (none under the current search and deck filter either) is a 44 px rail:
+  its title and count read top to bottom, with no "Clear all" (it has
+  nothing to clear) and no empty-state line. The columns with cards keep
+  `flex-1` and their 280 px floor, so they take the width the rails give
+  up. A rail is still its column's drop zone: when a dragged card enters it
+  (the pointer is over the rail), it opens to a full column, outlined and
+  shaded as any target, reading "Drop here" with the gap at the top, and it
+  closes again when the card leaves or the drag is cancelled. The column a
+  card is dragged out of keeps its width until the server shows the move.
+  Drafts collapses like the rest but never opens for a drag. Board settings,
+  "Clear all" and hidden columns are unchanged: a hidden column is gone, a
+  collapsed one is shown and empty. On a phone (below `sm`) nothing
+  collapses: the one-column swipe at 280 px, with the empty-state line,
+  stays as it was. *(user, 2026-12-01)*
+- **Page numbers.** Every row carries `page`: its slide's place in the
+  deck order counted from 1, the number the slide's own page number shows
+  (`pagenumbers.ts`: a layout that skips its number still counts), or null
+  when the slide is no longer in the deck. A card's line reads "p. 12" in
+  the muted ink, then "· s029" in the faint ink, then the age (after the
+  deck name in deck list mode); a slide that left the deck shows its id
+  alone in the muted ink. The chat panel's header reads the deck title,
+  then "p. 12 · s029" in the faint mono. `folio inbox --json` rows carry
+  `page` as well. *(user, 2026-12-01)*
+- **Mark all read.** After "N unread" in the top bar, while N is above 0, a
+  quiet text button "Mark all read" in the "Clear all" style. One click and
+  no confirmation (reading loses nothing): it sends `POST
+  /api/inbox/read-all {scope}` with the board's scope (the single deck
+  mode deck, or none for every deck), and the server records every followed
+  comment of that scope as read up to its last message, in the same read
+  state `/api/inbox/read` writes. It marks exactly what N counts; the deck
+  filter in deck list mode does not narrow N, so it does not narrow the
+  marking either. *(user, 2026-12-01)*
+- **Read state is live.** Both read routes publish a `read` stream event
+  (an event, replayed after a reconnect, not a reading that a reconnect can
+  lose) to the decks they touch (`/api/inbox/read` takes the comment's
+  `deck`; without it every deck is told), and the board, the editor's inbox badge and the Comments tab's
+  unread bells re-fetch on it. Before 2026-12-01 opening a card's chat left
+  its dot and the header's count in place until another comment changed or
+  the 30 s poll ran.
+- **Group cards by page.** Board settings has one more switch row after
+  the column switches, "Group cards by page", off by default. It is kept
+  like the hidden columns: per browser in `folio.board.groupByPage` ("1"
+  when on) and in the URL as `group=page`, the address winning. On, every
+  shown column but Queue puts the cards of one slide together under a small
+  header row (the deck name first in deck list mode, "p. 12", the slide id
+  in the faint ink), groups in page order, deck by deck (by deck name), a
+  slide no longer in the deck last; cards inside a group keep the column's
+  own order. Queue ignores it: its order is the agents' priority and
+  dragging there sets the rank. Done groups the cards it shows (the newest
+  30 until "Show more"). A card dragged into a grouped column shows its gap
+  in its page's group. *(user, 2026-12-01)*
 - **Agents**: `folio comment next --worker W` claims the top Queue card and
   prints it (parallel workers take different cards); `folio inbox [--status
   queue|progress|review|held|done|open] [--json]` lists the board; `folio
@@ -303,6 +365,16 @@
   overlay, so it never changes a column's width or the header's layout
   (fixed 2026-10-13; see `chat-and-following.md`).
 
+- An empty column holding 280 px or more on a wide screen while another
+  column squeezes its cards (replaced 2026-12-01 by the 44 px rail).
+- A collapsed rail that refuses a drop, or a column that collapses under
+  the card being dragged out of it.
+- Grouping the Queue by page: its order is the agents' priority.
+- A card or chat header naming only the slide id when the slide is in the
+  deck (2026-12-01: the page comes first, the id after it).
+- A "Mark all read" that asks for confirmation, or that marks comments
+  outside the count it sits beside.
+
 ## Where it lives
 
 `packages/core/src/inbox.ts` (`viewOf`, `onBoard`, `clearable`, `boardOrder`, `filterInbox`),
@@ -311,7 +383,10 @@
 `packages/web/src/inbox/` (`InboxPage.tsx`, `BoardColumns.tsx`, `BoardCard.tsx`, `ClearColumn.tsx`, `inboxData.ts`,
 `BoardSettings.tsx`, `ReturnButton.tsx`; the dragging in `boardDnd.tsx` and `boardDndParts.tsx`),
 `packages/web/src/ui/settings.tsx` (`SettingsList`, `Toggle`),
-`packages/web/src/ui/select.tsx`.
+`packages/web/src/ui/select.tsx`. 2026-12-01: `MarkAllRead.tsx`, `BoardGroups.tsx`
+(the page groups, the page label), `pageGroups` in core `inbox.ts`,
+`markAllRead` and `POST /api/inbox/read-all` in the server's
+`comments/readall.ts`.
 
 ## Checks
 
@@ -361,3 +436,16 @@ opening a comment overlays the right side of the board (the `ChatPanel`
 own width) and no column's width changes from before it opened; the panel's
 top edge sits within 1 px of the first shown column's own top edge (not the
 window's), so the "Inbox" header row stays visible above it.
+
+`e2e/board-polish.mjs` (2026-12-01): at 1600 px an empty column is a rail
+of at most 48 px with its title and count and no "Clear all", while a column
+with cards is at least 280 px; dragging a card over the empty Held rail
+opens it to a full column reading "Drop here" and the drop holds the card;
+on a 390 px phone the empty column keeps 280 px and its empty-state line;
+a card on s002 reads "p. 2 · s002" and the chat panel header the same, and
+the API row carries `page` 2; with an agent reply unread, opening its chat
+drops the header's count without a reload; "Mark all read" shows while N > 0,
+one click takes N to 0 and hides the button, and `/api/inbox` agrees;
+"Group cards by page" is off by default, on it puts a page header before each
+slide's cards in Held/Done in page order and writes `group=page`, which
+survives a reload, while the Queue keeps its rank order with no header.

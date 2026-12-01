@@ -12,9 +12,10 @@ import { Select } from "../ui/select";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { BoardCard, type Move } from "./BoardCard";
 import { BoardColumnView, COLUMNS, type Column } from "./BoardColumns";
-import { BoardSettings, HiddenMatches, hiddenColumns, hiddenOf, storedHidden, storeHidden } from "./BoardSettings";
+import { BoardSettings, HiddenMatches, hiddenColumns, hiddenOf, storedGroupByPage, storedHidden, storeGroupByPage, storeHidden } from "./BoardSettings";
 import { BoardDnd } from "./boardDnd";
 import { ChatPanel } from "./ChatPanel";
+import { MarkAllRead } from "./MarkAllRead";
 import { originParams, ReturnButton } from "./ReturnButton";
 import { useFollowNotifications } from "./notify";
 import { deckScope, filterFromUrl, moveCard, singleDeckMode, useInbox } from "./inboxData";
@@ -32,6 +33,7 @@ function BoardHeader({ data, filter, update, settings }: { data: ReturnType<type
       <ReturnButton />
       <h1 className="text-[13px] font-medium">Inbox</h1>
       <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : singleDeckMode ? "reading the deck" : "reading every deck"}</span>
+      {data?.unread ? <MarkAllRead scope={deckScope()} /> : null}
       <span className="flex-1" />
       <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-control border border-line bg-raised px-3 text-[12px] sm:w-56" />
       {singleDeckMode ? null : <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />}
@@ -84,6 +86,8 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
     f.delete("done");
     f.delete("hide");
     if (hidden.length) f.set("hide", hidden.join(","));
+    if (f.get("group") !== "page") f.delete("group");
+    if (!f.has("group") && !new URLSearchParams(location.search).has("group") && storedGroupByPage()) f.set("group", "page");
     return f;
   });
   const update = (k: string, v: string) => {
@@ -91,7 +95,7 @@ function useBoardFilter(): [URLSearchParams, (k: string, v: string) => void] {
     if (v) next.set(k, v);
     else next.delete(k);
     setFilter(next);
-    history.replaceState(history.state, "", `?${new URLSearchParams([...originParams(), ...next])}`);
+    history.replaceState(history.state, "", `${location.pathname}?${new URLSearchParams([...originParams(), ...next])}`);
   };
   return [filter, update];
 }
@@ -106,6 +110,7 @@ export function InboxPage() {
     q.delete("done");
     q.delete("hide");
     q.delete("deck");
+    q.delete("group");
     if (scope) q.set("scope", scope);
     return q.toString();
   }, [filter, scope]);
@@ -133,14 +138,16 @@ export function InboxPage() {
     storeHidden(next);
     update("hide", next.join(","));
   };
+  const grouped = filter.get("group") === "page";
+  const setGrouped = (on: boolean) => (storeGroupByPage(on), update("group", on ? "page" : ""));
   return (
     <div className="flex h-full flex-col">
-      <BoardHeader data={data} filter={filter} update={update} settings={<BoardSettings columns={COLUMNS} hidden={hidden} onShown={setShown} />} />
+      <BoardHeader data={data} filter={filter} update={update} settings={<BoardSettings columns={COLUMNS} hidden={hidden} onShown={setShown} grouped={grouped} onGrouped={setGrouped} />} />
       {filter.get("search") ? <HiddenMatches columns={COLUMNS.filter((c) => hidden.includes(c.view)).map((c) => ({ ...c, count: byView[c.view]?.length ?? 0 }))} onShow={(view) => setShown(view, true)} /> : null}
       <div className="relative flex min-h-0 flex-1">
         <BoardDnd byView={byView} columns={shown} onDrop={(row, target, index) => onDrop(row, COLUMNS.find((c) => c.drop === target)!, index)} renderLifted={(r) => <BoardCard row={r} filter={filter} deckShown={!scope} onMove={() => {}} onOpen={() => {}} />}>
         <main onClick={() => setChat(null)} className="flex min-h-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 has-[[data-placeholder]]:snap-none sm:snap-none sm:px-4">
-          {shown.map((col) => <BoardColumnView key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} deckShown={!scope} onMove={onMove} onOpen={setChat} />)}
+          {shown.map((col) => <BoardColumnView key={col.view} col={col} rows={byView[col.view] ?? []} filter={filter} deckShown={!scope} grouped={grouped} onMove={onMove} onOpen={setChat} />)}
         </main>
         </BoardDnd>
         {chat ? <ChatPanel row={(data?.rows ?? []).find((r) => r.id === chat.id) ?? chat} onClose={() => setChat(null)} /> : null}

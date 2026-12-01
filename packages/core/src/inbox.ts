@@ -13,6 +13,8 @@ export interface InboxRow {
   deck: string;
   deckTitle: string;
   slide: string;
+  /** The slide's place in the deck order, from 1; null once the slide left the deck. */
+  page: number | null;
   slots: string[];
   roles: string[];
   status: FolioComment["status"] | "draft";
@@ -62,28 +64,34 @@ export function clearable(comment: FolioComment, column: InboxView, user = "user
   return onBoard(comment) && viewOf(comment, user) === column;
 }
 
+/** Whether a user follows a comment: its followers, or its first author when it has no list. */
+export function follows(comment: FolioComment, user = "user"): boolean {
+  return (comment.followers ?? [comment.thread[0]?.author ?? user]).includes(user);
+}
+
 /**
  * Build the inbox index.
  *
- * @param comments - every comment with its deck title and orphan reason.
+ * @param comments - every comment with its deck title, orphan reason and
+ *   page (its slide's place in the deck order; null or absent when unknown).
  * @param read - the user's read state.
  * @param user - the user's name.
  * @returns one row per comment on the board, newest activity first.
  */
-export function inboxIndex(comments: { comment: FolioComment; deckTitle: string; orphaned: string | null }[], read: ReadState, user = "user"): InboxRow[] {
+export function inboxIndex(comments: { comment: FolioComment; deckTitle: string; orphaned: string | null; page?: number | null }[], read: ReadState, user = "user"): InboxRow[] {
   return comments
     .filter(({ comment }) => onBoard(comment))
-    .map(({ comment: c, deckTitle, orphaned }) => {
+    .map(({ comment: c, deckTitle, orphaned, page }) => {
       const last = c.thread[c.thread.length - 1];
       const unread = c.thread.slice(read[c.id] ?? 0).filter((m) => m.author !== user).length;
       return {
-        id: c.id, deck: c.deck, deckTitle, slide: c.slide,
+        id: c.id, deck: c.deck, deckTitle, slide: c.slide, page: page ?? null,
         slots: c.components.map((k) => k.slot), roles: [...new Set(c.components.map((k) => k.role))],
         status: c.status, view: viewOf(c, user), turn: commentTurn(c.thread, user),
         lastMessage: last?.text ?? "", lastAuthor: last?.author ?? user,
         authors: [...new Set(c.thread.map((m) => m.author))], assignee: c.assignee, rank: rankOf(c),
         updatedAt: c.updatedAt, createdAt: c.createdAt, unread, orphaned,
-        following: (c.followers ?? [c.thread[0]?.author ?? user]).includes(user), followers: c.followers ?? [c.thread[0]?.author ?? user],
+        following: follows(c, user), followers: c.followers ?? [c.thread[0]?.author ?? user],
         text: c.thread.map((m) => m.text).join("\n").toLowerCase(),
       };
     })
@@ -159,4 +167,35 @@ export function inboxCounts(rows: InboxRow[]): Record<InboxView, number> {
   const out: Record<InboxView, number> = { queue: 0, progress: 0, review: 0, held: 0, done: 0, drafts: 0 };
   for (const r of rows) out[r.view] += 1;
   return out;
+}
+
+/** The cards of one slide, as the board groups them by page. */
+export interface PageGroup<R> {
+  deck: string;
+  deckTitle: string;
+  slide: string;
+  page: number | null;
+  rows: R[];
+}
+
+type Paged = Pick<InboxRow, "deck" | "deckTitle" | "slide" | "page">;
+
+/**
+ * Group cards by the slide they sit on, for the board's "Group cards by page".
+ *
+ * @param rows - one column's cards, in the column's order.
+ * @returns one group per deck and slide: decks by title, then by page (a
+ *   slide no longer in the deck last, by id); cards keep their given order
+ *   inside a group.
+ */
+export function pageGroups<R extends Paged>(rows: R[]): PageGroup<R>[] {
+  const groups = new Map<string, PageGroup<R>>();
+  for (const r of rows) {
+    const key = `${r.deck}\u0000${r.slide}`;
+    const g = groups.get(key) ?? { deck: r.deck, deckTitle: r.deckTitle, slide: r.slide, page: r.page, rows: [] };
+    g.rows.push(r);
+    groups.set(key, g);
+  }
+  const place = (g: PageGroup<R>) => g.page ?? Number.MAX_SAFE_INTEGER;
+  return [...groups.values()].sort((a, b) => a.deckTitle.localeCompare(b.deckTitle) || a.deck.localeCompare(b.deck) || place(a) - place(b) || a.slide.localeCompare(b.slide));
 }
