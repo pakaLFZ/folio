@@ -12,7 +12,7 @@ import { Tip } from "../ui/tooltip";
 import { PageLabel } from "./BoardGroups";
 import type { CardDnd } from "./boardDndParts";
 import { ago, rowLink } from "./inboxData";
-import { ReviewCite } from "./ReviewCite";
+import { ReviewText } from "./ReviewCite";
 
 export type Move = { kind: "column"; column: "queue" | "held" | "done" } | { kind: "step"; delta: -1 | 1 } | { kind: "discard" };
 
@@ -53,12 +53,11 @@ export function BoardCard({ row, filter, onMove, onOpen, dnd, deckShown = true }
         </span>
         <span className="mt-1 line-clamp-3 text-[12px] leading-snug">
           {draft ? null : <span className="num text-[10px] text-ink-muted">{row.lastAuthor} </span>}
-          {row.lastMessage || (draft ? "(sketch only)" : "(attachment)")}
+          {row.kind === "review" ? <ReviewText row={row} /> : row.lastMessage || (draft ? "(sketch only)" : "(attachment)")}
         </span>
-        <ReviewCite row={row} />
-        {row.assignee || row.orphaned ? (
+        {(row.assignee && row.kind !== "review") || row.orphaned ? (
           <span className="mt-1.5 flex flex-wrap gap-1">
-            {row.assignee ? <span className="num rounded-chip border border-line px-2 text-[10px] leading-4 text-ink-muted">{row.assignee}</span> : null}
+            {row.assignee && row.kind !== "review" ? <span className="num rounded-chip border border-line px-2 text-[10px] leading-4 text-ink-muted">{row.assignee}</span> : null}
             {row.orphaned ? <span className="rounded-chip border border-danger/40 px-2 text-[10px] leading-4 text-danger">{row.orphaned}</span> : null}
           </span>
         ) : null}
