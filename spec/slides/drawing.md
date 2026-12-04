@@ -315,8 +315,8 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   system clipboard (its plain text, or `{"folio": "element", ...}`), so
   an image there is always newer than the copy.
 - **Right-click** on an element selects it and opens a small menu in the
-  rail menu's glass and rows: Copy, Cut, Paste, and Delete (an added slot)
-  or Clear (a slot of the layout), each with its key at the right. A
+  rail menu's glass and rows: Copy, Cut, Paste and Delete, each with its key
+  at the right. A
   right-click on the slide outside every element opens it with Paste only,
   pasting at that point. The menu opens on a right-click without movement
   (under 4 px between press and release); a right drag still pans
@@ -337,14 +337,15 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
     down, or at the right-click point; across slides and decks alike. A
     pasted element keeps the copy's draft or final status: a copy of real
     content is real, a copy of a draft stays a draft.
-- **Delete and Cut**: on an added slot they remove it (slot and content); on
-  a slot of the layout they clear its content, since the slot belongs to the
-  layout (hence "Clear" in the menu). One write each.
+- **Delete and Cut** (2026-11-28, "I should be able to delete anything I can
+  select"): on an added slot they remove it (slot and content); on a slot of
+  the layout they remove it from this slide with its content
+  (`overrides.slots.<name>.hidden`, `overrides.md` "Removing a slot"). One
+  write each, and the menu row is "Delete" for both.
 - Every action is one write against the slide's revision, rebuilt on a newer
-  revision when the element itself did not change (as for shapes). Undo
-  covers box moves and resizes only (above) and text within a slot
-  (`rich-text.md`); Delete and Cut on a template slot leave its slot, and a
-  cut element stays on the clipboard to paste back.
+  revision when the element itself did not change (as for shapes). Delete and
+  Cut are user writes, so undo (`undo.md`) restores the element; a cut element
+  also stays on the clipboard to paste back.
 
 ### Alignment help
 
@@ -383,8 +384,6 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   toolbar.
 - A right-click that opens the element menu at the end of a right drag:
   a right drag pans.
-- Delete on a template slot removing the slot itself: the slot belongs to
-  the layout; only its content is cleared.
 - Snapping that cannot be turned off, or guides that stay after the drag.
 - A text box that changes its font size to fit: like every slot, the size
   is the one set, and overflow is reported, not hidden.

@@ -7,7 +7,7 @@
  * named table style, and the slot names them, so every look stays defined once
  * in the pack.
  */
-import { deepMerge, resolveOverrides, formatOverrideProblem, type SlideOverrides } from "./overrides.js";
+import { deepMerge, removedSlots, resolveOverrides, formatOverrideProblem, type SlideOverrides } from "./overrides.js";
 import type { Pack, TableStyle, TextStyle } from "./pack.js";
 import { pointerToken, type PatchOp } from "./patch.js";
 import { slideRoot, type SlideSpec } from "./schema.js";
@@ -58,6 +58,8 @@ function promoteProblems(pack: Pack, layoutName: string, props: Tree, target: Pr
     const clash = newLayoutNameProblem(pack, target.as);
     return clash ? [clash] : [];
   }
+  const removed = removedSlots(pack, layoutName, props);
+  if (removed.length) return [`the slide has removed slots (${removed.join(", ")}): applying that to layout ${layoutName} would orphan their content on the other slides that use it; promote with --as NAME to make a new layout without them`];
   if (!props.overrides || !Object.keys(props.overrides as Tree).length) return ["the slide has no overrides: there is nothing to apply to its layout"];
   const picked = Object.entries((props.overrides as SlideOverrides).slots ?? {}).filter(([slot, o]) => o.table && (props[slot] as { tableStyle?: unknown } | null)?.tableStyle);
   return picked.map(([slot]) => `overrides.slots.${slot}.table: the slide's value of ${slot} picks its own tableStyle; remove that pick or the table override first`);
@@ -87,7 +89,11 @@ export function promoteOverrides(rawPack: unknown, pack: Pack, layoutName: strin
   const addsSlots = Object.keys(overrides.slots ?? {}).some((slot) => !slots[slot]);
   if ("as" in target && addsSlots) delete value.usage;
   for (const [slot, over] of Object.entries(overrides.slots ?? {})) {
-    const { text, table, ...fields } = over;
+    const { text, table, hidden, ...fields } = over;
+    if (hidden) {
+      delete slots[slot];
+      continue;
+    }
     slots[slot] = deepMerge(slots[slot]!, fields);
     const resolved = merged.slots[slot]!;
     if (text) {
@@ -100,6 +106,10 @@ export function promoteOverrides(rawPack: unknown, pack: Pack, layoutName: strin
       edits.tables[style] = deepMerge(pack.tables[resolved.tableStyle ?? ""]!, table);
       slots[slot]!.tableStyle = style;
     }
+  }
+  for (const slot of Object.values(slots)) {
+    const below = slot.below as { slot: string } | null | undefined;
+    if (below && !slots[below.slot]) slot.below = null;
   }
   if (target.description) value.description = target.description;
   else if ("as" in target) value.description = `${String(raw.description ?? layoutName)} Made from a slide's overrides of ${layoutName}.`;

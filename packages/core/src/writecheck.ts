@@ -9,7 +9,7 @@ import { listProblems, markupProblems, mathProblems } from "./markup.js";
 import { refinedBlockStyle } from "./blockstyle.js";
 import { contentKind, slotKind, type HookDef } from "./hookdef.js";
 import { validateHookInputs } from "./hookinputs.js";
-import { resolveOverrides, slideLayout, type ResolvedLayout } from "./overrides.js";
+import { removedSlots, resolveOverrides, slideLayout, type ResolvedLayout } from "./overrides.js";
 import type { Pack } from "./pack.js";
 import { pointerToken } from "./patch.js";
 import { resolveAliases, slideRoot, type SlideSpec } from "./schema.js";
@@ -52,7 +52,7 @@ export function slidePropProblems(spec: SlideSpec, pack: Pack): SlideProblem[] {
   const parsed = layoutPropsSchema(pack, layout).safeParse(props);
   for (const issue of parsed.success ? [] : parsed.error.issues) {
     if (issue.path[0] === "overrides") continue;
-    if (issue.code === "unrecognized_keys" && !issue.path.length) for (const key of issue.keys) out.push({ jsonPath: at([key]), reason: unknownPropReason(key, root.layout, layout) });
+    if (issue.code === "unrecognized_keys" && !issue.path.length) for (const key of issue.keys) out.push({ jsonPath: at([key]), reason: unknownPropReason(key, root.layout, layout, removedSlots(pack, root.layout, props)) });
     else out.push({ jsonPath: at(issue.path), reason: issue.path.length === 1 ? slotValueReason(pack, layout, String(issue.path[0]), issue.message) : issue.message });
   }
   for (const problem of resolveOverrides(pack, root.layout, props.overrides).problems) out.push({ jsonPath: at(["overrides", ...problem.path]), reason: problem.message });
@@ -78,7 +78,8 @@ export function slidePropProblems(spec: SlideSpec, pack: Pack): SlideProblem[] {
 }
 
 /** `"foo" is not a slot of layout title; its slots: title, author; also background, overrides`. */
-function unknownPropReason(key: string, name: string, layout: ResolvedLayout): string {
+function unknownPropReason(key: string, name: string, layout: ResolvedLayout, removed: string[]): string {
+  if (removed.includes(key)) return `"${key}" is a slot this slide has removed; remove its content, or put the slot back with folio slot restore <deck>/<slide> ${key}`;
   const slots = Object.keys(layout.slots);
   return `"${key}" is not a slot of layout ${name}; its slots: ${slots.join(", ") || "none"}; also background, overrides`;
 }

@@ -71,7 +71,7 @@ export function copySelected(store: DeckStore, name = selectedElement(store.get(
   return true;
 }
 
-/** Delete the selected element: an added slot goes, a layout slot is cleared. */
+/** Delete the selected element: an added slot goes, a layout slot is removed from this slide. */
 export function deleteSelected(store: DeckStore, name = selectedElement(store.get())): void {
   const s = store.get();
   const pack = packOf(s);

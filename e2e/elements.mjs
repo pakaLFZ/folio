@@ -58,7 +58,7 @@ check("the source table is left as it was", JSON.stringify(source.elements.s.pro
 await page.locator('[data-shape-hit="fig:a"]').click({ position: { x: 5, y: 5 } });
 await page.keyboard.press(`${mod}+x`);
 const cut = await until(() => !("fig:a" in props("s002")));
-check("Ctrl+X on a figure of the layout clears it; the slot stays in the layout", !!cut && !slots("s002")["fig:a"], JSON.stringify(Object.keys(props("s002"))));
+check("Ctrl+X on a figure of the layout removes it from the slide: content gone, slot hidden (2026-11-28)", !!cut && slots("s002")["fig:a"]?.hidden === true, JSON.stringify(slots("s002")["fig:a"]));
 
 const hit = await page.locator('[data-shape-hit="shape:a"]').boundingBox();
 await page.mouse.click(hit.x + hit.width / 2, hit.y + hit.height / 2, { button: "right" });
@@ -72,9 +72,18 @@ check("Delete from the menu removes the added shape", !!gone, JSON.stringify(Obj
 
 await page.locator('main [data-slot="note"]').click({ button: "right", position: { x: 20, y: 5 } });
 const clearRow = await menu.getByRole("menuitem").allInnerTexts().catch(() => []);
-check("on a slot of the layout the menu says Clear, not Delete", clearRow.some((r) => /^Clear/.test(r)) && !clearRow.some((r) => /^Delete/.test(r)), clearRow.join(" | "));
+check("on a slot of the layout the menu says Delete, as for every element", clearRow.some((r) => /^Delete/.test(r)) && !clearRow.some((r) => /^Clear/.test(r)), clearRow.join(" | "));
 await page.keyboard.press("Escape");
 await settle(page);
+
+await page.locator('[data-shape-hit="set-id"]').click();
+await page.keyboard.press("Delete");
+const idGone = await until(() => slots("s002")["set-id"]?.hidden === true);
+check("Delete on the empty set-id slot of the layout removes it from the slide (2026-11-28)", !!idGone && (await page.locator('[data-shape-hit="set-id"]').count()) === 0, JSON.stringify(slots("s002")["set-id"]));
+check("folio slot list marks it removed", /^set-id .*removed/m.test(folio("slot", "list", "decks/d/s002")), "slot list");
+folio("undo", "decks/d");
+const idBack = await until(() => slots("s002")["set-id"]?.hidden !== true);
+check("folio undo puts the removed slot back", !!idBack, JSON.stringify(slots("s002")["set-id"]));
 
 const main = page.locator("main");
 const panBefore = await main.getAttribute("data-pan-x");

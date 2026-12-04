@@ -61,7 +61,7 @@ describe("refusals by path", () => {
   });
   it("names an unknown key and lists the template's own fields", () => {
     const [p] = problems({ slots: { note: { colour: "red" } } });
-    expect(p).toMatch(/^overrides\.slots\.note: unknown key "colour"; an override uses the template's own fields \(known: role, box, .*text, table, block\)/);
+    expect(p).toMatch(/^overrides\.slots\.note: unknown key "colour"; an override uses the template's own fields \(known: role, box, .*text, table, block, hidden\)/);
   });
   it("names a slot the layout does not have, when it is not a full slot to add", () => {
     const why = '"notes" is not a slot of layout plainly (slots: title, note, table:a, fig:a); to add it as a new slot give its full definition, at least "role" and "box"';
