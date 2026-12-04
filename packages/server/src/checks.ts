@@ -200,7 +200,7 @@ export class WarningService {
       const file = join(store.dir, src);
       const json = existsSync(file) ? readTableJson(file) : undefined;
       const parsed = json === undefined ? null : readTableFile(json);
-      const reason = !existsSync(file) ? "the file does not exist" : !parsed ? "it is not JSON" : parsed.ok ? null : parsed.reason;
+      const reason = !existsSync(file) ? "the file does not exist" : !parsed ? "it is not JSON" : parsed.ok ? widthsMismatch(v, parsed.table.columns.length) : parsed.reason;
       if (reason) out.push(makeWarning("FOLIO-TAB-001", { deck: store.token, slide: id, slot }, { path: src, reason }, { at }));
     }
     return out;
@@ -232,4 +232,10 @@ export class WarningService {
   acknowledge(store: DeckStore, warning: FolioWarning, ack: FolioAck): void {
     atomicWrite(join(store.stateDir, "acks", `${warning.id}.json`), formatJson({ ...ack, target: warning.location, code: warning.code }));
   }
+}
+
+/** Why a `{src}` table's `widths` do not fit its file, or null: one fraction per column of the file. */
+function widthsMismatch(value: unknown, columns: number): string | null {
+  const widths = (value as { widths?: unknown }).widths;
+  return Array.isArray(widths) && widths.length !== columns ? `widths has ${widths.length} fractions and the file's table has ${columns} columns; give one fraction per column` : null;
 }

@@ -81,6 +81,14 @@ describe("deck PowerPoint writer", () => {
     expect(xml(files, "[Content_Types].xml")).toContain("presentationml.slide+xml");
     expect(result.approximations).toEqual([]);
   });
+  it("writes the table's column widths as gridCol widths, an even split without them", () => {
+    const [name, definition] = Object.entries(pack.layouts).find(([, l]) => Object.values(l.slots).some((s) => s.role === "table"))!;
+    const [table, slot] = Object.entries(definition.slots).find(([, s]) => s.role === "table")!;
+    const grid = (value: unknown) => [...xml(unzipSync(writeDeckPptx(pack, packDir, root, [{ id: "s001", spec: makeSlideSpec(name, { [table]: value }) }]).bytes), "ppt/slides/slide1.xml").matchAll(/<a:gridCol w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    const width = emu(slot.box[2]);
+    expect(grid({ columns: ["A", "B"], rows: [["one", "two"]], widths: [0.25, 0.75] })).toEqual([Math.round(width * 0.25), Math.round(width * 0.75)]);
+    expect(grid({ columns: ["A", "B"], rows: [["one", "two"]] })).toEqual([Math.round(width / 2), Math.round(width / 2)]);
+  });
   it("leaves a draft shape out of the slide and reports it, keeping a final one", () => {
     const slide = makeSlideSpec("blank", {
       overrides: { slots: { "shape:a": { role: "shape", box: [100, 120, 200, 80], draft: true }, "shape:b": { role: "shape", box: [100, 220, 200, 80] } } },

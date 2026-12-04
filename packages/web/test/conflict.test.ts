@@ -143,3 +143,36 @@ describe("deck store beginEdit race", () => {
     expect(h.apiPatch).toHaveBeenCalledWith("t", "s001", expect.anything(), "r1");
   });
 });
+
+describe("deck store table cell commit", () => {
+  const table = (cell: string, other = "b") => ({ columns: ["A", "B"], rows: [[cell, other]] });
+  it("saves one replace op of the cell against the revision typing began on", async () => {
+    const s = store("r1", { "table:a": table("a") });
+    h.apiSlide.mockResolvedValueOnce(record("r1", { "table:a": table("a") }));
+    await s.beginEdit("s001", "table:a");
+    h.apiPatch.mockResolvedValueOnce({ id: "s001", rev: "r2", spec: spec({ "table:a": table("typed") }) });
+    await s.commit("s001", "table:a", "typed", "/rows/0/0");
+    expect(h.apiPatch).toHaveBeenCalledWith("t", "s001", [{ op: "replace", path: "/elements/s/props/table:a/rows/0/0", value: "typed" }], "r1");
+  });
+  it("re-applies the cell when a worker changed another cell of the same table", async () => {
+    const s = store("r1", { "table:a": table("a") });
+    h.apiSlide.mockResolvedValueOnce(record("r1", { "table:a": table("a") }));
+    await s.beginEdit("s001", "table:a");
+    h.apiPatch.mockRejectedValueOnce(new h.ApiError(409, { detail: "moved", current: record("r2", { "table:a": table("a", "worker") }) }));
+    h.apiPatch.mockResolvedValueOnce({ id: "s001", rev: "r3", spec: spec({ "table:a": table("typed", "worker") }) });
+    await s.commit("s001", "table:a", "typed", "/rows/0/0");
+    expect(s.get().conflicts["s001"]).toBeUndefined();
+    expect(h.apiPatch).toHaveBeenLastCalledWith("t", "s001", [{ op: "replace", path: "/elements/s/props/table:a/rows/0/0", value: "typed" }], "r2");
+  });
+  it("keeps a conflict on the cell when a worker changed that cell, and Keep mine replaces only it", async () => {
+    const s = store("r1", { "table:a": table("a") });
+    h.apiSlide.mockResolvedValueOnce(record("r1", { "table:a": table("a") }));
+    await s.beginEdit("s001", "table:a");
+    h.apiPatch.mockRejectedValueOnce(new h.ApiError(409, { detail: "moved", current: record("r2", { "table:a": table("worker", "worker") }) }));
+    await s.commit("s001", "table:a", "typed", "/rows/0/0");
+    expect(s.get().conflicts["s001"]).toMatchObject({ slot: "table:a", path: "/rows/0/0", mine: "typed" });
+    h.apiPatch.mockResolvedValueOnce({ id: "s001", rev: "r3", spec: spec({ "table:a": table("typed", "worker") }) });
+    await s.resolveConflict("s001", "mine");
+    expect(h.apiPatch).toHaveBeenLastCalledWith("t", "s001", [{ op: "replace", path: "/elements/s/props/table:a/rows/0/0", value: "typed" }], "r2");
+  });
+});

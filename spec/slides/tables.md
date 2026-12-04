@@ -17,6 +17,20 @@
 - "should table be traced as well?" *(user, 2026-10-13)*, plan approved:
   tables are traced as figures are; how is in `spec/hooks/provenance.md`
   (Tables).
+- "folio add a feature to edit table content and draggble table width for
+  user." *(user, 2026-12-04)*. Read as two things (stated interpretations,
+  2026-12-04):
+  - **Edit table content**: in Edit mode the user clicks a cell and types
+    in place, as in a text slot; header cells too. Only an inline table
+    (`{columns, rows}`) whose slot names no table hook is typed into: a
+    `.table.json` file or a hooked table is made by a script, so its
+    cells are simply not editable (no mark, no notice). Rows and columns
+    are not added or removed in the editor (not asked).
+  - **Draggable table width**: the table's outer width already follows the
+    slot box handles (`drawing.md`), so this is the **column widths**:
+    every inner column border of a selected table is dragged, for every
+    table kind (inline, file, hooked), since widths are layout, not
+    content.
 
 ## Behaviour
 
@@ -69,8 +83,66 @@
   body) in the page, so the PDF holds selectable text.
 - In Edit mode an empty table slot shows a dashed one-row frame with its
   placeholder (default "Table"); a missing or bad file shows the problem
-  there. Tables are filled by agents (`folio_client` `Slide.set_table`), not
-  typed in the editor.
+  there. ~~Tables are filled by agents (`folio_client` `Slide.set_table`), not
+  typed in the editor.~~ *Superseded (user, 2026-12-04: "folio add a feature
+  to edit table content and draggble table width for user."): an inline,
+  unhooked table's cells are typed into in the editor ("Editing cells"
+  below); agents still fill tables with `Slide.set_table` or `folio patch`.*
+- Either form may carry `"widths": [f1, f2, ...]`: one fraction of the
+  table's width per column, each above 0, summing to 1 (within 0.001), so
+  resizing the box scales every column. Absent, the browser lays the
+  columns out by their content, as before. With widths the table is drawn
+  with `table-layout: fixed` and a `<colgroup>` of those percentages, in
+  the editor, the rail, View, present mode and the print page (so the PDF),
+  and the editable PowerPoint's `a:gridCol` widths are the same fractions of
+  the box width (without widths they are the box width split evenly, as
+  before). Widths of the wrong length, a fraction of 0 or less, or a sum
+  away from 1 are `FOLIO-SPEC-001` naming the problem; for a `{src}` table
+  the length is checked against the file's columns as `FOLIO-TAB-001`. A
+  drawn table whose column count differs from its widths (a hook's output)
+  falls back to the automatic layout. Wrapping cells are still measured in
+  the rendered table, so the warnings follow the widths.
+
+### Editing cells (Edit mode)
+
+- An inline table whose slot names no hook takes typing in every cell,
+  header cells included. A click in a cell puts the caret there and selects
+  the table; the table then moves by its edge band, as a text box does
+  (`drawing.md`), so a press inside reaches the cells. A file or hooked
+  table keeps the press-anywhere move of a figure and no cell is editable.
+- The cell's markup is the slot's: `**bold**`, `X_{sub}`, `X^{sup}`. Ctrl+B
+  (I, U) and Ctrl+= / Ctrl+Shift+= work as in a text slot. Enter is refused
+  (a cell is one line). Paste inserts plain text on one line.
+- Tab moves to the next cell and Shift+Tab to the previous one, in reading
+  order (header row first), with the cell's text selected, as PowerPoint
+  does; at the last (first) cell the key does nothing. Escape reverts the
+  cell and leaves it. Blur, Tab or Ctrl+S saves.
+- A save is one JSON Patch op, `replace` of
+  `/elements/<root>/props/<slot>/columns/<c>` or `.../rows/<r>/<c>`, against
+  the revision the slide had when typing began, through the same write
+  path, conflict handling and per-deck undo history as a text slot
+  (`editing.md`, `undo.md`). If a worker changed the slide meanwhile but
+  not that cell, the op is re-applied on the newer revision; if the cell
+  changed too, the conflict card shows both values of the cell. An
+  unchanged cell writes nothing.
+
+### Column widths (Edit mode)
+
+- With a table selected, every inner column border takes the pointer in a
+  band 6 screen px wide centred on it, at any zoom, with the `ew-resize`
+  cursor; nothing else is drawn on the border. During a drag a one-pixel
+  guide line marks the border, the columns are redrawn on every frame (the
+  border follows the pointer) and the two columns beside it trade width,
+  so the table's total width never changes. Escape cancels the drag and
+  writes nothing.
+- A column never gets narrower than its left and right cell padding plus
+  one em of the table's font size (28.4 pt for nus-icl's `default`:
+  7.2 + 7.2 + 14 pt), or the table width over the column count when that is
+  smaller.
+- On release one JSON Patch op writes `widths` (four decimals, summing to
+  1) into the slot's value, against the slide's revision; a table that had
+  no widths starts from the widths it was drawn with. It is one entry of
+  the per-deck undo history.
 - `folio prompt` prints each table slot with its width, how many rows fit,
   its style and the other style names it may pick.
 
@@ -114,15 +186,27 @@
   and visible, never silent.*
 - A second, pack-wide background fallback.
 - A table drawn as a picture (text in the PDF must stay selectable).
+- Typing into a `.table.json` table or a hooked table, or a notice saying
+  why one cannot be typed into: a script makes those cells.
+- Adding or removing rows or columns in the editor (not asked, 2026-12-04).
+- A drawn grip, dot or bar on a column border: the border itself is the
+  handle. A column drag that changes the table's total width: that is the
+  box's side handle.
 
 ## Where it lives
 
 `packages/core/src/pack.ts` (`tables`, `tableStyle`, `below`, refusals),
 `tables.ts` (value schema, `tableStyleOf`, `tableHeight`),
 `flow.ts` (`flowBoxes`), `overflow.ts` (`slideOverflowWarnings`),
-`catalog.ts`; `packages/web/src/slide/TableSlot.tsx`, `LayoutView.tsx`;
-`packages/server/src/checks.ts` (`FOLIO-TAB-001`);
-`python/folio_client/client.py` (`Slide.set_table`).
+`catalog.ts`; `tables.ts` also holds `widths` (`columnWidthsOf`,
+`editableTable`, `tableCellPath`); `packages/web/src/slide/TableSlot.tsx`,
+`TableCell.tsx` (typing in a cell, its keys), `LayoutView.tsx`;
+`packages/web/src/editor/columnWidths.ts` (the width trade, the minimum),
+`ColumnBorders.tsx` (the border drag in the shape layer), `slotBoxes.ts`
+(an editable table moves by its edge), `deckState.ts` (`commitAt`: a cell
+save, its conflict); `packages/server/src/checks.ts` (`FOLIO-TAB-001`);
+`packages/server/src/pptx/deck.ts` (`a:gridCol` widths);
+`python/folio_client/client.py` (`Slide.set_table`, `widths=`).
 
 ## Checks
 
@@ -131,4 +215,10 @@ height, rows that fit, per-column align, value checks, style override, flow
 boxes, table and flow warnings, prompt lines); `e2e/tables.mjs` (row-driven
 height, the note moving down one row when a row is added, the slide's
 `tableStyle` override, `folio check` warning a too-tall table and a wrapping
-cell, the PDF's table text).
+cell, the PDF's table text); `e2e/table-edit.mjs` (typing into a body
+and a header cell saves one replace op each, Tab moves on, Escape
+reverts, a file table's cells are not editable, dragging a column border
+moves it live, keeps the total width and writes `widths` once, Ctrl+Z
+undoes it); `packages/web/test/columnWidths.test.ts` (the trade, the
+minimum, rounding); `packages/core/test/tables.test.ts` (widths schema);
+`packages/server/test/pptx.test.ts` (gridCol widths).

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { strToU8, strFromU8, unzipSync, zipSync } from "fflate";
-import { backgroundOf, columnAlign, cssColor, fontFamily, pageNumberPlacement, pageNumbersFor, pageNumberText, parseLinkTarget, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, speakerNotes, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
+import { backgroundOf, columnAlign, columnWidthsOf, cssColor, fontFamily, pageNumberPlacement, pageNumbersFor, pageNumberText, parseLinkTarget, parseMarkup, parseParagraphs, serializeMarkup, resolveAliases, resolveBlock, resolveShape, slideLayout, slideRoot, speakerNotes, tableHeight, tableStyleOf, textSlots, type Box, type Pack, type Run, type SlideSpec, type TextStyle } from "@folio/core";
 import { roundRectGeometry, strokeInsetBox } from "./geometry.js";
 import { officeMath } from "./math.js";
 import { contentTypes, emu, esc, HEAD, NS, notesMaster, presentation, presentationRels, rels, srgb } from "./parts.js";
@@ -120,7 +120,8 @@ function tableShape(c: Context, name: string, value: unknown, box: Box, slot: Pa
     const border = edge("L", col === 0 && style.rule.outer) + edge("R", col === data.columns.length - 1 ? style.rule.outer : style.rule.columns) + edge("T", r === 0 && style.rule.outer) + edge("B", r === rows.length - 1 ? style.rule.outer : style.rule.rows);
     return `<a:tc><a:txBody><a:bodyPr><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="${align[cellStyle.align]}"/>${textRuns(s, c.pack, cellStyle, inkCell, (reason) => c.approximations.push({ slide: c.slide, slot: `${name}[${r},${col}]`, reason }))}</a:p></a:txBody><a:tcPr marL="${emu(style.cellPad[3])}" marR="${emu(style.cellPad[1])}" marT="${emu(style.cellPad[0])}" marB="${emu(style.cellPad[2])}">${fill ? color(fill, c.pack, ink) : "<a:noFill/>"}${border}</a:tcPr></a:tc>`;
   };
-  const widths = data.columns.map(() => `<a:gridCol w="${Math.round(emu(box[2]) / data.columns.length)}"/>`).join("");
+  const fractions = columnWidthsOf(value, data.columns.length) ?? data.columns.map(() => 1 / data.columns.length);
+  const widths = fractions.map((f) => `<a:gridCol w="${Math.round(emu(box[2]) * f)}"/>`).join("");
   const body = rows.map((row, i) => `<a:tr h="${emu(rowH)}">${row.map((s, j) => cell(s, i, j)).join("")}</a:tr>`).join("");
   c.shapes.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${c.next++}" name="${esc(name)}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>${xfrm(box).replace("a:xfrm", "p:xfrm").replace("/a:xfrm", "/p:xfrm")}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="${style.header ? 1 : 0}" bandRow="${style.bandFill ? 1 : 0}"/><a:tblGrid>${widths}</a:tblGrid>${body}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`);
   return true;

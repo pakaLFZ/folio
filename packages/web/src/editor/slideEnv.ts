@@ -2,7 +2,7 @@
  * Build the environment a slide renders with, from the deck state.
  */
 import type { Pack } from "@folio/core";
-import { pageNumbersFor, parseLinkTarget, shapeTextSlots, slideLayout, textSlots } from "@folio/core";
+import { pageNumbersFor, parseLinkTarget, shapeTextSlots, slideLayout, tableCellPath, textSlots } from "@folio/core";
 import { at } from "../boot";
 import { NO_SELECTION } from "./railSelection";
 import type { FigureState, SlideEnv, SlideMode } from "../slide/env";
@@ -73,6 +73,7 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     onSlotMeasured: mode === "thumb" ? undefined : (m) => store.measured(id, m),
     onRenderError: (message) => record && store.renderFailed(id, record.rev, message),
     onCommit: (slot, value) => void store.commit(id, slot, value === "" ? null : value),
+    onCommitCell: (slot, row, col, value) => void store.commit(id, slot, value, tableCellPath(row, col)),
     onHistory: (slot, direction) => void store.historySlot(id, slot, direction),
     onSelectSlot: (slot) => store.set((s) => ({ ...s, selectedSlot: slot })),
     onEditing: (slot) => slot && store.beginEdit(id, slot),

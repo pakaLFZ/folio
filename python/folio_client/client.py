@@ -91,15 +91,20 @@ class Slide:
         return self.patch([{"op": "add", "path": f"/elements/{self.spec['root']}/props/{token}", "value": value}])
 
     def set_table(self, slot: str, columns: list[str] | None = None, rows: list[list[str]] | None = None,
-                  src: str | None = None, table_style: str | None = None) -> "Slide":
+                  src: str | None = None, table_style: str | None = None,
+                  widths: list[float] | None = None) -> "Slide":
         """Fill a table slot (``table:a``) with rows of one-line strings, or with
         ``src``, a deck-relative ``<subject>.table.json`` file of the same shape.
-        ``table_style`` picks another of the pack's named table styles."""
+        ``table_style`` picks another of the pack's named table styles.
+        ``widths`` fixes the column widths: one fraction of the table width per
+        column, summing to 1 (left out, the columns are sized by their content)."""
         if (src is None) == (columns is None):
             raise ValueError("give columns and rows, or src, not both")
         value: dict[str, Any] = {"src": src} if src is not None else {"columns": columns, "rows": rows or []}
         if table_style is not None:
             value["tableStyle"] = table_style
+        if widths is not None:
+            value["widths"] = list(widths)
         return self.set(slot, value)
 
     @property

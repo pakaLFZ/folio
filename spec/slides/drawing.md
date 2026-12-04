@@ -240,7 +240,10 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   double-click on its edge, puts the caret in it with all its text selected,
   as PowerPoint does.
 - **Figures, tables and layout shapes** take a press anywhere on their body
-  (the move cursor): a click selects, a drag moves.
+  (the move cursor): a click selects, a drag moves. *Except (2026-12-04,
+  `tables.md`): an inline table with no hook moves by its edge band, as a
+  text box does, so a click in a cell types there; a selected table's
+  inner column borders drag its column widths.*
 - **Moving and resizing.** Dragging the frame moves the box; a corner handle
   resizes both sides it touches, a side handle one; Shift on a corner keeps
   the proportions. A picture (a figure holding a plain image) is the

@@ -4,7 +4,7 @@
  * with both versions so nothing typed is lost.
  */
 import { useSyncExternalStore } from "react";
-import { applySlidePatch, setSlotOp, type MeasuredSlot, type Pack, type PatchOp, type SlideSpec, type StreamMessage } from "@folio/core";
+import { applySlidePatch, setSlotOp, slotPointer, type MeasuredSlot, type Pack, type PatchOp, type SlideSpec, type StreamMessage } from "@folio/core";
 import { api, ApiError } from "../api";
 import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
@@ -27,8 +27,31 @@ export function slideModeOf(mode: EditorMode): "edit" | "view" {
 
 export interface Conflict {
   slot: string;
+  /** The part of the slot the edit wrote, as a JSON Pointer below it (a table cell, `/rows/0/1`); empty for the whole slot. */
+  path?: string;
   mine: unknown;
   theirs: SlideRecord;
+}
+
+/**
+ * The value at a JSON Pointer below a slot's value.
+ *
+ * @param value - the slot's value.
+ * @param path - e.g. `/rows/0/1`; empty for the value itself.
+ * @returns the value there, or null when there is none.
+ */
+export function valueAt(value: unknown, path = ""): unknown {
+  let at: unknown = value;
+  for (const token of path ? path.slice(1).split("/") : []) {
+    if (!at || typeof at !== "object") return null;
+    at = (at as Record<string, unknown>)[token.replace(/~1/g, "/").replace(/~0/g, "~")];
+  }
+  return at ?? null;
+}
+
+/** The op that writes an edit: the whole slot, or a `replace` of the part at `path` below it. */
+function editOp(spec: SlideSpec, slot: string, value: unknown, path = ""): PatchOp {
+  return path ? { op: "replace", path: slotPointer(spec, slot) + path, value } : setSlotOp(spec, slot, value);
 }
 
 export interface DeckState {
@@ -247,26 +270,27 @@ export class DeckStore {
    * @param id - the slide id.
    * @param slot - the slot name.
    * @param value - the new markup (or a code block's value), or null to clear the slot.
+   * @param path - a part of the slot to replace instead of the whole (a table cell, `/rows/0/1`).
    */
-  async commit(id: string, slot: string, value: unknown): Promise<void> {
+  async commit(id: string, slot: string, value: unknown, path = ""): Promise<void> {
     const key = `${id}/${slot}`;
     // Invalidate any beginEdit still in flight for this slot: a commit starting
     // now means that beginEdit's fetched revision is already stale.
     this.beginSeq.set(key, (this.beginSeq.get(key) ?? 0) + 1);
     const previous = this.commits.get(key) ?? Promise.resolve();
-    const next = previous.then(() => this.commitNow(id, slot, value));
+    const next = previous.then(() => this.commitNow(id, slot, value, path));
     this.commits.set(key, next);
     try { await next; } finally { if (this.commits.get(key) === next) this.commits.delete(key); }
   }
 
-  private async commitNow(id: string, slot: string, value: unknown): Promise<void> {
+  private async commitNow(id: string, slot: string, value: unknown, path: string): Promise<void> {
     const record = this.state.slides[id];
     if (!record?.spec) return;
-    const before = record.spec.elements[record.spec.root]?.props[slot] ?? null;
-    if (JSON.stringify(before) === JSON.stringify(value ?? null)) return;
-    const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: record.spec.elements[record.spec.root]?.props[slot] ?? null };
+    const current = record.spec.elements[record.spec.root]?.props[slot] ?? null;
+    if (JSON.stringify(valueAt(current, path)) === JSON.stringify(value ?? null)) return;
+    const start = this.editStart.get(`${id}/${slot}`) ?? { rev: record.rev, value: current };
     this.editStart.delete(`${id}/${slot}`);
-    await this.patch(id, [setSlotOp(record.spec, slot, value)], start.rev, { slot, mine: value ?? "", base: start.value });
+    await this.patch(id, [editOp(record.spec, slot, value, path)], start.rev, { slot, path, mine: value ?? "", base: valueAt(start.value, path) });
   }
 
   /** Apply the deck's shared server history. */
@@ -295,14 +319,14 @@ export class DeckStore {
    *
    * @param conflictInfo - what to keep when the revision has moved.
    */
-  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; mine: unknown; base?: unknown }): Promise<void> {
+  async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; path?: string; mine: unknown; base?: unknown }): Promise<void> {
     try {
       const saved = await api.patch(this.state.token, id, ops, rev);
       this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 409 && conflictInfo) {
         const theirs = error.problem.current as SlideRecord;
-        const theirValue = theirs.spec?.elements[theirs.spec.root]?.props[conflictInfo.slot] ?? null;
+        const theirValue = valueAt(theirs.spec?.elements[theirs.spec.root]?.props[conflictInfo.slot], conflictInfo.path);
         if (theirs.spec && JSON.stringify(theirValue) === JSON.stringify(conflictInfo.base ?? null)) return this.patch(id, ops, theirs.rev);
         this.set((s) => ({ ...s, conflicts: { ...s.conflicts, [id]: { ...conflictInfo, theirs } }, slides: { ...s.slides, [id]: theirs } }));
         this.notify(`Slide ${id} was changed by someone else while you typed; choose a version.`, "error");
@@ -323,7 +347,7 @@ export class DeckStore {
       const { [id]: _gone, ...rest } = s.conflicts;
       return { ...s, conflicts: rest };
     });
-    if (keep === "mine" && conflict.theirs.spec) await this.patch(id, [setSlotOp(conflict.theirs.spec, conflict.slot, conflict.mine)], conflict.theirs.rev);
+    if (keep === "mine" && conflict.theirs.spec) await this.patch(id, [editOp(conflict.theirs.spec, conflict.slot, conflict.mine, conflict.path)], conflict.theirs.rev);
   }
 
   /** Record that a slide threw while rendering, at a revision. */

@@ -59,8 +59,10 @@
   `slides/.archive/<date>/`) live on the rail's right-click menu and keys,
   not in the panel. The rail reorders by dragging. A figure slot's picture
   is set by an agent (`folio patch`) or by the user pasting or dropping an
-  image onto the slide (`images.md`, *user, 2026-11-24*), a table slot's
-  contents by an agent, never by a control in the Slide tab. *Superseded
+  image onto the slide (`images.md`, *user, 2026-11-24*), ~~a table slot's
+  contents by an agent~~ *(superseded 2026-12-04: an inline, unhooked
+  table's cells are typed into on the slide, `tables.md`, "Editing cells";
+  a file or hooked table's still by an agent)*, never by a control in the Slide tab. *Superseded
   2026-11-24: "A figure or table slot's contents are set by an agent
   (`folio patch`)", only an agent.* A figure's provenance is read with `folio trace`, never shown there
   (`spec/hooks/provenance.md` **Never**). *Superseded 2026-10-13: it used to

@@ -28,6 +28,7 @@ import { SNAP_PX, snapTargets } from "./snap";
 import { insertTextOps, nextTextBoxName } from "./textBoxModel";
 import { insertBlockOps, nextBlockName } from "./blockModel";
 import { holdTyping, type HeldTyping } from "./typeAhead";
+import { ColumnBorders, tableSlotOf } from "./ColumnBorders";
 
 /** A pointer position in canvas pt, at full precision, through the layer's CSS-px rect (DPR never enters). */
 function toCanvas(svg: SVGSVGElement, e: { clientX: number; clientY: number }): Pt {
@@ -215,6 +216,7 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
       {drag?.kind === "draw" && shown ? <Outline shape={shown.shape} unit={unit} /> : null}
       {selected ? <Selection shape={selected} unit={unit} onHandle={(e, handle) => begin(e, (p) => ({ kind: "resize", name: selected.name, handle, a: p, b: p, shift: e.shiftKey, free: e.altKey }))} onEnd={(e, end) => begin(e, (p) => ({ kind: "end", name: selected.name, end, b: p, shift: e.shiftKey, free: e.altKey }))} /> : null}
       {!selected && state.selectedSlot ? <SlotFrame name={state.selectedSlot} boxes={boxes} unit={unit} /> : null}
+      {!tool && !drag && spec && state.selectedSlot && tableSlotOf(env.pack, spec, state.selectedSlot) ? <ColumnBorders store={store} pack={env.pack} id={id} name={state.selectedSlot} svg={svg} unit={unit} /> : null}
       {shown?.guides.length ? <Guides guides={shown.guides} canvas={env.pack.canvas} unit={unit} /> : null}
     </svg>
   );

@@ -7,7 +7,7 @@
  * another also gets `below: null`, so it stays where it was put. Resetting
  * clears exactly those two paths.
  */
-import { clearOverride, isTextRole, overridesPatch, setOverride, setSlotOp, slideLayout, type Box, type Pack, type PatchOp, type Role, type SlideSpec } from "@folio/core";
+import { clearOverride, editableTable, isTextRole, overridesPatch, setOverride, setSlotOp, slideLayout, type Box, type Pack, type PatchOp, type Role, type SlideSpec } from "@folio/core";
 import { blocksOf } from "./blockModel";
 import { placeOps, propsOf, shapesOf, type Pt, type Shape } from "./shapeModel";
 import { textBoxesOf } from "./textBoxModel";
@@ -62,7 +62,7 @@ export function allItems(pack: Pack, spec: SlideSpec, flowed: FlowedBox = noFlow
     name,
     box: (slot.below ? flowed(name) : null) ?? slot.box,
     content: { kind: "rect" },
-    text: isTextRole(slot.role as Role) || slot.role === "block",
+    text: isTextRole(slot.role as Role) || slot.role === "block" || (slot.role === "table" && editableTable(slot, root?.props[name])),
     picture: pictureOf(slot, root?.props[name], slot.role === "figure" ? ratioOf(name) : null),
   }));
   return [...boxes, ...added];

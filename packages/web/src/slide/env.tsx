@@ -46,6 +46,8 @@ export interface SlideEnv {
   onRenderError?: (message: string) => void;
   /** Save a slot: text slots give their markup, a code block its value (a string or `{code, language}`). */
   onCommit?: (slot: string, value: unknown) => void;
+  /** Save one table cell: `row` -1 is the header (`columns`), the value its markup (spec/slides/tables.md, "Editing cells"). */
+  onCommitCell?: (slot: string, row: number, col: number, value: string) => void;
   onHistory?: (slot: string, direction: "undo" | "redo") => void;
   onSelectSlot?: (slot: string | null) => void;
   onEditing?: (slot: string | null) => void;

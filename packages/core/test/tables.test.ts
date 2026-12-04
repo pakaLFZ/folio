@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   backgroundOf, buildCatalog, columnAlign, flowBoxes, layoutPropsSchema, loadPack, makeSlideSpec, slideContentWarnings, slideOverflowWarnings,
-  tableHeight, tableRowHeight, tableRowsThatFit, tableStyleOf, type Pack,
+  columnWidthsOf, editableTable, tableCellPath, tableHeight, tableRowHeight, tableRowsThatFit, tableStyleOf, type Pack,
 } from "../src/index.js";
 
 const AT = "2026-10-13T00:00:00.000Z";
@@ -121,6 +121,32 @@ describe("table values on a slide", () => {
     expect(check({ src: "results.json" }).map((w) => w.args.reason).join()).toMatch(/src must name a "<subject>\.table\.json" file/);
     expect(check({ columns: ["a"], rows: [], tableStyle: "fancy" }).map((w) => w.args.reason).join()).toMatch(/tableStyle "fancy" is not one of the pack's table styles \(known: default, minimal\)/);
   });
+  it("accepts column widths that are one positive fraction per column summing to 1, on either form", () => {
+    expect(check({ columns: ["a", "b"], rows: [["1", "2"]], widths: [0.3, 0.7] })).toEqual([]);
+    expect(check({ src: "results.table.json", widths: [0.25, 0.25, 0.5] })).toEqual([]);
+    expect(check({ columns: ["a", "b", "c"], rows: [], widths: [0.3333, 0.3333, 0.3334] })).toEqual([]);
+  });
+  it("names widths of the wrong length, a fraction of 0 or less, and a sum away from 1", () => {
+    const reason = (value: unknown) => check(value).map((w) => `${w.code} ${w.args.reason}`).join();
+    expect(reason({ columns: ["a", "b"], rows: [], widths: [1] })).toMatch(/FOLIO-SPEC-001 .*widths has 1 fractions; the table has 2 columns/);
+    expect(reason({ columns: ["a", "b"], rows: [], widths: [1.2, -0.2] })).toMatch(/every fraction in widths must be above 0/);
+    expect(reason({ columns: ["a", "b"], rows: [], widths: [0.5, 0.6] })).toMatch(/widths sums to 1\.1; the fractions of the table width must sum to 1/);
+    expect(reason({ src: "results.table.json", widths: [] })).toMatch(/widths is empty/);
+  });
+  it("reads widths only when they fit the drawn column count", () => {
+    expect(columnWidthsOf({ columns: ["a", "b"], rows: [], widths: [0.4, 0.6] }, 2)).toEqual([0.4, 0.6]);
+    expect(columnWidthsOf({ src: "x.table.json", widths: [0.4, 0.6] }, 3)).toBeNull();
+    expect(columnWidthsOf({ columns: ["a"], rows: [] }, 1)).toBeNull();
+    expect(columnWidthsOf(null, 2)).toBeNull();
+  });
+  it("types into an inline table with no hook only, and addresses a cell by its pointer", () => {
+    expect(editableTable({}, { columns: ["a"], rows: [["1"]] })).toBe(true);
+    expect(editableTable({ hook: "sci" }, { columns: ["a"], rows: [["1"]] })).toBe(false);
+    expect(editableTable({}, { src: "x.table.json" })).toBe(false);
+    expect(editableTable({}, null)).toBe(false);
+    expect(tableCellPath(-1, 2)).toBe("/columns/2");
+    expect(tableCellPath(0, 1)).toBe("/rows/0/1");
+  });
   it("takes the slide's tableStyle over the slot's", () => {
     const slot = layout.slots["table:a"]!;
     expect(tableStyleOf(pack, slot, null).name).toBe("default");
@@ -174,7 +200,7 @@ describe("table and flow overflow", () => {
 describe("prompt", () => {
   it("describes a table slot and the note below it", () => {
     const prompt = buildCatalog(pack).prompt();
-    expect(prompt).toContain('- `table:a` (table, 500 pt wide, at most 11 rows of one line at 14 pt under a header row, style default): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck; "tableStyle" may pick "minimal"');
+    expect(prompt).toContain('- `table:a` (table, 500 pt wide, at most 11 rows of one line at 14 pt under a header row, style default): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck; "widths": [one fraction of the width per column, summing to 1] fixes the column widths (absent: sized by content); "tableStyle" may pick "minimal"');
     expect(prompt).toMatch(/- `note` \(note, 14 pt, at most 22 lines, starts 12 pt below table:a, so it loses lines as that grows\)/);
   });
 });

@@ -223,7 +223,7 @@ function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown
  *
  * @param tag - `SUB` or `SUP`.
  */
-function toggleScript(tag: "SUB" | "SUP"): void {
+export function toggleScript(tag: "SUB" | "SUP"): void {
   const sel = getSelection();
   const node = sel?.anchorNode;
   const inside = node && (node instanceof Element ? node : node.parentElement)?.closest(tag.toLowerCase());

@@ -100,7 +100,7 @@ function tableLine(pack: Pack, name: string, slot: Slot): string {
   const flow = flowNote(slot);
   const others = Object.keys(pack.tables).filter((t) => t !== slot.tableStyle);
   const pick = others.length ? `; "tableStyle" may pick ${others.map((t) => `"${t}"`).join(" or ")}` : "";
-  return `- \`${name}\` (table, ${w} pt wide${fit}${flow}, style ${slot.tableStyle}): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck${pick}${slot.description ? `. ${slot.description}` : ""}${sampleNote(slot)}`;
+  return `- \`${name}\` (table, ${w} pt wide${fit}${flow}, style ${slot.tableStyle}): {"columns": [...], "rows": [[...], ...]} with one string per cell, or {"src": "<subject>.table.json"} relative to the deck; "widths": [one fraction of the width per column, summing to 1] fixes the column widths (absent: sized by content)${pick}${slot.description ? `. ${slot.description}` : ""}${sampleNote(slot)}`;
 }
 
 /** One block slot for agents: its size, its style and kind, and what it holds. */

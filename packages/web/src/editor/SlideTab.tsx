@@ -9,7 +9,7 @@
  */
 import type { Pack } from "@folio/core";
 import { Button } from "../ui/button";
-import type { DeckState, DeckStore } from "./deckState";
+import { valueAt, type DeckState, type DeckStore } from "./deckState";
 import { TemplateManager } from "./TemplateManager";
 
 /** A titled block separated from the next by air. */
@@ -29,7 +29,7 @@ export function Section({ title, children, aside }: { title: string; children: R
 function ConflictCard({ store, state, id }: { store: DeckStore; state: DeckState; id: string }) {
   const c = state.conflicts[id];
   if (!c) return null;
-  const theirs = c.theirs.spec?.elements[c.theirs.spec.root]?.props[c.slot];
+  const theirs = valueAt(c.theirs.spec?.elements[c.theirs.spec.root]?.props[c.slot], c.path);
   return (
     <div className="space-y-2 rounded-card border border-danger/40 p-2.5">
       <p className="text-[12px] text-danger">Slot {c.slot} was changed elsewhere while you typed.</p>
