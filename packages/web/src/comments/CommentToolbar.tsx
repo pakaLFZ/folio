@@ -1,6 +1,6 @@
 /**
- * The floating sketch toolbar at the foot of the scene in Edit, centred
- * between the rail and the panel (the `--scene-*` insets the editor sets):
+ * The floating sketch toolbar at the foot of the scene in Edit, centred on
+ * the window whether the rail or the panel is open (user, 2026-12-13):
  * the Cursor tool (text editing, the default), then the comment tools region, pen,
  * rectangle and arrow, undo and the eraser; then, after a divider, the
  * editor's Shape tool (slide content, not a comment mark), when given.
@@ -37,7 +37,7 @@ export function CommentToolbar({ model, state, shape }: { model: CommentsModel; 
   const setTool = (t: Tool) => (shape?.drop(), model.setTool(t));
   const undo = () => model.editDraft((d) => (d.marks.length ? { ...d, marks: d.marks.slice(0, -1) } : { ...d, region: null }));
   return (
-    <div data-chrome="sketch-toolbar" className="pointer-events-none fixed bottom-[calc(var(--scene-bottom,0px)+var(--panel-inset)+var(--glass-edge-w)+var(--tabbar-margin)-2px)] left-[var(--scene-left,0px)] right-[var(--scene-right,0px)] z-[20] flex flex-col items-center gap-2 px-3">
+    <div data-chrome="sketch-toolbar" className="pointer-events-none fixed bottom-[calc(var(--scene-bottom,0px)+var(--panel-inset)+var(--glass-edge-w)+var(--tabbar-margin)-2px)] inset-x-0 z-[20] flex flex-col items-center gap-2 px-3">
       {state.mode === "edit" ? (
         <div role="toolbar" aria-label="Tools" className="glass pointer-events-auto flex items-center gap-0.5 rounded-control bg-sunken p-0.5">
           <ToolChoice tool={tool} setTool={setTool} />
