@@ -113,15 +113,21 @@ export interface ColumnPad {
 /**
  * After a zoom step, keep the point of the page that was under the pointer (or
  * the view's centre, for a key) under it: the same page, the same fraction
- * down and across it.
+ * down and across it. When the pages change size without a zoom (the scene
+ * measured at load, a pane opened, the window resized), centre the current
+ * page again, so an address naming a slide opens on it.
  */
-function useZoomAnchor(container: RefObject<HTMLDivElement | null>, zoomAt: RefObject<{ x: number; y: number } | null>, zoom: number, width: number, height: number, pad: ColumnPad): void {
+function useZoomAnchor(container: RefObject<HTMLDivElement | null>, zoomAt: RefObject<{ x: number; y: number } | null>, zoom: number, width: number, height: number, pad: ColumnPad, currentIdx: number): void {
   const last = useRef({ zoom, width, height });
   useLayoutEffect(() => {
     const el = container.current;
     const before = last.current;
     last.current = { zoom, width, height };
-    if (!el || before.zoom === zoom || !before.width) return;
+    if (!el || before.width === width) return;
+    if (before.zoom === zoom) {
+      if (currentIdx >= 0) el.scrollTop = currentIdx * (height + GAP) + height / 2 - (el.clientHeight - pad.top - pad.bottom) / 2;
+      return;
+    }
     const r = el.getBoundingClientRect();
     const at = zoomAt.current ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     zoomAt.current = null;
@@ -134,7 +140,7 @@ function useZoomAnchor(container: RefObject<HTMLDivElement | null>, zoomAt: RefO
     const across = (el.scrollLeft + ax - left(before.width)) / before.width;
     el.scrollTop = page * (height + GAP) + down * height + pad.top - ay;
     el.scrollLeft = left(width) + across * width - ax;
-  }, [container, zoomAt, zoom, width, height, pad.top, pad.side]);
+  }, [container, zoomAt, zoom, width, height, pad.top, pad.side, currentIdx]);
 }
 
 export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay, containerRef, zoomAt, zoom, pad, numberRoom }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; zoom: number; cursor?: string; overlay?: ReactNode; containerRef: RefObject<HTMLDivElement | null>; zoomAt: RefObject<{ x: number; y: number } | null>; pad: ColumnPad; numberRoom: number }) {
@@ -143,7 +149,7 @@ export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay
   const pitch = columnPitch(pack, scale);
   const ids = state.manifest.map((m) => m.id);
   const onCurrent = (id: string) => store.set((s) => ({ ...s, current: id }));
-  useZoomAnchor(containerRef, zoomAt, zoom, width, height, pad);
+  useZoomAnchor(containerRef, zoomAt, zoom, width, height, pad, ids.indexOf(state.current ?? ""));
   const range = useColumnWindow(containerRef, ids, pitch, height, pad, state.current, onCurrent);
   return (
     <>
@@ -156,7 +162,7 @@ export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay
           ),
         )}
       </div>
-      <ColumnScrollbars container={containerRef} pad={pad} />
+      <ColumnScrollbars container={containerRef} pad={pad} pageWidth={width} />
     </>
   );
 }
