@@ -113,7 +113,7 @@ export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay
   const onCurrent = (id: string) => store.set((s) => ({ ...s, current: id }));
   const range = useColumnWindow(containerRef, ids, pitch, height, pad, state.current, onCurrent);
   return (
-    <div ref={containerRef} className="flex-none overflow-y-auto overflow-x-hidden" style={{ width: `calc(100% + ${PAGE_NUMBER_ROOM}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px 0 ${-pad.bottom}px ${-PAGE_NUMBER_ROOM}px`, padding: `${pad.top}px 0 ${pad.bottom}px ${PAGE_NUMBER_ROOM}px` }} data-column-scene>
+    <div ref={containerRef} className="flex-none overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: `calc(100% + ${PAGE_NUMBER_ROOM}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px 0 ${-pad.bottom}px ${-PAGE_NUMBER_ROOM}px`, padding: `${pad.top}px 0 ${pad.bottom}px ${PAGE_NUMBER_ROOM}px` }} data-column-scene>
       {ids.map((id, i) =>
         i < range.first || i > range.last ? (
           <div key={id} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
