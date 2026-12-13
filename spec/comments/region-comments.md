@@ -114,8 +114,8 @@
   only in Edit, only when focus is outside a text slot, an input or a menu,
   and only without Ctrl, Cmd, Alt or Shift, so a letter typed into a slot is
   always text and Ctrl+V is still paste. Each tool's tooltip names its key.
-- **The sketch toolbar** is centred on the deck display area, not on the
-  window: on the scene between the rail and the panel, using the same insets
+- **The sketch toolbar** ~~is centred on the deck display area, not on the
+  window:~~ *Superseded (user, 2026-12-13, `spec/chrome/floating-chrome.md`): centred on the window whatever pane is open.* Formerly: on the scene between the rail and the panel, using the same insets
   the scene fits the slide to (rail open or closed, panel open or closed, at
   whatever width either pane has). The editor publishes them once, as
   `--scene-left`, `--scene-right` and `--scene-bottom` on the floating chrome,
