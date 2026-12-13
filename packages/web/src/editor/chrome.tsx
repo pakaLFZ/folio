@@ -1,19 +1,19 @@
 /**
- * The editor's corner controls, as cavitas places them: each pane's toggle is
- * one fixed element over the pane's header, glass only while the pane is
- * shut, so opening or closing moves and resizes no button. The mode pill
- * stands one gutter past the rail's toggles, or past the rail while it is open.
- * A Home button, the way to the deck list, and a Copy button for the deck's
- * CLI path always stand right of the rail toggle, in that order.
+ * The editor's floating controls, drawn over the scene like the sketch
+ * toolbar at its foot, so no pane gives up a header row to them
+ * (spec/chrome/style.md, 2026-12-13). The top-left pill holds the rail
+ * toggle, Home and Copy, one gutter right of the window or of the open rail,
+ * with the text tools and the zoom chip after it; the top-right pill (Panel.tsx)
+ * mirrors it. The mode is a selector at the top of the panel.
  */
-import { Check, Copy, Eye, House, MessageSquareText, PanelLeft, PanelRight, Pen } from "lucide-react";
+import { Check, ChevronDown, Copy, Eye, House, MessageSquareText, PanelLeft, PanelRight, Pen } from "lucide-react";
+import { DropdownMenu as M } from "radix-ui";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { at, boot } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
-import type { DeckState, DeckStore } from "./deckState";
+import type { EditorMode, DeckState, DeckStore } from "./deckState";
 import type { Zoom } from "./useZoom";
 
 /**
@@ -82,51 +82,55 @@ async function copyText(text: string): Promise<void> {
 }
 
 /**
- * Copies the deck's folder path relative to the workspace root (e.g.
- * `decks/example`), the argument every `folio` CLI command takes for this
- * deck (`openDeck` in `packages/cli/src/deckcmds.ts`). The icon turns into a
- * check for `COPY_FLASH_MS`, and the notice names the path copied.
+ * What the Copy button puts on the clipboard: the deck's folder relative to
+ * the workspace root (the argument every `folio` CLI command takes,
+ * `openDeck` in `packages/cli/src/deckcmds.ts`), then the page in view by
+ * its position and its slide id, e.g. `decks/example page 2 (s002)`.
  */
-function CopyDeckIdButton({ store, material }: { store: DeckStore; material: string }) {
+export function deckPageText(dir: string, state: Pick<DeckState, "manifest" | "current">): string {
+  const index = state.manifest.findIndex((m) => m.id === state.current);
+  return index < 0 ? dir : `${dir} page ${index + 1} (${state.current})`;
+}
+
+/** Copies the deck and the page in view; the icon turns into a check for `COPY_FLASH_MS`, and the notice names what was copied. */
+function CopyDeckPageButton({ store, state }: { store: DeckStore; state: DeckState }) {
   const [copied, setCopied] = useState(false);
   const run = async () => {
     const dir = boot.deck?.dir;
     if (!dir) return;
-    await copyText(dir);
+    const text = deckPageText(dir, state);
+    await copyText(text);
     setCopied(true);
-    store.notify(`Copied ${dir}`, "ok");
+    store.notify(`Copied ${text}`, "ok");
     setTimeout(() => setCopied(false), COPY_FLASH_MS);
   };
   return (
-    <Tip label="Copy deck id" side="right">
-      <Button size="corner" className={material} onClick={run} aria-label="Copy deck id">{copied ? <Check /> : <Copy />}</Button>
+    <Tip label="Copy deck and page" side="bottom">
+      <Button size="corner" className="hover:bg-whisper" onClick={run} aria-label="Copy deck and page">{copied ? <Check /> : <Copy />}</Button>
     </Tip>
   );
 }
 
-/** The rail's toggle, then the Home button to the deck list, then Copy deck id. */
-export function RailToggles({ store, open, onToggle }: { store: DeckStore; open: boolean; onToggle: () => void }) {
-  const material = open ? "corner-fill" : "glass";
+/** The floating pill the editor's buttons sit in, the sketch toolbar's own material. */
+export const FLOAT_PILL = "glass pointer-events-auto flex flex-none items-center gap-0.5 rounded-control bg-sunken p-0.5";
+
+/** The rail's toggle, then the Home button to the deck list, then Copy deck and page, in one floating pill. */
+function RailToggles({ store, state, open, onToggle }: { store: DeckStore; state: DeckState; open: boolean; onToggle: () => void }) {
   return (
-    <div className="corner-row corner-left" data-chrome="rail-toggles">
-      <Button size="corner" className={`${material} shadow-none`} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
-      <Tip label="All decks" side="right">
-        <Button asChild size="corner" className={material} aria-label="All decks"><a href={at("")}><House /></a></Button>
+    <div className={cn("corner-row corner-left", FLOAT_PILL)} data-chrome="rail-toggles">
+      <Button size="corner" className={cn("hover:bg-whisper", open && "bg-raised")} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
+      <Tip label="All decks" side="bottom">
+        <Button asChild size="corner" className="hover:bg-whisper" aria-label="All decks"><a href={at("")}><House /></a></Button>
       </Tip>
-      <CopyDeckIdButton store={store} material={material} />
+      <CopyDeckPageButton store={store} state={state} />
     </div>
   );
 }
 
-/**
- * The panel's toggle: outside the panel header's icon well, on its own, the
- * mirror of the rail toggle's standing directly on its pane.
- */
+/** The panel's toggle, last in the top-right pill. */
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <div className="corner-row corner-right-toggle" data-open={open} data-chrome="panel-toggle">
-      <Button size="corner" className={`${open ? "corner-fill bg-raised" : "glass"} shadow-none`} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
-    </div>
+    <Button size="corner" data-chrome="panel-toggle" data-open={open} className={cn("hover:bg-whisper", open && "bg-raised")} onClick={onToggle} aria-label="Toggle panel" aria-expanded={open}><PanelRight /></Button>
   );
 }
 
@@ -154,7 +158,7 @@ function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
         size="sm"
         data-chrome="zoom"
         className={cn(
-          "num glass ml-[var(--gutter)] h-[var(--corner-btn)] rounded-pane px-2 text-[12px] text-ink-muted transition-opacity duration-200 motion-reduce:transition-none hover:text-ink",
+          "num glass h-[var(--corner-btn)] rounded-pane px-2 text-[12px] text-ink-muted transition-opacity duration-200 motion-reduce:transition-none hover:text-ink",
           visible ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         onClick={zoom.reset}
@@ -166,18 +170,55 @@ function ZoomChip({ zoom, hover }: { zoom: Zoom; hover: boolean }) {
   );
 }
 
-/** Edit (text and comments), View and Review (agents' reviews, `spec/comments/reviews.md`), then the tool's toolbar (`tools`) on the same line, with the zoom chip after them once zoomed. */
-export function ModePill({ store, state, railOpen, zoom, tools }: { store: DeckStore; state: DeckState; railOpen: boolean; zoom: Zoom; tools?: ReactNode }) {
+/**
+ * The top-left pill, then, one gutter right of it or of the open rail, the
+ * tool's toolbar (`tools`) with the zoom chip after it once zoomed.
+ */
+export function TopRow({ store, state, railOpen, onRail, zoom, tools }: { store: DeckStore; state: DeckState; railOpen: boolean; onRail: () => void; zoom: Zoom; tools?: ReactNode }) {
   const [hover, setHover] = useState(false);
   return (
-    <div className="mode-pill flex" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <Segmented label="Mode" className="shrink-0" itemClassName="h-[var(--corner-hit)] rounded-chip px-1 sm:px-3" value={state.mode} onChange={(mode) => store.set((s) => ({ ...s, mode }))} options={[
-        { value: "edit", label: <><Pen /><span className="hidden md:inline">Edit</span></>, name: "Edit", title: "Type into text slots and comment on the slide" },
-        { value: "view", label: <><Eye /><span className="hidden md:inline">View</span></>, name: "View", title: "Look without changing anything" },
-        { value: "review", label: <><MessageSquareText /><span className="hidden md:inline">Review</span></>, name: "Review", title: "Read every agent's review of the deck and jump to the pages they cite" },
-      ]} />
-      {tools}
-      {zoom.zoom !== 1 ? <ZoomChip zoom={zoom} hover={hover} /> : null}
-    </div>
+    <>
+      <RailToggles store={store} state={state} open={railOpen} onToggle={onRail} />
+      <div className="mode-pill flex gap-[var(--gutter)]" data-chrome="mode" data-rail={railOpen ? "open" : "shut"} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+        {tools}
+        {zoom.zoom !== 1 ? <ZoomChip zoom={zoom} hover={hover} /> : null}
+      </div>
+    </>
+  );
+}
+
+const MODES: { value: EditorMode; label: string; icon: ReactNode; about: string }[] = [
+  { value: "edit", label: "Edit", icon: <Pen />, about: "Type into text slots and comment on the slide" },
+  { value: "view", label: "View", icon: <Eye />, about: "Look without changing anything" },
+  { value: "review", label: "Review", icon: <MessageSquareText />, about: "Read every agent's review and jump to the pages they cite" },
+];
+
+/** Edit, View or Review (agents' reviews, `spec/comments/reviews.md`): one selector at the top of the panel. */
+export function ModeSelect({ store, state }: { store: DeckStore; state: DeckState }) {
+  const current = MODES.find((m) => m.value === state.mode) ?? MODES[0]!;
+  return (
+    <M.Root modal={false}>
+      <M.Trigger data-chrome="mode-select" data-mode={state.mode} aria-label={`Mode: ${current.label}`} className="flex h-[var(--corner-hit)] min-w-0 items-center gap-1.5 rounded-control border border-line bg-raised pl-2.5 pr-2 text-[13px] text-ink transition-colors duration-[120ms] hover:bg-whisper data-[state=open]:bg-whisper [&_svg]:size-4 [&_svg]:shrink-0">
+        {current.icon}
+        <span className="truncate text-left">{current.label}</span>
+        <ChevronDown aria-hidden className="size-3.5! text-ink-faint transition-transform duration-[120ms] in-data-[state=open]:rotate-180 motion-reduce:transition-none" />
+      </M.Trigger>
+      <M.Portal>
+        <M.Content align="start" sideOffset={6} collisionPadding={12} aria-label="Mode" className="glass z-[30] w-64 rounded-menu p-1.5 text-ink outline-none">
+          <M.RadioGroup value={state.mode} onValueChange={(mode) => store.set((s) => ({ ...s, mode: mode as EditorMode }))}>
+            {MODES.map((m) => (
+              <M.RadioItem key={m.value} value={m.value} textValue={m.label} className="flex cursor-default select-none items-start gap-2 rounded-control px-2 py-1.5 outline-none data-[highlighted]:bg-whisper [&_svg]:size-4 [&_svg]:shrink-0">
+                <span className="mt-0.5 flex">{m.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px]">{m.label}</span>
+                  <span className="block text-[11px] text-ink-faint">{m.about}</span>
+                </span>
+                <M.ItemIndicator className="mt-0.5 flex"><Check aria-hidden /></M.ItemIndicator>
+              </M.RadioItem>
+            ))}
+          </M.RadioGroup>
+        </M.Content>
+      </M.Portal>
+    </M.Root>
   );
 }

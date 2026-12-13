@@ -75,6 +75,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `search.md` | Searching every comment, any status, the whole chat and file names |
 | | `questions.md` | Questionnaires an agent asks the user as a message in a comment's chat: single, multi, text and long answers; `folio ask --comment` and `folio answers` |
 | `warnings/` | `warning-model.md` | One record per warning, codes, baseline, acknowledgement, output formats |
+| `chrome/` | `floating-chrome.md` | Floating button pills, the mode selector in the panel, the page number beside the slide, pages scrolling at 100% |
 | `chrome/` | `style.md` | The editor chrome in the cavitas material; contrast; the slide is the scene |
 | | `landing.md` | The page at `/`: the deck list with search, sort and archive, the inbox link and the New deck button |
 | | `zoom.md` | Wheel and pinch zoom about the pointer, pan, back to fit; overlays follow, measurement does not |

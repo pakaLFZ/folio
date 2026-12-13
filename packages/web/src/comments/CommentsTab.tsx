@@ -99,13 +99,17 @@ export function CommentsTab({ state, model }: { store: DeckStore; state: DeckSta
   const slide = state.current;
   const onSend = (text: string, uploads: Upload[]) => (slide ? model.sendSlide(slide, text, uploads) : undefined);
   return (
-    <div className="flex flex-col gap-2 py-2">
-      {readOnly || !slide ? null : <InputBar placeholder="New comment on this slide" onSend={onSend} upload={model.upload} uploadUrl={model.uploadUrl} />}
+    <div className="flex min-h-full flex-col gap-2 pt-2">
       {issues.length ? (
         <ul className="flex flex-col gap-2">
           {issues.map((c) => <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
         </ul>
       ) : null}
+      {readOnly || !slide ? null : (
+        <div data-chrome="comment-input" className="sticky bottom-0 mt-auto bg-[var(--panel-fill)] pt-2 backdrop-blur-[var(--panel-blur)]">
+          <InputBar placeholder="New comment on this slide" onSend={onSend} upload={model.upload} uploadUrl={model.uploadUrl} />
+        </div>
+      )}
     </div>
   );
 }

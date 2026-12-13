@@ -61,7 +61,7 @@ export function useEditorExtensions(store: DeckStore, pack: Pack | null): Editor
       </>
     ),
     cursor: state.mode !== "edit" ? undefined : state.shapeTool || state.textTool ? "crosshair" : toolCursor(comments.tool),
-    focusTab: comments.focus && !focusedReview ? `comments:${comments.focus}` : state.mode === "edit" && comments.tool !== "cursor" ? "comments:tool" : null,
+    focusTab: comments.focus && !focusedReview ? `comments:${comments.focus}` : null,
     warned: warnings.warned,
     reviews: { value: "reviews", label: "Reviews", icon: TAB_ICONS.reviews, count: reviews, body: <ReviewsTab store={store} state={state} model={comments} /> },
     tabs: [

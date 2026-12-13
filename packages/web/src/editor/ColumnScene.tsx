@@ -19,6 +19,7 @@ import { SlideView } from "../slide/SlideView";
 import { PX_PER_PT } from "../slide/measure";
 import { slideModeOf, type DeckState, type DeckStore } from "./deckState";
 import { slideEnv, type FigureResolver } from "./slideEnv";
+import { PageNumber, PAGE_NUMBER_ROOM } from "./PageNumber";
 
 const GAP = 16;
 const REACH_SCREENS = 1;
@@ -29,13 +30,14 @@ export function columnPitch(pack: Pack, scale: number): number {
 }
 
 /** One slide, drawn with its real content; the window around it decides whether it is mounted at all (a placeholder stands in otherwise). */
-function Slot({ store, state, pack, figure, id, width, height, cursor, overlay }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; width: number; height: number; cursor?: string; overlay?: ReactNode }) {
+function Slot({ store, state, pack, figure, id, page, width, height, cursor, overlay }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; page: number; width: number; height: number; cursor?: string; overlay?: ReactNode }) {
   const record = state.slides[id];
   const live = state.current === id;
   useEffect(() => void store.ensure(id), [id, store]);
   return (
-    <div data-column-slide={id} data-current={live || undefined} className={`mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line${live ? "" : " select-none"}`} style={{ width, height, marginBottom: GAP, cursor: live ? undefined : (cursor ?? "default") }} onClick={() => live || store.set((s) => ({ ...s, current: id }))}>
+    <div data-column-slide={id} data-current={live || undefined} className={`relative mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line${live ? "" : " select-none"}`} style={{ width, height, marginBottom: GAP, cursor: live ? undefined : (cursor ?? "default") }} onClick={() => live || store.set((s) => ({ ...s, current: id }))}>
       {record ? <SlideView spec={live && state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, live ? slideModeOf(state.mode) : "thumb", figure)} overlay={live ? overlay : undefined} /> : null}
+      <PageNumber page={page} />
     </div>
   );
 }
@@ -50,22 +52,23 @@ function Slot({ store, state, pack, figure, id, width, height, cursor, overlay }
  * one at either end of the deck (where a slide cannot reach the middle) hands
  * `current` to a neighbour.
  */
-function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: string[], pitch: number, height: number, current: string | null, onCurrent: (id: string) => void) {
+function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: string[], pitch: number, height: number, pad: ColumnPad, current: string | null, onCurrent: (id: string) => void) {
   const [range, setRange] = useState({ first: 0, last: -1 });
   const pinned = useRef<number | null>(null);
   const latest = useRef({ ids, current, onCurrent });
   latest.current = { ids, current, onCurrent };
   const count = ids.length;
-  const middle = (el: HTMLDivElement) => Math.min(count - 1, Math.max(0, Math.round((el.scrollTop + el.clientHeight / 2 - height / 2) / pitch)));
+  const free = (el: HTMLDivElement) => el.clientHeight - pad.top - pad.bottom;
+  const middle = (el: HTMLDivElement) => Math.min(count - 1, Math.max(0, Math.round((el.scrollTop + free(el) / 2 - height / 2) / pitch)));
   const idx = ids.indexOf(current ?? "");
   useLayoutEffect(() => {
     const el = container.current;
     if (!el || idx < 0) return;
     if (middle(el) === idx && pinned.current === null) return;
     const top = idx * pitch - el.scrollTop;
-    if (top < 0 || top + height > el.clientHeight) el.scrollTop = idx * pitch + height / 2 - el.clientHeight / 2;
+    if (top < -1 || top + height > free(el) + 1) el.scrollTop = idx * pitch + height / 2 - free(el) / 2;
     pinned.current = el.scrollTop;
-  }, [idx, container, pitch, height]);
+  }, [idx, container, pitch, height, pad.top, pad.bottom]);
   useLayoutEffect(() => {
     const el = container.current;
     if (!el || !count) return;
@@ -85,31 +88,37 @@ function useColumnWindow(container: RefObject<HTMLDivElement | null>, ids: strin
     ro.observe(el);
     el.addEventListener("scroll", read, { passive: true });
     return () => (ro.disconnect(), el.removeEventListener("scroll", read));
-  }, [container, count, pitch, height]);
+  }, [container, count, pitch, height, pad.top, pad.bottom]);
   return range;
 }
 
+/** The scene's top and bottom padding, in px: the column scrolls through it, under the floating rows, and a slide at rest sits inside it. */
+export interface ColumnPad {
+  top: number;
+  bottom: number;
+}
+
 /**
- * The column. `scale` is `fit * zoom`, under 1 by construction (Scene.tsx
- * only mounts this below 100%).
+ * The column. `scale` is `fit * zoom`, at most 1 by construction (Scene.tsx
+ * mounts this at 100% and below: the default view, 2026-12-13).
  *
  * @param containerRef - exposed so Scene.tsx can read `scrollTop` from it
  *   when picking the slide under the pointer on a ctrl+wheel step.
  */
-export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay, containerRef }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; cursor?: string; overlay?: ReactNode; containerRef: RefObject<HTMLDivElement | null> }) {
+export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay, containerRef, pad }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; scale: number; cursor?: string; overlay?: ReactNode; containerRef: RefObject<HTMLDivElement | null>; pad: ColumnPad }) {
   const width = pack.canvas.w * PX_PER_PT * scale;
   const height = pack.canvas.h * PX_PER_PT * scale;
   const pitch = columnPitch(pack, scale);
   const ids = state.manifest.map((m) => m.id);
   const onCurrent = (id: string) => store.set((s) => ({ ...s, current: id }));
-  const range = useColumnWindow(containerRef, ids, pitch, height, state.current, onCurrent);
+  const range = useColumnWindow(containerRef, ids, pitch, height, pad, state.current, onCurrent);
   return (
-    <div ref={containerRef} className="size-full overflow-y-auto overflow-x-hidden" data-column-scene>
+    <div ref={containerRef} className="flex-none overflow-y-auto overflow-x-hidden" style={{ width: `calc(100% + ${PAGE_NUMBER_ROOM}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px 0 ${-pad.bottom}px ${-PAGE_NUMBER_ROOM}px`, padding: `${pad.top}px 0 ${pad.bottom}px ${PAGE_NUMBER_ROOM}px` }} data-column-scene>
       {ids.map((id, i) =>
         i < range.first || i > range.last ? (
           <div key={id} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
         ) : (
-          <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} width={width} height={height} cursor={cursor} overlay={overlay} />
+          <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} page={i + 1} width={width} height={height} cursor={cursor} overlay={overlay} />
         ),
       )}
     </div>

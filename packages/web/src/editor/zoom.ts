@@ -105,11 +105,11 @@ export function shiftHeld(held: boolean, event: ShiftEvent): boolean {
 /**
  * The pan cursor over the scene: `grabbing` while a pan drag is under way,
  * `grab` while Shift is held over the single slide at 100% or above, and
- * null otherwise — below 100% there is only the scrolling column, never a
- * single slide to pan.
+ * null otherwise — at 100% and below there is only the scrolling column,
+ * never a single slide to pan.
  */
 export function grabCursor(dragging: boolean, zoom: number, shiftHeld: boolean): "grab" | "grabbing" | null {
-  return dragging ? "grabbing" : zoom >= 1 && shiftHeld ? "grab" : null;
+  return dragging ? "grabbing" : zoom > 1 && shiftHeld ? "grab" : null;
 }
 
 /**

@@ -97,10 +97,13 @@
   - **Pen, Rectangle, Arrow**: a press draws that mark. Text slots do not
     take the caret.
   The cursor shows the tool: a crosshair for Region, a cell cross for the
-  marks, the slot's own cursor for Cursor. A drawing tool lasts one comment:
+  marks, the slot's own cursor for Cursor. ~~A drawing tool lasts one comment:
   sending or discarding it (Enter, Send, a click away or Esc) returns to
   Cursor; V or Esc with no draft open returns to Cursor too. Choosing a
-  comment tool opens the Comments tab. *(Rejected: one tool that guesses, drawing a region when a drag
+  comment tool opens the Comments tab.~~ *Superseded (user, 2026-12-13,
+  `spec/chrome/floating-chrome.md`): a tool stays chosen after a comment is
+  sent or discarded; V, or Esc with no draft open, returns to Cursor; choosing
+  a tool leaves the panel as it is.* *(Rejected: one tool that guesses, drawing a region when a drag
   starts outside a text slot or travels past a threshold before text is
   selected. A drag that begins a hair outside a slot to select its first
   word would turn into a comment, a figure click would compete with a

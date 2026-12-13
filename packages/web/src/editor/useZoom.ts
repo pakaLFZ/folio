@@ -116,7 +116,7 @@ function settle(scene: HTMLElement | null, sheet: HTMLElement | null, anchor: Re
     anchor.current = null;
     next = { x: next.x + (r.left + a.u * r.width - a.x), y: next.y + (r.top + a.v * r.height - a.y) };
   }
-  next = zoomNow < 1 ? ZERO_PAN : clampPan(next, freeSize(scene), [r.width, r.height]);
+  next = zoomNow <= 1 ? ZERO_PAN : clampPan(next, freeSize(scene), [r.width, r.height]);
   if (next.x !== panRef.current.x || next.y !== panRef.current.y) setPan(next);
 }
 
@@ -138,13 +138,13 @@ function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (
     const on = (e: WheelEvent) => {
       if (e.ctrlKey) {
         e.preventDefault();
-        if (current.current < 1) onColumnHover?.(e.clientY);
+        if (current.current <= 1) onColumnHover?.(e.clientY);
         const { steps, acc: next } = wheelZoomSteps(e, acc.current);
         acc.current = next;
         if (steps) zoomAbout(STEP ** steps, e.clientX, e.clientY);
         return;
       }
-      if (current.current < 1 || !sheet.current) return;
+      if (current.current <= 1 || !sheet.current) return;
       e.preventDefault();
       const [dx, dy] = wheelPixels(e, el.clientHeight);
       const r = sheet.current.getBoundingClientRect();
@@ -232,7 +232,7 @@ function useDragPan(scene: El, sheet: El, current: RefObject<number>, panRef: Re
     if (!el) return;
     let last: [number, number] | null = null;
     const down = (e: PointerEvent) => {
-      if (current.current < 1 || !pansFrom(e)) return;
+      if (current.current <= 1 || !pansFrom(e)) return;
       e.preventDefault();
       e.stopPropagation();
       el.setPointerCapture(e.pointerId);

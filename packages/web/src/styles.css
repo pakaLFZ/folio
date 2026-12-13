@@ -66,6 +66,8 @@
   --corner-gap: 8px;
   --corner-x: calc(var(--panel-inset) + var(--glass-edge-w) + var(--panel-header-pad));
   --gutter: var(--panel-inset);
+  /* The top-right pill: download, inbox, theme, a divider and the panel toggle, each --corner-hit wide, with the pill's 2px gaps and padding and the divider's 1px and 4px margins. */
+  --right-pill-w: calc(var(--corner-hit) * 4 + 2px * 5 + 2px + 5px);
   --tabbar-margin: 8px;
   --panel-pad: 12px;
   --thumb-pad: calc(var(--panel-pad) / 2);
@@ -223,37 +225,23 @@
     height: calc(var(--corner-btn) + var(--panel-header-pad));
   }
 
+  /*
+   * The two corner pills (2026-12-13): every editor button floats in a glass
+   * pill like the sketch toolbar's, fixed at its corner whether its pane is
+   * open or shut. The scene fits the slide below them (Scene.tsx's TOP_ROW).
+   */
   .corner-row {
     position: fixed;
     top: var(--corner-x);
     z-index: var(--z-popover);
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border-radius: var(--radius-control);
-    background: var(--color-sunken);
   }
 
   .corner-left {
     left: var(--corner-x);
-    background: transparent;
   }
 
   .corner-right {
-    right: calc(var(--corner-x) + var(--corner-btn) + var(--gutter));
-  }
-
-  /*
-   * The panel toggle, standalone: it sits on the panel's own glass, with no
-   * well or selected fill around it, the mirror of the rail toggle on the
-   * left. It keeps the well's row position (top, height) but its own inset
-   * from the pane's right edge, --corner-x, same as the rail toggle's from
-   * the left.
-   */
-  .corner-right-toggle {
     right: var(--corner-x);
-    background: transparent;
   }
 
   /*
@@ -261,14 +249,7 @@
    * Its hover fill uses the same rounded corners as the pane.
    */
   .corner-fill {
-    border-radius: var(--radius-pane);
-  }
-
-  @media (width < 900px) {
-    .corner-right[data-open="true"],
-    .corner-right-toggle[data-open="true"] {
-      top: calc(55vh + var(--glass-edge-w) + var(--panel-header-pad));
-    }
+    border-radius: var(--radius-chip);
   }
 
   .mode-pill {
@@ -278,8 +259,8 @@
     position: fixed;
     top: var(--corner-x);
     left: var(--mode-left);
-    /* The row ends one gutter short of the open panel, or of the shut panel's toggle; a toolbar too long for it scrolls inside itself. */
-    max-width: calc(100vw - var(--mode-left) - max(var(--scene-right, 0px), var(--corner-x) + var(--corner-hit)) - var(--gutter));
+    /* The row ends one gutter short of the open panel, or of the shut panel's pill; a toolbar too long for it scrolls inside itself. */
+    max-width: calc(100vw - var(--mode-left) - max(var(--scene-right, 0px), var(--corner-x) + var(--right-pill-w)) - var(--gutter));
     height: var(--corner-btn);
     align-items: center;
     z-index: var(--z-panel);
