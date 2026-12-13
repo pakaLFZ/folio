@@ -2,6 +2,8 @@
 
 ## Demand
 
+- **Superseded in part, 2026-12-13**: the floating pills, the mode selector in the panel's header, the tabs at the top and Copy deck and page are in `spec/chrome/floating-chrome.md`; where a line below says otherwise, that file decides.
+
 - Of the editor's top controls: the rail and panel buttons, Edit/View switch,
   and right-hand icon buttons need one horizontal icon centre line, equal
   insets from the pane edges, and the same compact gray wells and selected

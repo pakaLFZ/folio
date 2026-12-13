@@ -8,7 +8,7 @@ import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
 import { installPackFonts } from "../slide/fonts";
 import { Notice } from "../ui/notice";
-import { ModePill, RailToggles, useRailOpen } from "./chrome";
+import { TopRow, useRailOpen } from "./chrome";
 import { TextBar } from "./TextTools";
 import { DeckStore, modeFromUrl, useDeck } from "./deckState";
 import { Panel, TAB_ICONS, type PanelTab } from "./Panel";
@@ -123,11 +123,10 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
       <Scene store={store} state={state} pack={pack} figure={figure} insetLeft={inset.left} insetRight={inset.right} insetBottom={inset.bottom} overlay={<><ShapeLayer store={store} state={state} />{ext.overlay}</>} cursor={ext.cursor} onZoom={onZoom} />
       <ElementMenu store={store} state={state} pack={pack} />
       <Rail store={store} state={state} pack={pack} figure={figure} warned={ext.warned ?? new Set()} asked={ext.asked} open={railOpen} thumbWidth={sizing.thumb} />
-      <Panel store={store} state={state} tabs={tabs} tab={reviewing ? ext.reviews!.value : tab} onTab={reviewing ? () => {} : setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
       <PaneGrips sizing={sizing} open={{ rail: railOpen, panel: panelOpen }} wide={wide} />
-      <RailToggles store={store} open={railOpen} onToggle={() => setRailOpen(!railOpen)} />
       <div className="contents" style={sceneInsetVars(inset)}>
-        <ModePill store={store} state={state} railOpen={railOpen} zoom={zoom} tools={<TextBar store={store} state={state} pack={pack} />} />
+        <Panel store={store} state={state} tabs={tabs} tab={reviewing ? ext.reviews!.value : tab} onTab={reviewing ? () => {} : setTab} unread={ext.unread ?? 0} open={panelOpen} wide={wide} onToggle={() => setPanelOpen(!panelOpen)} />
+        <TopRow store={store} state={state} railOpen={railOpen} onRail={() => setRailOpen(!railOpen)} zoom={zoom} tools={<TextBar store={store} state={state} pack={pack} />} />
         {ext.chrome}
         <Notice notice={state.notice} />
       </div>

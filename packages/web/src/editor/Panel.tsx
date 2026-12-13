@@ -1,7 +1,9 @@
 /**
- * The panel: one pane of glass on the right. The PDF export, the inbox and the theme switch
- * float over its header, one row with the panel toggle, same top and height
- * as every other corner control; tabs at the foot.
+ * The panel: one pane of glass on the right. Its header row holds the mode
+ * selector on the left; the download, the inbox, the theme switch and the
+ * panel toggle float over the header's right in one glass pill, fixed at the
+ * corner whether the panel is open or shut. The tabs stand beneath the
+ * header, at the top, so a tab's own foot (the comment input) is the panel's.
  */
 import { Inbox, Layers, MessageSquare, MessageSquareText, ListOrdered } from "lucide-react";
 import type { ReactNode } from "react";
@@ -10,7 +12,7 @@ import { cn } from "../ui/cn";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { Tip } from "../ui/tooltip";
-import { paneStyle, PanelToggle } from "./chrome";
+import { FLOAT_PILL, ModeSelect, paneStyle, PanelToggle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { ExportPdfButton } from "./ExportPdf";
 
@@ -49,28 +51,24 @@ export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, o
   const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
     <>
-      <div className="corner-row corner-right" data-open={open} data-chrome="panel-actions">
-        <div className="contents" data-chrome="panel-header-icons" aria-hidden={!open}>
-        {open ? <><ExportPdfButton store={store} />
-        <Tip label="Comment inbox, every deck">
-          <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread${questions ? `, ${questions} question${questions === 1 ? "" : "s"}` : ""}`}>
-            <Inbox />
-            {unread + questions ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread + questions}</span> : null}
-          </a>
-        </Tip>
-        <ThemeSwitch className="corner-fill size-[var(--corner-hit)] rounded-chip" /></> : null}
+      <div className={cn("corner-row corner-right", FLOAT_PILL)} data-chrome="panel-actions">
+        <div className="contents" data-chrome="panel-header-icons">
+          <ExportPdfButton store={store} />
+          <Tip label="Comment inbox, every deck" side="bottom">
+            <a href={inboxLink(state)} className="corner-fill relative flex size-[var(--corner-hit)] shrink-0 items-center justify-center rounded-chip hover:bg-whisper [&_svg]:size-4" aria-label={`Inbox, ${unread} unread${questions ? `, ${questions} question${questions === 1 ? "" : "s"}` : ""}`}>
+              <Inbox />
+              {unread + questions ? <span className="num absolute -right-0.5 -top-0.5 min-w-4 rounded-chip bg-ink px-1 text-center text-[10px] leading-4 text-on-ink">{unread + questions}</span> : null}
+            </a>
+          </Tip>
+          <ThemeSwitch className="corner-fill size-[var(--corner-hit)] rounded-chip" />
+          <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
+          <PanelToggle open={open} onToggle={onToggle} />
         </div>
       </div>
-      <PanelToggle open={open} onToggle={onToggle} />
       <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
-        <div className="pane-header" aria-hidden />
+        <div className="pane-header flex items-center pl-[calc(var(--corner-x)-var(--panel-inset))] pr-[calc(var(--right-pill-w)+var(--gutter))] pt-[calc(var(--corner-x)-var(--panel-inset)-var(--glass-edge-w))]"><ModeSelect store={store} state={state} /></div>
         <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
-          {tabs.map((t) => (
-            <TabsContent key={t.value} value={t.value} className="panel-body scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
-              {t.body}
-            </TabsContent>
-          ))}
-          <TabsList className="mt-0 m-[var(--tabbar-margin)]">
+          <TabsList className="mx-[var(--tabbar-margin)] mb-[var(--tabbar-margin)] mt-0">
             {tabs.map((t) => (
               <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group">
                 {t.icon}
@@ -79,6 +77,11 @@ export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, o
               </TabsTrigger>
             ))}
           </TabsList>
+          {tabs.map((t) => (
+            <TabsContent key={t.value} value={t.value} className="panel-body scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
+              {t.body}
+            </TabsContent>
+          ))}
         </Tabs>
       </aside>
     </>

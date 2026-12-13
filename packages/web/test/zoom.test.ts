@@ -85,7 +85,7 @@ describe("zoom rules", () => {
   });
 
   it("shows the grab hand over the single slide, grabbing while dragging", () => {
-    expect(grabCursor(false, 1, true)).toBe("grab");
+    expect(grabCursor(false, 1, true)).toBeNull(); // 100% is the column (2026-12-13), no single slide to pan
     expect(grabCursor(false, 2.5, true)).toBe("grab");
     expect(grabCursor(true, 1, true)).toBe("grabbing");
     expect(grabCursor(true, 2.5, false)).toBe("grabbing"); // a right- or middle-button drag needs no Shift
@@ -101,9 +101,9 @@ describe("zoom rules", () => {
     const moveNoShift: ShiftEvent = { kind: "pointer", shift: false, typing: false };
     // press → blur → move(shift): the hand returns on the next mouse move.
     expect(fold([press, blur, moveShift])).toBe(true);
-    expect(grabCursor(false, 1, fold([press, blur, moveShift]))).toBe("grab");
+    expect(grabCursor(false, 1.5, fold([press, blur, moveShift]))).toBe("grab");
     // press → blur → move(no shift): a missed keyup is corrected to no hand.
     expect(fold([press, blur, moveNoShift])).toBe(false);
-    expect(grabCursor(false, 1, fold([press, blur, moveNoShift]))).toBeNull();
+    expect(grabCursor(false, 1.5, fold([press, blur, moveNoShift]))).toBeNull();
   });
 });

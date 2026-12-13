@@ -58,8 +58,8 @@ async function measure(page) {
     homeIcon: await iconCenter(page, '[data-chrome="rail-toggles"] a[aria-label="All decks"]'),
     home: await rect(page, '[data-chrome="rail-toggles"] a[aria-label="All decks"]'),
     toggle: await rect(page, '[data-chrome="rail-toggles"] button[aria-label="Toggle slides"]'),
-    copyIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button[aria-label="Copy deck id"]'),
-    copy: await rect(page, '[data-chrome="rail-toggles"] button[aria-label="Copy deck id"]'),
+    copyIcon: await iconCenter(page, '[data-chrome="rail-toggles"] button[aria-label="Copy deck and page"]'),
+    copy: await rect(page, '[data-chrome="rail-toggles"] button[aria-label="Copy deck and page"]'),
     panelIcon: await iconCenter(page, '[data-chrome="panel-toggle"] button'),
     modeIcon: await iconCenter(page, modeSwitch + " button"),
     inbox: await page.locator('[data-chrome="panel-header-icons"] a').count() ? await rect(page, '[data-chrome="panel-header-icons"] a') : null,
@@ -73,7 +73,7 @@ async function measure(page) {
     glyphs: await Promise.all([
       '[data-chrome="rail-toggles"] button[aria-label="Toggle slides"]',
       '[data-chrome="rail-toggles"] a[aria-label="All decks"]',
-      '[data-chrome="rail-toggles"] button[aria-label="Copy deck id"]',
+      '[data-chrome="rail-toggles"] button[aria-label="Copy deck and page"]',
       modeSwitch + ' button',
       '[data-chrome="panel-toggle"] button',
       ...((await page.locator('[data-chrome="panel-header-icons"] a').count()) ? [
@@ -103,7 +103,7 @@ async function check(width, height) {
   const inset = await css(page, "--panel-inset") + edge + headerPad;
   expect((await page.getByRole("link", { name: "Every deck" }).count()) === 0, `${width}: Every deck shown by default`);
   expect((await page.getByRole("link", { name: "All decks" }).count()) === 1, `${width}: Home button missing`);
-  expect((await page.getByRole("button", { name: "Copy deck id" }).count()) === 1, `${width}: Copy button missing`);
+  expect((await page.getByRole("button", { name: "Copy deck and page" }).count()) === 1, `${width}: Copy button missing`);
   const rowMetrics = await page.locator('[data-chrome="rail-toggles"]').first().evaluate((el) => {
     const cs = getComputedStyle(el);
     return { gap: parseFloat(cs.columnGap) || 0, pad: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), n: el.children.length };
@@ -293,20 +293,20 @@ async function homeCheck() {
   await page.close();
 }
 
-/** Copy deck id puts the deck's folder (relative to the workspace root) on the clipboard and flashes a check. */
+/** Copy deck and page puts the deck's folder (relative to the workspace root) and the page in view on the clipboard and flashes a check. */
 async function copyDeckIdCheck() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, permissions: ["clipboard-read", "clipboard-write"] });
   await page.goto(editor, { waitUntil: "load" });
   await page.waitForSelector('[data-chrome="mode"]');
-  const button = page.getByRole("button", { name: "Copy deck id" });
+  const button = page.getByRole("button", { name: "Copy deck and page" });
   await button.click();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  expect(clip === "decks/example-b", `clipboard held "${clip}", not decks/example-b`);
+  expect(/^decks\/example-b page 1 \(s\d+\)$/.test(clip), `clipboard held "${clip}", not decks/example-b page 1 (<slide id>)`);
   const toast = await page.getByRole("status").filter({ hasText: "Copied" }).textContent({ timeout: 2000 }).catch(() => "");
   expect(toast.includes("decks/example-b"), `notice read "${toast}"`);
   const flashed = (await button.locator("svg.lucide-check").count()) === 1;
   expect(flashed, "Copy icon did not flip to a check");
-  await page.waitForFunction(() => !document.querySelector('[data-chrome="rail-toggles"] button[aria-label="Copy deck id"] svg.lucide-check'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('[data-chrome="rail-toggles"] button[aria-label="Copy deck and page"] svg.lucide-check'), null, { timeout: 3000 }).catch(() => {});
   const reverted = (await button.locator("svg.lucide-copy").count()) === 1;
   expect(reverted, "Copy icon did not revert after the flash");
   await page.close();
@@ -365,5 +365,5 @@ await noToggleTipCheck();
 await noToggleShadowCheck();
 await browser.close();
 await server.stop();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Home button right of the rail toggle and opening the deck list, Copy deck id right of Home and copying the deck's CLI path, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines, rail/panel toggles carry no hover tooltip");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS chrome toggles fixed, Home button right of the rail toggle and opening the deck list, Copy deck and page right of Home and copying the deck's CLI path, mode switch one gutter out at the panes' top with no shell, rail shut by default and remembered, top row icons aligned, hover insets clear of pane edges, margins balanced, zoom chip and sketch toolbar on the row's centre lines, rail/panel toggles carry no hover tooltip");
 process.exit(failures.length ? 1 : 0);

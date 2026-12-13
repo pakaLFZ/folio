@@ -75,14 +75,12 @@ export function useComments(store: DeckStore): CommentsModel {
     const discardDraft = async () => {
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
       setDraft(null);
-      setTool("cursor");
     };
     const send = async () => {
       if (!draft || (!draft.text.trim() && !draft.uploads.length)) return;
       const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide: draft.slide, region: draft.region, marks: draft.marks, text: draft.text, draft: draft.id, uploads: draft.uploads.map((u) => u.id) } });
       setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
       setDraft(null);
-      setTool("cursor");
       store.notify("Comment sent; agents see it in folio status and folio comments");
     };
     const sendSlide = async (slide: string, text: string, uploads: Upload[]) => {
