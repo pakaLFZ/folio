@@ -188,8 +188,17 @@
     backdrop-filter: blur(var(--panel-blur)) saturate(220%);
   }
 
+  /* Matte glass for the corner button pills (user, 2026-12-13): frosted fill and a soft lift, with no edge line and no grey well. */
+  .matte {
+    background: var(--panel-fill);
+    box-shadow: rgb(0 0 0 / 0.06) 0 4px 16px -6px;
+    -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(220%);
+    backdrop-filter: blur(var(--panel-blur)) saturate(220%);
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass {
+    .glass,
+    .matte {
       background: var(--color-surface);
     }
   }

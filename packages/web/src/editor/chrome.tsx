@@ -111,8 +111,8 @@ function CopyDeckPageButton({ store, state }: { store: DeckStore; state: DeckSta
   );
 }
 
-/** The floating pill the editor's buttons sit in, the sketch toolbar's own material. */
-export const FLOAT_PILL = "glass pointer-events-auto flex flex-none items-center gap-0.5 rounded-control bg-sunken p-0.5";
+/** The floating pill the corner buttons sit in while their pane is shut: matte glass, no grey well, no edge line. */
+export const FLOAT_PILL = "matte pointer-events-auto flex flex-none items-center gap-0.5 rounded-control p-0.5";
 
 /** The same row laid on an open pane's header: no glass of its own, the buttons straight on the pane's. */
 export const ON_PANE = "pointer-events-auto flex flex-none items-center gap-0.5 rounded-control p-0.5";
