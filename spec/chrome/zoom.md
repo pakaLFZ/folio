@@ -70,7 +70,7 @@
 
 ## Behaviour
 
-- **Superseded 2026-12-13** (`spec/chrome/floating-chrome.md`): the column is the view at 100% too, the default; the single slide shows only above 100%. Read "below 100%" in the lines below as "at 100% and below" for the column, and "at 100% or above" as "above 100%" for the single slide's pan.
+- **Superseded 2026-12-13** (`spec/chrome/floating-chrome.md`): the column is the scene's only view, at every zoom; there is no single slide and no pan offset any more. Read every rule below about the column as holding at all zooms; the single slide's pan rules no longer apply, and drags and Shift+wheel scroll the column instead.
 
 - **100% is the floor for the single slide; below it is a column, not a
   shrunk slide (superseded 2026-10-13).** The zoom is a factor over fit, from

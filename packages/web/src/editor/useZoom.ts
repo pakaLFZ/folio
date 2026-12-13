@@ -69,7 +69,7 @@ function clampPan(pan: Pan, free: [number, number], sheet: [number, number]): Pa
  * @param onColumnHover - told the pointer's clientY on every ctrl+wheel step taken below 100%, so
  *   the caller can keep `current` the slide under the pointer, ready for when zoom crosses up to it.
  */
-export function useZoom(scene: El, sheet: El, resetKey: string, onColumnHover?: (clientY: number) => void): Zoom {
+export function useZoom(scene: El, sheet: El, resetKey: string, onZoomAt?: (x: number, y: number) => void): Zoom {
   const [zoom, setZoom] = useState(1);
   const current = useRef(1);
   const anchor = useRef<Anchor | null>(null);
@@ -88,9 +88,10 @@ export function useZoom(scene: El, sheet: El, resetKey: string, onColumnHover?: 
     if (next === current.current) return;
     const r = sheet.current?.getBoundingClientRect();
     anchor.current = r && r.width ? { u: (x - r.left) / r.width, v: (y - r.top) / r.height, x, y } : null;
+    onZoomAt?.(x, y);
     current.current = next;
     setZoom(next);
-  }, [sheet]);
+  }, [sheet, onZoomAt]);
   const reset = useCallback(() => {
     anchor.current = null;
     current.current = 1;
@@ -99,7 +100,7 @@ export function useZoom(scene: El, sheet: El, resetKey: string, onColumnHover?: 
   }, [setPan]);
   useLayoutEffect(reset, [resetKey, reset]);
   useLayoutEffect(() => settle(scene.current, sheet.current, anchor, current.current, panRef, setPan), [zoom, scene, sheet, setPan]);
-  useWheel(scene, sheet, current, zoomAbout, panRef, setPan, onColumnHover);
+  useWheel(scene, sheet, current, zoomAbout, panRef, setPan);
   useZoomKeys(scene, zoomAbout, reset);
   const shift = useShiftHand();
   const dragging = useDragPan(scene, sheet, current, panRef, setPan);
@@ -130,7 +131,7 @@ function settle(scene: HTMLElement | null, sheet: HTMLElement | null, anchor: Re
  * single slide at 100%+ (never the page); below 100% it is left alone, for
  * the column's own native scroll.
  */
-function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (factor: number, x: number, y: number) => void, panRef: RefObject<Pan>, setPan: (p: Pan) => void, onColumnHover?: (clientY: number) => void): void {
+function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (factor: number, x: number, y: number) => void, panRef: RefObject<Pan>, setPan: (p: Pan) => void): void {
   const acc = useRef(0);
   useEffect(() => {
     const el = scene.current;
@@ -138,7 +139,6 @@ function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (
     const on = (e: WheelEvent) => {
       if (e.ctrlKey) {
         e.preventDefault();
-        if (current.current <= 1) onColumnHover?.(e.clientY);
         const { steps, acc: next } = wheelZoomSteps(e, acc.current);
         acc.current = next;
         if (steps) zoomAbout(STEP ** steps, e.clientX, e.clientY);
@@ -152,7 +152,7 @@ function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (
     };
     el.addEventListener("wheel", on, { passive: false });
     return () => el.removeEventListener("wheel", on);
-  }, [scene, sheet, current, zoomAbout, panRef, setPan, onColumnHover]);
+  }, [scene, sheet, current, zoomAbout, panRef, setPan]);
 }
 
 /** `+`, `-` and `0` outside a text slot: zoom about the scene's centre, or back to fit. */
@@ -232,7 +232,7 @@ function useDragPan(scene: El, sheet: El, current: RefObject<number>, panRef: Re
     if (!el) return;
     let last: [number, number] | null = null;
     const down = (e: PointerEvent) => {
-      if (current.current <= 1 || !pansFrom(e)) return;
+      if (!pansFrom(e)) return;
       e.preventDefault();
       e.stopPropagation();
       el.setPointerCapture(e.pointerId);
@@ -240,7 +240,13 @@ function useDragPan(scene: El, sheet: El, current: RefObject<number>, panRef: Re
       setDragging(true);
     };
     const move = (e: PointerEvent) => {
-      if (!last || !sheet.current) return;
+      if (!last) return;
+      const column = el.querySelector<HTMLElement>("[data-column-scene]");
+      if (!sheet.current) {
+        if (column) column.scrollBy(last[0] - e.clientX, last[1] - e.clientY);
+        last = [e.clientX, e.clientY];
+        return;
+      }
       const r = sheet.current.getBoundingClientRect();
       const next = clampPan({ x: panRef.current.x - (e.clientX - last[0]), y: panRef.current.y - (e.clientY - last[1]) }, freeSize(el), [r.width, r.height]);
       setPan(next);
