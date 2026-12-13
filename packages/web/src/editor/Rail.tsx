@@ -91,9 +91,9 @@ function Thumb({ store, state, pack, figure, id, index, warn, ask, width, marks 
       aria-current={current ? "page" : undefined}
       aria-label={`Slide ${index + 1}, ${id}`}
     >
-      <span data-thumb className="relative block outline outline-1 outline-line" style={{ width, height: (width * pack.canvas.h) / pack.canvas.w }}>
+      <span data-thumb className={cn("relative block outline", current ? "outline-2 outline-offset-1 outline-ink" : "outline-1 outline-line")} style={{ width, height: (width * pack.canvas.h) / pack.canvas.w }}>
         {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span data-empty className="block size-full bg-paper" />}
-        <span className="num absolute bottom-1 left-1 rounded-chip bg-surface/90 px-1 text-[10px] leading-[14px] text-ink-muted">{index + 1}</span>
+        <span data-thumb-number className={cn("matte num absolute bottom-1.5 left-1.5 min-w-6 rounded-chip px-1.5 shadow-[0_1px_4px_rgb(0_0_0/0.18)] text-center text-[13px] leading-5", current ? "font-semibold text-ink" : "font-medium text-ink-muted")}>{index + 1}</span>
         {ask ? <span data-asked className="absolute -left-1 -top-1 size-2 rounded-full bg-ink ring-2 ring-surface" aria-label="has an open question" /> : null}
         {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="has warnings" /> : null}
       </span>
