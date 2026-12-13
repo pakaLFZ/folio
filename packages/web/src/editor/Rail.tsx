@@ -46,6 +46,22 @@ function useWindow(list: RefObject<HTMLDivElement | null>, count: number) {
   return view;
 }
 
+/**
+ * Keep the current slide's thumbnail in view: whenever `current` changes (the
+ * page column scrolled, a key, a click), scroll the list the least that shows
+ * the whole thumbnail; a thumbnail already in view leaves the list still.
+ */
+function useFollowCurrent(list: RefObject<HTMLDivElement | null>, index: number, open: boolean): void {
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el || index < 0 || !open) return;
+    const { top, pitch, height } = slotGrid(el);
+    const start = top + index * pitch;
+    if (start < el.scrollTop) el.scrollTop = start - top;
+    else if (start + height > el.scrollTop + el.clientHeight) el.scrollTop = start + height - el.clientHeight + top;
+  }, [list, index, open]);
+}
+
 /** How a thumbnail is marked and placed, and what its drag events do. */
 interface ThumbMarks {
   selected: boolean;
@@ -93,7 +109,7 @@ function Thumb({ store, state, pack, figure, id, index, warn, ask, width, marks 
     >
       <span data-thumb className={cn("relative block outline", current ? "outline-2 outline-offset-1 outline-ink" : "outline-1 outline-line")} style={{ width, height: (width * pack.canvas.h) / pack.canvas.w }}>
         {seen && record ? <SlideView spec={record.spec} error={record.error} scale={scale} env={slideEnv(store, state, pack, id, "thumb", figure)} /> : <span data-empty className="block size-full bg-paper" />}
-        <span data-thumb-number className={cn("matte num absolute bottom-1.5 left-1.5 min-w-6 rounded-chip px-1.5 shadow-[0_1px_4px_rgb(0_0_0/0.18)] text-center text-[13px] leading-5", current ? "font-semibold text-ink" : "font-medium text-ink-muted")}>{index + 1}</span>
+        <span data-thumb-number className={cn("matte num absolute bottom-1.5 left-1.5 min-w-6 rounded-chip px-1.5 shadow-none text-center text-[13px] leading-5", current ? "font-semibold text-ink" : "font-medium text-ink-muted")}>{index + 1}</span>
         {ask ? <span data-asked className="absolute -left-1 -top-1 size-2 rounded-full bg-ink ring-2 ring-surface" aria-label="has an open question" /> : null}
         {warn ? <span className="absolute -right-1 -top-1 size-2 rounded-full bg-danger ring-2 ring-surface" aria-label="has warnings" /> : null}
       </span>
@@ -113,6 +129,7 @@ export function Rail({ store, state, pack, figure, warned, asked, open, thumbWid
   const list = useRef<HTMLDivElement>(null);
   const drop = useRailDrop(store, state, list);
   const view = useWindow(list, state.manifest.length);
+  useFollowCurrent(list, state.manifest.findIndex((m) => m.id === state.current), open);
   const selected = new Set(selectedIds(state));
   const { drag, slots } = drop;
   const pitch = list.current ? slotGrid(list.current).pitch : 0;
