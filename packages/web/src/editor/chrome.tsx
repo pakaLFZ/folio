@@ -114,10 +114,13 @@ function CopyDeckPageButton({ store, state }: { store: DeckStore; state: DeckSta
 /** The floating pill the editor's buttons sit in, the sketch toolbar's own material. */
 export const FLOAT_PILL = "glass pointer-events-auto flex flex-none items-center gap-0.5 rounded-control bg-sunken p-0.5";
 
+/** The same row laid on an open pane's header: no glass of its own, the buttons straight on the pane's. */
+export const ON_PANE = "pointer-events-auto flex flex-none items-center gap-0.5 rounded-control p-0.5";
+
 /** The rail's toggle, then the Home button to the deck list, then Copy deck and page, in one floating pill. */
 function RailToggles({ store, state, open, onToggle }: { store: DeckStore; state: DeckState; open: boolean; onToggle: () => void }) {
   return (
-    <div className={cn("corner-row corner-left", FLOAT_PILL)} data-chrome="rail-toggles">
+    <div className={cn("corner-row corner-left", open ? ON_PANE : FLOAT_PILL)} data-chrome="rail-toggles">
       <Button size="corner" className={cn("hover:bg-whisper", open && "bg-raised")} onClick={onToggle} aria-label="Toggle slides" aria-expanded={open}><PanelLeft /></Button>
       <Tip label="All decks" side="bottom">
         <Button asChild size="corner" className="hover:bg-whisper" aria-label="All decks"><a href={at("")}><House /></a></Button>
@@ -198,7 +201,7 @@ export function ModeSelect({ store, state }: { store: DeckStore; state: DeckStat
   const current = MODES.find((m) => m.value === state.mode) ?? MODES[0]!;
   return (
     <M.Root modal={false}>
-      <M.Trigger data-chrome="mode-select" data-mode={state.mode} aria-label={`Mode: ${current.label}`} className="flex h-[var(--corner-hit)] min-w-0 items-center gap-1.5 rounded-control border border-line bg-raised pl-2.5 pr-2 text-[13px] text-ink transition-colors duration-[120ms] hover:bg-whisper data-[state=open]:bg-whisper [&_svg]:size-4 [&_svg]:shrink-0">
+      <M.Trigger data-chrome="mode-select" data-mode={state.mode} aria-label={`Mode: ${current.label}`} className="flex h-[var(--corner-hit)] min-w-0 items-center gap-1.5 rounded-chip pl-2 pr-1.5 text-[13px] font-medium text-ink transition-colors duration-[120ms] hover:bg-whisper data-[state=open]:bg-whisper [&_svg]:size-4 [&_svg]:shrink-0">
         {current.icon}
         <span className="truncate text-left">{current.label}</span>
         <ChevronDown aria-hidden className="size-3.5! text-ink-faint transition-transform duration-[120ms] in-data-[state=open]:rotate-180 motion-reduce:transition-none" />

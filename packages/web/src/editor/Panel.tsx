@@ -12,7 +12,7 @@ import { cn } from "../ui/cn";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { Tip } from "../ui/tooltip";
-import { FLOAT_PILL, ModeSelect, paneStyle, PanelToggle } from "./chrome";
+import { FLOAT_PILL, ModeSelect, ON_PANE, paneStyle, PanelToggle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { ExportPdfButton } from "./ExportPdf";
 
@@ -51,7 +51,7 @@ export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, o
   const place = wide ? "bottom-[var(--panel-inset)] right-[var(--panel-inset)] top-[var(--panel-inset)] w-[var(--panel-w)]" : "inset-x-0 bottom-0 h-[45vh] rounded-b-none";
   return (
     <>
-      <div className={cn("corner-row corner-right", FLOAT_PILL)} data-chrome="panel-actions">
+      <div className={cn("corner-row corner-right", open && wide ? ON_PANE : FLOAT_PILL)} data-chrome="panel-actions">
         <div className="contents" data-chrome="panel-header-icons">
           <ExportPdfButton store={store} />
           <Tip label="Comment inbox, every deck" side="bottom">
@@ -66,7 +66,7 @@ export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, o
         </div>
       </div>
       <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
-        <div className="pane-header flex items-center pl-[calc(var(--corner-x)-var(--panel-inset))] pr-[calc(var(--right-pill-w)+var(--gutter))] pt-[calc(var(--corner-x)-var(--panel-inset)-var(--glass-edge-w))]"><ModeSelect store={store} state={state} /></div>
+        <div className="flex h-auto flex-none items-center pb-[var(--panel-header-pad)] pl-[calc(var(--corner-x)-var(--panel-inset)-var(--glass-edge-w)+2px)] pr-[calc(var(--right-pill-w)+var(--gutter))] pt-[calc(var(--corner-x)-var(--panel-inset)-var(--glass-edge-w)+2px)]"><ModeSelect store={store} state={state} /></div>
         <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
           <TabsList className="mx-[var(--tabbar-margin)] mb-[var(--tabbar-margin)] mt-0">
             {tabs.map((t) => (
