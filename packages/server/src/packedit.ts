@@ -11,7 +11,7 @@
  *   `packchange.ts` (adding keeps it, removing bumps it), writes atomically
  *   and re-pins the decks that were on the old version.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, statSync, utimesSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { applyEdits, findNodeAtLocation, modify, parseTree, type FormattingOptions, type JSONPath } from "jsonc-parser";
 import { hookSlotProblems, loadPack, namesRemoved, parsePackRef, slideBreaks, type HookDef, type Pack, type SlideRef } from "@folio/core";
@@ -173,7 +173,7 @@ function writeFiles(handle: PackHandle, change: PackChange, text: string, at: Da
   atomicWrite(join(handle.dir, "pack.json"), text);
 }
 
-/** Re-pin decks that were on the old version; name the ones left on another. */
+/** Re-pin decks that were on the old version, keeping each `deck.json`'s times so a re-pin is not a deck edit; name the ones left on another. */
 function repin(decks: DeckStore[], name: string, from: number, to: number): string[] {
   const lines: string[] = [];
   for (const deck of decks) {
@@ -184,7 +184,9 @@ function repin(decks: DeckStore[], name: string, from: number, to: number): stri
       continue;
     }
     const file = join(deck.dir, "deck.json");
+    const { atime, mtime } = statSync(file);
     atomicWrite(file, editJsonText(readFileSync(file, "utf8"), [{ op: "set", path: ["template"], value: `${name}@${to}` }]));
+    utimesSync(file, atime, mtime);
     lines.push(`re-pinned ${deck.dir} to ${name}@${to}`);
   }
   return lines;
