@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -101,8 +101,13 @@ describe("folio pack edit", () => {
 
   it("archives a removed layout, bumps the version and re-pins the deck", async () => {
     const w = await workspace();
+    const deckJson = join(w.deck.dir, "deck.json");
+    const before = new Date("2026-01-01T00:00:00Z");
+    utimesSync(deckJson, before, before);
     const lines = applyPackChange(w.nus(), layoutRemove(w.nus(), "blank"), [w.deck]);
     expect(lines).toContain(`re-pinned ${w.deck.dir} to nus-icl@3`);
+    expect(JSON.parse(readFileSync(deckJson, "utf8")).template).toBe("nus-icl@3");
+    expect(statSync(deckJson).mtime.toISOString()).toBe(before.toISOString());
     const archived = join(w.templates, "nus-icl", ".archive");
     const day = readdirSync(archived)[0]!;
     expect(JSON.parse(readFileSync(join(archived, day, "layouts", "blank.json"), "utf8")).description).toBe("An empty page.");

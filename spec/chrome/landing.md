@@ -15,6 +15,7 @@
   hover, add a archive button here, which then makes it invisible" *(user,
   2026-10-13)*.
 - "make the deck home page auto update to show new deck" *(user, 2026-10-13)*.
+- A pack change on 2026-12-13 re-pinned 37 decks and every one showed as edited that day: "change the rule so that what gets monitored is only the content rather than the template" *(user, 2026-12-14)*.
 
 ## Behaviour
 
@@ -65,7 +66,10 @@
     blocked the default holds.
   - A deck's edited time is `editedAt` in `GET /api/decks`, ISO 8601,
     computed by the server as the newest modification time of the deck's
-    `deck.json` and `slides/*.json` (`DeckStore.editedAt`).
+    `deck.json` and `slides/*.json` (`DeckStore.editedAt`). Only content
+    counts: a re-pin after a pack version bump rewrites `deck.json` but keeps
+    its modification time (`spec/slides/pack-tools.md`), so it does not move
+    the deck in the Edited order.
 - **New deck** opens a popover under the button (not a modal), holding:
   - **Title**, a one-line field, focused on open;
   - **Template**, one radio row per pack the server can give a deck: every

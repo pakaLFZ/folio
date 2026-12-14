@@ -232,7 +232,9 @@ pointing to `folio pack guide`.
   - After a bump, every deck in the workspace pinned to the old version is
     re-pinned to the new one (it was just checked and still renders), and the
     command names each deck it re-pinned. A deck pinned to another version is
-    left alone and named.
+    left alone and named. A re-pin keeps `deck.json`'s access and
+    modification times, since the deck's content did not change (the landing
+    page's edited time follows content only; user, 2026-12-14).
 - **The file keeps its shape.** Edits are made in place in the text of
   `pack.json`: its line endings (LF in `nus-icl` v2 since 2026-10-13; CRLF kept where a pack uses it), its indent and every
   byte outside the changed members stay as they were.
