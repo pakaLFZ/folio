@@ -17,7 +17,7 @@
 ### Export
 
 - `folio deck export <deck> [--out FILE | --dir DIR] [--with-comments]
-  [--without-cache] [--pdf]` writes one zip. Without `--out` it is
+  [--without-cache] [--include-raw] [--pdf]` writes one zip. Without `--out` it is
   `<deck-folder>.folio.zip` in `--dir` (default the current folder); an
   existing file is never replaced: the first free `<name>-1.folio.zip`,
   `<name>-2.folio.zip`, ... is claimed by an exclusive create, as `folio pdf`
@@ -32,6 +32,9 @@
     backups (`*~`, `*.swp`), earlier `*.folio.zip` exports, and `comments/`
     unless `--with-comments` (which carries the whole `comments/` folder:
     threads, screenshots, attachments, archived ones).
+    Raw data (a non-image file over 5 MB outside hidden folders) is left
+    out unless `--include-raw`, listed in the manifest's `skippedRaw` and
+    printed (`secondary-data.md`, *user, 2026-12-21*).
   - the hook cache under `decks/<deck-folder>/.folio/`, unless
     `--without-cache`: each slide's slot state (`hooks/slots/`), every cached
     output a slot state names (`hooks/<key>.png|svg|pdf|out.json` and its
@@ -55,7 +58,7 @@
   slide's overrides, the slots the slide fills, and the deck files it
   refers to), the warnings stored at export time (code, severity, slide,
   slot, message; fresh ones when `--pdf` rendered the deck), the export's own
-  notes, and the sha256 of every file in the zip except `manifest.json`.
+  notes, the raw-data files left out (`skippedRaw`: path and bytes), and the sha256 of every file in the zip except `manifest.json`.
 - Export notes (printed and kept in the manifest): a slide referring to a
   file outside the deck folder (not carried), a referenced file that does
   not exist, and — when `cache: true` (the default) — a hook cache that is

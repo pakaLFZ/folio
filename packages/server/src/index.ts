@@ -35,6 +35,7 @@ export * from "./comments/reviews.js";
 export * from "./pdf.js";
 export * from "./pptx.js";
 export * from "./deckexport.js";
+export * from "./deckdata.js";
 export * from "./downloads.js";
 export * from "./printpictures.js";
 export * from "./pptx/deck.js";

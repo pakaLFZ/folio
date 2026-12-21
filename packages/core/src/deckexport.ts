@@ -10,6 +10,7 @@ import { plainText } from "./markup.js";
 import { slideLayout } from "./overrides.js";
 import type { Pack } from "./pack.js";
 import { slideRoot, type SlideSpec } from "./schema.js";
+import { formatBytes, type DeckFileSize } from "./secondarydata.js";
 import type { FolioWarning } from "./warnings.js";
 
 export const DECK_EXPORT_FORMAT = 1;
@@ -21,6 +22,8 @@ export const EXPORT_FOLIO_TOML = '[workspace]\ndecks = "decks"\ntemplates = "tem
 export interface DeckExportOptions {
   comments: boolean;
   cache: boolean;
+  /** Carry raw data (non-image files over the limit, `secondarydata.ts`); left out when false or absent. */
+  raw?: boolean;
 }
 
 const DECK_STATE_KEPT = /^\.folio\/(warnings|acks|tables|hooks\/slots)\/[^/]+\.json$/;
@@ -147,6 +150,8 @@ export interface DeckExportManifest {
   slides: SlideDetail[];
   warnings: ManifestWarning[];
   notes: string[];
+  /** Raw-data files of the deck folder left out (path relative to it, size); absent in zips made before the rule. */
+  skippedRaw?: DeckFileSize[];
   files: Record<string, string>;
 }
 
@@ -176,8 +181,22 @@ export function exportReadme(m: Omit<DeckExportManifest, "files">): string {
     "",
     `\`${MANIFEST_FILE}\` lists every slide's layout, title and slots, the warnings at export time and the sha256 of every file.`,
     m.options.pdf ? `\`${m.options.pdf}\` is the deck printed at export time.` : "",
+    ...skippedRawReadme(m.skippedRaw ?? []),
     "",
   ].join("\n");
+}
+
+/** The README lines naming the raw-data files left out, or none when nothing was. */
+function skippedRawReadme(skipped: DeckFileSize[]): string[] {
+  if (!skipped.length) return [];
+  return [
+    "",
+    "## Raw data left out",
+    "",
+    "These deck files are raw data (non-image files over the 5 MB limit) and stay on the machine the deck was exported from; figures are drawn from the secondary data carried here. `folio deck export --include-raw` carries them.",
+    "",
+    ...skipped.map((f) => `- \`${f.path}\` (${formatBytes(f.bytes)})`),
+  ];
 }
 
 /**

@@ -57,7 +57,7 @@ export function summaryLine(s: WarningSummary): string {
 export function formatHuman(warnings: FolioWarning[], all = false): string {
   const shown = warnings.filter((w) => w.state !== "absent" && (all || !w.ack));
   const lines = shown.map((w) => {
-    const where = `${w.location.slide}${w.location.slot ? `/${w.location.slot}` : ""}`;
+    const where = `${w.location.slide || "deck"}${w.location.slot ? `/${w.location.slot}` : ""}`;
     const flags = `${w.state === "new" ? " [new]" : ""}${w.ack ? " [ack]" : ""}`;
     return `${where.padEnd(18)} ${w.severity.padEnd(7)} ${w.code.padEnd(15)} ${w.message}${flags}`;
   });

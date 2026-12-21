@@ -47,7 +47,8 @@ export function reportOptions(values: Record<string, unknown>): ReportOptions {
 export function printReport(warnings: FolioWarning[], stores: Map<string, DeckStore>, root: string, options: ReportOptions, preamble = "", jsonExtra: Record<string, unknown> = {}): number {
   const fileOf = (w: FolioWarning) => {
     const store = stores.get(w.location.deck);
-    return store ? relative(root, `${store.dir}/slides/${w.location.slide}.json`) : w.location.slide;
+    if (!store) return w.location.slide;
+    return relative(root, w.location.slide ? `${store.dir}/slides/${w.location.slide}.json` : `${store.dir}/${typeof w.args.path === "string" ? w.args.path : "deck.json"}`);
   };
   if (options.format === "json") process.stdout.write(`${JSON.stringify({ ...jsonExtra, ...toJsonReport(warnings) })}\n`);
   else if (options.format === "sarif") process.stdout.write(`${JSON.stringify(toSarif(warnings, fileOf, "0.1.0"), null, 2)}\n`);

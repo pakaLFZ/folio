@@ -20,11 +20,11 @@ describe("folio skill", () => {
     expect(text).toContain("folio watch --deck");
     expect(text.split("\n").length).toBeLessThan(130);
   });
-  it("opens with Starting a deck: quickstart and the four things agents get wrong", () => {
+  it("opens with Starting a deck: quickstart and the five things agents get wrong", () => {
     const text = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8");
     const start = text.slice(text.indexOf("## Starting a deck"), text.indexOf("## 1. First"));
     expect(text.indexOf("## Starting a deck")).toBeLessThan(text.indexOf("## 1. First"));
-    for (const point of ["folio quickstart", "folio.toml", "fig/", "[runtimes] python", "FOLIO-HOOK-006", "--props"]) expect(start).toContain(point);
+    for (const point of ["folio quickstart", "folio.toml", "fig/", "[runtimes] python", "FOLIO-HOOK-006", "--props", "write_source", "FOLIO-DAT-001"]) expect(start).toContain(point);
   });
   it("quickstart prints each command of the walk-through in order", async () => {
     const out: string[] = [];

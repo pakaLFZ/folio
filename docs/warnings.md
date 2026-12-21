@@ -193,3 +193,9 @@ Every warning folio reports, from `packages/core/src/warnings.ts`. A warning nev
 
 - Severity: note; kind: open; source: order
 - Message: This slide file is not listed in the deck's order; it still renders, appended at the end in id order. Add it with `folio slide move <deck> <id> --to N`, or remove the file with `folio slide rm <deck> <id>`.
+
+## FOLIO-DAT-001
+
+- Severity: warning; kind: fail; source: data
+- Message: Deck file <path> is <size>, over the <limit> limit for data kept in a deck. Keep only the secondary data the figure is drawn from in the deck (the plotted series as CSV, JSON or NPZ), move the raw file outside decks/ and record its path with folio_hook.write_source; folio deck export leaves it out until then.
+- A deck-level warning from `folio check`: any non-image file larger than 5 MB (5,242,880 bytes) anywhere in the deck folder outside hidden folders (`.folio/`, `.shots/`, `slides/.archive/`). Rendered images (png, jpg, gif, webp, svg, pdf, tiff, bmp, ico, avif, heic, eps, emf, wmf) are never counted. `folio deck export` leaves the same files out unless `--include-raw` and lists them in the manifest's `skippedRaw` (`spec/slides/secondary-data.md`).

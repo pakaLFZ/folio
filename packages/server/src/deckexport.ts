@@ -12,8 +12,8 @@ import { basename, isAbsolute, join, resolve } from "node:path";
 import { relative } from "./posixpath.js";
 import { zipSync, type Zippable } from "fflate";
 import {
-  cacheGapNotes, DECK_EXPORT_FORMAT, deckFileKept, EXPORT_FOLIO_TOML, EXPORT_SUFFIX, exportReadme, hookKeysOf, manifestWarnings, MANIFEST_FILE, packFileKept, pathCandidates, README_FILE,
-  slideDetail, undrawnSlots, type DeckExportManifest, type DeckExportOptions, type SlideDetail,
+  cacheGapNotes, DECK_EXPORT_FORMAT, deckFileKept, isRawDataFile, EXPORT_FOLIO_TOML, EXPORT_SUFFIX, exportReadme, hookKeysOf, manifestWarnings, MANIFEST_FILE, packFileKept, pathCandidates, README_FILE,
+  slideDetail, undrawnSlots, type DeckExportManifest, type DeckExportOptions, type DeckFileSize, type SlideDetail,
 } from "@folio/core";
 import type { FolioApp } from "./app.js";
 import type { DeckStore } from "./deckstore.js";
@@ -43,17 +43,18 @@ export const sha256 = (bytes: Uint8Array): string => createHash("sha256").update
 /**
  * Every file under a folder, `/`-separated and relative to it, sorted.
  *
- * @param keep - decides on each relative file path.
+ * @param keep - decides on each relative file path, given its size in bytes.
  */
-export function listFiles(dir: string, keep: (path: string) => boolean): string[] {
+export function listFiles(dir: string, keep: (path: string, bytes: number) => boolean): string[] {
   const out: string[] = [];
   const walk = (d: string): void => {
     for (const name of readdirSync(d)) {
       const full = join(d, name);
       const rel = relative(dir, full).split("\\").join("/");
-      if (statSync(full).isDirectory()) {
+      const stat = statSync(full);
+      if (stat.isDirectory()) {
         if (!SKIPPED_DIRS.has(name)) walk(full);
-      } else if (keep(rel)) out.push(rel);
+      } else if (keep(rel, stat.size)) out.push(rel);
     }
   };
   walk(dir);
@@ -97,8 +98,22 @@ function slideDetails(store: DeckStore, pack: LoadedPack): { slides: SlideDetail
   return { slides, notes };
 }
 
-/** The deck's and the pack's files under their zip paths. */
-function collectFiles(store: DeckStore, pack: LoadedPack, options: DeckExportOptions, notes: string[]): Record<string, Uint8Array> {
+/**
+ * Whether a deck file goes into the zip: the export rule, then the raw-data
+ * rule unless `options.raw`; a raw file left out is pushed onto `skipped`
+ * and never read.
+ */
+function deckFileFilter(keys: ReadonlySet<string>, options: DeckExportOptions, skipped: DeckFileSize[]): (path: string, bytes: number) => boolean {
+  return (path, bytes) => {
+    if (!deckFileKept(path, keys, options)) return false;
+    if (options.raw || !isRawDataFile(path, bytes)) return true;
+    skipped.push({ path, bytes });
+    return false;
+  };
+}
+
+/** The deck's and the pack's files under their zip paths; raw data left out is pushed onto `skipped`. */
+function collectFiles(store: DeckStore, pack: LoadedPack, options: DeckExportOptions, notes: string[], skipped: DeckFileSize[]): Record<string, Uint8Array> {
   const states = deckHookStates(store);
   const keys = hookKeysOf(Object.values(states));
   if (options.cache) {
@@ -107,7 +122,7 @@ function collectFiles(store: DeckStore, pack: LoadedPack, options: DeckExportOpt
   }
   const folder = basename(store.dir);
   const entries: Record<string, Uint8Array> = {};
-  for (const f of listFiles(store.dir, (p) => deckFileKept(p, keys, options))) entries[`decks/${folder}/${f}`] = readFileSync(join(store.dir, f));
+  for (const f of listFiles(store.dir, deckFileFilter(keys, options, skipped))) entries[`decks/${folder}/${f}`] = readFileSync(join(store.dir, f));
   for (const f of listFiles(pack.dir, packFileKept)) entries[`templates/${pack.pack.name}/${f}`] = readFileSync(join(pack.dir, f));
   return entries;
 }
@@ -137,13 +152,15 @@ export function deckArchive(input: DeckArchiveInput): DeckArchive {
   const { store, pack, options } = input;
   const folder = basename(store.dir);
   const { slides, notes } = slideDetails(store, pack);
-  const entries = collectFiles(store, pack, options, notes);
+  const skippedRaw: DeckFileSize[] = [];
+  const entries = collectFiles(store, pack, options, notes, skippedRaw);
+  skippedRaw.sort((a, b) => a.path.localeCompare(b.path));
   const pdfName = input.pdf ? `${folder}.pdf` : null;
   const head: Omit<DeckExportManifest, "files"> = {
     format: DECK_EXPORT_FORMAT, folio: folioVersion(), exportedAt: new Date().toISOString(),
     deck: { id: store.deck.id, title: store.deck.title, folder, template: store.deck.template },
     pack: { name: pack.pack.name, version: pack.pack.version, folder: `templates/${pack.pack.name}` },
-    options: { ...options, pdf: pdfName }, slides, warnings: input.warnings, notes,
+    options: { ...options, raw: !!options.raw, pdf: pdfName }, slides, warnings: input.warnings, notes, skippedRaw,
   };
   entries[README_FILE] = Buffer.from(exportReadme(head));
   entries["folio.toml"] = Buffer.from(EXPORT_FOLIO_TOML);

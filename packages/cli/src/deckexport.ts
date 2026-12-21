@@ -7,14 +7,14 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { EXPORT_SUFFIX, manifestWarnings, type DeckExportManifest } from "@folio/core";
+import { EXPORT_SUFFIX, formatBytes, manifestWarnings, RAW_DATA_LIMIT_BYTES, type DeckExportManifest } from "@folio/core";
 import { deckArchive, FolioApp, findWorkspace, loadConfig, printDeck, reprintIfRedrawn, writeFreshFile, type DeckStore, type LoadedPack } from "@folio/server";
 import { archiveDeckCommand, openDeck, pageNumbersCommand } from "./deckcmds.js";
 import { importDeckCommand } from "./deckimport.js";
 import { withFigures } from "./figures.js";
 import { configureServices } from "./services.js";
 
-const USAGE = "usage: folio deck archive <deck> | folio deck unarchive <deck> | folio deck page-numbers <deck> on|off [--position P] | folio deck export <deck> [--out FILE.folio.zip | --dir DIR] [--with-comments] [--without-cache] [--pdf] | folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
+const USAGE = "usage: folio deck archive <deck> | folio deck unarchive <deck> | folio deck page-numbers <deck> on|off [--position P] | folio deck export <deck> [--out FILE.folio.zip | --dir DIR] [--with-comments] [--without-cache] [--include-raw] [--pdf] | folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
 
 /** `folio deck export | import | archive | unarchive | page-numbers` */
 export async function deckCommand(args: string[]): Promise<number> {
@@ -58,11 +58,21 @@ function writeZip(bytes: Uint8Array, folder: string, out: string | undefined, di
   return path;
 }
 
-/** `folio deck export <deck> [--out FILE | --dir DIR] [--with-comments] [--without-cache] [--pdf]` */
+/** The lines naming each raw-data file the export left out, and how to carry them; none when nothing was left out. */
+function skippedRawLines(manifest: DeckExportManifest): string[] {
+  const skipped = manifest.skippedRaw ?? [];
+  if (!skipped.length) return [];
+  return [
+    ...skipped.map((f) => `left out raw data: ${f.path} (${formatBytes(f.bytes)})`),
+    `${skipped.length} raw-data file${skipped.length === 1 ? "" : "s"} over ${formatBytes(RAW_DATA_LIMIT_BYTES)} left out (listed in the manifest's skippedRaw); keep secondary data in the deck, or carry them with --include-raw`,
+  ];
+}
+
+/** `folio deck export <deck> [--out FILE | --dir DIR] [--with-comments] [--without-cache] [--include-raw] [--pdf]` */
 export async function exportDeckCommand(args: string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" }, dir: { type: "string" }, "with-comments": { type: "boolean" }, "without-cache": { type: "boolean" }, pdf: { type: "boolean" } } });
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" }, dir: { type: "string" }, "with-comments": { type: "boolean" }, "without-cache": { type: "boolean" }, "include-raw": { type: "boolean" }, pdf: { type: "boolean" } } });
   if (!positionals[0] || (values.out && values.dir)) throw new Error(USAGE);
-  const options = { comments: Boolean(values["with-comments"]), cache: !values["without-cache"] };
+  const options = { comments: Boolean(values["with-comments"]), cache: !values["without-cache"], raw: Boolean(values["include-raw"]) };
   const pdf = values.pdf ? await printedPdf(positionals[0]) : null;
   const { store, pack, warnings } = await readDeck(positionals[0]);
   const { bytes, manifest } = deckArchive({ store, pack, options, warnings, pdf });
@@ -71,6 +81,7 @@ export async function exportDeckCommand(args: string[]): Promise<number> {
     `wrote ${path}: ${manifest.slides.length} slides, pack ${manifest.pack.name}@${manifest.pack.version}, ${Object.keys(manifest.files).length} files with their sha256${pdf ? `, ${manifest.options.pdf}` : ""}`,
     `${manifest.warnings.length} findings at export time${options.comments ? "; comments included" : ""}${options.cache ? "" : "; no hook cache: hooks run again on import"}`,
     ...manifest.notes.map((n) => `note: ${n}`),
+    ...skippedRawLines(manifest),
     `open it elsewhere: folio deck import ${basename(path)}`,
   ];
   process.stdout.write(`${say.join("\n")}\n`);

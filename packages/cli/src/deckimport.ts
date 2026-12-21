@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
-import { deckToken, DECK_EXPORT_FORMAT, EXPORT_FOLIO_TOML, MANIFEST_FILE, packDifferences, packFileKept, parsePackRef, verifyExport, type DeckExportManifest } from "@folio/core";
+import { deckToken, DECK_EXPORT_FORMAT, formatBytes, EXPORT_FOLIO_TOML, MANIFEST_FILE, packDifferences, packFileKept, parsePackRef, verifyExport, type DeckExportManifest } from "@folio/core";
 import { findWorkspace, listFiles, loadConfig, readJson, sha256, Workspace } from "@folio/server";
 
 const USAGE = "usage: folio deck import <file.folio.zip> [--into WORKSPACE] [--name NAME] [--pack-as NAME]";
@@ -126,6 +126,7 @@ export async function importDeckCommand(args: string[]): Promise<number> {
     `imported ${manifest.deck.title} (${manifest.slides.length} slides) into ${deckDir}; every file matched its sha256`,
     installs ? `installed ${packName}@${manifest.pack.version} at ${packDir}` : `reused ${packDir}: the same ${packName}@${manifest.pack.version}, file for file`,
     ...(deckJson.newId ? [`the workspace already has a deck with id ${manifest.deck.id}: this one now has id ${deckJson.newId}${Object.keys(comments).length ? `, and its ${Object.keys(comments).length} comments name it` : ""}`] : []),
+    ...(manifest.skippedRaw ?? []).map((f) => `not in the zip: ${f.path} (${formatBytes(f.bytes)}), raw data left out at export; it stays on the machine the deck came from`),
     `check it: folio check ${deckDir}`,
   ];
   process.stdout.write(`${lines.join("\n")}\n`);
