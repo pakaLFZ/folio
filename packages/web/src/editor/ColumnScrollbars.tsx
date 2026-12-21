@@ -7,7 +7,9 @@
  * page is wider than the scene. Drag a thumb to scroll; press the track to
  * jump there. A host that floats nothing over the column sets
  * `--column-bar-inset-top` and `--column-bar-inset-bottom` to shorten those
- * margins (0px: the bar runs the column's full height).
+ * margins (0px: the bar runs the column's full height). The horizontal bar
+ * follows the bottom one: it sits just below that end, and never closer than
+ * `EDGE` px to the column's foot.
  */
 import { useEffect, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { ColumnPad } from "./ColumnScene";
@@ -94,7 +96,7 @@ export function ColumnScrollbars({ container, pad, pageWidth }: { container: Ref
   return (
     <>
       <Bar axis="y" x={x} y={m.rect.top + top} length={m.rect.height - top - bottom} view={m.clientH} total={m.scrollH} offset={m.top} onScroll={(to) => el && (el.scrollTop = to)} />
-      <Bar axis="x" x={m.rect.left + pad.side} y={m.rect.bottom - pad.bottom + EDGE} length={m.rect.width - 2 * pad.side} view={m.clientW} total={m.scrollW} offset={m.left} onScroll={(to) => el && (el.scrollLeft = to)} />
+      <Bar axis="x" x={m.rect.left + pad.side} y={m.rect.bottom - Math.max(bottom - EDGE, BAR + EDGE)} length={m.rect.width - 2 * pad.side} view={m.clientW} total={m.scrollW} offset={m.left} onScroll={(to) => el && (el.scrollLeft = to)} />
     </>
   );
 }
