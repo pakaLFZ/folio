@@ -5,7 +5,9 @@
  * colourless track just right of the page, running from below the top row to
  * above the sketch toolbar, and a horizontal one above the toolbar while a
  * page is wider than the scene. Drag a thumb to scroll; press the track to
- * jump there.
+ * jump there. A host that floats nothing over the column sets
+ * `--column-bar-inset-top` and `--column-bar-inset-bottom` to shorten those
+ * margins (0px: the bar runs the column's full height).
  */
 import { useEffect, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { ColumnPad } from "./ColumnScene";
@@ -41,6 +43,12 @@ function useMetrics(container: RefObject<HTMLDivElement | null>): Metrics | null
     return () => (ro.disconnect(), el.removeEventListener("scroll", read), removeEventListener("resize", read));
   }, [container]);
   return m;
+}
+
+/** The gap between the column's edge and an end of the vertical bar: the root's CSS variable `name` in px when set, else `fallback`. */
+function barInset(name: string, fallback: number): number {
+  const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return Number.isFinite(value) ? value : fallback;
 }
 
 /** One bar: its track along `length` px, the thumb for `offset` of `range` scrollable px. */
@@ -81,9 +89,11 @@ export function ColumnScrollbars({ container, pad, pageWidth }: { container: Ref
   const el = container.current;
   const pageRight = m.rect.left + pad.side + Math.max(0, (m.clientW - 2 * pad.side - pageWidth) / 2) + pageWidth - m.left;
   const x = Math.min(pageRight + PAGE_GAP, m.rect.right - BAR - EDGE);
+  const top = barInset("--column-bar-inset-top", pad.top);
+  const bottom = barInset("--column-bar-inset-bottom", pad.bottom);
   return (
     <>
-      <Bar axis="y" x={x} y={m.rect.top + pad.top} length={m.rect.height - pad.top - pad.bottom} view={m.clientH} total={m.scrollH} offset={m.top} onScroll={(to) => el && (el.scrollTop = to)} />
+      <Bar axis="y" x={x} y={m.rect.top + top} length={m.rect.height - top - bottom} view={m.clientH} total={m.scrollH} offset={m.top} onScroll={(to) => el && (el.scrollTop = to)} />
       <Bar axis="x" x={m.rect.left + pad.side} y={m.rect.bottom - pad.bottom + EDGE} length={m.rect.width - 2 * pad.side} view={m.clientW} total={m.scrollW} offset={m.left} onScroll={(to) => el && (el.scrollLeft = to)} />
     </>
   );

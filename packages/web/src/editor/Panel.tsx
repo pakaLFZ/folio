@@ -78,7 +78,7 @@ export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, o
             ))}
           </TabsList>
           {tabs.map((t) => (
-            <TabsContent key={t.value} value={t.value} className="panel-body scroll-stable min-h-0 flex-1 pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
+            <TabsContent key={t.value} value={t.value} className="panel-body scroll-stable min-h-0 flex-1 overflow-x-hidden pb-[var(--panel-pad)] pl-[var(--panel-pad)] pr-[calc(var(--panel-pad)-var(--scrollbar-w))] outline-none">
               {t.body}
             </TabsContent>
           ))}
