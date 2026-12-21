@@ -161,8 +161,16 @@ Each tool's description names the CLI verb it mirrors.
   `/api/folders` on load and on every stream (re)connection/resync, and
   re-read after the page's own create-folder and move actions; a folder a
   deck moves into is also derived from the deck's own `folder`, so it appears
-  even before the next read. Nothing else about the editor changes; the
-  editor's Slide tab is untouched.
+  even before the next read. The folder names are read with the deck list,
+  so the 30 s background read, the read on coming back to the window and
+  the per-server cache of `spec/chrome/landing.md` cover them too
+  *(2026-12-21)*. Nothing else about the editor changes; the editor's Slide
+  tab is untouched.
+- The address bar ends with **Refresh** (lucide `RefreshCw`), so every
+  folder view, the top level included, has one in its header: one click
+  reads the whole list once and the icon turns while it runs
+  (`spec/chrome/landing.md`, "Refresh") *(user, 2026-12-21: "we need a
+  refresh button in the folders")*.
 
 ## Never
 
@@ -177,7 +185,9 @@ Each tool's description names the CLI verb it mirrors.
   folder in place, since `folder.json` keeps it.
 - A second copy of deck-listing or move logic in the CLI, the MCP server or
   the route: they share the server functions.
-- A second event channel or polling `/api/decks` for folder changes.
+- A second event channel for folder changes. (Background reads of
+  `/api/decks` and `/api/folders` were asked for on 2026-12-21; see
+  `spec/chrome/landing.md`.)
 - Adding anything to the editor's Slide tab.
 
 ## Where it lives

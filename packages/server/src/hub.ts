@@ -8,6 +8,18 @@ import type { ServerResponse } from "node:http";
 import { coalesce, encodeCursor, replayFrom, type StreamMessage } from "@folio/core";
 
 export const HEARTBEAT_MS = 15_000;
+
+/**
+ * The heartbeat frame: a comment for people reading the raw stream, and a
+ * named `ping` event a browser's EventSource can see (comments never reach
+ * script). An empty `data:` field (no space) is enough to dispatch it, keeps
+ * it out of readers that look for `data: `, and it carries no `id`, so no
+ * cursor moves.
+ *
+ * @param now - the time to print in the comment, in ms since the epoch.
+ * @returns the frame, ending with its blank line.
+ */
+export const pingFrame = (now: number): string => `: heartbeat ${now}\nevent: ping\ndata:\n\n`;
 export const BACKLOG = 64;
 export const RING = 512;
 
@@ -93,7 +105,7 @@ export class Hub {
       if (decks !== "all" && this.interestCount(token) === 1) this.onInterest(token, true);
     }
     for (const token of sub.watch) if (this.interestCount(token) === 1) this.onInterest(token, true);
-    res.write(`retry: 2000\nid: ${encodeCursor(sub.cursor, this.epoch)}\nevent: hello\ndata: ${JSON.stringify({ cursor: sub.cursor })}\n\n`);
+    res.write(`retry: 2000\nid: ${encodeCursor(sub.cursor, this.epoch)}\nevent: hello\ndata: ${JSON.stringify({ cursor: sub.cursor, heartbeatMs: HEARTBEAT_MS })}\n\n`);
     return () => this.unsubscribe(sub);
   }
 
@@ -189,7 +201,7 @@ export class Hub {
   }
 
   private heartbeat(): void {
-    for (const sub of this.subscribers) sub.res.write(`: heartbeat ${Date.now()}\n\n`);
+    for (const sub of this.subscribers) sub.res.write(pingFrame(Date.now()));
   }
 
   /** Stop the heartbeat timer and end every stream. */
