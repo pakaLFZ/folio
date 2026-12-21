@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { relative } from "./posixpath.js";
-import { isToken, parseCursor } from "@folio/core";
+import { isToken, parseCursor, type Pack } from "@folio/core";
 import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
 import type { DeckStore } from "./deckstore.js";
 import type { FolioApp } from "./app.js";
@@ -43,9 +43,25 @@ function pageHtml(prefix: string, boot: Record<string, unknown>): string {
   const indexPath = join(WEB_DIST, "index.html");
   if (!existsSync(indexPath)) return `<!doctype html><p>The web app is not built. Run: pnpm build:web</p>`;
   const json = JSON.stringify({ ...boot, root: `${prefix}/` }).replace(/</g, "\\u003c");
+  const preloads = fontPreloads(prefix, boot.pack as Pack | null | undefined);
   return readFileSync(indexPath, "utf8")
-    .replace("<head>", `<head><base href="${prefix}/">`)
+    .replace("<head>", () => `<head><base href="${prefix}/">${preloads}`)
     .replace("</head>", () => `<script>window.__FOLIO__=${json}</script></head>`);
+}
+
+/**
+ * Preload links for a deck page's pack fonts, so they download beside the
+ * script rather than after it has run (spec/live/deck-open.md). Each address
+ * is the one `installPackFonts` gives its `@font-face`, so the browser reuses
+ * the preloaded file.
+ *
+ * @param prefix - the mount prefix.
+ * @param pack - the deck's pack, or none for a page without one.
+ * @returns the `<link>` tags, empty without a pack.
+ */
+export function fontPreloads(prefix: string, pack: Pack | null | undefined): string {
+  const attr = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return (pack?.fonts ?? []).map((f) => `<link rel="preload" as="font" crossorigin href="${attr(`${prefix}/packs/${pack!.name}/${f.file}`)}">`).join("");
 }
 
 /**
@@ -186,15 +202,13 @@ function readable(store: DeckStore): boolean {
 function apiRoutes(router: Router, app: FolioApp): void {
   router.on("GET", "/api/whoami", (_req, res) => sendJson(res, 200, { root: app.config.root, epoch: app.hub.epoch }));
   router.on("GET", "/api/streams", (_req, res) => sendJson(res, 200, app.hub.stats()));
-  router.on("GET", "/api/decks", (_req, res, _p, url) => {
+  router.on("GET", "/api/decks", async (_req, res, _p, url) => {
     const withArchived = url.searchParams.get("archived") === "1";
+    const cursor = app.hub.cursorOf([WORKSPACE_CHANNEL]);
     const stores = [...app.workspace.decks.values()].filter((store) => readable(store) && (withArchived || !store.deck.archived));
-    const decks = stores.map((store) => ({
-      ...deckRow(store, app.config.decksDir),
-      slides: app.freshManifest(store).length,
-      ...app.deckSummary(store),
-    }));
-    sendJson(res, 200, { decks, cursor: app.hub.cursorOf([WORKSPACE_CHANNEL]) });
+    const stats = await app.deckStats.statsOf(stores);
+    const decks = stores.map((store) => ({ ...deckRow(store, app.config.decksDir), ...stats.get(store.token)! }));
+    sendJson(res, 200, { decks, cursor });
   });
 }
 

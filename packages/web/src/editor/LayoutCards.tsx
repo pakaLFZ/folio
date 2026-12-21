@@ -35,17 +35,29 @@ function sampleProps(pack: Pack, layout: string): Record<string, unknown> {
   return l ? Object.fromEntries(textSlots(pack, l).map((t) => [t.name, t.name])) : {};
 }
 
-/** The width of an element, kept current as it resizes. */
+/** How far outside the panel's view a layout preview starts drawing, in px. */
+const PREVIEW_REACH = "300px";
+
+/**
+ * The width of an element, kept current as it resizes, and whether it has
+ * come near the view: a preview is drawn only then, so opening a deck does
+ * not draw every layout of every pack at once (spec/live/deck-open.md).
+ *
+ * @returns the ref to attach, the width (0 until measured) and `near`.
+ */
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
+  const [near, setNear] = useState(false);
   useEffect(() => {
     if (!ref.current) return;
     const ro = new ResizeObserver(([e]) => setWidth(e!.contentRect.width));
     ro.observe(ref.current);
-    return () => ro.disconnect();
+    const io = new IntersectionObserver(([e]) => e!.isIntersecting && (setNear(true), io.disconnect()), { rootMargin: PREVIEW_REACH });
+    io.observe(ref.current);
+    return () => (ro.disconnect(), io.disconnect());
   }, []);
-  return { ref, width };
+  return { ref, width, near };
 }
 
 /**
@@ -53,12 +65,12 @@ function useWidth<T extends HTMLElement>() {
  * holding its own name and each figure slot a dashed box.
  */
 export function LayoutPreview({ pack, layout, className }: { pack: Pack; layout: string; className?: string }) {
-  const { ref, width } = useWidth<HTMLSpanElement>();
+  const { ref, width, near } = useWidth<HTMLSpanElement>();
   const spec = useMemo(() => makeSlideSpec(layout, sampleProps(pack, layout)), [pack, layout]);
   const env = useMemo<SlideEnv>(() => ({ pack, slideId: `layout-${pack.name}-${layout}`, mode: "thumb", overflow: {}, limits: {}, selectedSlot: null, figure: (slot) => sampleFigure(slot) }), [pack, layout]);
   return (
     <span ref={ref} className={cn("relative block w-full overflow-hidden bg-white outline outline-1 outline-line transition-[outline-color] duration-[120ms]", className)} style={{ aspectRatio: `${pack.canvas.w} / ${pack.canvas.h}` }}>
-      {width > 0 ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}
+      {width > 0 && near ? <SlideView spec={spec} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} /> : null}
     </span>
   );
 }

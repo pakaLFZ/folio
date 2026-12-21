@@ -39,7 +39,10 @@ export function useSize<T extends HTMLElement>() {
  * the floating top row and sketch toolbar take (the page number floats and
  * takes none); a page is centred in what is left at fit, so at 100% it sits
  * clear of every floating button. The column scrolls natively in both x and
- * y at every zoom; `useZoom` zooms it and drags scroll it.
+ * y at every zoom; `useZoom` zooms it and drags scroll it. The column mounts
+ * only once the scene has a size: before that every slide fitted the window at
+ * a near-zero scale, so the open fetched every slide and every figure on them
+ * (spec/live/deck-open.md).
  *
  * @param props.insetLeft - room taken by the rail, in px.
  * @param props.insetRight - room taken by the panel, in px.
@@ -64,7 +67,7 @@ export function Scene({ store, state, pack, figure, insetLeft, insetRight, inset
   const room = { paddingLeft: insetLeft + PAD, paddingRight: insetRight + PAD, paddingTop: PAD + TOP_ROW, paddingBottom: insetBottom + PAD + BOTTOM_ROW };
   return (
     <main ref={ref} className="fixed inset-0 z-[0] flex overflow-hidden" style={room} data-pan-x={pan.x} data-pan-y={pan.y} onClick={(e) => e.target === e.currentTarget && store.set((s) => ({ ...s, selectedSlot: null }))} onDoubleClick={(e) => e.target === e.currentTarget && reset()}>
-      {state.manifest.length ? (
+      {!size.w || !size.h ? null : state.manifest.length ? (
         <ColumnScene store={store} state={state} pack={pack} figure={figure} scale={fit * zoom} zoom={zoom} cursor={cursor} overlay={overlay} containerRef={column} zoomAt={zoomAt} pad={{ top: room.paddingTop, bottom: room.paddingBottom, side: PAD }} numberRoom={PAD + (size.w - pack.canvas.w * PX_PER_PT * fit * zoom) / 2} />
       ) : (
         <p className="m-auto text-ink-faint">This deck has no slides yet. Agents add them with folio new.</p>

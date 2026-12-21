@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import type { AnswerValue, Questionnaire } from "@folio/core";
 import { call } from "../api";
+import { whenDeckDrawn } from "../editor/openGate";
 import { subscribe } from "../stream/client";
 
 /** Whether a stream message is about questionnaires. */
@@ -20,13 +21,14 @@ export function useQuestionList(token: string): Questionnaire[] | null {
   const [list, setList] = useState<Questionnaire[] | null>(null);
   useEffect(() => {
     const load = () => void call<{ questions: Questionnaire[] }>(`${token}/questions`).then((r) => setList(r.questions), () => {});
-    load();
-    return subscribe([token], (m) => {
+    const stop = whenDeckDrawn(load);
+    const off = subscribe([token], (m) => {
       if (m.type === "resync") return load();
       if (!isQuestionEvent(m.type)) return;
       const q = (m.data as { question: Questionnaire }).question;
       setList((prev) => (prev ? (prev.some((x) => x.id === q.id) ? prev.map((x) => (x.id === q.id ? q : x)) : [...prev, q]) : prev));
     });
+    return () => (stop(), off());
   }, [token]);
   return list;
 }

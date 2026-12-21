@@ -57,6 +57,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `vscode-open.md` | `folio open` and `serve --open`: VS Code's tunnel asked for through its CLI socket, stale sockets walked past |
 | | `session-opener.md` | From a plain ssh terminal, `folio opener` on the user's machine opens the page at once through the session; `folio connect` |
 | | `streams.md` | One event stream per browser, resume, events against readings |
+| | `deck-open.md` | Opening a deck fast: fonts preloaded, slides fetched only near the view, background loads after the first slide, file validators, the `/api/decks` counts cache, the desktop's offline copy deferred |
 | | `workers.md` | Agents writing slides in parallel through the CLI and the HTTP API |
 | | `mcp.md` | The MCP stdio server: CLI verbs as tools for coding agents, same core/server functions |
 | | `viewing.md` | Which deck, slide and selection the user has open now: `folio viewing`, `GET /api/viewing` |

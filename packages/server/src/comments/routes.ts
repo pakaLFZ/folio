@@ -15,19 +15,21 @@ import { markAllRead, publishRead, slidePages } from "./readall.js";
 import { listComments, listDrafts, markRead, readComment, readState, retireDraft, saveDraft, shotsDir, type Draft } from "./store.js";
 
 /**
- * The inbox rows of the whole workspace, drafts included.
+ * The inbox rows of the whole workspace, or of one deck, drafts included.
  *
+ * @param scope - a deck token to read only that deck's comments and drafts.
  * @returns rows for every draft of the user and every comment.
  */
-export function inboxRows(app: FolioApp, comments: CommentService): InboxRow[] {
-  const pages = new Map([...app.workspace.decks.values()].map((store) => [store.token, slidePages(store)]));
+export function inboxRows(app: FolioApp, comments: CommentService, scope: string | null = null): InboxRow[] {
+  const stores = [...app.workspace.decks.values()].filter((store) => !scope || store.token === scope);
+  const pages = new Map(stores.map((store) => [store.token, slidePages(store)]));
   const pageOf = (store: DeckStore, slide: string) => pages.get(store.token)!.get(slide) ?? null;
-  const all = [...app.workspace.decks.values()].flatMap((store) => {
+  const all = stores.flatMap((store) => {
     const order = store.slideIds();
     return listComments(store, true).map((comment) => ({ comment, deckTitle: store.deck.title, order, page: pageOf(store, comment.slide), orphaned: comment.status === "resolved" ? null : comments.orphanReason(store, comment) }));
   });
   const rows = inboxIndex(all, readState(app.config.root, comments.user), comments.user);
-  const drafts = [...app.workspace.decks.values()].flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
+  const drafts = stores.flatMap((store) => listDrafts(store, comments.user).map((d): InboxRow => ({
     id: d.id, deck: store.token, deckTitle: store.deck.title, slide: d.slide, page: pageOf(store, d.slide), slots: [], roles: [], status: "draft", view: "drafts", turn: "user",
     lastMessage: d.text, lastAuthor: comments.user, authors: [comments.user], assignee: null, rank: 0, updatedAt: d.updatedAt, createdAt: d.updatedAt, unread: 0, following: true, followers: [comments.user], orphaned: null, text: d.text.toLowerCase(),
   })));
@@ -163,7 +165,7 @@ function inboxRoutes(router: Router, app: FolioApp, comments: CommentService): v
   router.on("GET", "/api/inbox", (_req, res, _p, url) => {
     const q: InboxQuery = Object.fromEntries([...url.searchParams].map(([k, v]) => [k, /Days$/.test(k) ? Number(v) : v]));
     const scope = url.searchParams.get("scope");
-    const rows = inboxRows(app, comments).filter((r) => !scope || r.deck === scope);
+    const rows = inboxRows(app, comments, scope).filter((r) => !scope || r.deck === scope);
     const unread = rows.reduce((n, r) => n + (r.view !== "done" && r.following ? r.unread : 0), 0);
     sendJson(res, 200, { rows: filterInbox(rows, q), counts: inboxCounts(rows), unread });
   });

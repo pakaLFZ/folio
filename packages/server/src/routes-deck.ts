@@ -224,9 +224,9 @@ export function listFigures(dir: string): string[] {
 
 /** Warnings: the list, live measurements from the browser, acknowledgements. */
 function warningRoutes(router: Router, app: FolioApp): void {
-  router.on("GET", "/:deck/warnings", (_req, res, p) => {
+  router.on("GET", "/:deck/warnings", async (_req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
-    if (store) sendJson(res, 200, { warnings: app.warnings.deckWarnings(store) });
+    if (store) sendJson(res, 200, { warnings: await app.warnings.deckWarningsAsync(store) });
   });
   router.on("POST", "/:deck/measure", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);

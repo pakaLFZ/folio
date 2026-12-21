@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { call } from "../api";
+import { whenDeckDrawn } from "../editor/openGate";
 import { Section } from "../editor/SlideTab";
 import { Button } from "../ui/button";
 
@@ -35,9 +36,9 @@ export function useQueue(every = 2000): QueueSnapshot | null {
   const [snap, setSnap] = useState<QueueSnapshot | null>(null);
   useEffect(() => {
     const load = () => void call<QueueSnapshot>("api/queue").then(setSnap, () => {});
-    load();
-    const t = setInterval(load, every);
-    return () => clearInterval(t);
+    let t: ReturnType<typeof setInterval> | undefined;
+    const stop = whenDeckDrawn(() => (load(), (t = setInterval(load, every))));
+    return () => (stop(), clearInterval(t));
   }, [every]);
   return snap;
 }

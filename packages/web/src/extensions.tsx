@@ -13,6 +13,7 @@ import { boot } from "./boot";
 import { useWarnings } from "./warnings/useWarnings";
 import { useEffect, useState } from "react";
 import { call } from "./api";
+import { whenDeckDrawn } from "./editor/openGate";
 import { CommentsTab } from "./comments/CommentsTab";
 import { ReviewsTab } from "./comments/ReviewsTab";
 import { useFollowNotifications } from "./inbox/notify";
@@ -114,8 +115,9 @@ function useUnread(): number {
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     const load = () => void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
-    load();
-    return subscribe(["*"], (m) => (m.type === "comment" || m.type === "read" ? load() : undefined));
+    const stop = whenDeckDrawn(load);
+    const off = subscribe(["*"], (m) => (m.type === "comment" || m.type === "read" ? load() : undefined));
+    return () => (stop(), off());
   }, []);
   return unread;
 }

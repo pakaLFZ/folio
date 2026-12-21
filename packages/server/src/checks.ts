@@ -6,6 +6,7 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { setImmediate as yieldTurn } from "node:timers/promises";
 import {
   applyAcks, diffWarnings, hasNumbers, makeWarning, readTableFile, renderWarnings, slideContentWarnings, slideLayout, slideVocabWarnings, slideOverflowWarnings, slideRoot, tableDataSchema,
   type FolioAck, type FolioWarning, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec,
@@ -152,6 +153,22 @@ export class WarningService {
    */
   deckWarnings(store: DeckStore): FolioWarning[] {
     return store.slideIds().flatMap((id) => this.slideWarnings(store, id, null));
+  }
+
+  /**
+   * The same as `deckWarnings`, one slide per event-loop turn, so a deck page's
+   * fonts, slides and figures are served while a long deck's warnings run.
+   *
+   * @param store - the deck.
+   * @returns all warnings, in slide order.
+   */
+  async deckWarningsAsync(store: DeckStore): Promise<FolioWarning[]> {
+    const out: FolioWarning[] = [];
+    for (const id of store.slideIds()) {
+      await yieldTurn();
+      out.push(...this.slideWarnings(store, id, null));
+    }
+    return out;
   }
 
   private overflowOf(store: DeckStore, id: string, spec: SlideSpec, slots: MeasuredSlot[], at: string): FolioWarning[] {

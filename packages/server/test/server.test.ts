@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordsDeckWrite } from "../src/server.js";
+import { fontPreloads, recordsDeckWrite } from "../src/server.js";
 
 describe("recordsDeckWrite", () => {
   const deck = "/abcdefgh";
@@ -29,5 +29,13 @@ describe("recordsDeckWrite", () => {
     expect(recordsDeckWrite("POST", "user", `${deck}/export-pdf-notes`)).toBe(false);
     expect(recordsDeckWrite("POST", "user", `${deck}/export-pptx`)).toBe(false);
     expect(recordsDeckWrite("POST", "user", `${deck}/export-folio`)).toBe(false);
+  });
+});
+
+describe("fontPreloads", () => {
+  it("names each pack font at the address installPackFonts gives it, and nothing without a pack", () => {
+    const pack = { name: "talk", fonts: [{ family: "A", file: "fonts/a.ttf", weight: 400, style: "normal" }, { family: "B", file: 'fonts/b"&.ttf', weight: 700, style: "normal" }] } as never;
+    expect(fontPreloads("/p", pack)).toBe('<link rel="preload" as="font" crossorigin href="/p/packs/talk/fonts/a.ttf"><link rel="preload" as="font" crossorigin href="/p/packs/talk/fonts/b&quot;&amp;.ttf">');
+    expect(fontPreloads("", null)).toBe("");
   });
 });

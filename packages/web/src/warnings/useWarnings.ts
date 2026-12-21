@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FolioWarning } from "@folio/core";
 import { call } from "../api";
+import { whenDeckDrawn } from "../editor/openGate";
 import { useDeck, type DeckStore } from "../editor/deckState";
 import { subscribe } from "../stream/client";
 
@@ -39,13 +40,14 @@ export function useWarnings(store: DeckStore): WarningsModel {
   const posted = useRef<Record<string, string>>({});
   const token = state.token;
   useEffect(() => {
-    void call<{ warnings: FolioWarning[] }>(`${token}/warnings`).then((r) => setBySlide(group(r.warnings)));
-    return subscribe([token], (m) => {
+    const stop = whenDeckDrawn(() => void call<{ warnings: FolioWarning[] }>(`${token}/warnings`).then((r) => setBySlide(group(r.warnings))));
+    const off = subscribe([token], (m) => {
       if (m.type === "warnings") {
         const d = m.data as { slide: string; warnings: FolioWarning[] };
         setBySlide((prev) => ({ ...prev, [d.slide]: d.warnings }));
       }
     });
+    return () => (stop(), off());
   }, [token]);
   useEffect(() => {
     const timer = setTimeout(() => {

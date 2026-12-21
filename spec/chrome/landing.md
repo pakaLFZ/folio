@@ -94,7 +94,9 @@
     and built-in packs (the same refusal `folio init-deck` gives).
 - `GET /api/deck-templates` returns `{ templates, default }` for the popover.
   `GET /api/decks` still carries each deck's slide count, open comments and
-  warnings for agents and scripts; the page no longer shows them.
+  warnings for agents and scripts; the page no longer shows them. The
+  counts are cached per deck and recomputed only for a deck that changed
+  (`spec/live/deck-open.md`).
 - **Live list**: the page updates itself, with no reload and no polling,
   when a deck appears (made by `folio init-deck`, the New deck button in any
   tab, or a folder an agent writes into `decks/`), disappears (its
