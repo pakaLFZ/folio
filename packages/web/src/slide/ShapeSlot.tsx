@@ -75,7 +75,7 @@ function ShapeText({ name, shape, w, h, ink }: { name: string; shape: ResolvedSh
   useLayoutEffect(() => {
     if (!textRef.current || !boxRef.current) return;
     textRef.current.innerHTML = markupToHtml(shape.text ?? "", env.pack.colors, ink, env.mode);
-    env.onSlotMeasured?.(measureText(name, textRef.current, boxRef.current, linePitch(style), true));
+    if (env.onSlotMeasured) env.onSlotMeasured(measureText(name, textRef.current, boxRef.current, linePitch(style), true));
   });
   const css = textStyle({ name, slot: {} as RefinedSlot, style, lineLimit: 0 }, fontFamilyOf(env.pack, style), ink, env.pack.colors);
   return (

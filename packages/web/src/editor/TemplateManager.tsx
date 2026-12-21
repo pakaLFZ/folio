@@ -10,6 +10,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { Pack } from "@folio/core";
 import { api } from "../api";
 import { installPackFonts } from "../slide/fonts";
+import { whenDeckDrawn } from "./openGate";
 import { cn } from "../ui/cn";
 import type { DeckState, DeckStore } from "./deckState";
 import { LayoutCards, LayoutGallery, LayoutPreview } from "./LayoutCards";
@@ -47,9 +48,10 @@ function useGroups(pack: Pack): Pack[] {
   const [listed, setListed] = useState<Pack[] | null>(null);
   useEffect(() => {
     let live = true;
-    api.packs().then((r) => live && setListed(r.packs), () => live && setListed(null));
+    const stop = whenDeckDrawn(() => api.packs().then((r) => live && setListed(r.packs), () => live && setListed(null)));
     return () => {
       live = false;
+      stop();
     };
   }, [pack]);
   const all = useMemo(() => {

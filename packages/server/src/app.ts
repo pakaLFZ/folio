@@ -3,11 +3,12 @@
  * watchers, and the publishing of every change as a stream event.
  */
 import { watchTree, type TreeWatcher } from "./treewatch.js";
-import { summarize } from "@folio/core";
+import { summarize, type FolioWarning } from "@folio/core";
 import { join } from "node:path";
 import { relative } from "./posixpath.js";
 import type { WorkspaceConfig } from "./config.js";
 import { DeckStore } from "./deckstore.js";
+import { DeckStatsCache } from "./deckstats.js";
 import { WORKSPACE_CHANNEL, watchDeckFolders } from "./deckwatch.js";
 import { moveDeckIntoFolder } from "./folders.js";
 import { WarningService } from "./checks.js";
@@ -30,6 +31,11 @@ export class FolioApp {
   readonly manifests = new Map<string, DeckManifest>();
   /** What each open editor tab shows, in memory only. */
   readonly viewing = new ViewingRegistry();
+  /** Each deck's counts for `GET /api/decks`, forgotten when the deck changes. */
+  readonly deckStats = new DeckStatsCache(async (store) => {
+    const warnings = await this.warnings.deckWarningsAsync(store);
+    return { slides: this.freshManifest(store).length, ...this.deckSummary(store, warnings) };
+  });
   private readonly watchers: LazyWatchers;
   private packWatcher: TreeWatcher | null = null;
   private deckWatcher: TreeWatcher | null = null;
@@ -72,6 +78,7 @@ export class FolioApp {
    * @param data - the payload.
    */
   emit(token: string, type: string, data: unknown): void {
+    this.deckStats.invalidate(token);
     this.hub.publish(token, type, data);
     for (const l of this.listeners) l(token, type, data);
   }
@@ -221,6 +228,7 @@ export class FolioApp {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         this.workspace.reloadPacks();
+        this.deckStats.invalidateAll();
         for (const store of this.workspace.decks.values()) {
           const pack = this.workspace.packOf(store);
           if (pack && changed.has(relative(this.config.templatesDir, pack.dir))) this.emit(store.token, "pack", { pack: pack.pack.name, version: pack.pack.version });
@@ -238,11 +246,17 @@ export class FolioApp {
    */
   watchDecks(): void {
     this.deckWatcher = watchDeckFolders(this.workspace, this.hub, (store) => this.remounted(store));
+    this.deckWatcher.on("all", (_event, path) => this.deckStats.invalidatePath(path, this.workspace.decks.values()));
   }
 
-  /** Counters shown on the landing page; services replace this function. */
-  deckSummary: (store: DeckStore) => { openComments: number; warnings: { error: number; warning: number; note: number } } = (store) => {
-    const s = summarize(this.warnings.deckWarnings(store));
+  /**
+   * The counts `GET /api/decks` carries; services replace this function.
+   *
+   * @param store - the deck.
+   * @param warnings - the deck's warnings when already computed (`deckWarningsAsync`), else they are computed here.
+   */
+  deckSummary: (store: DeckStore, warnings?: FolioWarning[]) => { openComments: number; warnings: { error: number; warning: number; note: number } } = (store, warnings) => {
+    const s = summarize(warnings ?? this.warnings.deckWarnings(store));
     return { openComments: 0, warnings: { error: s.error, warning: s.warning, note: s.note } };
   };
 

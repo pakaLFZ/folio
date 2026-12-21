@@ -47,6 +47,22 @@ function useWindow(list: RefObject<HTMLDivElement | null>, count: number) {
 }
 
 /**
+ * Whether two frames have been painted since the rail mounted: thumbnails are
+ * drawn only then, so a deck's first paint carries its current slide alone and
+ * the rail fills in right after (spec/live/deck-open.md).
+ *
+ * @returns false until the first slide has had its paint.
+ */
+function useAfterFirstPaint(): boolean {
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setPainted(true))));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return painted;
+}
+
+/**
  * Keep the current slide's thumbnail in view: whenever `current` changes (the
  * page column scrolled, a key, a click), scroll the list the least that shows
  * the whole thumbnail; a thumbnail already in view leaves the list still.
@@ -129,6 +145,7 @@ export function Rail({ store, state, pack, figure, warned, asked, open, thumbWid
   const list = useRef<HTMLDivElement>(null);
   const drop = useRailDrop(store, state, list);
   const view = useWindow(list, state.manifest.length);
+  const painted = useAfterFirstPaint();
   useFollowCurrent(list, state.manifest.findIndex((m) => m.id === state.current), open);
   const selected = new Set(selectedIds(state));
   const { drag, slots } = drop;
@@ -142,7 +159,7 @@ export function Rail({ store, state, pack, figure, warned, asked, open, thumbWid
       lifted: !!drag && !drag.settling && drag.ids.includes(id),
       settling: drop.settling,
       shift: (slot - index) * pitch,
-      drawn: nearGap && nearSpan(slot, view.first, view.last, REACH),
+      drawn: painted && nearGap && nearSpan(slot, view.first, view.last, REACH),
       onDragStart: drop.start,
       onDragEnd: drop.end,
     };

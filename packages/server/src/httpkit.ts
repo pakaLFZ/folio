@@ -109,9 +109,35 @@ export function originAllowed(req: IncomingMessage): boolean {
 }
 
 /**
- * Serve a file from inside a folder.
+ * A file's validator: its size and modification time, which change whenever
+ * the file is rewritten (spec/live/deck-open.md, "HTTP caching").
  *
- * @param res - the response.
+ * @param size - the file's size in bytes.
+ * @param mtimeMs - its modification time.
+ * @returns a weak ETag.
+ */
+export function fileEtag(size: number, mtimeMs: number): string {
+  return `W/"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
+}
+
+/**
+ * Whether a request's `If-None-Match` names this validator (weak comparison).
+ *
+ * @param header - the request's `If-None-Match` header, if any.
+ * @param etag - the file's current validator.
+ * @returns true when the browser's copy is current.
+ */
+export function etagMatches(header: string | string[] | undefined, etag: string): boolean {
+  const bare = (tag: string) => tag.trim().replace(/^W\//, "");
+  const listed = (Array.isArray(header) ? header.join(",") : (header ?? "")).split(",").map(bare);
+  return listed.includes("*") || listed.includes(bare(etag));
+}
+
+/**
+ * Serve a file from inside a folder, with a validator: a request whose
+ * `If-None-Match` matches gets `304 Not Modified` and no body.
+ *
+ * @param res - the response; its `req` supplies `If-None-Match`.
  * @param root - the folder the file must stay inside.
  * @param rel - the requested relative path.
  * @param immutable - send a one-year immutable cache header (content-hashed URLs).
@@ -121,11 +147,20 @@ export function sendFile(res: ServerResponse, root: string, rel: string, immutab
   const base = resolve(root);
   const full = resolve(base, normalize(rel).replace(/^([/\\])+/, ""));
   if (full !== base && !full.startsWith(base + sep)) return false;
-  if (!existsSync(full) || !statSync(full).isFile()) return false;
+  const stat = existsSync(full) ? statSync(full) : null;
+  if (!stat?.isFile()) return false;
+  const etag = fileEtag(stat.size, stat.mtimeMs);
+  const cache = immutable ? "public, max-age=31536000, immutable" : "no-cache";
+  if (etagMatches(res.req?.headers["if-none-match"], etag)) {
+    res.writeHead(304, { etag, "cache-control": cache });
+    res.end();
+    return true;
+  }
   res.writeHead(200, {
     "content-type": TYPES[extname(full).toLowerCase()] ?? "application/octet-stream",
-    "content-length": String(statSync(full).size),
-    "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
+    "content-length": String(stat.size),
+    "cache-control": cache,
+    etag,
   });
   // pipeline, not pipe: a response closed early also closes the file, which on Windows otherwise
   // stays open and blocks moving its folder (a resolved comment's attachments).

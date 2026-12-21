@@ -7,6 +7,7 @@ import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
 import { installPackFonts } from "../slide/fonts";
+import { openingDeck } from "./openGate";
 import { Notice } from "../ui/notice";
 import { TopRow, useRailOpen } from "./chrome";
 import { TextBar } from "./TextTools";
@@ -136,7 +137,9 @@ export function DeckEditor({ useExtensions }: { useExtensions: UseExtensions }) 
 
 /**
  * Keep the deck live: fonts, the event stream, the connection state, the
- * current slide loaded and named in the URL, and the keyboard.
+ * current slide loaded and named in the URL, and the keyboard. Once the
+ * fonts are in and the current slide is drawn, the loads that wait for a
+ * drawn deck start (`openGate.ts`).
  *
  * @returns true once the pack fonts have loaded and slides may be measured.
  */
@@ -144,7 +147,10 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   const state = useDeck(store);
   const [fontsReady, setFontsReady] = useState(false);
   const [since] = useState(() => boot.cursor);
+  const [drawn] = useState(openingDeck);
+  const shown = fontsReady && (!state.current || !!state.slides[state.current]);
   useEffect(() => void (pack && installPackFonts(pack).then(() => setFontsReady(true))), [pack]);
+  useEffect(() => void (shown && drawn()), [shown, drawn]);
   useEffect(() => subscribe([state.token], (m) => store.apply(m), since), [store, state.token, since]);
   useEffect(() => {
     const off = onStatus((connected) => store.set((s) => ({ ...s, connected })));

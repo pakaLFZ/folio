@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Box, FolioComment, Mark } from "@folio/core";
 import { call } from "../api";
+import { whenDeckDrawn } from "../editor/openGate";
 import { at } from "../boot";
 import { useDeck, type DeckStore } from "../editor/deckState";
 import { subscribe } from "../stream/client";
@@ -117,8 +118,9 @@ function useUnread(token: string): [Record<string, number>, (cid: string) => voi
         (r) => setUnread(Object.fromEntries(r.rows.filter((x) => x.unread > 0).map((x) => [x.id, x.unread]))),
         () => {},
       );
-    load();
-    return subscribe([token], (m) => (m.type === "comment" || m.type === "read" || m.type === "resync" ? load() : undefined));
+    const stop = whenDeckDrawn(load);
+    const off = subscribe([token], (m) => (m.type === "comment" || m.type === "read" || m.type === "resync" ? load() : undefined));
+    return () => (stop(), off());
   }, [token]);
   const clear = useCallback((cid: string) => setUnread((u) => (u[cid] ? { ...u, [cid]: 0 } : u)), []);
   return [unread, clear];
@@ -133,13 +135,14 @@ function useCommentList(token: string) {
   const [comments, setComments] = useState<CommentView[]>([]);
   useEffect(() => {
     const load = () => void call<{ comments: CommentView[] }>(`${token}/comments?archived=1`).then((r) => setComments(r.comments));
-    load();
-    return subscribe([token], (m) => {
+    const stop = whenDeckDrawn(load);
+    const off = subscribe([token], (m) => {
       if (m.type === "resync") load();
       if (m.type !== "comment") return;
       const c = (m.data as { comment: CommentView }).comment;
       setComments((prev) => (prev.some((x) => x.id === c.id) ? prev.map((x) => (x.id === c.id ? c : x)) : [...prev, c]));
     });
+    return () => (stop(), off());
   }, [token]);
   return [comments, setComments] as const;
 }

@@ -41,8 +41,8 @@ export function attachServices(app: FolioApp, run: boolean): Services {
   comments.shots = shots;
   if (run) hooks.start();
   if (run) questions.adoptAll();
-  app.deckSummary = (store) => {
-    const warnings = app.warnings.deckWarnings(store).filter((w) => w.state !== "absent" && !w.ack);
+  app.deckSummary = (store, computed) => {
+    const warnings = (computed ?? app.warnings.deckWarnings(store)).filter((w) => w.state !== "absent" && !w.ack);
     const count = (s: string) => warnings.filter((w) => w.severity === s).length;
     return { openComments: listComments(store).length, warnings: { error: count("error"), warning: count("warning"), note: count("note") } };
   };
