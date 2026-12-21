@@ -12,7 +12,7 @@ CORES=$(node -p "require('os').availableParallelism()")
 JOBS=${FOLIO_E2E_JOBS:-$(( CORES / 2 < 6 ? (CORES / 2 > 0 ? CORES / 2 : 1) : 6 ))}
 LOGS=$REPO/scratch/e2e/logs-$(date +%Y%m%d-%H%M%S)-$$
 mkdir -p "$LOGS"
-CHECKS=(undo hooks-queue hooks-any-slot workers export-pdf pptx-export comments board board-polish inbox zoom pane-resize rail-select comment-search flood chat resume multitab vitest theme slide-actions placeholders comment-toolbar editing chrome-toggles pdf-lines rail-spacing overflow-typing template-manager tables table-edit questions overrides plot-trace table-trace pack-tools shot freeform slide-cli write-refusals render-errors shapes shape-editor viewing textbox watch blocks block-editor drafts elements smooth-nav deck-export vocab new-deck print-tall rich-text literal-labels latex lists slot-boxes live-refresh region-click fits present held-port brand page-numbers folders)
+CHECKS=(undo hooks-queue hooks-any-slot workers export-pdf pptx-export comments board board-polish inbox zoom pane-resize rail-select comment-search flood chat resume multitab vitest theme slide-actions placeholders comment-toolbar editing chrome-toggles pdf-lines rail-spacing overflow-typing template-manager tables table-edit questions overrides plot-trace table-trace pack-tools shot freeform slide-cli write-refusals render-errors shapes shape-editor viewing textbox watch blocks block-editor drafts elements smooth-nav deck-export vocab new-deck print-tall rich-text literal-labels latex lists slot-boxes live-refresh region-click fits present held-port brand page-numbers folders deck-list-live)
 [ $# -gt 0 ] && CHECKS=("$@")
 
 # Seconds since a `now` stamp (awk, which every platform has; Git Bash has no bc). macOS date has no %N.

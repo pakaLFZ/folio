@@ -11,6 +11,12 @@
   in the open editor within about a second, without a reload and without the
   view jumping (current slide, zoom, scroll, selection and the text being
   typed stay).
+- "check why folio deck alf folder dont see the new deck created today?",
+  then "the app need to show all existing deck in real time" *(user,
+  2026-12-21)*. The deck `decks/alf/co2-arrangement` was made on the
+  cluster at 14:33; the server announced it, but the desktop window behind
+  an `ssh -L` forward showed it only after a restart: its stream had
+  stalled with no error, and nothing in the browser noticed.
 
 ## Behaviour
 
@@ -29,6 +35,22 @@
   server's epoch. A reconnect resumes from `Last-Event-ID` out of a 512-event
   ring per deck; a gap or a restarted server gives `resync`. Heartbeat every
   15 s.
+- **A stalled stream is noticed** *(2026-12-21)*. A browser cannot see SSE
+  comment lines, so each heartbeat is a comment (`: heartbeat <ms>`) and a
+  named `ping` event with an empty `data:` field in the same frame; it has
+  no `id`, so the cursor does not move. Readers that parse raw frames (the
+  CLI's `watch` and `ask`, `folio_client`) look for `data: ` with a space
+  and skip it. The `hello` greeting names the interval
+  (`{ cursor, heartbeatMs }`). The browser's stream (`StreamCore`) arms a
+  watchdog only when `hello` names an interval: if nothing (a message, a
+  `ping`, a `hello`) arrives for twice the interval (30 s), it reports the
+  stream down, closes the EventSource and opens a new one with its cursor,
+  so the server replays what was missed or sends `resync`, and every
+  listener of the connection status reads again. An EventSource the
+  browser has given up on (`readyState` CLOSED, e.g. a proxy answered with
+  an error) is reopened by the same path after 2 s, doubling to 30 s, and
+  back to 2 s once a connection opens. A server that does not name an
+  interval is never timed out.
 - The first connection resumes too. A deck page's bootstrap carries the
   stream cursor taken before its slides were read (`cursor`), and the stream
   starts from it, so a slide written between the page load and the stream's
@@ -93,6 +115,10 @@
 - One EventSource per tab first: browsers allow 6 HTTP/1.1 connections per
   origin and an SSH forward cannot carry HTTP/2, so the seventh tab hangs.
 - Polling for edits.
+- Trusting an open stream that has gone silent: a half-dead forward, a
+  replaced port forward or a laptop waking from sleep kept the EventSource
+  open with nothing arriving, and the deck list stayed stale until a
+  restart (found 2026-12-21).
 - A figure address that does not change when the file does: the browser kept
   the old picture until a reload (found 2026-10-14). A per-tab change counter
   in the address was worse, since `?v=1` of the next session met the
@@ -117,7 +143,12 @@ content versions), `manifest.ts`, `routes-deck.ts` (versioned files),
 in about 40 ms), `e2e/resume.mjs` (forward cut for 5 s while a worker edits;
 the edit arrives, no reload), `e2e/flood.mjs` (1000 readings on one deck;
 another deck's edits arrive in 4 to 10 ms), unit tests for `coalesce`,
-`replayFrom` and cursors. `e2e/live-refresh.mjs` (a `folio patch` of the slide in view shows
+`replayFrom` and cursors; `packages/web/test/streamWatchdog.test.ts` (a
+silent stream is reopened with its cursor after twice the heartbeat, a
+`ping` keeps it, no watchdog without `heartbeatMs`, a closed EventSource is
+reopened with back-off); `packages/server/test/hubping.test.ts` (`hello`
+names the interval; the heartbeat frame is a comment and an id-less `ping`
+without a `data: ` line). `e2e/live-refresh.mjs` (a `folio patch` of the slide in view shows
 within 1.5 s; a figure overwritten in place with another picture shows within
 1.5 s; the current slide and the scroll are unchanged after both);
 `packages/server/test/settle.test.ts` (whole-file checks, the unlink-then-add

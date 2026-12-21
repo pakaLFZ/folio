@@ -15,6 +15,13 @@
   hover, add a archive button here, which then makes it invisible" *(user,
   2026-10-13)*.
 - "make the deck home page auto update to show new deck" *(user, 2026-10-13)*.
+- "I think its a bug, we need a refresh button in the folders and there
+  needs to be background fetches. also, folder items need to cache to avoid
+  loading time." "the app need to show all existing deck in real time"
+  *(user, 2026-12-21)*. Chosen with the user the same day: a stream
+  watchdog (`spec/live/streams.md`), a read every 30 s while the page is
+  shown and on coming back to it, a per-server cache shown at once, and a
+  refresh button in the folder header.
 - A pack change on 2026-12-13 re-pinned 37 decks and every one showed as edited that day: "change the rule so that what gets monitored is only the content rather than the template" *(user, 2026-12-14)*.
 
 ## Behaviour
@@ -95,8 +102,7 @@
 - `GET /api/deck-templates` returns `{ templates, default }` for the popover.
   `GET /api/decks` still carries each deck's slide count, open comments and
   warnings for agents and scripts; the page no longer shows them.
-- **Live list**: the page updates itself, with no reload and no polling,
-  when a deck appears (made by `folio init-deck`, the New deck button in any
+- **Live list**: the page updates itself, with no reload, when a deck appears (made by `folio init-deck`, the New deck button in any
   tab, or a folder an agent writes into `decks/`), disappears (its
   `deck.json` gone), is archived or unarchived, is retitled, or is edited
   (its place in the Edited order moves). The search text, the sort, the
@@ -113,10 +119,34 @@
     (`token`, `title`, `template`, `dir`, `archived`, `editedAt`), and
     `deck.removed` carries `token` and `dir`. The inbox's every-deck stream
     receives them too and ignores them.
-  - The page reads `GET /api/decks?archived=1` once, then applies each event
-    to its list: added or changed replaces the deck's row or adds it, removed
-    takes it out. Every (re)connection of the stream, and a `resync`, reads
-    the list again, so nothing made while the stream was down is missed.
+  - The page reads `GET /api/decks?archived=1` and `GET /api/folders`
+    together (one read), then applies each event to its list: added or
+    changed replaces the deck's row or adds it, removed takes it out. Every
+    (re)connection of the stream, and a `resync`, reads the list again, so
+    nothing made while the stream was down is missed.
+  - **Background read** *(2026-12-21)*: the list is also read every 30 s
+    while the page is visible, and at once when the window comes back
+    (`visibilitychange` to visible, `focus`, `pageshow`, `online`). Only one
+    read is in flight at a time: a timer tick or a return to the window
+    while a read is running is dropped (`GET /api/decks` can take seconds
+    on a large workspace). An event that arrives while a read is in flight
+    is applied at once and applied again on top of the read's answer, so an
+    answer taken before the event never undoes it. An answer that lands
+    after the page has left is ignored.
+  - **Cache** *(2026-12-21)*: the last list and folder names are kept in
+    `localStorage` under `folio-landing-decks:<origin><root>`, one entry per
+    server, rewritten whenever the list changes. On load the cached list is
+    shown at once (no "Reading the workspace") and replaced by the first
+    read. Storage is read and written inside try/catch; a blocked, full or
+    malformed store is the same as no cache.
+  - **Refresh** *(2026-12-21)*: the folder header (the address bar above
+    the list, so at the top level and inside every folder) ends with a
+    quiet ghost icon button (lucide `RefreshCw`, 14 px icon in a 28 px
+    target, muted ink, ink on hover, tooltip "Refresh", accessible name
+    "Refresh the deck list"). One click reads the whole list once; while
+    that read runs the icon turns (`animate-spin`, still under
+    `prefers-reduced-motion`) and the button is `aria-busy`. A click while
+    a background read runs waits for it and then reads once more.
 
 ## Never
 
@@ -126,13 +156,20 @@
 - Overwriting or reusing an existing deck folder from the New deck form.
 - Deleting a deck, from the page or the CLI; archive is the only way out of
   the list.
-- Polling `/api/decks` for changes, or a second event channel beside the
-  stream the editor and the inbox already use.
+- A second event channel beside the stream the editor and the inbox
+  already use. (Polling `/api/decks` was also refused until 2026-12-21; the
+  user then asked for background reads, since the stream alone left the
+  list stale when it stalled.)
+- Requests that stack: a timer, a focus or a click never starts a second
+  read while one is in flight.
 
 ## Where it lives
 
 `packages/web/src/landing/Landing.tsx`, `packages/web/src/landing/DeckRows.tsx`,
 `packages/web/src/landing/liveDecks.ts`, `packages/web/src/landing/deckEvents.ts`,
+`packages/web/src/landing/deckSync.ts` (one read at a time, events over
+reads), `packages/web/src/landing/syncTriggers.ts` (the 30 s timer and the
+window events), `packages/web/src/landing/deckCache.ts`,
 `packages/server/src/deckwatch.ts` (the `decks/` watcher and the workspace
 channel), `packages/server/src/workspace.ts` (`unmount`),
 `packages/web/src/landing/NewDeck.tsx`,
@@ -168,3 +205,13 @@ channel), `packages/server/src/workspace.ts` (`unmount`),
   as `deck.changed`, moving the folder away unmounts it (`deck.removed`);
   hidden folders and other files announce nothing.
 - `packages/web/test/deckEvents.test.ts`: how each event changes the list.
+- `e2e/deck-list-live.mjs`: with the page's EventSource replaced by one
+  that never delivers, a deck made by `folio init-deck` is absent until one
+  click on Refresh (the button `aria-busy` while its read runs), another
+  shows when the window regains focus, and a reload with the read held back
+  3 s shows the cached list at once.
+- `packages/web/test/deckSync.test.ts`: one read in flight, a click queued
+  behind a background read, events applied over an older answer, a late
+  answer ignored after stop; the timer reads only while visible and the
+  window events read at once; the cache round trip, its per-server key and
+  a throwing or malformed store.

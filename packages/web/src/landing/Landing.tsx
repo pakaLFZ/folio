@@ -8,15 +8,18 @@
  * typed; the sort, by last edit (newest first) or by name, is remembered per
  * browser. Archiving a deck hides it; the Archived toggle lists the archived
  * decks, each with Unarchive. The list follows the workspace live
- * (`liveDecks.ts`), keeping the search, the sort and the scroll. Also the page
+ * (`liveDecks.ts`), keeping the search, the sort and the scroll; the address
+ * bar's Refresh reads it again at once. Also the page
  * a forgotten deck address falls back to.
  */
-import { ArrowUp, ChevronRight, Inbox } from "lucide-react";
+import { ArrowUp, ChevronRight, Inbox, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api";
 import { at } from "../boot";
 import { Button } from "../ui/button";
+import { cn } from "../ui/cn";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
+import { Tip } from "../ui/tooltip";
 import { ColumnHeads, DeckItem, DeckToolbar, FolderItem, type DeckRow, type SortKey } from "./DeckRows";
 import { useLiveDecks } from "./liveDecks";
 import { NewDeck } from "./NewDeck";
@@ -73,8 +76,23 @@ function useOpenFolder(): [string | null, (name: string | null) => void] {
   return [open, go];
 }
 
-/** Up and the breadcrumb: the top level, then the open folder. */
-function AddressBar({ folder, onGo }: { folder: string | null; onGo: (name: string | null) => void }) {
+/**
+ * The folder header's Refresh: reads the whole list once; the icon turns while that read runs.
+ *
+ * @param props.busy - whether the click's read is waiting or running.
+ */
+function RefreshButton({ busy, onRefresh }: { busy: boolean; onRefresh: () => void }) {
+  return (
+    <Tip label="Refresh">
+      <Button variant="ghost" size="iconSm" aria-label="Refresh the deck list" aria-busy={busy} onClick={onRefresh} className="shrink-0 text-ink-muted hover:text-ink [&_svg]:size-3.5">
+        <RefreshCw aria-hidden className={cn(busy && "animate-spin motion-reduce:animate-none")} />
+      </Button>
+    </Tip>
+  );
+}
+
+/** Up, the breadcrumb (the top level, then the open folder) and Refresh. */
+function AddressBar({ folder, onGo, refresh }: { folder: string | null; onGo: (name: string | null) => void; refresh: { busy: boolean; onRefresh: () => void } }) {
   return (
     <nav aria-label="Location" className="mb-3 flex items-center gap-1.5">
       <Button variant="ghost" size="iconSm" aria-label="Up" disabled={folder === null} onClick={() => onGo(null)} className="shrink-0 text-ink-muted hover:text-ink"><ArrowUp /></Button>
@@ -82,13 +100,14 @@ function AddressBar({ folder, onGo }: { folder: string | null; onGo: (name: stri
         <button type="button" onClick={() => onGo(null)} className={folder === null ? "text-ink" : "text-ink-muted hover:text-ink hover:underline"}>All decks</button>
         {folder !== null ? <><ChevronRight aria-hidden className="size-3.5 shrink-0 text-ink-faint" /><span className="truncate text-ink">{folder}</span></> : null}
       </div>
+      <RefreshButton {...refresh} />
     </nav>
   );
 }
 
-/** Every deck, archived ones included, the folder names, the unread count, archiving and moving. */
+/** Every deck, archived ones included, the folder names, the unread count, archiving, moving and Refresh. */
 function useWorkspace() {
-  const { decks, setDecks, error, setError, folders, refreshFolders } = useLiveDecks();
+  const { decks, changeDecks, error, setError, folders, refreshFolders, refresh, refreshing } = useLiveDecks();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
@@ -96,20 +115,20 @@ function useWorkspace() {
   const toggleArchived = (deck: DeckRow) => {
     setError(null);
     call<{ archived: boolean }>(`api/decks/${deck.token}/${deck.archived ? "unarchive" : "archive"}`, { method: "POST" }).then(
-      (r) => setDecks((all) => all?.map((d) => (d.token === deck.token ? { ...d, archived: r.archived } : d)) ?? null),
+      (r) => changeDecks((all) => all.map((d) => (d.token === deck.token ? { ...d, archived: r.archived } : d))),
       (e: Error) => setError(e.message),
     );
   };
   const moveDeck = (deck: DeckRow, folder: string | null) => {
-    setDecks((all) => all?.map((d) => (d.token === deck.token ? { ...d, folder } : d)) ?? null);
+    changeDecks((all) => all.map((d) => (d.token === deck.token ? { ...d, folder } : d)));
     refreshFolders();
   };
-  return { decks, error, unread, folders, refreshFolders, toggleArchived, moveDeck };
+  return { decks, error, unread, folders, refreshFolders, toggleArchived, moveDeck, refresh: { busy: refreshing, onRefresh: refresh } };
 }
 
 /** The page. */
 export function Landing() {
-  const { decks, error, unread, folders, refreshFolders, toggleArchived, moveDeck } = useWorkspace();
+  const { decks, error, unread, folders, refreshFolders, toggleArchived, moveDeck, refresh } = useWorkspace();
   const [openFolder, goFolder] = useOpenFolder();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>(storedSort);
@@ -149,7 +168,7 @@ export function Landing() {
         {decks?.length === 0 && folders.length === 0 ? <p className="text-ink-muted">No decks yet. Make one with New deck, or: folio init-deck decks/NAME --template PACK</p> : null}
         {decks?.length || folders.length ? (
           <>
-            <AddressBar folder={openFolder} onGo={goFolder} />
+            <AddressBar folder={openFolder} onGo={goFolder} refresh={refresh} />
             <DeckToolbar query={query} onQuery={setQuery} sort={sort} onSort={onSort} archivedCount={archivedCount} showArchived={showArchived} onShowArchived={setShowArchived} />
             <div className="overflow-hidden rounded-card border border-line bg-surface">
               <ColumnHeads />
