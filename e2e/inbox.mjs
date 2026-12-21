@@ -33,7 +33,10 @@ await page.getByRole("link", { name: "Open on its slide" }).click();
 await page.waitForURL(/comment=/);
 const opened = new URL(page.url());
 const plainAddress = opened.pathname === `/${a}/` && opened.search === `?slide=s002&comment=${c1.id}`;
-const threadOpen = await page.waitForSelector("text=Shortened it to two sentences.", { timeout: 5000 }).then(() => true, () => false);
+// The thread in the editor's Comments tab: the inbox page stays in the document, hidden, with the same reply text,
+// so an unscoped text match could pass on the inbox before it hides, or wait on its hidden copy after. The comments
+// load once the slide is drawn and the page is idle (spec/live/deck-open.md), hence the 10 s.
+const threadOpen = await page.locator(`li[data-comment="${c1.id}"]`).getByText("Shortened it to two sentences.").waitFor({ timeout: 10000 }).then(() => true, () => false);
 await page.locator("main svg rect[stroke-dasharray]").waitFor({ timeout: 10000 }).catch(() => {});
 const mode = String((await page.locator('[data-chrome="mode-select"]').getAttribute("data-mode")) === "edit");
 const pins = await page.locator("main [data-pin]").count();

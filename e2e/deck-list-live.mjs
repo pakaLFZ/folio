@@ -49,6 +49,9 @@ check("the icon turns while the click's read runs, then stops", !!spun && !!sett
 await page.unroute("**/api/decks?archived=1");
 
 server.cli(["init-deck", "decks/stalled-b", "--title", "Stalled B"]);
+// The server mounts the new folder when its watcher sees it; the focus comes after that, as for a user who was
+// away. Otherwise the read can answer (counts cached, in a few ms) before the deck is mounted.
+await until(async () => (await (await fetch(`${server.base}/api/decks?archived=1`)).text()).includes("Stalled B"), 8000);
 await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 check("a deck made while away shows when the window regains focus", !!(await shows("Stalled B")), JSON.stringify(await titles()));
 

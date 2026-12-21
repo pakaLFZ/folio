@@ -107,9 +107,10 @@ try {
   const file = readdirSync(commentsDir).find((f) => f === `${c.id}.json`);
   mkdirSync(join(bare, "decks/example/comments"), { recursive: true });
   cpSync(join(commentsDir, file), join(bare, "decks/example/comments", file));
-  const polled = await until(() => offline.lines[0], 8000, 50);
-  const lines = polled ? offline.lines.map((l) => JSON.parse(l)) : [];
-  check("with no server the watch polls the files and reports", lines.length === 2 && lines[0].kind === "comment" && lines[1].kind === "message", polled);
+  // The comment and its message arrive as two lines, not always in one read: wait for both.
+  const polled = await until(() => offline.lines[1] && offline.lines.join("\n"), 8000, 50);
+  const lines = offline.lines.map((l) => JSON.parse(l));
+  check("with no server the watch polls the files and reports", lines.length === 2 && lines[0].kind === "comment" && lines[1].kind === "message", polled || offline.lines.join("\n"));
   await stopWatch(offline);
 } finally {
   await server.stop();
