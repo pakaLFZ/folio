@@ -11,7 +11,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 export type FolioSeverity = "error" | "warning" | "note";
 export type FolioState = "new" | "unchanged" | "updated" | "absent";
-export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render" | "draft" | "vocabulary" | "shape" | "link";
+export type FolioSource = "overflow" | "rule" | "spec" | "figure" | "hook" | "comment" | "ack" | "order" | "render" | "draft" | "vocabulary" | "shape" | "link" | "data";
 
 export interface FolioLocation {
   deck: string;
@@ -95,6 +95,7 @@ export const WARNING_CODES: Record<string, CodeEntry> = {
   "FOLIO-VOC-001": { severity: "warning", kind: "fail", source: "vocabulary", template: "{slide}/{slot} uses \"{term}\"; the vocabulary bank says use \"{use}\" ({since})." },
   "FOLIO-ORD-001": { severity: "note", kind: "open", source: "order", template: "This slide file is not listed in the deck's order; it still renders, appended at the end in id order. Add it with `folio slide move <deck> <id> --to N`, or remove the file with `folio slide rm <deck> <id>`." },
   "FOLIO-LNK-001": { severity: "warning", kind: "fail", source: "link", template: "Slot {slot} links to slide {target}, which is not in the deck. Remove it with `folio link <deck>/<slide> <slot> --clear`, or point it at a slide that exists (folio slide list <deck>)." },
+  "FOLIO-DAT-001": { severity: "warning", kind: "fail", source: "data", template: "Deck file {path} is {size}, over the {limit} limit for data kept in a deck. Keep only the secondary data the figure is drawn from in the deck (the plotted series as CSV, JSON or NPZ), move the raw file outside decks/ and record its path with folio_hook.write_source; folio deck export leaves it out until then." },
 };
 
 /**

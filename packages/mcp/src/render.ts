@@ -8,7 +8,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fitProps, layoutFit, summarize } from "@folio/core";
 import {
-  createFolioServer, findWorkspace, FolioApp, loadConfig, openPrintPage, staleWebBuild,
+  createFolioServer, deckDataWarnings, findWorkspace, FolioApp, loadConfig, openPrintPage, staleWebBuild,
   type DeckStore, type Measured,
 } from "@folio/server";
 import type { Browser } from "playwright";
@@ -107,7 +107,7 @@ async function checkDeck(headless: Headless, store: DeckStore, ids: string[], ar
   const timeout = Number(args.timeout ?? 60) * 1000;
   const { page, measured } = await openPrintPage(headless.browser, headless.base, store.token, ids, timeout);
   await page.close();
-  const warnings = store.slideIds().flatMap((id) => headless.app.warnings.slideWarnings(store, id, measured[id] ?? null));
+  const warnings = [...store.slideIds().flatMap((id) => headless.app.warnings.slideWarnings(store, id, measured[id] ?? null)), ...deckDataWarnings(store)];
   const summary = summarize(warnings);
   return { deck: store.token, slides: ids.length, summary: { error: summary.error, warning: summary.warning, note: summary.note }, warnings };
 }

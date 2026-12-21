@@ -218,6 +218,9 @@ const FIGURE_LINES = [
   '  save_traced(fig, "<deck>/fig/name.png", script=__file__, inputs=["data.csv"]); then put "fig/name.png" in the slot.',
   "  Run it with `folio py script.py`: the workspace's Python with folio_hook importable (or `pip install -e <folio>/python` into your own).",
   "  `folio box <deck>/<slide> <slot>` prints the same size. When the box changes, `folio check` says so and names the command that draws it again.",
+  "Figure data: the deck keeps only secondary data, the small reduced data a figure is drawn from (the plotted series as CSV, JSON or NPZ, e.g. fig/<x>/plot.csv); draw the figure from it so it can be redrawn on any machine. Raw data stays outside decks/ on the host, never copied in:",
+  '  the script that reduces it writes the secondary file, then write_source("<deck>/fig/<x>/plot.csv", script=__file__, inputs=["/abs/path/raw-file"]) (from folio_hook) records the raw path beside it as plot.csv.source.json.',
+  "  A non-image deck file over 5 MB is raw data: `folio check` warns (FOLIO-DAT-001) and `folio deck export` leaves it out unless --include-raw. Images (png, jpg, svg, pdf, tiff, ...) and hidden folders are never counted.",
 ];
 
 /** How agents are told about page numbers: the pack's setting, the deck switch and the CLI. */

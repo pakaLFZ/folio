@@ -12,11 +12,16 @@ your questionnaires there. You will not see any of it unless you watch.
 ## Starting a deck
 
 Run `folio quickstart` first: a worked example from `init-deck` to a pptx,
-one command per step. The four things agents get wrong:
+one command per step. The five things agents get wrong:
 
 - Run folio from the workspace root, the folder holding `folio.toml`.
 - A figure is a path relative to the deck: copy a picture from elsewhere
   into `decks/<deck>/fig/` and write `"fig/name.png"`, never an absolute path.
+- Keep only secondary data in the deck: the small data a figure is drawn
+  from (the plotted series as CSV, JSON or NPZ in `fig/<x>/`). Raw data stays
+  outside `decks/`; record its path with `folio_hook.write_source(secondary,
+  script=__file__, inputs=[raw])`. A non-image file over 5 MB is
+  FOLIO-DAT-001, and `folio deck export` leaves it out of the offline copy.
 - Run `folio doctor` first and fix each FAIL. Hooks use `[runtimes] python`
   in `folio.local.toml`, else python3 or python on PATH; with neither, every
   hooked text slot reports FOLIO-HOOK-006.

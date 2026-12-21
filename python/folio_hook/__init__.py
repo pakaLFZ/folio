@@ -38,14 +38,20 @@ A figure no hook draws is drawn at its slot's size and saved with its trace:
 
     fig = plt.figure(figsize=slot_size("decks/talk", "s004", "fig:a").figsize)
     save_traced(fig, "decks/talk/fig/loop.png", script=__file__, inputs=["summary.csv"])
+
+A deck keeps only the secondary data a figure is drawn from; the raw data stays
+outside decks/, and the reducing script records its path beside the secondary file:
+
+    write_source("decks/talk/fig/camera/plot.csv", script=__file__, inputs=["/data/runs/camera/plot.json"])
 """
 from .api import HookFailure, fail, read_request, run, save_figure, warn
 from .call import call
 from .figures import SlotSize, save_traced, slot_size
+from .secondary import write_source
 from .tables import write_table
 from .request import Request, SlotRequest, parse_request
 
 __all__ = [
     "HookFailure", "Request", "SlotRequest", "SlotSize", "call", "fail", "parse_request", "read_request", "run", "save_figure", "save_traced",
-    "slot_size", "warn", "write_table",
+    "slot_size", "warn", "write_source", "write_table",
 ]
