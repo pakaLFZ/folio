@@ -262,8 +262,8 @@
   }
 
   .mode-pill {
-    /* The rail toggle, the Home button and the Copy button (each --corner-hit wide), plus .corner-row's own 2px gaps between them and 2px padding on each side. */
-    --rail-toggles-w: calc(var(--corner-hit) * 3 + 8px);
+    /* The rail toggle, the Home button, the mode and the Copy button (each --corner-hit wide), plus .corner-row's own 2px gaps between them and 2px padding on each side. */
+    --rail-toggles-w: calc(var(--corner-hit) * 4 + 10px);
     --mode-left: calc(var(--corner-x) + var(--rail-toggles-w) + var(--gutter));
     position: fixed;
     top: var(--corner-x);

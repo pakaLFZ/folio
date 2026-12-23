@@ -5,7 +5,7 @@ import type { DeckRow } from "../src/landing/DeckRows";
 import { DeckSync, type DeckList } from "../src/landing/deckSync";
 import { startSyncTriggers } from "../src/landing/syncTriggers";
 
-const row = (token: string, title = token, folder: string | null = null): DeckRow => ({ token, title, editedAt: "2026-12-21T06:33:00.000Z", archived: false, folder });
+const row = (token: string, title = token, folder: string | null = null): DeckRow => ({ token, title, editedAt: "2026-12-21T06:33:00.000Z", createdAt: "2026-12-01T00:00:00.000Z", openedAt: null, archived: false, folder });
 const event = (type: string, data: unknown) => ({ deck: "workspace", seq: 1, type, kind: "event" as const, data });
 
 /** A DeckSync whose reads the test answers by hand. */

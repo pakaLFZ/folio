@@ -9,6 +9,7 @@ import { watchTree, type TreeWatcher } from "./treewatch.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { relative } from "./posixpath.js";
+import { createdAt, openedAt } from "./deckdates.js";
 import { DeckStore } from "./deckstore.js";
 import type { Hub } from "./hub.js";
 import { folderName } from "./folders.js";
@@ -34,11 +35,14 @@ export interface DeckRow {
   folder: string | null;
   archived: boolean;
   editedAt: string;
+  createdAt: string;
+  openedAt: string | null;
 }
 
 /** The light row of a deck. */
 export function deckRow(store: DeckStore, decksDir: string): DeckRow {
-  return { token: store.token, title: store.deck.title, template: store.deck.template, dir: store.dir, folder: folderName(store.dir, decksDir), archived: store.deck.archived === true, editedAt: store.editedAt() };
+  const editedAt = store.editedAt();
+  return { token: store.token, title: store.deck.title, template: store.deck.template, dir: store.dir, folder: folderName(store.dir, decksDir), archived: store.deck.archived === true, editedAt, createdAt: createdAt(store.dir, editedAt), openedAt: openedAt(store.dir) };
 }
 
 /**

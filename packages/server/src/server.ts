@@ -39,7 +39,7 @@ export interface ServeOptions {
  * @param boot - the bootstrap object the client reads as `window.__FOLIO__`.
  * @returns the HTML, or a plain notice when the web app is not built.
  */
-function pageHtml(prefix: string, boot: Record<string, unknown>): string {
+export function pageHtml(prefix: string, boot: Record<string, unknown>): string {
   const indexPath = join(WEB_DIST, "index.html");
   if (!existsSync(indexPath)) return `<!doctype html><p>The web app is not built. Run: pnpm build:web</p>`;
   const json = JSON.stringify({ ...boot, root: `${prefix}/` }).replace(/</g, "\\u003c");

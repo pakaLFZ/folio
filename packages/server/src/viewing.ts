@@ -23,13 +23,16 @@ export class ViewingRegistry {
    *
    * @param report - what the tab shows.
    * @param now - the time in ms.
+   * @returns whether the tab starts showing its deck with this report: it is
+   *   new, was hidden, or showed another deck.
    */
-  report(report: ViewingReport, now = Date.now()): void {
+  report(report: ViewingReport, now = Date.now()): boolean {
     const before = this.tabs.get(report.tab);
     const changed = !before || !sameView(before, report);
     const activeAt = changed || report.focused ? now : before.activeAt;
     this.tabs.set(report.tab, { ...report, seenAt: now, activeAt });
     if (changed) this.bump();
+    return report.visible && !(before?.visible && before.token === report.token);
   }
 
   /** Forget a tab that has closed. */

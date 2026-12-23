@@ -1,5 +1,5 @@
 /**
- * The landing page's deck list: the search, sort and Archived row above it,
+ * The landing page's deck list: the search, sort icon and Archived row above it,
  * and one row per deck. A row's Archive (or, in the archived list, Unarchive)
  * button shows on hover or keyboard focus, just left of the token; clicking it
  * never follows the row's link.
@@ -10,38 +10,38 @@ import { at } from "../boot";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Input } from "../ui/field";
-import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
+import type { Sort } from "./deckSort";
 import { MoveDeck } from "./MoveDeck";
+import { SortMenu } from "./SortMenu";
 
 export interface DeckRow {
   token: string;
   title: string;
   editedAt: string;
+  /** When the deck was made; empty when the server did not say. */
+  createdAt: string;
+  /** When an editor last showed the deck; null when never. */
+  openedAt: string | null;
   archived: boolean;
   folder: string | null;
+  /** The deck's device is away and no copy of it is kept here (spec/live/offline.md). */
+  unavailable?: boolean;
 }
-
-export type SortKey = "edited" | "name";
-
-const SORTS: { value: SortKey; label: string; title: string }[] = [
-  { value: "edited", label: "Edited", title: "Last edited first" },
-  { value: "name", label: "Name", title: "By name, A to Z" },
-];
 
 /**
  * Search, sort and the Archived toggle.
  *
  * @param props.archivedCount - how many decks are archived; the toggle hides at zero unless it is on.
  */
-export function DeckToolbar({ query, onQuery, sort, onSort, archivedCount, showArchived, onShowArchived }: { query: string; onQuery: (q: string) => void; sort: SortKey; onSort: (s: SortKey) => void; archivedCount: number; showArchived: boolean; onShowArchived: (on: boolean) => void }) {
+export function DeckToolbar({ query, onQuery, sort, onSort, archivedCount, showArchived, onShowArchived }: { query: string; onQuery: (q: string) => void; sort: Sort; onSort: (s: Sort) => void; archivedCount: number; showArchived: boolean; onShowArchived: (on: boolean) => void }) {
   return (
     <div className="mb-3 flex items-center gap-2">
       <label className="relative min-w-0 flex-1">
         <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-faint" />
         <Input type="search" aria-label="Search decks" placeholder="Search by title or token" value={query} onChange={(e) => onQuery(e.target.value)} className="border-transparent bg-whisper pl-8 hover:border-transparent focus-visible:border-transparent" />
       </label>
-      <Segmented<SortKey> label="Sort decks" value={sort} onChange={onSort} className="shrink-0" options={SORTS} />
+      <SortMenu sort={sort} onSort={onSort} />
       {archivedCount || showArchived ? (
         <Button variant="ghost" size="sm" aria-label={`Archived (${archivedCount})`} aria-pressed={showArchived} onClick={() => onShowArchived(!showArchived)} className={cn("shrink-0 font-normal", showArchived ? "bg-whisper text-ink" : "text-ink-muted")}>
           Archived ({archivedCount})
@@ -91,6 +91,20 @@ export function FolderItem({ name, decks, onOpen }: { name: string; decks: DeckR
   );
 }
 
+/** A deck that cannot be opened now: its row, greyed, with no link and no buttons. */
+function UnavailableDeck({ deck }: { deck: DeckRow }) {
+  return (
+    <li title="Not saved on this device">
+      <div aria-disabled className={cn(ROW, "text-ink-faint opacity-60")}>
+        <span className="flex min-w-0 items-center gap-2.5"><Presentation aria-hidden className="size-4 shrink-0" /><span className="truncate font-medium">{deck.title}</span></span>
+        <span />
+        <span className="num text-[12px]">{modified(deck.editedAt)}</span>
+        <span className="num text-[11px]">/{deck.token}/</span>
+      </div>
+    </li>
+  );
+}
+
 /**
  * One deck: its icon and title, the archive and move buttons, its last edit
  * and its token, all one link. The buttons show on hover or keyboard focus, just left of the token.
@@ -99,6 +113,7 @@ export function FolderItem({ name, decks, onOpen }: { name: string; decks: DeckR
  * @param props.onMove - called with the deck and its new folder when moved.
  */
 export function DeckItem({ deck, folders, onArchive, onMove }: { deck: DeckRow; folders: string[]; onArchive: (deck: DeckRow) => void; onMove: (deck: DeckRow, folder: string | null) => void }) {
+  if (deck.unavailable) return <UnavailableDeck deck={deck} />;
   const verb = deck.archived ? "Unarchive" : "Archive";
   const click = (e: MouseEvent) => (e.preventDefault(), e.stopPropagation(), onArchive(deck));
   return (

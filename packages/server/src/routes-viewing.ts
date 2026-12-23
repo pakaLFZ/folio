@@ -2,6 +2,8 @@
 import { relative } from "./posixpath.js";
 import { parseViewingReport, rankViewing, type Viewing, type ViewingTab } from "@folio/core";
 import type { FolioApp } from "./app.js";
+import { markOpened } from "./deckdates.js";
+import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
 import { readBody, sendJson, sendProblem, type Router } from "./httpkit.js";
 import type { ViewingEntry } from "./viewing.js";
 
@@ -46,6 +48,24 @@ export function viewingNow(app: FolioApp): Viewing {
 }
 
 /**
+ * Keep the time a deck was opened and tell the open deck lists. A folder that
+ * cannot be written leaves the old time: looking at a deck never fails for it.
+ *
+ * @param app - the server state.
+ * @param token - the deck the tab shows.
+ */
+function noteOpened(app: FolioApp, token: string): void {
+  const store = app.workspace.decks.get(token);
+  if (!store) return;
+  try {
+    markOpened(store.dir);
+    app.hub.publish(WORKSPACE_CHANNEL, "deck.changed", deckRow(store, app.config.decksDir));
+  } catch (error) {
+    process.stderr.write(`deck ${store.dir}: opening time not kept: ${(error as Error).message}\n`);
+  }
+}
+
+/**
  * `GET /api/viewing[?since=V&wait=S]` and `POST /api/viewing`.
  *
  * @param router - the router.
@@ -62,7 +82,7 @@ export function viewingRoutes(router: Router, app: FolioApp): void {
     const parsed = parseViewingReport(await readBody(req, 64 * 1024));
     if ("error" in parsed) return sendProblem(res, 422, "Bad viewing report", parsed.error);
     if ("closed" in parsed) app.viewing.close(parsed.closed);
-    else app.viewing.report(parsed.report);
+    else if (app.viewing.report(parsed.report)) noteOpened(app, parsed.report.token);
     sendJson(res, 200, { version: app.viewing.version });
   });
 }

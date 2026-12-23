@@ -27,7 +27,8 @@ export interface HookSummary {
 }
 
 export interface Boot {
-  view: "landing" | "deck" | "inbox" | "present";
+  /** `waiting` stands for a page whose device is away (spec/live/front.md). */
+  view: "landing" | "deck" | "inbox" | "present" | "waiting";
   root: string;
   /** The stream cursor taken before the page's slides were read; the stream starts from it. */
   cursor?: string;
@@ -39,6 +40,10 @@ export interface Boot {
   slides?: SlideRecord[];
   editor?: { showDeckList: boolean };
   inbox?: { onlyDeck: string | null };
+  /** In the desktop app, the device whose decks these are. */
+  source?: { id: string; name: string; kind: "ssh" | "local" | "offline" } | null;
+  /** On a waiting page, why there is nothing to wait for. */
+  missing?: string;
 }
 
 /**
@@ -66,12 +71,12 @@ export function at(path: string): string {
 
 /**
  * Switch the bootstrap to another page opened in place (no reload): the same
- * object every module reads is refilled, keeping `root`.
+ * object every module reads is refilled, keeping `root` and `source`.
  *
  * @param next - the page's bootstrap as the server sends it.
  */
 export function setBoot(next: Boot): void {
-  const root = boot.root;
+  const { root, source } = boot;
   for (const key of Object.keys(boot)) delete (boot as unknown as Record<string, unknown>)[key];
-  Object.assign(boot, next, { root });
+  Object.assign(boot, next, { root, source });
 }

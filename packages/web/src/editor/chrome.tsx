@@ -2,11 +2,11 @@
  * The editor's floating controls, drawn over the scene like the sketch
  * toolbar at its foot, so no pane gives up a header row to them
  * (spec/chrome/style.md, 2026-12-13). The top-left pill holds the rail
- * toggle, Home and Copy, one gutter right of the window or of the open rail,
- * with the text tools and the zoom chip after it; the top-right pill (Panel.tsx)
- * mirrors it. The mode is a selector at the top of the panel.
+ * toggle, Home, the mode and Copy, one gutter right of the window or of the open
+ * rail, with the text tools and the zoom chip after it; the top-right pill
+ * (Panel.tsx) mirrors it.
  */
-import { Check, ChevronDown, Copy, Eye, House, MessageSquareText, PanelLeft, PanelRight, Pen } from "lucide-react";
+import { Check, Copy, Eye, House, MessageSquareText, PanelLeft, PanelRight, PencilRuler } from "lucide-react";
 import { DropdownMenu as M } from "radix-ui";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { at, boot } from "../boot";
@@ -117,7 +117,7 @@ export const FLOAT_PILL = "matte pointer-events-auto flex flex-none items-center
 /** The same row laid on an open pane's header: no glass of its own, the buttons straight on the pane's. */
 export const ON_PANE = "pointer-events-auto flex flex-none items-center gap-0.5 rounded-control p-0.5";
 
-/** The rail's toggle, then the Home button to the deck list, then Copy deck and page, in one floating pill. */
+/** The rail's toggle, then the Home button to the deck list, the mode, then Copy deck and page, in one floating pill. */
 function RailToggles({ store, state, open, onToggle }: { store: DeckStore; state: DeckState; open: boolean; onToggle: () => void }) {
   return (
     <div className={cn("corner-row corner-left", open ? ON_PANE : FLOAT_PILL)} data-chrome="rail-toggles">
@@ -125,6 +125,7 @@ function RailToggles({ store, state, open, onToggle }: { store: DeckStore; state
       <Tip label="All decks" side="bottom">
         <Button asChild size="corner" className="hover:bg-whisper" aria-label="All decks"><a href={at("")}><House /></a></Button>
       </Tip>
+      <ModeSelect store={store} state={state} />
       <CopyDeckPageButton store={store} state={state} />
     </div>
   );
@@ -191,21 +192,21 @@ export function TopRow({ store, state, railOpen, onRail, zoom, tools }: { store:
 }
 
 const MODES: { value: EditorMode; label: string; icon: ReactNode; about: string }[] = [
-  { value: "edit", label: "Edit", icon: <Pen />, about: "Type into text slots and comment on the slide" },
+  { value: "edit", label: "Edit", icon: <PencilRuler />, about: "Type into text slots and comment on the slide" },
   { value: "view", label: "View", icon: <Eye />, about: "Look without changing anything" },
   { value: "review", label: "Review", icon: <MessageSquareText />, about: "Read every agent's review and jump to the pages they cite" },
 ];
 
-/** Edit, View or Review (agents' reviews, `spec/comments/reviews.md`): one selector at the top of the panel. */
-export function ModeSelect({ store, state }: { store: DeckStore; state: DeckState }) {
+/** Edit, View or Review (agents' reviews, `spec/comments/reviews.md`): one icon button, drawn as the mode in force, that opens their menu. */
+function ModeSelect({ store, state }: { store: DeckStore; state: DeckState }) {
   const current = MODES.find((m) => m.value === state.mode) ?? MODES[0]!;
   return (
     <M.Root modal={false}>
-      <M.Trigger data-chrome="mode-select" data-mode={state.mode} aria-label={`Mode: ${current.label}`} className="flex h-[var(--corner-hit)] min-w-0 items-center gap-1.5 rounded-chip pl-2 pr-1.5 text-[13px] font-medium text-ink transition-colors duration-[120ms] hover:bg-whisper data-[state=open]:bg-whisper [&_svg]:size-4 [&_svg]:shrink-0">
-        {current.icon}
-        <span className="truncate text-left">{current.label}</span>
-        <ChevronDown aria-hidden className="size-3.5! text-ink-faint transition-transform duration-[120ms] in-data-[state=open]:rotate-180 motion-reduce:transition-none" />
-      </M.Trigger>
+      <Tip label={`Mode: ${current.label}`} side="bottom">
+        <M.Trigger asChild>
+          <Button size="corner" data-chrome="mode-select" data-mode={state.mode} aria-label={`Mode: ${current.label}`} className="hover:bg-whisper aria-expanded:bg-whisper">{current.icon}</Button>
+        </M.Trigger>
+      </Tip>
       <M.Portal>
         <M.Content align="start" sideOffset={6} collisionPadding={12} aria-label="Mode" className="glass z-[30] w-64 rounded-menu p-1.5 text-ink outline-none">
           <M.RadioGroup value={state.mode} onValueChange={(mode) => store.set((s) => ({ ...s, mode: mode as EditorMode }))}>

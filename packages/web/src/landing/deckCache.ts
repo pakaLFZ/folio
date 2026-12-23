@@ -20,10 +20,11 @@ export type ListStore = Pick<Storage, "getItem" | "setItem">;
  *
  * @param origin - the page's origin, e.g. `http://127.0.0.1:4320`.
  * @param root - the server root from the bootstrap, e.g. `/`.
- * @returns `folio-landing-decks:<origin><root>`.
+ * @param device - in the desktop app, the device shown: every device has the same origin there.
+ * @returns `folio-landing-decks:<origin><root>`, then `#<device>` when given.
  */
-export function cacheKey(origin: string, root: string): string {
-  return `folio-landing-decks:${origin}${root}`;
+export function cacheKey(origin: string, root: string, device?: string): string {
+  return `folio-landing-decks:${origin}${root}${device ? `#${device}` : ""}`;
 }
 
 /**
@@ -45,8 +46,8 @@ function isRow(value: unknown): value is DeckRow {
   return !!r && typeof r.token === "string" && typeof r.title === "string" && typeof r.editedAt === "string" && typeof r.archived === "boolean" && (r.folder === null || typeof r.folder === "string");
 }
 
-/** A row with only the fields the page uses: `GET /api/decks` sends more. */
-const slim = ({ token, title, editedAt, archived, folder }: DeckRow): DeckRow => ({ token, title, editedAt, archived, folder });
+/** A row with only the fields the page uses: `GET /api/decks` sends more, and a list kept by an older version lacks the two newer dates. */
+const slim = ({ token, title, editedAt, createdAt, openedAt, archived, folder, unavailable }: DeckRow): DeckRow => ({ token, title, editedAt, createdAt: createdAt ?? "", openedAt: openedAt ?? null, archived, folder, ...(unavailable ? { unavailable } : {}) });
 
 /**
  * Read one server's cached list.

@@ -1,9 +1,9 @@
 /**
- * The panel: one pane of glass on the right. Its header row holds the mode
- * selector on the left; the download, the inbox, the theme switch and the
- * panel toggle float over the header's right in one glass pill, fixed at the
- * corner whether the panel is open or shut. The tabs stand beneath the
- * header, at the top, so a tab's own foot (the comment input) is the panel's.
+ * The panel: one pane of glass on the right. The download, the inbox, the
+ * theme switch and the panel toggle float over its empty header row in one
+ * glass pill, fixed at the corner whether the panel is open or shut; the sheet
+ * below 900 px, whose pill stays at the window's top, has no header. The tabs
+ * stand beneath the header, at the top, so a tab's own foot (the comment input) is the panel's.
  */
 import { Inbox, Layers, MessageSquare, MessageSquareText, ListOrdered } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,7 +12,7 @@ import { cn } from "../ui/cn";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { Tip } from "../ui/tooltip";
-import { FLOAT_PILL, ModeSelect, ON_PANE, paneStyle, PanelToggle } from "./chrome";
+import { FLOAT_PILL, ON_PANE, paneStyle, PanelToggle } from "./chrome";
 import type { DeckState, DeckStore } from "./deckState";
 import { ExportPdfButton } from "./ExportPdf";
 
@@ -66,9 +66,9 @@ export function Panel({ store, state, tabs, tab, onTab, unread, questions = 0, o
         </div>
       </div>
       <aside aria-label="Deck panel" aria-hidden={!open} className={cn("pane glass", place)} style={paneStyle(open, wide ? "translateX(calc(100% + 1.5rem))" : "translateY(calc(100% + 1.5rem))")}>
-        <div className="flex h-auto flex-none items-center pb-[var(--panel-header-pad)] pl-[calc(var(--corner-x)-var(--panel-inset)-var(--glass-edge-w)+2px)] pr-[calc(var(--right-pill-w)+var(--gutter))] pt-[calc(var(--corner-x)-var(--panel-inset)-var(--glass-edge-w)+2px)]"><ModeSelect store={store} state={state} /></div>
+        {wide ? <div className="pane-header" aria-hidden /> : null}
         <Tabs value={tab} onValueChange={onTab} className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="mx-[var(--tabbar-margin)] mb-[var(--tabbar-margin)] mt-0">
+          <TabsList className={cn("mx-[var(--tabbar-margin)] mb-[var(--tabbar-margin)]", wide ? "mt-0" : "mt-[var(--tabbar-margin)]")}>
             {tabs.map((t) => (
               <TabsTrigger key={t.value} value={t.value} aria-label={t.label} title={t.label} className="group">
                 {t.icon}
