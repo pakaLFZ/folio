@@ -53,6 +53,20 @@ describe("the outbox", () => {
     expect([after.get(), shelf.kept.size]).toEqual([[], 0]);
   });
 
+  it("tells what the server answered before the item goes, also when only a later look finds it there", async () => {
+    const s = server();
+    const box = new Outbox("k", disk());
+    const heard: [string, number][] = [];
+    box.onAnswer((c) => heard.push([c.id, box.get().length]));
+    s.mode = "lost";
+    box.add(say("found later"));
+    await vi.waitFor(() => expect(s.comments).toHaveLength(1));
+    s.mode = "up";
+    await vi.waitFor(() => (void box.flush(), expect(box.get()).toEqual([])));
+    expect(heard).toEqual([["c0", 1]]);
+    expect(s.posts).toBe(1);
+  });
+
   it("does not say twice what arrived though its answer was lost", async () => {
     const s = server();
     const box = new Outbox("k", disk());

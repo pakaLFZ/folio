@@ -165,7 +165,15 @@
   stays at that point, so Send can be reached, until a box is drawn. After
   Send the next one is ready at the pointer. Esc drops a draft; with none it
   leaves the tool, as the tools' letters are typed into the bar meanwhile. It
-  never takes the caret from another text field.
+  never takes the caret from another text field, but for the panel's empty
+  "New comment on this slide", which says the same less exactly.
+- **The page meant is the one the pointer is at** *(user, 2026-12-24: "without
+  dragging, ideally it should be directly automatically send comment to the
+  mouse hovingn page")*: the page under it, and beside or between the pages the
+  nearest one, commented on as a whole.
+- **The bar belongs to its draft, not to the current slide**: scrolling to
+  another page while writing keeps the bar and its words, and Send still
+  comments on the page it was started on.
 - **Leaving the bar.** Enter or Send sends the comment and closes the bar;
   Esc discards the draft. A press anywhere else (a primary-button pointerdown
   outside the bar) leaves it *(user, 2026-10-12)*:

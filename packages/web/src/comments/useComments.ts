@@ -4,11 +4,13 @@
  * server about a second after each change so nothing is lost.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Box, FolioComment, Mark } from "@folio/core";
 import { call } from "../api";
 import { whenDeckDrawn } from "../editor/openGate";
 import { at, boot } from "../boot";
 import { useDeck, type DeckStore } from "../editor/deckState";
+import { startSyncTriggers } from "../landing/syncTriggers";
 import { subscribe } from "../stream/client";
 import { outbox, type QueuedComment } from "./outbox";
 import { useOutgoing, withQueued } from "./useOutbox";
@@ -43,7 +45,8 @@ export interface CommentsModel {
   tool: Tool;
   setTool: (t: Tool) => void;
   draft: DraftState | null;
-  editDraft: (update: (d: DraftState) => DraftState) => void;
+  /** `own` changes the open draft wherever the deck has been scrolled to; without it another slide's draft is left for a new one here. */
+  editDraft: (update: (d: DraftState) => DraftState, own?: boolean) => void;
   discardDraft: () => Promise<void>;
   send: () => Promise<void>;
   sendSlide: (slide: string, text: string, uploads: Upload[]) => Promise<void>;
@@ -132,23 +135,51 @@ function useUnread(token: string): [Record<string, number>, (cid: string) => voi
   return [unread, clear];
 }
 
+/** How often the list is read again while the page is visible: a live message can be lost, and a comment may not wait for the next one. */
+const REREAD_MS = 10_000;
+
+/** A list with one comment put in: added when it is new, and never over a later state of itself. */
+export function withComment(all: CommentView[], c: CommentView): CommentView[] {
+  if (!all.some((x) => x.id === c.id)) return [...all, c];
+  return all.map((x) => (x.id === c.id && !(x.updatedAt > c.updatedAt) ? c : x));
+}
+
 /**
- * A deck's comments, archived ones included, kept live.
+ * A deck's comments, archived ones included, kept live: by the stream, by the
+ * server's own answers to what was sent from here, and by a read every
+ * `REREAD_MS` and when the window comes back.
  *
  * @returns the list.
  */
 function useCommentList(token: string) {
   const [comments, setComments] = useState<CommentView[]>([]);
   useEffect(() => {
-    const load = () => void call<{ comments: CommentView[] }>(`${token}/comments?archived=1`).then((r) => setComments(r.comments));
+    let live = true;
+    let reading = false;
+    let changes = 0;
+    const put = (c: CommentView) => ((changes += 1), setComments((prev) => withComment(prev, c)));
+    /** A list read while a comment changed may be older than it: read again. */
+    const read = async (): Promise<void> => {
+      const before = changes;
+      const { comments: next } = await call<{ comments: CommentView[] }>(`${token}/comments?archived=1`);
+      if (!live) return;
+      if (changes !== before) return read();
+      setComments((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    };
+    const load = () => {
+      if (reading) return;
+      reading = true;
+      void read().catch(() => {}).finally(() => (reading = false));
+    };
     const stop = whenDeckDrawn(load);
     const off = subscribe([token], (m) => {
       if (m.type === "resync") load();
-      if (m.type !== "comment") return;
-      const c = (m.data as { comment: CommentView }).comment;
-      setComments((prev) => (prev.some((x) => x.id === c.id) ? prev.map((x) => (x.id === c.id ? c : x)) : [...prev, c]));
+      if (m.type === "comment") put((m.data as { comment: CommentView }).comment);
     });
-    return () => (stop(), off());
+    // Drawn before the queued item goes, so the message never leaves the thread in between.
+    const offAnswers = outbox.onAnswer((c) => c.deck === token && flushSync(() => put(c)));
+    const offTriggers = startSyncTriggers(load, window, document, REREAD_MS);
+    return () => ((live = false), stop(), off(), offAnswers(), offTriggers());
   }, [token]);
   return comments;
 }
@@ -241,8 +272,8 @@ function useDraft(store: DeckStore, token: string, leave: (slide: string, d: Dra
   }, [flush]);
 
   const editDraft = useCallback(
-    (update: (d: DraftState) => DraftState) => {
-      const here = (d: DraftState) => d.slide === store.get().current;
+    (update: (d: DraftState) => DraftState, own = false) => {
+      const here = (d: DraftState) => own || d.slide === store.get().current;
       const other = draftRef.current;
       if (other && !here(other)) {
         draftRef.current = null;

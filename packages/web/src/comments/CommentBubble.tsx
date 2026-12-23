@@ -8,7 +8,8 @@
  * shadow, and reads as lifted above the slide; the Comments tab and thread reply bars
  * stay flat. With the Region tool and nothing drafted the same bar follows the
  * pointer, ready to type in (`cursorBar.ts`); a comment started so stays at the
- * point it was started on until a region is drawn.
+ * point it was started on until a region is drawn. The bar belongs to its
+ * draft, not to the current slide: scrolling to another page keeps it.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { marksBounds, type Box, type Pack } from "@folio/core";
@@ -116,7 +117,7 @@ function useClickAway(ref: RefObject<HTMLElement | null>, leave: (target: Elemen
 }
 
 /**
- * The bubble, shown in Edit while this slide has a draft, and beside the
+ * The bubble, shown in Edit while there is a draft, and beside the
  * pointer while the Region tool waits for one.
  *
  * @param props.model - the comments model; the draft is its draft.
@@ -125,7 +126,7 @@ function useClickAway(ref: RefObject<HTMLElement | null>, leave: (target: Elemen
 export function CommentBubble({ model, state, pack, onSlide }: { model: CommentsModel; state: DeckState; pack: Pack; onSlide: (id: string) => void }) {
   const pointer = usePointer();
   const edit = state.mode === "edit";
-  const draft = edit && model.draft?.slide === state.current ? model.draft : null;
+  const draft = edit ? model.draft : null;
   const anchor = draft ? (draft.region ?? marksBounds(draft.marks)) : null;
   const composing = !!draft && (model.tool === "region" || (model.tool === "cursor" && (!!draft.marks.length || !!draft.region || !!draft.text || !!draft.uploads.length))) && (!!anchor || !!draft.text || !!draft.uploads.length);
   const waiting = edit && model.tool === "region" && !draft && !state.shapeTool && !state.textTool;
@@ -152,7 +153,7 @@ function useSpot({ model, draft, pack, slides, pointer, onSlide }: BubbleProps):
   useEffect(() => void (draft || setSpot(null)), [draft]);
   const about = spot && draft && draft.slide === spot.slide && !draft.marks.length && String(draft.region) === String(spot.region);
   const edit = (update: (d: DraftState) => DraftState) => {
-    if (draft) return model.editDraft(update);
+    if (draft) return model.editDraft(update, true);
     const at = spotAt(pointer.current, slides, pack);
     if (at) onSlide(at.slide);
     setSpot(at);

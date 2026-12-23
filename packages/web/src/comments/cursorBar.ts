@@ -2,7 +2,8 @@
  * The comment input at the pointer (spec/comments/region-comments.md, "Start
  * by typing"): with the Region tool chosen and nothing drafted, the bar goes
  * where the pointer goes over the slides and holds the caret, so typing is
- * enough to start a comment on what the pointer is at.
+ * enough to start a comment on what the pointer is at. Beside or between the
+ * pages it is the nearest one.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { slideLayout, type Box, type Pack } from "@folio/core";
@@ -17,15 +18,20 @@ export interface Spot {
   region: Box | null;
 }
 
-/** The slide drawn under a point of the window, when nothing of the chrome covers it. */
-function slideUnder(x: number, y: number): HTMLElement | null {
+/** How far a point is from a rectangle; 0 inside it. */
+export const distanceTo = (r: Pick<DOMRect, "left" | "top" | "right" | "bottom">, x: number, y: number): number => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+
+/** The slide at a point of the window: the one drawn under it, else the nearest page of the column; null where the chrome covers the scene. */
+function slideAt(x: number, y: number): HTMLElement | null {
   if (!document.elementFromPoint(x, y)?.closest("main")) return null;
-  return (document.elementsFromPoint(x, y).find((el) => el.matches("main .folio-slide[data-slide]")) as HTMLElement | undefined) ?? null;
+  const pages = [...document.querySelectorAll<HTMLElement>("main .folio-slide[data-slide]")].map((el) => ({ el, far: distanceTo(el.getBoundingClientRect(), x, y) }));
+  return pages.reduce<(typeof pages)[number] | null>((best, page) => (best && best.far <= page.far ? best : page), null)?.el ?? null;
 }
 
-/** Whether the caret is in a text field other than the bar's own. */
+/** Whether the caret is in a text field other than the bar's own. The panel's empty "New comment" field is no other: the bar over the slide says the same, on the page meant. */
 function typingElsewhere(bar: HTMLElement): boolean {
   const el = document.activeElement;
+  if (el instanceof HTMLTextAreaElement && !el.value && el.closest('[data-chrome="comment-input"]')) return false;
   return el instanceof HTMLElement && !bar.contains(el) && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
@@ -51,7 +57,7 @@ export function useFollowPointer(ref: RefObject<HTMLElement | null>, on: boolean
     if (!on || !el) return;
     const place = (held: boolean) => {
       const { x, y } = pointer.current;
-      const shown = !held && !!slideUnder(x, y);
+      const shown = !held && !!slideAt(x, y);
       const was = el.style.visibility === "visible";
       el.style.visibility = shown ? "visible" : "hidden";
       if (!shown) return;
@@ -80,7 +86,7 @@ export function useFollowPointer(ref: RefObject<HTMLElement | null>, on: boolean
  * @returns the spot, or null off the slides.
  */
 export function spotAt({ x, y }: { x: number; y: number }, slides: Record<string, SlideRecord>, pack: Pack): Spot | null {
-  const el = slideUnder(x, y);
+  const el = slideAt(x, y);
   const slide = el?.dataset.slide;
   if (!el || !slide) return null;
   const r = el.getBoundingClientRect();

@@ -1,10 +1,9 @@
 /**
- * Picks the page from the bootstrap view: the landing page, the print page, or
- * the board and deck editor that move between each other in place.
+ * Picks the page from the bootstrap view: the print page, or the deck list,
+ * the board and the deck editor, which move between each other in place.
  */
 import { startOutbox } from "./comments/outbox";
 import { usePrintFigure } from "./extensions";
-import { Landing } from "./landing/Landing";
 import { PageShell } from "./PageShell";
 import { Present } from "./present/Present";
 import { PrintView } from "./print/PrintView";
@@ -31,5 +30,5 @@ export function App({ view }: { view: "landing" | "deck" | "inbox" | "present" |
   if (view === "waiting") return <Waiting />;
   if (view === "present") return <Present />;
   if (view === "deck" && print) return <Print />;
-  return <TipProvider>{view === "landing" ? <Landing /> : <PageShell first={view} />}</TipProvider>;
+  return <TipProvider><PageShell first={view} /></TipProvider>;
 }

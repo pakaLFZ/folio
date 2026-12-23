@@ -73,12 +73,13 @@ export function at(path: string): string {
 
 /**
  * Switch the bootstrap to another page opened in place (no reload): the same
- * object every module reads is refilled, keeping `root` and `source`.
+ * object every module reads is refilled, keeping `root` and `source`, and
+ * `editor` where the page (the deck list) does not name it.
  *
  * @param next - the page's bootstrap as the server sends it.
  */
 export function setBoot(next: Boot): void {
-  const { root, source } = boot;
+  const { root, source, editor } = boot;
   for (const key of Object.keys(boot)) delete (boot as unknown as Record<string, unknown>)[key];
-  Object.assign(boot, next, { root, source });
+  Object.assign(boot, next, { root, source, editor: next.editor ?? editor });
 }

@@ -30,15 +30,15 @@ function BoardHeader({ data, filter, update, settings }: { data: ReturnType<type
     decks.set(r.deck, { ...d, count: d.count + 1 });
   }
   return (
-    <header className="flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4">
+    <header data-chrome="board-header" className="flex flex-wrap items-center gap-2 px-3 pb-2 pt-3 sm:px-4">
       <ReturnButton />
       <h1 className="text-[13px] font-medium">Inbox</h1>
-      <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : singleDeckMode ? "reading the deck" : "reading every deck"}</span>
+      <span className="num text-[11px] text-ink-faint">{data ? `${data.unread} unread` : singleDeckMode() ? "reading the deck" : "reading every deck"}</span>
       {data?.unread ? <MarkAllRead scope={deckScope()} /> : null}
       <KindSwitch value={filter.get("kind")} onChange={(v) => update("kind", v)} />
       <span className="flex-1" />
       <input value={filter.get("search") ?? ""} onChange={(e) => update("search", e.target.value)} placeholder="Search" aria-label="Search messages and slots" className="h-8 w-40 rounded-control border border-line bg-raised px-3 text-[12px] sm:w-56" />
-      {singleDeckMode ? null : <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />}
+      {singleDeckMode() ? null : <Select label="Deck" all="Every deck" value={filter.get("deck") ?? ""} options={[...decks.values()]} allCount={cards.length} onChange={(v) => update("deck", v)} />}
       {settings}
       <ThemeSwitch />
     </header>
@@ -117,7 +117,7 @@ export function InboxPage() {
     return q.toString();
   }, [filter, scope]);
   const data = useInbox(query);
-  const deck = singleDeckMode ? null : filter.get("deck");
+  const deck = singleDeckMode() ? null : filter.get("deck");
   const rows = useMemo(() => (data?.rows ?? []).filter((r) => !deck || r.deck === deck || r.deckTitle === deck), [data, deck]);
   const [chat, setChat] = useState<InboxRow | null>(null);
   useFollowNotifications();

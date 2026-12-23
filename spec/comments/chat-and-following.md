@@ -86,6 +86,16 @@
   the card do their own job instead of toggling: the reply input bar (its
   text field, its buttons, its attachment chips) and the hover Resolve icon,
   both of which stop the click from reaching the card. *(user, 2026-10-12)*
+- **An open issue's input bar is the only one, and in view** *(user,
+  2026-12-24: "I still cannot send follow up comment to an alreday posted
+  comment")*: opening an issue, or a message coming into it, scrolls its input
+  bar into view, and the tab's "New comment on this slide" bar is gone while an
+  issue on the slide is open. Before, a long thread's bar lay under it or below
+  the window, and a follow-up typed into the bar in sight became a new comment.
+- **A message sent stays** without the live message about it: the server's
+  answer is put into the thread before the queued one goes, and the list is
+  read again every 10 s while the page is visible and when the window comes
+  back.
 - **Image thumbnails in a Comments tab card never open.** The region
   screenshot and any image attachment inside an issue card only toggle the
   card, like any other click on it; they do not open in a new tab. A

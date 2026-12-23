@@ -71,18 +71,20 @@ export function unheld(replies: QueuedReply[], thread: Pick<FolioComment["thread
 /** Whether an error says nothing about the request: no connection, or a gateway with nothing behind it. */
 const isAway = (error: unknown): boolean => !(error instanceof ApiError) || [502, 503, 504].includes(error.status);
 
-/** Whether the server already holds an item whose send got no answer. */
-async function arrived(q: Outgoing): Promise<boolean> {
-  if (q.kind === "status") return false;
-  if (q.kind === "create") return (await call<{ comments: FolioComment[] }>(`${q.deck}/comments?archived=1`)).comments.some((c) => isQueued(c, q));
-  return !unheld([q], (await call<FolioComment>(`${q.deck}/comments/${q.cid}`)).thread).length;
+/** The comment that already holds an item whose send got no answer, or null when the server does not have it. */
+async function arrived(q: Outgoing): Promise<FolioComment | null> {
+  if (q.kind === "status") return null;
+  if (q.kind === "create") return (await call<{ comments: FolioComment[] }>(`${q.deck}/comments?archived=1`)).comments.find((c) => isQueued(c, q)) ?? null;
+  const comment = await call<FolioComment>(`${q.deck}/comments/${q.cid}`);
+  return unheld([q], comment.thread).length ? null : comment;
 }
 
-async function post(q: Outgoing): Promise<void> {
+/** Send an item; the server answers with the comment as it now stands. */
+async function post(q: Outgoing): Promise<FolioComment> {
   const uploads = q.kind === "status" ? [] : q.uploads.map((u) => u.id);
-  if (q.kind === "create") await call(`${q.deck}/comments`, { method: "POST", json: { slide: q.slide, region: q.region, marks: q.marks, text: q.text, uploads, ...(q.draft ? { draft: q.draft } : {}) } });
-  else if (q.kind === "reply") await call(`${q.deck}/comments/${q.cid}/reply`, { method: "POST", json: { text: q.text, uploads } });
-  else await call(`${q.deck}/comments/${q.cid}/status`, { method: "POST", json: { status: q.status } });
+  if (q.kind === "create") return call(`${q.deck}/comments`, { method: "POST", json: { slide: q.slide, region: q.region, marks: q.marks, text: q.text, uploads, ...(q.draft ? { draft: q.draft } : {}) } });
+  if (q.kind === "reply") return call(`${q.deck}/comments/${q.cid}/reply`, { method: "POST", json: { text: q.text, uploads } });
+  return call(`${q.deck}/comments/${q.cid}/status`, { method: "POST", json: { status: q.status } });
 }
 
 /** The part of `Storage` the outbox uses; injected so tests need no browser. */
@@ -91,6 +93,7 @@ export type Shelf = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export class Outbox {
   private items: Outgoing[];
   private readonly subs = new Set<() => void>();
+  private readonly answers = new Set<(comment: FolioComment) => void>();
   private running = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -108,6 +111,17 @@ export class Outbox {
   subscribe = (fn: () => void): (() => void) => {
     this.subs.add(fn);
     return () => this.subs.delete(fn);
+  };
+
+  /**
+   * Hear each comment as the server answers a send with it, before the item leaves the outbox: what was said then never
+   * depends on the live message about it, which can be lost.
+   *
+   * @returns a function that stops listening.
+   */
+  onAnswer = (fn: (comment: FolioComment) => void): (() => void) => {
+    this.answers.add(fn);
+    return () => void this.answers.delete(fn);
   };
 
   /** Keep an item and send it as soon as it can be. */
@@ -147,9 +161,12 @@ export class Outbox {
   /** Send one item; throws when the server cannot be reached. */
   private async send(q: Outgoing): Promise<void> {
     try {
-      if (q.tried && (await arrived(q))) return this.drop(q.key);
-      this.change((all) => all.map((x) => (x.key === q.key ? { ...x, tried: true } : x)));
-      await post(q);
+      let held = q.tried ? await arrived(q) : null;
+      if (!held) {
+        this.change((all) => all.map((x) => (x.key === q.key ? { ...x, tried: true } : x)));
+        held = await post(q);
+      }
+      if (Array.isArray(held?.thread)) this.answers.forEach((fn) => fn(held));
       this.drop(q.key);
     } catch (error) {
       if (isAway(error)) throw error;

@@ -1,15 +1,16 @@
 /**
- * Moving between the board (`/inbox`) and a deck (`/<deck8>/`) inside one
- * document: a link to either is followed with `history.pushState`, the page's
+ * Moving between the deck list (`/`), the board (`/inbox`) and a deck
+ * (`/<deck8>/`) inside one document: a link to any of them is followed with `history.pushState`, the page's
  * bootstrap fetched as JSON (`inbox/boot`, `<deck8>/boot`) instead of a new
  * HTML page, so the stream, the loaded code and the board stay alive. A link
  * whose page is the previous history entry goes Back instead, so the board
- * comes back as it was left. Any other address loads normally.
+ * comes back as it was left; a link to the deck list always opens its top
+ * level. Any other address loads normally.
  */
 import { boot, type Boot } from "./boot";
 import { installPackFonts } from "./slide/fonts";
 
-export type PageKey = "inbox" | `deck:${string}`;
+export type PageKey = "landing" | "inbox" | `deck:${string}`;
 
 export interface Arrival {
   key: PageKey;
@@ -25,6 +26,7 @@ const entries: PageKey[] = [];
 const prefetched = new Map<string, { at: number; boot: Promise<Boot> }>();
 let latest = 0;
 let here = 0;
+let showing: PageKey | null = null;
 
 /**
  * The in-place page an address opens.
@@ -35,6 +37,7 @@ let here = 0;
 export function pageOf(url: URL): PageKey | null {
   if (url.origin !== location.origin || !url.pathname.startsWith(boot.root) || url.searchParams.has("print")) return null;
   const rest = url.pathname.slice(boot.root.length);
+  if (rest === "") return "landing";
   if (rest === "inbox") return "inbox";
   const deck = DECK_PATH.exec(rest)?.[1];
   return deck && deck !== "inbox" ? `deck:${deck}` : null;
@@ -48,6 +51,7 @@ function index(): number {
 
 /** Fetch a page's bootstrap; a deck's also loads its pack fonts, so it paints at once. */
 async function fetchBoot(key: PageKey, url: URL): Promise<Boot> {
+  if (key === "landing") return { view: "landing", root: boot.root };
   const path = key === "inbox" ? "inbox/boot" : `${key.slice(5)}/boot${url.searchParams.get("slide") ? `?${new URLSearchParams({ slide: url.searchParams.get("slide")! })}` : ""}`;
   const res = await fetch(`${boot.root}${path}`);
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
@@ -82,6 +86,25 @@ function linkOf(e: MouseEvent): URL | null {
   return new URL(a.href, location.href);
 }
 
+/** Add a history entry for a page and stand on it. */
+function pushEntry(key: PageKey, url: URL): void {
+  here += 1;
+  entries.length = here;
+  entries[here] = key;
+  history.pushState({ folio: here }, "", url.href);
+}
+
+/**
+ * Give the page shown another address of its own, as the deck list does for an
+ * open folder, with a history entry so Back leaves it. The page itself follows
+ * Back and Forward among its own addresses.
+ *
+ * @param url - the address; the same page's.
+ */
+export function pushWithin(url: URL): void {
+  pushEntry(showing ?? pageOf(url)!, url);
+}
+
 /**
  * Open the page at an address in place.
  *
@@ -100,19 +123,15 @@ async function go(url: URL, push: boolean, show: (arrival: Arrival) => void): Pr
     return void location.assign(url.href);
   }
   if (ticket !== latest) return;
-  if (push) {
-    const at = here + 1;
-    entries.length = at;
-    entries[at] = key;
-    history.pushState({ folio: at }, "", url.href);
-  }
   const left = here;
-  here = index();
+  if (push) pushEntry(key, url);
+  else here = index();
+  showing = key;
   show({ key, boot: next, left, entry: here });
 }
 
 /**
- * Follow links to the board and to decks in place, and Back and Forward between them.
+ * Follow links to the deck list, the board and decks in place, and Back and Forward between them.
  *
  * @param first - the page this document loaded with.
  * @param show - draws a page once its bootstrap is in.
@@ -122,13 +141,14 @@ export function followInPlace(first: PageKey, show: (arrival: Arrival) => void):
   if (index() < 0) history.replaceState({ folio: 0 }, "");
   here = index();
   entries[here] = first;
+  showing = first;
   const onClick = (e: MouseEvent) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const url = linkOf(e);
     const key = url && pageOf(url);
     if (!url || !key) return;
     e.preventDefault();
-    if (index() > 0 && entries[index() - 1] === key) history.back();
+    if (key !== "landing" && index() > 0 && entries[index() - 1] === key) history.back();
     else void go(url, true, show);
   };
   const onHover = (e: MouseEvent) => {
@@ -137,7 +157,9 @@ export function followInPlace(first: PageKey, show: (arrival: Arrival) => void):
   };
   const onPop = () => {
     const url = new URL(location.href);
-    if (pageOf(url)) void go(url, false, show);
+    const key = pageOf(url);
+    if (key === "landing" && showing === key) here = index();
+    else if (key) void go(url, false, show);
     else location.reload();
   };
   addEventListener("click", onClick);

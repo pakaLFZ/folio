@@ -16,6 +16,7 @@ import { ArrowUp, ChevronRight, Inbox, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api";
 import { at } from "../boot";
+import { pushWithin } from "../nav";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
@@ -49,7 +50,7 @@ function useOpenFolder(): [string | null, (name: string | null) => void] {
     const url = new URL(location.href);
     if (name === null) url.searchParams.delete("folder");
     else url.searchParams.set("folder", name);
-    history.pushState(history.state, "", url);
+    pushWithin(url);
     setOpen(name);
   };
   return [open, go];

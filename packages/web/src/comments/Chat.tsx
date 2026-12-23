@@ -81,7 +81,7 @@ function PendingItem({ reply }: { reply: QueuedReply }) {
  * The chat.
  *
  * @param props.comment - the comment, kept live by the caller.
- * @param props.compact - no scroll box of its own, for the editor panel.
+ * @param props.compact - no scroll box of its own, for the editor panel; the input bar is brought into view when the thread opens or grows.
  * @param props.from - the first message drawn; the Comments tab draws the first one itself.
  * @param props.reply - false leaves out the input bar (the read-only list in View mode).
  * @param props.openOnClick - false keeps image attachments from opening in a new tab (the Comments tab).
@@ -89,10 +89,11 @@ function PendingItem({ reply }: { reply: QueuedReply }) {
  */
 export function Chat({ comment, compact = false, from = 0, reply = true, openOnClick = true, renderText }: { comment: FolioComment; compact?: boolean; from?: number; reply?: boolean; openOnClick?: boolean; renderText?: (text: string) => ReactNode }) {
   const end = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const pending = repliesFor(useOutgoing(), comment);
   const send = (text: string, uploads: Upload[]) => outbox.add({ kind: "reply", deck: comment.deck, cid: comment.id, text: text.trim(), uploads, from: comment.thread.length });
   useLayoutEffect(() => {
-    void end.current?.scrollIntoView({ block: "nearest" });
+    void ((compact && foot.current) || end.current)?.scrollIntoView({ block: "nearest" });
   }, [comment.thread.length, pending.length]);
   useEffect(() => {
     void call("api/inbox/read", { method: "POST", json: { seen: { [comment.id]: comment.thread.length }, deck: comment.deck } }).catch(() => {});
@@ -105,7 +106,7 @@ export function Chat({ comment, compact = false, from = 0, reply = true, openOnC
         <div ref={end} />
       </ol>
       {!reply ? null : comment.status !== "resolved" ? (
-        <InputBar placeholder="Message the agent" onSend={send} upload={(f) => uploadFile(comment.deck, f)} uploadUrl={(u) => at(`${comment.deck}/uploads/${u.file}`)} />
+        <div ref={foot} className="scroll-mb-3"><InputBar placeholder="Message the agent" onSend={send} upload={(f) => uploadFile(comment.deck, f)} uploadUrl={(u) => at(`${comment.deck}/uploads/${u.file}`)} /></div>
       ) : (
         <p className="text-center text-[11px] text-ink-faint">Resolved. Reopen it to write again.</p>
       )}

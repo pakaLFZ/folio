@@ -10,9 +10,10 @@
  * the card. Resolve is an icon at the card's top-left, shown while the
  * pointer or keyboard focus is in the card, and the reply input bar does its
  * own job without toggling the card. A region comment's draft is written in
- * the bubble on the canvas; at the top of the tab, above the list, an input
- * bar makes a whole-slide comment (no region) straight from the list, the
- * same create path as the bubble. Selecting an issue draws it on the slide in
+ * the bubble on the canvas; at the foot of the tab an input bar makes a
+ * whole-slide comment (no region) straight from the list, the same create path
+ * as the bubble. It goes while an issue is open, so the one bar shown then is
+ * that issue's. Selecting an issue draws it on the slide in
  * Edit. In View the list is read-only: no
  * input bar, no Resolve. A closed card with an unread reply shows a bell at
  * the same top-left corner; selecting the card clears it. A comment that was
@@ -115,7 +116,7 @@ export function CommentsTab({ state, model }: { store: DeckStore; state: DeckSta
           {issues.map((c) => c.queued ? <QueuedIssue key={c.id} c={c} item={c.queued} /> : <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
         </ul>
       ) : null}
-      {readOnly || !slide ? null : (
+      {readOnly || !slide || issues.some((c) => c.id === model.focus) ? null : (
         <div data-chrome="comment-input" className="sticky bottom-0 mt-auto bg-[var(--panel-fill)] pt-2 backdrop-blur-[var(--panel-blur)]">
           <InputBar placeholder="New comment on this slide" onSend={onSend} upload={model.upload} uploadUrl={model.uploadUrl} />
         </div>

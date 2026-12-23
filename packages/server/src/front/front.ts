@@ -86,7 +86,8 @@ export class Front {
     if (path.startsWith("assets/") && sendFile(res, join(WEB_DIST, "assets"), path.slice(7), true)) return;
     if (method === "GET" && PAGE.test(path)) return this.page(res, path, url);
     const token = path.split("/")[0]!;
-    if (isToken(token)) this.keeper.saw(token);
+    // A bootstrap is also fetched for a link only pointed at: the deck counts as opened with its next request.
+    if (isToken(token) && !path.endsWith("/boot")) this.keeper.saw(token);
     return this.data(req, res, path, url);
   }
 
