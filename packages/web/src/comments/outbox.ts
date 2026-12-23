@@ -1,6 +1,7 @@
 /**
  * What the user said and the server does not have yet (spec/live/outbox.md):
- * new comments, replies and resolves are shown at once, kept on this disk (a
+ * new comments, replies and resolves, and the deck's own new pages, moves and
+ * their edits (`editor/pageSends.ts`), are shown at once, kept on this disk (a
  * file per device in the desktop app, the browser's storage elsewhere), and sent in order as soon as the server can be reached, after a
  * restart too. A send that got no answer may have arrived: before it is sent
  * again the server is asked whether it has it, so nothing is said twice.
@@ -8,6 +9,7 @@
 import type { Box, FolioComment, Mark } from "@folio/core";
 import { ApiError, call } from "../api";
 import { at, boot } from "../boot";
+import { isPageItem, pageArrived, postPage, renamed, without, type PageItem } from "../editor/pageSends";
 import { onStatus } from "../stream/client";
 import type { Upload } from "./useComments";
 
@@ -51,7 +53,8 @@ export interface QueuedStatus extends Queued {
   status: "open" | "resolved";
 }
 
-export type Outgoing = QueuedComment | QueuedReply | QueuedStatus;
+type Said = QueuedComment | QueuedReply | QueuedStatus;
+export type Outgoing = Said | PageItem;
 /** An outgoing item as its writer gives it. */
 export type Draft<T extends Outgoing = Outgoing> = T extends Outgoing ? Omit<T, "key" | "at"> : never;
 
@@ -72,7 +75,7 @@ export function unheld(replies: QueuedReply[], thread: Pick<FolioComment["thread
 const isAway = (error: unknown): boolean => !(error instanceof ApiError) || [502, 503, 504].includes(error.status);
 
 /** The comment that already holds an item whose send got no answer, or null when the server does not have it. */
-async function arrived(q: Outgoing): Promise<FolioComment | null> {
+async function arrived(q: Said): Promise<FolioComment | null> {
   if (q.kind === "status") return null;
   if (q.kind === "create") return (await call<{ comments: FolioComment[] }>(`${q.deck}/comments?archived=1`)).comments.find((c) => isQueued(c, q)) ?? null;
   const comment = await call<FolioComment>(`${q.deck}/comments/${q.cid}`);
@@ -80,7 +83,7 @@ async function arrived(q: Outgoing): Promise<FolioComment | null> {
 }
 
 /** Send an item; the server answers with the comment as it now stands. */
-async function post(q: Outgoing): Promise<FolioComment> {
+async function post(q: Said): Promise<FolioComment> {
   const uploads = q.kind === "status" ? [] : q.uploads.map((u) => u.id);
   if (q.kind === "create") return call(`${q.deck}/comments`, { method: "POST", json: { slide: q.slide, region: q.region, marks: q.marks, text: q.text, uploads, ...(q.draft ? { draft: q.draft } : {}) } });
   if (q.kind === "reply") return call(`${q.deck}/comments/${q.cid}/reply`, { method: "POST", json: { text: q.text, uploads } });
@@ -94,6 +97,10 @@ export class Outbox {
   private items: Outgoing[];
   private readonly subs = new Set<() => void>();
   private readonly answers = new Set<(comment: FolioComment) => void>();
+  private readonly dones = new Set<(q: Outgoing, answer: unknown) => void>();
+  private readonly refusals = new Set<(q: Outgoing, why: string) => void>();
+  /** The server's names of the pages made from here. */
+  private readonly names = new Map<string, string>();
   private running = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -114,8 +121,8 @@ export class Outbox {
   };
 
   /**
-   * Hear each comment as the server answers a send with it, before the item leaves the outbox: what was said then never
-   * depends on the live message about it, which can be lost.
+   * Hear each comment as the server answers a send with it, before anyone is told that the item has left the outbox: what
+   * was said then never depends on the live message about it, which can be lost.
    *
    * @returns a function that stops listening.
    */
@@ -124,9 +131,18 @@ export class Outbox {
     return () => void this.answers.delete(fn);
   };
 
+  /** Hear what the server answered to each item, at the same moment. */
+  onDone = (fn: (q: Outgoing, answer: unknown) => void): (() => void) => (this.dones.add(fn), () => void this.dones.delete(fn));
+
+  /** Hear of each page item the server refused, which is given up: a page not made cannot wait for the user as a sentence can. */
+  onRefused = (fn: (q: Outgoing, why: string) => void): (() => void) => (this.refusals.add(fn), () => void this.refusals.delete(fn));
+
+  /** What a slide is called on the server, for one added here. */
+  nameOf = (id: string): string => this.names.get(id) ?? id;
+
   /** Keep an item and send it as soon as it can be. */
   add(item: Draft): void {
-    this.change((all) => [...all, { ...item, key: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString() } as Outgoing]);
+    this.change((all) => [...all, { ...renamed(item, this.names), key: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString() } as Outgoing]);
     void this.flush();
   }
 
@@ -138,7 +154,10 @@ export class Outbox {
 
   /** Give an item up. */
   drop(key: string): void {
-    this.change((all) => all.filter((q) => q.key !== key));
+    this.change((all) => {
+      const gone = all.find((q) => q.key === key);
+      return gone ? without(all, gone) : all;
+    });
   }
 
   /** Send what waits, oldest first; without a connection it waits and tries again. */
@@ -161,20 +180,34 @@ export class Outbox {
   /** Send one item; throws when the server cannot be reached. */
   private async send(q: Outgoing): Promise<void> {
     try {
-      let held = q.tried ? await arrived(q) : null;
-      if (!held) {
+      let answer: unknown = !q.tried ? null : isPageItem(q) ? await pageArrived(q) : await arrived(q);
+      if (!answer) {
         this.change((all) => all.map((x) => (x.key === q.key ? { ...x, tried: true } : x)));
-        held = await post(q);
+        answer = await (isPageItem(q) ? postPage(q) : post(q));
       }
-      if (Array.isArray(held?.thread)) this.answers.forEach((fn) => fn(held));
-      this.drop(q.key);
+      this.finish(q, answer);
     } catch (error) {
       if (isAway(error)) throw error;
-      this.change((all) => all.map((x) => (x.key === q.key ? { ...x, tried: false, refused: (error as Error).message } : x)));
+      const why = (error as Error).message;
+      if (!isPageItem(q)) return this.change((all) => all.map((x) => (x.key === q.key ? { ...x, tried: false, refused: why } : x)));
+      this.drop(q.key);
+      this.refusals.forEach((fn) => fn(q, why));
     }
   }
 
-  private change(update: (all: Outgoing[]) => Outgoing[]): void {
+  /** An item is on the server: it goes, those after it take the names it brought, and the listeners hear its answer. */
+  private finish(q: Outgoing, answer: unknown): void {
+    const made = q.kind === "pages" ? new Map(q.temps.map((temp, i) => [temp, (answer as { ids: string[] }).ids[i]!])) : new Map<string, string>();
+    made.forEach((id, temp) => this.names.set(temp, id));
+    this.change((all) => all.filter((x) => x.key !== q.key).map((x) => renamed(x, made)), () => {
+      this.dones.forEach((fn) => fn(q, answer));
+      const comment = answer as FolioComment | null;
+      if (!isPageItem(q) && Array.isArray(comment?.thread)) this.answers.forEach((fn) => fn(comment));
+    });
+  }
+
+  /** @param first - runs once the items are as they will be, before the subscribers hear. */
+  private change(update: (all: Outgoing[]) => Outgoing[], first?: () => void): void {
     this.items = update(this.items);
     try {
       if (this.items.length) this.shelf?.setItem(this.key, JSON.stringify(this.items));
@@ -182,6 +215,7 @@ export class Outbox {
     } catch {
       /* kept for as long as the page lives */
     }
+    first?.();
     this.subs.forEach((fn) => fn());
   }
 

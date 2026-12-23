@@ -75,7 +75,7 @@ export class StateSync {
     const now = (await res.json()) as Snapshot;
     const after = this.store.get();
     // A change that came in meanwhile, the user's own save included, is newer than this answer: look again next turn.
-    if (after.manifest !== before.manifest || after.slides !== before.slides || inStep(after, now)) return;
+    if (after.manifest !== before.manifest || after.slides !== before.slides || inStep({ ...after, manifest: this.store.pages.raw }, now)) return;
     this.store.moveTo(now);
   }
 

@@ -124,43 +124,52 @@
 - **How it looks.** The current slide keeps its ash fill. When more than one
   slide is selected, every selected thumbnail also carries a 1 px ink ring,
   so the current slide reads as fill plus ring and the others as ring only.
-- **Dragging.** Dragging any selected thumbnail moves the whole selection,
-  in deck order, to the landing place; dragging an unselected one moves only
-  it. The rail behaves as a sortable list: the dragged thumbnails leave
-  their places (they turn invisible and their slots close up), and the
-  thumbnails above and below the pointer slide apart to open one gap the
-  size of the dragged group (one slot per slide, so a multi-selection opens
-  one gap of N slots). The gap follows the pointer slot by slot; the
-  neighbours move by `transform` over 180 ms on `--ease` (an ease-out), so
-  the list's layout and height never change. A drag of one slide shows the
-  browser's picture of that thumbnail under the pointer; a drag of several
-  shows a small lifted stack labelled "N slides". Near the rail's top and
-  bottom edges the list scrolls. Leaving the list puts the gap back where
-  the group came from.
-  - **Drop** settles the group into the gap without a jump: the dragged
-    thumbnails reappear in the gap at once, and the neighbours hold their
-    places until the server's new order arrives, when the list re-renders
-    in that order with no animation. A drop where the order would not change
-    writes nothing, and the list animates back.
-  - **Escape** (or a drop outside the list) cancels: everything animates back
-    to its place.
-  - With `prefers-reduced-motion` the gap opens and closes without
-    transition.
-  - There is no insertion line and no highlighted thumbnail: the gap is the
-    landing place. *(superseded 2026-10-13: "While dragging, the dragged
-    thumbnails dim in place and a horizontal insertion line, 2 px of ink
-    across the thumbnail's width with short end caps, sits in the gap the
-    pointer is nearest ... A gap where the drop would change nothing shows
-    no line.")*
+- **Dragging** *(user, 2026-12-24: "the selected slide should behave like
+  cards for me to drag freely to insert to any place. my cursor shouldbe
+  replaced by the cards (which has effect of how many cards it has, e.g. with
+  a stack of card with number on front effect), with smooth animation of other
+  slides make way for the coming card")*. Dragging any selected thumbnail
+  takes the whole selection, in deck order; dragging an unselected one takes
+  only it. A press that moves 5 px lifts them off the list as cards:
+  - **The stack** takes the pointer's place (the pointer itself is hidden) and
+    is held where the front card was grabbed. The front card is the grabbed
+    slide, drawn as its thumbnail; up to two more of the selection lie fanned
+    behind it; with more than one slide the front card carries their number.
+    The cards gather from their places in 200 ms.
+  - **The others make room.** They close up and one slot opens under the
+    stack's front card, one slot however many slides it carries, sliding in
+    220 ms; their page numbers read as they would after letting go.
+    *(superseded 2026-12-24: a gap of one slot per slide)*
+  - **Letting go** deals the cards into their slots while the list opens to
+    take them all. The new order shows at once and is sent after
+    (`spec/live/outbox.md`). A stack put down where it was picked up, let go
+    more than 140 px beside the panel, or given up with Escape goes back.
+  - Near the panel's top and bottom edges the list scrolls for as long as the
+    stack is held there.
+  - With `prefers-reduced-motion` nothing slides or flies.
+  - It follows the pointer itself, not the browser's drag and drop, which
+    draws no cards and which the desktop app's window keeps from the page on
+    Windows, so there the rail could not be reordered at all.
+- **Every change of order glides** (`useGlide.ts`), in the rail and in the page
+  column, whoever made it: slides move from where they stood to where they
+  stand in 240 ms, and a new one fades in on top. The technique is FLIP (Paul
+  Lewis).
+- **New pages show at once** *(user, 2026-12-24: "it is laggy to create new
+  page, which should be smooth"; "again, optimistic. request can queue but
+  page should load")*. A layout card, Duplicate and Paste add their slides to
+  the page the moment they are asked for, under ids of the page's own
+  (`new-...`), and the request waits in the outbox. The server's ids take
+  their place without the slide being drawn again, and what is typed on a page
+  before the server has it is sent after it. The cards are never disabled
+  meanwhile. Cut and Delete still wait for the server.
 - **Drawing only what is near.** A thumbnail renders its slide only when it
   is within 3 slots of the rail's visible window (the slots on screen plus
   3 above and 3 below); every other thumbnail is a same-size empty paper
-  card with its number, so the layout never changes. While dragging, a
-  thumbnail renders its slide only if, in addition, it stands within 3
-  slots of the gap; the rest show the empty card until the drag ends.
-  (Reading of "dont display side that is e.g. 3 slides aways from the
-  hidden slide position": "hidden slide position" is the gap where the
-  dragged slides will land.)
+  card with its number, so the layout never changes. A slide is drawn again
+  only when something it is drawn from changes. *(superseded 2026-12-24: during
+  a drag, only within 3 slots of the gap, which emptied and filled cards in
+  view as the stack moved; it was there for speed, which the line above now
+  gives)*
 - **One write per move.** The browser names the landing place by the slide
   the group lands in front of (`POST /<deck>/order {ids, before}`), not by a
   position. The server takes the deck lock that every writer (CLI workers
@@ -271,7 +280,7 @@
 (`.folio-text[data-placeholder]`), `markupDom.ts`,
 `packages/web/src/editor/deckState.ts` (`beginEdit`, `commit`, conflicts),
 `SlideTab.tsx`, `LayoutCards.tsx`, `Rail.tsx`, `railSelection.ts`,
-`RailDrop.tsx`, `railGap.ts` (the slots during a drag), `.rail-thumb` in
+`useRailDrag.ts`, `RailStack.tsx`, `railGrid.ts`, `railGap.ts` (the slots during a drag), `useGlide.ts`, `pages.ts` and `pageSends.ts` (pages before the server has them), `.rail-thumb` in
 `styles.css`, `RailMenu.tsx`, `slideCommands.ts`, `slideKeys.ts`,
 `packages/core/src/markup.ts`, `patch.ts`, `deck.ts` (`moveSlides`,
 `insertSlides`), `packages/server/src/deckstore.ts` (`moveSlides`,
@@ -296,4 +305,5 @@ whole slots, no highlighted thumbnail; a dragged pair landing together with
 every thumbnail back in its own slot; in a nine-slide deck, thumbnails more
 than 3 slots from the gap empty during a drag and drawn again after it; the menu's rows and
 keys; Ctrl+X, Ctrl+D, Ctrl+C/V and Delete), `packages/core/test/deck.test.ts`,
-`packages/web/test/railSelection.test.ts`, `packages/web/test/railGap.test.ts`.
+`packages/web/test/railSelection.test.ts`, `packages/web/test/railGap.test.ts`,
+`packages/web/test/pages.test.ts`.

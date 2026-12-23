@@ -10,6 +10,7 @@ import type { ViewingReport } from "@folio/core";
 import { at } from "../boot";
 import { onStatus } from "../stream/client";
 import type { DeckState, DeckStore } from "./deckState";
+import { isNew } from "./pageSends";
 import { selectedIds } from "./railSelection";
 
 const THROTTLE_MS = 150;
@@ -18,11 +19,12 @@ const tab = Math.random().toString(36).slice(2, 12);
 
 /** What the tab shows now. */
 function currentReport(s: DeckState): ViewingReport {
-  const slides = selectedIds(s);
+  // A page the server has not named yet is nothing an agent could look at.
+  const slides = selectedIds(s).filter((id) => !isNew(id));
   return {
     tab,
     token: s.token,
-    slide: s.current,
+    slide: isNew(s.current) ? null : s.current,
     mode: s.mode,
     slot: s.selectedSlot,
     slides: slides.length > 1 ? slides : [],

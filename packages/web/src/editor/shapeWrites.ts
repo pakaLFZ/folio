@@ -23,7 +23,8 @@ function keep(store: DeckStore, record: SlideRecord): void {
 }
 
 /** Send a shape edit, rebuilding it once on a newer revision when the shape is unchanged there. */
-async function run(store: DeckStore, id: string, name: string, build: (spec: SlideSpec) => PatchOp[]): Promise<void> {
+async function run(store: DeckStore, called: string, name: string, build: (spec: SlideSpec) => PatchOp[]): Promise<void> {
+  const id = store.pages.box?.nameOf(called) ?? called;
   const record = store.get().slides[id];
   if (!record?.spec) return;
   const ops = build(record.spec);

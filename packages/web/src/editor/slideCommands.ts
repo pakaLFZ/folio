@@ -10,7 +10,8 @@ import { api } from "../api";
 import { boot } from "../boot";
 import type { DeckStore } from "./deckState";
 import { markCopied } from "./elementCommands";
-import { selectedIds, selectSlides } from "./railSelection";
+import { addPages, namedPages } from "./pages";
+import { selectedIds } from "./railSelection";
 
 /** Copied slides and the pack they were made in. */
 let clip: { template: string; specs: SlideSpec[] } | null = null;
@@ -25,15 +26,10 @@ async function specsOf(store: DeckStore, ids: string[]): Promise<SlideSpec[]> {
   return ids.flatMap((id) => store.get().slides[id]?.spec ?? []);
 }
 
-/** Write slides as new slides after another, then select them. */
-async function insert(store: DeckStore, specs: SlideSpec[], after: string | null, verb: string): Promise<void> {
-  try {
-    const made = await api.paste(store.get().token, specs, after);
-    store.set((s) => selectSlides(s, made.ids));
-    store.notify(`${verb} ${slidesLabel(made.ids.length)}`);
-  } catch (error) {
-    store.notify(`${verb} failed: ${(error as Error).message}`, "error");
-  }
+/** Put slides after another as new ones and select them. */
+function insert(store: DeckStore, specs: SlideSpec[], after: string | null, verb: string): void {
+  addPages(store, specs, after);
+  store.notify(`${verb} ${slidesLabel(specs.length)}`);
 }
 
 /** Copy some slides into the clipboard, without notifying. */
@@ -62,7 +58,7 @@ export async function cutSlides(store: DeckStore): Promise<void> {
   const specs = await copyIds(store, ids);
   if (!specs.length) return;
   try {
-    const done = await api.archiveMany(store.get().token, ids);
+    const done = await api.archiveMany(store.get().token, await namedPages(store, ids));
     store.notify(`Cut ${slidesLabel(done.archived.length)}`);
   } catch (error) {
     store.notify(`Cut failed: ${(error as Error).message}`, "error");
@@ -76,14 +72,14 @@ export const canPaste = (): boolean => clip !== null && clip.template === templa
 export async function pasteSlides(store: DeckStore): Promise<void> {
   if (!clip) return store.notify("Nothing copied yet: select slides and press Copy first.", "error");
   if (clip.template !== template()) return store.notify(`The copied slides use ${clip.template}; this deck uses ${template()}.`, "error");
-  await insert(store, clip.specs, store.get().current, "Pasted");
+  insert(store, clip.specs, store.get().current, "Pasted");
 }
 
 /** Copy and paste the selected slides in one step, right after the last of them. */
 export async function duplicateSlides(store: DeckStore): Promise<void> {
   const ids = selectedIds(store.get());
   const specs = await specsOf(store, ids);
-  if (specs.length) await insert(store, specs, ids[ids.length - 1]!, "Duplicated");
+  if (specs.length) insert(store, specs, ids[ids.length - 1]!, "Duplicated");
 }
 
 /** Archive the selected slides. */
@@ -91,7 +87,7 @@ export async function deleteSlides(store: DeckStore): Promise<void> {
   const ids = selectedIds(store.get());
   if (!ids.length) return;
   try {
-    const done = await api.archiveMany(store.get().token, ids);
+    const done = await api.archiveMany(store.get().token, await namedPages(store, ids));
     store.notify(`Moved ${slidesLabel(done.archived.length)} to the archive`);
   } catch (error) {
     store.notify(`Delete failed: ${(error as Error).message}`, "error");

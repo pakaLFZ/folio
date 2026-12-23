@@ -53,7 +53,7 @@ describe("the outbox", () => {
     expect([after.get(), shelf.kept.size]).toEqual([[], 0]);
   });
 
-  it("tells what the server answered before the item goes, also when only a later look finds it there", async () => {
+  it("tells what the server answered as the item goes, also when only a later look finds it there", async () => {
     const s = server();
     const box = new Outbox("k", disk());
     const heard: [string, number][] = [];
@@ -63,7 +63,7 @@ describe("the outbox", () => {
     await vi.waitFor(() => expect(s.comments).toHaveLength(1));
     s.mode = "up";
     await vi.waitFor(() => (void box.flush(), expect(box.get()).toEqual([])));
-    expect(heard).toEqual([["c0", 1]]);
+    expect(heard).toEqual([["c0", 0]]);
     expect(s.posts).toBe(1);
   });
 

@@ -1,7 +1,6 @@
-// Browser check for the rail: Ctrl/Shift+click multi-select, Escape and Shift+Arrow, the sortable gap while
-// dragging (no insertion line, the dragged pair invisible, its neighbours translated by whole slots, no
-// highlighted thumbnail), a dragged selection landing together in order, empty placeholder cards more than
-// three slots from the gap in a nine-slide deck, the right-click menu with its key bindings, Ctrl+X (cut), Ctrl+D, Ctrl+C/Ctrl+V and Delete (archive). Restores
+// Browser check for the rail: Ctrl/Shift+click multi-select, Escape and Shift+Arrow, the stack of cards while
+// dragging (a numbered stack at the pointer, the dragged pair invisible, its neighbours closing up around one open
+// slot, no highlighted thumbnail), a dragged selection landing together in order, thumbnails staying drawn during a drag, the right-click menu with its key bindings, Ctrl+X (cut), Ctrl+D, Ctrl+C/Ctrl+V and Delete (archive). Restores
 // the deck order and archives every slide it made. Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
 import { existsSync, readFileSync } from "node:fs";
@@ -26,9 +25,11 @@ await thumbs.first().waitFor();
 const ids = () => thumbs.evaluateAll((els) => els.map((e) => e.dataset.railSlide));
 const selected = () => page.locator("nav button[data-selected]").evaluateAll((els) => els.map((e) => e.dataset.railSlide));
 const current = () => page.locator('nav button[aria-current="page"]').getAttribute("data-rail-slide");
-const settle = (n) => page.waitForFunction((k) => document.querySelectorAll("nav button[data-rail-slide]").length === k, n, { timeout: 5000 }).catch(() => {});
+const settle = async (n) => (await page.waitForFunction((k) => document.querySelectorAll("nav button[data-rail-slide]").length === k, n, { timeout: 5000 }).catch(() => {}), await landedOrder());
 const selectsNew = (known) => page.waitForFunction((ids) => { const id = document.querySelector('nav button[aria-current="page"]')?.dataset.railSlide; return id && !ids.includes(id); }, known, { timeout: 5000 }).catch(() => {});
 const original = orderOf();
+/** The page shows a change at once and the deck's file follows: wait until both say the same, under the server's names. */
+const landedOrder = () => until(async () => (await ids()).join() === orderOf().join(), 5000);
 
 await thumbs.first().click();
 await page.keyboard.press(`${mod}+d`);
@@ -60,7 +61,7 @@ const first = await thumbs.nth(0).boundingBox();
 await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
 await page.mouse.down();
 await page.mouse.move(last.x + last.width / 2, last.y + last.height * 0.1, { steps: 12 });
-await frames(page);
+await page.waitForTimeout(300);
 const during = await page.evaluate(() => {
   const cards = [...document.querySelectorAll("nav button[data-rail-slide]")];
   const pitch = cards[1].offsetTop - cards[0].offsetTop;
@@ -69,17 +70,19 @@ const during = await page.evaluate(() => {
     pitch,
     shifts: cards.map((b) => Math.round((shift(b) / pitch) * 100) / 100),
     opacity: cards.map((b) => Number(getComputedStyle(b).opacity)),
+    stack: [document.querySelector("[data-rail-stack]")?.dataset.railStack, document.querySelector("[data-stack-count]")?.textContent, getComputedStyle(document.querySelector("nav")).cursor],
     lines: document.querySelectorAll("[data-drop-line]").length,
     outlined: cards.filter((b) => getComputedStyle(b).outlineStyle !== "none").length,
   };
 });
 check("no insertion line is drawn", during.lines === 0, JSON.stringify(during));
-check("the dragged pair leaves its slots and stands in the gap at the end, invisible", during.opacity.slice(0, 2).every((o) => o === 0) && during.shifts.slice(0, 2).join() === "2,2", JSON.stringify(during));
-check("the neighbours slide up two slots to close the pair's place and open the gap below", during.shifts.slice(2).join() === "-2,-2" && during.opacity.slice(2).every((o) => o === 1), JSON.stringify(during));
+check("the dragged pair is a stack of two, numbered, in the pointer's place", during.opacity.slice(0, 2).every((o) => o === 0) && during.stack.join() === "2,2,none", JSON.stringify(during));
+check("the neighbours slide up two slots to close the pair's place and leave one open below", during.shifts.slice(2).join() === "-2,-2" && during.opacity.slice(2).every((o) => o === 1), JSON.stringify(during));
 check("no thumbnail is highlighted as a target", during.outlined === 0, JSON.stringify(during));
 await page.mouse.up();
 await until(() => orderOf().join() !== list.join());
 const moved = orderOf();
+await page.waitForTimeout(400);
 check("the selection lands together, in order, at the end", moved.slice(-2).join() === list.slice(0, 2).join(), `order ${moved.join(",")}`);
 await frames(page);
 const landed = await page.evaluate(() => [...document.querySelectorAll("nav button[data-rail-slide]")].map((b) => [getComputedStyle(b).transform, getComputedStyle(b).opacity]));
@@ -143,8 +146,9 @@ await page.mouse.move(top.x + top.width / 2, top.y + top.height * 0.6, { steps: 
 await frames(page);
 const drawn = () => page.evaluate(() => [...document.querySelectorAll("nav button[data-rail-slide]")].map((b) => (b.querySelector(".folio-slide") ? "slide" : b.querySelector("[data-empty]") ? "empty" : "?")));
 const far = await drawn();
-check("during a drag only thumbnails within 3 slots of the gap draw their slide", far.length === 9 && far.slice(0, 4).every((d) => d === "slide") && far.slice(4).every((d) => d === "empty"), far.join(","));
+check("during a drag every thumbnail near the window stays drawn", far.length === 9 && far.every((d) => d === "slide"), far.join(","));
 await page.mouse.up();
+await page.waitForTimeout(400);
 await frames(page);
 await page.waitForFunction(() => [...document.querySelectorAll("nav button[data-rail-slide]")].slice(0, 6).every((b) => b.querySelector(".folio-slide")), null, { timeout: 5000 }).catch(() => {});
 const after = await drawn();

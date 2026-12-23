@@ -51,6 +51,7 @@
   --panel-blur: 64px;
   --control-shadow: rgb(0 0 0 / 0.14) 0 1px 2px;
   --sheet-lift: rgb(0 0 0 / 0.04) 0 1px 2px, rgb(0 0 0 / 0.06) 0 12px 32px -16px;
+  --card-lift: rgb(0 0 0 / 0.08) 0 2px 6px, rgb(0 0 0 / 0.18) 0 18px 36px -12px;
   color-scheme: light;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 120ms;
@@ -110,6 +111,7 @@
   --panel-fill: rgb(36 36 38 / 0.78);
   --control-shadow: rgb(0 0 0 / 0.5) 0 1px 2px;
   --sheet-lift: rgb(0 0 0 / 0.3) 0 1px 2px, rgb(0 0 0 / 0.4) 0 12px 32px -16px;
+  --card-lift: rgb(0 0 0 / 0.4) 0 2px 6px, rgb(0 0 0 / 0.6) 0 18px 36px -12px;
   color-scheme: dark;
 }
 
@@ -424,17 +426,28 @@
 
   .rail-thumb {
     transition:
-      background-color var(--dur-fast) var(--ease),
-      opacity var(--dur-fast) var(--ease),
-      transform 180ms var(--ease);
+      background-color var(--dur-fast) var(--ease);
   }
 
-  .rail-thumb[data-settling] {
+  /* While a stack is held over the list the others slide aside for it (useRailDrag.ts); at any other time useGlide.ts moves them. */
+  .rail-thumb[data-sliding] {
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .rail-thumb[data-lifted] {
     transition: none;
   }
 
+  /* The stack takes the pointer's place. */
+  :root.rail-holding,
+  :root.rail-holding * {
+    cursor: none !important;
+    user-select: none !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .rail-thumb {
+    .rail-thumb,
+    .rail-thumb[data-sliding] {
       transition: background-color var(--dur-fast) var(--ease);
     }
   }
