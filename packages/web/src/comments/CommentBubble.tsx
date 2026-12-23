@@ -127,8 +127,9 @@ export function CommentBubble({ model, state, pack, onSlide }: { model: Comments
   const pointer = usePointer();
   const edit = state.mode === "edit";
   const draft = edit ? model.draft : null;
-  const anchor = draft ? (draft.region ?? marksBounds(draft.marks)) : null;
-  const composing = !!draft && (model.tool === "region" || (model.tool === "cursor" && (!!draft.marks.length || !!draft.region || !!draft.text || !!draft.uploads.length))) && (!!anchor || !!draft.text || !!draft.uploads.length);
+  const point = draft && !draft.region && !draft.marks.length ? draft.point : undefined;
+  const anchor: Box | null = draft ? (draft.region ?? marksBounds(draft.marks) ?? (point ? [...point, 0, 0] : null)) : null;
+  const composing = !!draft && (model.tool === "region" || (model.tool === "cursor" && (!!draft.marks.length || !!draft.region || !!point || !!draft.text || !!draft.uploads.length))) && (!!anchor || !!draft.text || !!draft.uploads.length);
   const waiting = edit && model.tool === "region" && !draft && !state.shapeTool && !state.textTool;
   if (!composing && !waiting) return null;
   return <Bubble model={model} draft={draft} anchor={anchor} pack={pack} slides={state.slides} pointer={pointer} onSlide={onSlide} />;
@@ -157,7 +158,7 @@ function useSpot({ model, draft, pack, slides, pointer, onSlide }: BubbleProps):
     const at = spotAt(pointer.current, slides, pack);
     if (at) onSlide(at.slide);
     setSpot(at);
-    model.editDraft((d) => update({ ...d, region: at?.region ?? null }));
+    model.editDraft((d) => update({ ...d, region: at?.region ?? null, ...(at?.on ? { point: at.point } : {}) }));
   };
   return [about ? spot : null, edit];
 }
@@ -171,7 +172,7 @@ function Bubble(props: BubbleProps) {
   const following = !draft;
   const docked = narrow && !following && !spot;
   const box: Box = spot ? [...spot.point, 0, 0] : (anchor ?? [pack.canvas.w, 0, 0, 0]);
-  const place = usePlacement(ref, draft?.slide ?? "", box, pack.canvas, !!spot, docked || following);
+  const place = usePlacement(ref, draft?.slide ?? "", box, pack.canvas, !!spot || (!!draft?.point && !box[2] && !box[3]), docked || following);
   useFollowPointer(ref, following, pointer);
   const focusKey = draft ? `${draft.id}:${box.join(",")}:${draft.marks.length}` : "";
   useLayoutEffect(() => void (focusKey && ref.current?.querySelector<HTMLElement>("textarea, input:not([type=file])")?.focus({ preventScroll: true })), [focusKey]);

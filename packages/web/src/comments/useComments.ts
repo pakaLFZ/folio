@@ -31,6 +31,8 @@ export interface DraftState {
   slide: string;
   slideRev: string;
   region: Box | null;
+  /** Where it was started; gone once a box or a mark says where it is. */
+  point?: [number, number];
   marks: Mark[];
   text: string;
   uploads: Upload[];
@@ -71,9 +73,9 @@ export function useComments(store: DeckStore): CommentsModel {
   const known = useRef(comments);
   known.current = comments;
   /** Say something about a slide: it shows at once and is sent when the server can be reached (`outbox.ts`). */
-  const say = useCallback((slide: string, d: Pick<DraftState, "region" | "marks" | "text" | "uploads"> & { id?: string }) => {
+  const say = useCallback((slide: string, d: Pick<DraftState, "region" | "point" | "marks" | "text" | "uploads"> & { id?: string }) => {
     const text = d.text.trim();
-    outbox.add({ kind: "create", deck: token, slide, region: d.region, marks: d.marks, text, uploads: d.uploads, ...(d.id ? { draft: d.id } : {}), known: known.current.filter((c) => c.slide === slide && c.thread[0]?.text === text).map((c) => c.id) });
+    outbox.add({ kind: "create", deck: token, slide, region: d.region, ...(d.point ? { point: d.point } : {}), marks: d.marks, text, uploads: d.uploads, ...(d.id ? { draft: d.id } : {}), known: known.current.filter((c) => c.slide === slide && c.thread[0]?.text === text).map((c) => c.id) });
   }, [token]);
   const { draft, clearDraft, editDraft } = useDraft(store, token, say);
   const outgoing = useOutgoing();
@@ -280,7 +282,7 @@ function useDraft(store: DeckStore, token: string, leave: (slide: string, d: Dra
         if (hasContent(other)) leave(other.slide, other);
       }
       dirty.current = true;
-      setDraft((d) => update(d && here(d) ? d : newDraft(store)));
+      setDraft((d) => withoutOldPoint(d && here(d) ? d : newDraft(store), update));
     },
     [store, leave],
   );
@@ -290,6 +292,13 @@ function useDraft(store: DeckStore, token: string, leave: (slide: string, d: Dra
     setDraft(null);
   }, []);
   return { draft, clearDraft, editDraft };
+}
+
+/** An edited draft: a box or a mark made since it was started at a point says where it is now. */
+function withoutOldPoint(before: DraftState, update: (d: DraftState) => DraftState): DraftState {
+  const after = update(before);
+  const placed = after.region !== before.region || after.marks !== before.marks;
+  return before.point && after.point === before.point && placed ? { ...after, point: undefined } : after;
 }
 
 /** Whether a draft says anything yet. */

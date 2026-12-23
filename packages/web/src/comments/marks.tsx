@@ -56,17 +56,34 @@ export function MarkShape({ mark, weight = 2 }: { mark: Mark; weight?: number })
 }
 
 /**
+ * The point a comment was started at: a small ring with a dot, white on dark
+ * and dark on light like the region's border.
+ */
+export function PointMark({ canvas, point: [x, y] }: { canvas: { w: number; h: number }; point: [number, number] }) {
+  return (
+    <svg data-comment-point viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
+      <g style={{ mixBlendMode: "difference" }}>
+        <circle cx={x} cy={y} r={6} fill="none" stroke="#ffffff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        <circle cx={x} cy={y} r={1.75} fill="#ffffff" />
+      </g>
+    </svg>
+  );
+}
+
+/**
  * A comment's region and marks over a slide.
  *
  * @param props.canvas - the pack canvas size, for the viewBox.
  * @param props.region - the region box, or null.
+ * @param props.point - where it was started, when that says more than the region.
  * @param props.marks - the sketch.
  * @param props.dim - draw faintly (another comment than the one in focus).
  */
-export function MarksLayer({ canvas, region, marks, dim = false, children }: { canvas: { w: number; h: number }; region: Box | null; marks: Mark[]; dim?: boolean; children?: React.ReactNode }) {
+export function MarksLayer({ canvas, region, point, marks, dim = false, children }: { canvas: { w: number; h: number }; region: Box | null; point?: [number, number]; marks: Mark[]; dim?: boolean; children?: React.ReactNode }) {
   return (
     <>
       {region ? <RegionOverlay canvas={canvas} region={region} /> : null}
+      {point ? <PointMark canvas={canvas} point={point} /> : null}
       <svg viewBox={`0 0 ${canvas.w} ${canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: dim ? 0.35 : 1, pointerEvents: "none" }}>
         {marks.map((m, i) => <MarkShape key={i} mark={m} />)}
         {children}

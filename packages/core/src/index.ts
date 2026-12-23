@@ -46,6 +46,7 @@ export * from "./figuretrace.js";
 export * from "./imagefile.js";
 export * from "./queue.js";
 export * from "./comments.js";
+export * from "./commentplace.js";
 export * from "./inbox.js";
 export * from "./reviews.js";
 export * from "./search.js";

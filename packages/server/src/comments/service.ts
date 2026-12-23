@@ -67,7 +67,8 @@ export class CommentService {
   /**
    * Create a comment.
    *
-   * @param input - slide, region (or null to use the sketch's bounds), marks,
+   * @param input - slide, region (or null to use the sketch's bounds), the
+   *   point it was started at when there is no region, marks,
    *   text, staged upload ids to attach, and the questionnaire its first
    *   message asks (the asker then holds it and the user follows it), and
    *   `kind: "review"` for an agent's review (the writer holds it and the user
@@ -75,18 +76,21 @@ export class CommentService {
    * @param author - `user` or a worker name.
    * @returns the comment; its screenshots arrive in a later `comment` event.
    */
-  create(store: DeckStore, input: { slide: string; region: Box | null; marks: Mark[]; text: string; uploads?: string[]; question?: QuestionRef; kind?: "review" }, author: string): FolioComment {
+  create(store: DeckStore, input: { slide: string; region: Box | null; point?: [number, number]; marks: Mark[]; text: string; uploads?: string[]; question?: QuestionRef; kind?: "review" }, author: string): FolioComment {
     const record = store.readSlide(input.slide);
     if (!record) throw new Error(`slide ${input.slide} does not exist`);
     const canvas = this.app.workspace.packOf(store)?.pack.canvas ?? { w: 960, h: 540 };
     const region = input.region ?? marksBounds(input.marks) ?? [0, 0, canvas.w, canvas.h];
+    const point = input.point;
+    // Started on blank space, it is about what is at that point, not about every slot of the slide.
+    const about: Box = point && !input.region && !input.marks.length ? [point[0], point[1], 0.01, 0.01] : region;
     const now = new Date().toISOString();
     const id = freshCommentId();
     const attachments = claimUploads(store, id, input.uploads ?? []);
     const held = !!input.question || input.kind === "review";
     const comment: FolioComment = {
-      id, ...(input.kind ? { kind: input.kind } : {}), deck: store.token, slide: input.slide, slideRev: record.rev, region, marks: input.marks,
-      components: this.snapshot(store, input.slide, region), shots: null,
+      id, ...(input.kind ? { kind: input.kind } : {}), deck: store.token, slide: input.slide, slideRev: record.rev, region, ...(point ? { point } : {}), marks: input.marks,
+      components: this.snapshot(store, input.slide, about), shots: null,
       thread: [{ author, at: now, text: input.text, slideRev: record.rev, ...(attachments.length ? { attachments } : {}), ...(input.question ? { question: input.question } : {}) }],
       status: "open", assignee: held ? author : null, followers: held ? withFollower([author], this.user) : [author], createdAt: now, updatedAt: now,
     };

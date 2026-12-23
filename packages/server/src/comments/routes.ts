@@ -77,9 +77,10 @@ function commentWriteRoutes(router: Router, app: FolioApp, comments: CommentServ
   router.on("POST", "/:deck/comments", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
-    const body = await readBody<{ slide: string; region: Box | null; marks?: Mark[]; text: string; draft?: string; uploads?: string[] }>(req);
+    const body = await readBody<{ slide: string; region: Box | null; point?: unknown; marks?: Mark[]; text: string; draft?: string; uploads?: string[] }>(req);
     if (!body?.text?.trim() && !body?.uploads?.length) return sendProblem(res, 422, "Empty comment", "A comment needs a message or an attachment.");
-    const comment = comments.create(store, { slide: body.slide, region: body.region, marks: body.marks ?? [], text: (body.text ?? "").trim(), uploads: body.uploads ?? [] }, workerOf(req));
+    const at = Array.isArray(body.point) && body.point.length === 2 && body.point.every((v) => Number.isFinite(v)) ? (body.point as [number, number]) : undefined;
+    const comment = comments.create(store, { slide: body.slide, region: body.region, ...(at ? { point: at } : {}), marks: body.marks ?? [], text: (body.text ?? "").trim(), uploads: body.uploads ?? [] }, workerOf(req));
     if (body.draft) retireDraft(store, comments.user, body.draft);
     sendJson(res, 201, comment);
   });

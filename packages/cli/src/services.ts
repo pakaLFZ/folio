@@ -4,7 +4,7 @@
  */
 import { join } from "node:path";
 import { relative } from "@folio/server";
-import { commentLink, commentTurn, rankOf } from "@folio/core";
+import { commentLink, commentTurn, coverText, rankOf } from "@folio/core";
 import {
   CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, exportDeckPptx, hookRoutes, listComments, pdfRoutes, pptxRoutes, printDeck, printDeckNotes, questionRoutes, shotsDir,
   type DeckStore, type FolioApp, type Router,
@@ -90,7 +90,7 @@ export function commentPreamble(app: FolioApp, store: DeckStore): string {
     const last = c.thread[c.thread.length - 1];
     const turn = c.status === "held" ? "held by the user: do not work on it" : c.status === "answered" ? "answered, user to resolve" : commentTurn(c.thread, comments.user) === "agent" ? "agent's turn" : "user's turn";
     const shots = c.shots ? relative(app.config.root, join(shotsDir(store, c.id), c.shots.region)) : "screenshots pending";
-    lines.push(`  ${c.id}  ${c.slide}  [${c.components.map((k) => k.slot).join(", ") || "whole slide"}]  ${turn}${c.assignee ? `  assigned ${c.assignee}` : ""}`);
+    lines.push(`  ${c.id}  ${c.slide}  [${coverText(c)}]  ${turn}${c.assignee ? `  assigned ${c.assignee}` : ""}`);
     lines.push(`      ${last?.author}: ${(last?.text ?? "").replace(/\s+/g, " ").slice(0, 140)}`);
     lines.push(`      ${shots}  ${commentLink(`http://localhost:${app.config.port}/`, store.token, c.slide, c.id)}`);
   }

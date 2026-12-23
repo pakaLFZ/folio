@@ -3,7 +3,8 @@
  * Which tool is chosen decides what a press on the slide does: with the Cursor
  * tool the layer takes no pointer at all, so text slots get every press; with
  * Region a drag sets the region (a click takes the slot under the pointer,
- * the topmost one where slots overlap), and Pen, Rectangle and Arrow draw
+ * the topmost one where slots overlap, or the point itself on blank space),
+ * and Pen, Rectangle and Arrow draw
  * marks. Of the existing comments only
  * the selected one shows, with its region and marks, or one of its earlier
  * screenshots when a "then" step is chosen; with none selected nothing of
@@ -14,6 +15,7 @@ import { slideLayout, type Box, type Layout, type Mark, type Pack } from "@folio
 import { clientToCanvasByRect } from "../editor/coords";
 import type { DeckState } from "../editor/deckState";
 import { MarkShape, MarksLayer, RegionOverlay } from "./marks";
+import { pointOnly } from "./commentPoint";
 import { eraseDraft } from "./erase";
 import eraserCursor from "./eraser-cursor.svg?url";
 import selectCursor from "./select-cursor.svg?url";
@@ -76,8 +78,8 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
   if (!active) return null;
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: sketching ? undefined : "none", cursor }}>
-      {focused ? <MarksLayer canvas={pack.canvas} region={focused.region} marks={focused.marks} /> : null}
-      {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} marks={draft.marks} /> : null}
+      {focused ? <MarksLayer canvas={pack.canvas} region={pointOnly(focused, pack.canvas) ? null : focused.region} point={pointOnly(focused, pack.canvas)} marks={focused.marks} /> : null}
+      {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} point={draft.region ? undefined : draft.point} marks={draft.marks} /> : null}
       <svg ref={svg} data-sketch-input={sketching || undefined} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
         {live && live.tool !== "region" && live.tool !== "eraser" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
       </svg>
@@ -114,7 +116,7 @@ function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsM
     } else if (live.tool === "region") {
       const hit = tiny && layout ? topmostSlotAt(layout, a) : undefined;
       const region = tiny ? (hit ? hit.box : null) : spanBox(a, b);
-      if (region) model.editDraft((d) => ({ ...d, region: [...region] as Box }));
+      model.editDraft((d) => ({ ...d, region: region && ([...region] as Box), ...(tiny ? { point: a } : {}) }));
     } else if (!tiny || live.tool === "pen") model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points }] }));
   };
   return { live, setLive, down, move, up };

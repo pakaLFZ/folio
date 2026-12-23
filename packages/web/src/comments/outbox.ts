@@ -30,6 +30,7 @@ export interface QueuedComment extends Queued {
   kind: "create";
   slide: string;
   region: Box | null;
+  point?: [number, number];
   marks: Mark[];
   text: string;
   uploads: Upload[];
@@ -85,7 +86,7 @@ async function arrived(q: Said): Promise<FolioComment | null> {
 /** Send an item; the server answers with the comment as it now stands. */
 async function post(q: Said): Promise<FolioComment> {
   const uploads = q.kind === "status" ? [] : q.uploads.map((u) => u.id);
-  if (q.kind === "create") return call(`${q.deck}/comments`, { method: "POST", json: { slide: q.slide, region: q.region, marks: q.marks, text: q.text, uploads, ...(q.draft ? { draft: q.draft } : {}) } });
+  if (q.kind === "create") return call(`${q.deck}/comments`, { method: "POST", json: { slide: q.slide, region: q.region, ...(q.point ? { point: q.point } : {}), marks: q.marks, text: q.text, uploads, ...(q.draft ? { draft: q.draft } : {}) } });
   if (q.kind === "reply") return call(`${q.deck}/comments/${q.cid}/reply`, { method: "POST", json: { text: q.text, uploads } });
   return call(`${q.deck}/comments/${q.cid}/status`, { method: "POST", json: { status: q.status } });
 }

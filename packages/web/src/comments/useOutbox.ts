@@ -10,7 +10,7 @@ export const useOutgoing = (): Outgoing[] => useSyncExternalStore(outbox.subscri
 /** A queued comment as a comment, until the server's own takes its place. */
 function asComment(q: QueuedComment, whole: { w: number; h: number }): CommentView {
   return {
-    id: `queued-${q.key}`, deck: q.deck, slide: q.slide, slideRev: "", region: q.region ?? marksBounds(q.marks) ?? [0, 0, whole.w, whole.h], marks: q.marks, components: [], shots: null,
+    id: `queued-${q.key}`, deck: q.deck, slide: q.slide, slideRev: "", region: q.region ?? marksBounds(q.marks) ?? [0, 0, whole.w, whole.h], ...(q.point ? { point: q.point } : {}), marks: q.marks, components: [], shots: null,
     thread: [{ author: "user", at: q.at, text: q.text }], status: "open", assignee: null, createdAt: q.at, updatedAt: q.at, queued: q,
   };
 }

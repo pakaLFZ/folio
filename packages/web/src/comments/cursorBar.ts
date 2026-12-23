@@ -16,6 +16,8 @@ export interface Spot {
   slide: string;
   point: [number, number];
   region: Box | null;
+  /** Whether the point is on the slide, not beside it. */
+  on: boolean;
 }
 
 /** How far a point is from a rectangle; 0 inside it. */
@@ -96,5 +98,6 @@ export function spotAt({ x, y }: { x: number; y: number }, slides: Record<string
   const root = spec?.elements[spec.root];
   const layout = root && slideLayout(pack, root.type, root.props);
   const slot = layout && topmostSlotAt(layout, point);
-  return { slide, point, region: slot ? ([...slot.box] as Box) : null };
+  const on = point[0] >= 0 && point[1] >= 0 && point[0] <= pack.canvas.w && point[1] <= pack.canvas.h;
+  return { slide, point, on, region: slot ? ([...slot.box] as Box) : null };
 }

@@ -26,7 +26,7 @@ async function runSearch(app: FolioApp, params: URLSearchParams): Promise<{ hits
 /** Print one hit as a block. */
 function printHit(hit: SearchRow, root: string): void {
   const status = hit.view === hit.status ? hit.status : `${hit.status} (${hit.view})`;
-  process.stdout.write(`${hit.id}  ${hit.deck}/${hit.slide}  [${hit.slots.join(", ") || "whole slide"}]  ${status}  ${hit.hits ? `${hit.hits} ${hit.hits === 1 ? "hit" : "hits"}` : `by ${hit.author}`}\n`);
+  process.stdout.write(`${hit.id}  ${hit.deck}/${hit.slide}  [${hit.slots.join(", ") || hit.place || "whole slide"}]  ${status}  ${hit.hits ? `${hit.hits} ${hit.hits === 1 ? "hit" : "hits"}` : `by ${hit.author}`}\n`);
   if (!hit.messages.length) process.stdout.write(`    ${hit.author}: ${hit.excerpt}\n`);
   for (const m of hit.messages) process.stdout.write(`    #${m.index} ${m.author} ${m.at.slice(0, 16).replace("T", " ")}: ${m.snippet}\n`);
   process.stdout.write(`    read it: folio comment show ${hit.id}\n    ${root}${hit.url}\n`);

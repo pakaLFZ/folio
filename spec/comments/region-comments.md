@@ -171,6 +171,26 @@
   dragging, ideally it should be directly automatically send comment to the
   mouse hovingn page")*: the page under it, and beside or between the pages the
   nearest one, commented on as a whole.
+- **Where it is** *(user, 2026-12-24: "drag and comment can it also attach
+  coordinate information so that even if its on blank u can know where is
+  it")*. Every comment says where on the slide it is, in pt on the canvas:
+  - A dragged box keeps its region, as before. A comment started by typing or
+    by a click keeps the pointer's place as `point` (`[x, y]`), on a slot as
+    well as on blank space; drawing a box or a mark afterwards takes its
+    place. A click on blank space, which did nothing before, opens the bar
+    there. The point is drawn as a small ring on the slide and in the
+    screenshots, whose region shot then shows the 360 x 220 pt around it.
+  - On blank space a comment covers no slot; it no longer lists every slot of
+    the slide.
+  - What agents read (`placeText`, `packages/core/src/commentplace.ts`) is a
+    `place:` line in `folio comment show`, `next` and `folio comments`, with
+    `region`, `point` and `place` in their JSON and in the MCP tools: the box
+    or point, the part of the slide, the slots under it with their own boxes
+    and whether they are empty, and on blank space the three nearest slots
+    with their distance and side. `folio watch`, the search and the list
+    before warnings say "blank space, upper right, x 600 to 780, y 40 to 120
+    pt" where they said "whole slide". Comments made before this read the
+    same, from the region they always had.
 - **The bar belongs to its draft, not to the current slide**: scrolling to
   another page while writing keeps the bar and its words, and Send still
   comments on the page it was started on.
