@@ -45,7 +45,7 @@ function spanBox(a: [number, number], b: [number, number]): Box {
 }
 
 /** The slot under a point, picking the one painted last (topmost) where slots overlap. */
-function topmostSlotAt(layout: Layout, [x, y]: [number, number]) {
+export function topmostSlotAt(layout: Layout, [x, y]: [number, number]) {
   const slots = Object.values(layout.slots);
   for (let i = slots.length - 1; i >= 0; i--) {
     const s = slots[i]!;

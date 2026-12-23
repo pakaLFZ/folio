@@ -194,6 +194,7 @@
   order on the agent's side, and counts as unread like any agent reply
   *(user, 2026-10-13: "its part of the comment converastion")*; see
   `questions.md`.
+- **A reply shows the moment it is sent** *(user, 2026-12-24: "when I respond to my existing comments, my new comments are not showing up immediately")*: its bubble stands after the thread and the field is free at once; it gives way to the thread's own message when that arrives. One that could not be sent stays, says "Not sent" and offers Try again (`packages/web/src/comments/pendingReplies.ts`).
 
 ## Never
 

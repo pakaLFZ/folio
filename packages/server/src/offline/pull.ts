@@ -44,9 +44,10 @@ function writeDeck(store: DeckStore, title: string, order: string[]): void {
  * @param host - the server the copy came from.
  * @param root - the copies' workspace.
  * @param token - the deck.
+ * @param pictures - whether the pictures the slides name are brought in too.
  * @returns how many slides were brought in or taken out.
  */
-export async function pullCopy(host: Host, root: string, token: string): Promise<number> {
+export async function pullCopy(host: Host, root: string, token: string, pictures = true): Promise<number> {
   const store = new DeckStore(copyDir(root, token));
   const marks = readMarks(root, token);
   const manifest = await host.manifest(token);
@@ -55,7 +56,7 @@ export async function pullCopy(host: Host, root: string, token: string): Promise
   for (const { id } of stale) {
     const record = await host.slide(token, id);
     if (!record.spec) continue;
-    await bringPictures(host, token, store.dir, record.spec);
+    if (pictures) await bringPictures(host, token, store.dir, record.spec);
     fresh.push({ id, rev: record.rev, spec: record.spec });
   }
   // An edit made here while the host was being read wins: look again right before writing.

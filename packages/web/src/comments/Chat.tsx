@@ -15,6 +15,8 @@ import { cn } from "../ui/cn";
 import { InputBar } from "../ui/InputBar";
 import { AttachmentList } from "./Composer";
 import { uploadFile, type Upload } from "./useComments";
+import { outbox, type QueuedReply } from "./outbox";
+import { repliesFor, useOutgoing } from "./useOutbox";
 
 export const USER = "user";
 
@@ -51,6 +53,30 @@ export function MessageItem({ comment, message: m, index, bubble, openOnClick = 
   );
 }
 
+/** Why something queued was refused, with sending it again or giving it up; nothing while it is on its way. */
+export function Refused({ item }: { item: { key: string; refused?: string } }) {
+  if (!item.refused) return null;
+  const on = (act: (key: string) => void) => (e: { stopPropagation: () => void }) => (e.stopPropagation(), act(item.key));
+  return (
+    <p role="alert" className="flex flex-wrap items-center gap-2 text-[11px] text-danger">
+      Not sent: {item.refused}
+      <button type="button" onClick={on((key) => outbox.again(key))} className="underline hover:text-ink">Try again</button>
+      <button type="button" onClick={on((key) => outbox.drop(key))} className="underline hover:text-ink">Discard</button>
+    </p>
+  );
+}
+
+/** A reply the thread does not hold yet: its bubble and files as they will stand. */
+function PendingItem({ reply }: { reply: QueuedReply }) {
+  return (
+    <li data-pending={reply.refused ? "refused" : "sending"} title="Not on the server yet" className="flex min-w-0 max-w-[88%] flex-col items-end gap-1 self-end">
+      {reply.text ? <p className={cn(bubbleClass(true), "opacity-70")}>{reply.text}</p> : null}
+      <AttachmentList openOnClick={false} items={reply.uploads.map((u) => ({ ...u, key: u.file, url: at(`${reply.deck}/uploads/${u.file}`) }))} />
+      <Refused item={reply} />
+    </li>
+  );
+}
+
 /**
  * The chat.
  *
@@ -63,17 +89,19 @@ export function MessageItem({ comment, message: m, index, bubble, openOnClick = 
  */
 export function Chat({ comment, compact = false, from = 0, reply = true, openOnClick = true, renderText }: { comment: FolioComment; compact?: boolean; from?: number; reply?: boolean; openOnClick?: boolean; renderText?: (text: string) => ReactNode }) {
   const end = useRef<HTMLDivElement>(null);
+  const pending = repliesFor(useOutgoing(), comment);
+  const send = (text: string, uploads: Upload[]) => outbox.add({ kind: "reply", deck: comment.deck, cid: comment.id, text: text.trim(), uploads, from: comment.thread.length });
   useLayoutEffect(() => {
     void end.current?.scrollIntoView({ block: "nearest" });
-  }, [comment.thread.length]);
+  }, [comment.thread.length, pending.length]);
   useEffect(() => {
     void call("api/inbox/read", { method: "POST", json: { seen: { [comment.id]: comment.thread.length }, deck: comment.deck } }).catch(() => {});
   }, [comment.id, comment.thread.length]);
-  const send = async (text: string, uploads: Upload[]) => void (await call(`${comment.deck}/comments/${comment.id}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col gap-2", !compact && "h-full")}>
       <ol className={cn("flex flex-col gap-2", compact ? "" : "min-h-0 flex-1 overflow-y-auto px-1")} aria-live="polite">
         {comment.thread.slice(from).map((m, i) => <MessageItem key={from + i} comment={comment} message={m} index={from + i} openOnClick={openOnClick} renderText={renderText} />)}
+        {pending.map((p) => <PendingItem key={p.key} reply={p} />)}
         <div ref={end} />
       </ol>
       {!reply ? null : comment.status !== "resolved" ? (

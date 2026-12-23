@@ -5,7 +5,7 @@
  * the shape itself moved, the newer version is kept and the user is told.
  */
 import type { PatchOp, SlideSpec } from "@folio/core";
-import { api, ApiError } from "../api";
+import { ApiError } from "../api";
 import type { SlideRecord } from "../boot";
 import type { DeckStore } from "./deckState";
 import { shapeStamp } from "./shapeModel";
@@ -14,8 +14,7 @@ const queues = new WeakMap<DeckStore, Promise<void>>();
 
 /** Send one patch and keep the saved slide. */
 async function send(store: DeckStore, id: string, ops: PatchOp[], rev: string): Promise<void> {
-  const saved = await api.patch(store.get().token, id, ops, rev);
-  store.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));
+  await store.save(id, ops, rev);
 }
 
 /** Keep the slide as the server has it. */

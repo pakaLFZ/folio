@@ -27,8 +27,8 @@ export interface HookSummary {
 }
 
 export interface Boot {
-  /** `waiting` stands for a page whose device is away (spec/live/front.md). */
-  view: "landing" | "deck" | "inbox" | "present" | "waiting";
+  /** `waiting` stands for a page whose device is away, `settings` for the desktop app's own page, which it fills itself (spec/live/front.md). */
+  view: "landing" | "deck" | "inbox" | "present" | "waiting" | "settings";
   root: string;
   /** The stream cursor taken before the page's slides were read; the stream starts from it. */
   cursor?: string;
@@ -42,6 +42,8 @@ export interface Boot {
   inbox?: { onlyDeck: string | null };
   /** In the desktop app, the device whose decks these are. */
   source?: { id: string; name: string; kind: "ssh" | "local" | "offline" } | null;
+  /** In the desktop app, what waits to be sent to the device, from its file (`comments/outbox.ts`). */
+  outbox?: unknown[];
   /** On a waiting page, why there is nothing to wait for. */
   missing?: string;
 }
@@ -53,7 +55,7 @@ export interface Boot {
  *   (the page was opened from disk or from the Vite dev server).
  */
 export function readBoot(): Boot {
-  const boot = (window as unknown as { __FOLIO__?: Boot }).__FOLIO__;
+  const boot = (globalThis as unknown as { __FOLIO__?: Boot }).__FOLIO__;
   return boot ?? { view: "landing", root: "/" };
 }
 

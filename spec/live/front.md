@@ -13,6 +13,7 @@
 - **The page stays** as it is when the link drops. A page opened meanwhile is the waiting page (`Waiting.tsx`), which opens the deck by itself when the device answers.
 - **A slide save that gets no answer** goes into the deck's saved copy (`offline.md`) and the page goes on from there; it is sent when the link is back.
 - `GET /_front/state?deck=<deck8>` tells the app's strip (folio-desktop, `inject/link.js`) the device, the link's phase, whether the deck has a copy, its unsent edits, and the last reports. The strip offers the saved copy, this computer and Reconnect; the app reconnects by itself, at once and then every 8 s.
+- **Settings** is a page of its own at `/settings` *(user, 2026-12-24: "redesign setting page so that its an actual page instead a popover")*: the front serves it empty (`view: "settings"`) and the app fills it (folio-desktop, `inject/desktop.js`): text size, devices, saved copies, in one column of titled groups as paperbank's.
 - It answers only requests to this computer's own address, and writes only from its own pages.
 
 ## Never

@@ -56,6 +56,7 @@ export * from "./offline/copies.js";
 export * from "./offline/host.js";
 export * from "./offline/push.js";
 export * from "./offline/pull.js";
+export * from "./offline/light.js";
 export * from "./front/front.js";
 export type { FrontDevice } from "./front/link.js";
 export * from "./vocab.js";

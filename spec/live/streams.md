@@ -109,6 +109,9 @@
 - A pack file edited by hand reloads the pack 150 ms after its last settled
   write and tells each deck that uses it; the editor fetches the pack and
   redraws in place.
+- **Snapshots** *(user, 2026-12-24: "more serious problem, its really not syncing in real time", "the method fps games communicate so that its like real continuous request and response")*. The stream pushes each change once; beside it an open editor asks every second, while it is shown, what the deck is now (`GET /<deck8>/manifest`: every slide's revision and the order) and moves to it, and every other second asks for the pictures of the slides drawn with their ETag (304 when unchanged). A message lost, merged into a `resync` or mishandled is so put right within about a second. An answer overtaken by a change of the page's own meanwhile is dropped. This is state synchronisation beside events, as networked games do it (`packages/web/src/editor/stateSync.ts`).
+- A slide that changes again while it is being read is read again until it is at the manifest's revision. A `resync` also draws every picture from a new address, since which ones changed is not known.
+- A stream the browser gave up on is reopened after 2 s, then every 4 s (*superseded*: up to 30 s).
 
 ## Never
 

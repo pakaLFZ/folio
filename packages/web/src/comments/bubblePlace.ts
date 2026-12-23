@@ -19,10 +19,37 @@ export interface Placement {
   y: number;
 }
 
-export const BUBBLE_GAP = 12;
+/** Close enough that the bar reads as attached to its selection. */
+export const BUBBLE_GAP = 6;
 const SIDES: Side[] = ["right", "left", "below", "above"];
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** The chrome around the scene, on screen; null for a part that is not drawn. */
+export interface Around {
+  rail: Rect | null;
+  panel: Rect | null;
+  tools: Rect | null;
+}
+
+/**
+ * The scene left free by the rail, the panel, the top row and the sketch
+ * toolbar. A shut pane waits off the window's edge and takes nothing; a
+ * toolbar in the window's upper half (the desktop app's top row) is not at
+ * the scene's foot.
+ *
+ * @param window - the window's size.
+ * @param edge - the margin kept to every side.
+ * @param top - the top row's room.
+ */
+export function freeScene({ rail, panel, tools }: Around, window: { w: number; h: number }, edge: number, top: number): Rect {
+  return {
+    left: Math.max(0, rail?.right ?? 0) + edge,
+    top,
+    right: Math.min(window.w, panel?.left ?? window.w) - edge,
+    bottom: (tools && tools.top > window.h / 2 ? tools.top : window.h) - edge,
+  };
+}
 
 /** The bar's corner for one side, kept inside `area` along that side. */
 function corner(side: Side, sel: Rect, w: number, h: number, area: Rect): [number, number] {
@@ -55,3 +82,34 @@ export function placeBubble(sel: Rect, size: { w: number; h: number }, areas: Re
   return { side: "below", x, y: Math.min(y, area.bottom - h) };
 }
 
+/** The bar beside a cursor: clear of the pointer's own drawing, below and right of it. */
+const CURSOR_GAP = { x: 16, y: 14 };
+const WINDOW_EDGE = 8;
+
+/**
+ * Place the bar next to the pointer, on its other side where the window ends.
+ *
+ * @param at - the pointer.
+ * @param size - the bar's size.
+ * @param window - the window's size.
+ */
+export function besideCursor(at: { x: number; y: number }, { w, h }: { w: number; h: number }, window: { w: number; h: number }): Placement {
+  const right = at.x + CURSOR_GAP.x + w <= window.w - WINDOW_EDGE;
+  const below = at.y + CURSOR_GAP.y + h <= window.h - WINDOW_EDGE;
+  return {
+    side: right ? "right" : "left",
+    x: Math.max(WINDOW_EDGE, right ? at.x + CURSOR_GAP.x : at.x - CURSOR_GAP.x - w),
+    y: Math.max(WINDOW_EDGE, below ? at.y + CURSOR_GAP.y : at.y - CURSOR_GAP.y - h),
+  };
+}
+
+/**
+ * A place in the window as the bar's own `left` and `top`: a host may put the
+ * page inside a moved box (the desktop app, below its top row), and then a
+ * fixed element counts from that box, not from the window.
+ */
+export function inItsBox(el: HTMLElement, place: Placement): Placement {
+  const r = el.getBoundingClientRect();
+  const own = getComputedStyle(el);
+  return { ...place, x: place.x - (r.left - parseFloat(own.left)), y: place.y - (r.top - parseFloat(own.top)) };
+}

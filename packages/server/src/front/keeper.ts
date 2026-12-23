@@ -5,6 +5,7 @@
  */
 import { join } from "node:path";
 import { copyTokens, hasCopy, unsentEdits } from "../offline/copies.js";
+import { keepLight, lightRoot } from "../offline/light.js";
 import { Host, HostGone } from "../offline/host.js";
 import { pullCopy } from "../offline/pull.js";
 import { pushCopy, type PushReport } from "../offline/push.js";
@@ -25,6 +26,7 @@ export interface Listed {
 const TICK_MS = 20_000;
 const LIST_MS = 300_000;
 const SEEN_MS = 90_000;
+const SOON_MS = 1_500;
 const listFile = (root: string) => join(root, ".saved", "list.json");
 
 /** The host's deck list as it was last read; empty when it never was. */
@@ -52,7 +54,7 @@ export class Keeper {
     this.stop();
     this.work = { host: new Host(base), root };
     this.listedAt = 0;
-    void this.round(copyTokens(root).filter((token) => unsentEdits(root, token) > 0));
+    void this.round([root, lightRoot(root)].flatMap((r) => copyTokens(r).filter((token) => unsentEdits(r, token) > 0)));
     this.timer = setInterval(() => void this.round(this.onScreen()), this.tickMs);
     this.timer.unref();
   }
@@ -65,12 +67,20 @@ export class Keeper {
 
   /** Note that the page asked for something of a deck. */
   saw(token: string): void {
+    const fresh = !this.seen.has(token);
     this.seen.set(token, Date.now());
+    // A deck just opened: have a place for its edits soon, once its own first requests are through.
+    if (fresh) setTimeout(() => void this.round([token]), SOON_MS).unref();
+  }
+
+  /** How many changes made here wait to be sent, over every deck of the device. */
+  waiting(root: string): number {
+    return [root, lightRoot(root)].reduce((n, r) => n + copyTokens(r).reduce((m, token) => m + unsentEdits(r, token), 0), 0);
   }
 
   private onScreen(): string[] {
     for (const [token, at] of this.seen) if (Date.now() - at > SEEN_MS) this.seen.delete(token);
-    return [...this.seen.keys()].filter((token) => this.work && hasCopy(this.work.root, token));
+    return [...this.seen.keys()];
   }
 
   /** Send and refresh some decks' copies, one at a time; a round under way is not doubled. */
@@ -80,7 +90,7 @@ export class Keeper {
     this.running = true;
     try {
       await this.list(work);
-      for (const token of tokens) if (work === this.work) await this.settle(work, token);
+      for (const token of new Set(tokens)) if (work === this.work) await this.settle(work, token);
     } catch (error) {
       if (!(error instanceof HostGone)) process.stderr.write(`copies: ${(error as Error).message}\n`);
     } finally {
@@ -88,11 +98,16 @@ export class Keeper {
     }
   }
 
+  /** Send a deck's edits and bring its copies up to date, the light one made when it has none. */
   private async settle({ host, root }: { host: Host; root: string }, token: string): Promise<void> {
     try {
-      const report = await pushCopy(host, root, token);
-      if (report) this.reports.push({ ...report, id: Date.now() + this.reports.length });
-      if (!report?.left.length) await pullCopy(host, root, token);
+      for (const r of [root, lightRoot(root)]) {
+        if (!hasCopy(r, token)) continue;
+        const report = await pushCopy(host, r, token);
+        if (report) this.reports.push({ ...report, id: Date.now() + this.reports.length });
+        if (!report?.left.length) await pullCopy(host, r, token, r === root);
+      }
+      await keepLight(host, root, token);
     } catch (error) {
       if (error instanceof HostGone) throw error;
       process.stderr.write(`copy ${token}: ${(error as Error).message}\n`);

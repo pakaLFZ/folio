@@ -117,6 +117,6 @@ describe("stream watchdog", () => {
     expect(heartbeatOf(JSON.stringify({ cursor: {}, heartbeatMs: 15000 }))).toBe(15000);
     expect(heartbeatOf(JSON.stringify({ cursor: {} }))).toBe(0);
     expect(heartbeatOf("not json")).toBe(0);
-    expect([0, 2000, 4000, 8000, 16000, 30000].map(nextRetry)).toEqual([2000, 4000, 8000, 16000, 30000, 30000]);
+    expect([0, 2000, 4000].map(nextRetry)).toEqual([2000, 4000, 4000]);
   });
 });

@@ -4,12 +4,14 @@
  * so the window looks the same whatever version the device runs, and stays
  * alive when the link to it drops (spec/live/front.md).
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { isToken, type PatchOp, type SlideSpec } from "@folio/core";
+import { atomicWrite, formatJson, readJson } from "../fsutil.js";
 import { originAllowed, readBody, sendFile, sendJson, sendProblem } from "../httpkit.js";
 import { copyTokens, hasCopy, unsentEdits } from "../offline/copies.js";
+import { editRoot } from "../offline/light.js";
 import { noteSaved } from "../offline/pull.js";
 import { ifMatch } from "../routes-deck.js";
 import { pageHtml } from "../server.js";
@@ -20,7 +22,19 @@ import { Link, type FrontDevice, type LinkTimes } from "./link.js";
 import { Proxy } from "./proxy.js";
 
 const SLIDE = /^([^/]+)\/slides\/([^/]+)$/;
-const PAGE = /^(inbox|[^/]+\/|[^/]+\/present)?$/;
+const PAGE = /^(inbox|settings|[^/]+\/|[^/]+\/present)?$/;
+
+/** What the user said to a device that it does not have yet (packages/web/src/comments/outbox.ts). */
+const outboxFile = (root: string): string => join(root, "outbox.json");
+
+function readOutbox(root: string): unknown[] {
+  try {
+    const items = readJson<unknown>(outboxFile(root), []);
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
 
 export class Front {
   private readonly proxy = new Proxy();
@@ -67,6 +81,7 @@ export class Front {
     const method = req.method ?? "GET";
     if (method !== "GET" && method !== "HEAD" && !originAllowed(req)) return sendProblem(res, 403, "Origin refused", `Origin ${req.headers.origin} may not write.`);
     const path = url.pathname.slice(1);
+    if (path === "_front/outbox" && method === "PUT") return this.keepOutbox(req, res);
     if (path === "_front/state") return sendJson(res, 200, this.state(url.searchParams.get("deck")));
     if (path.startsWith("assets/") && sendFile(res, join(WEB_DIST, "assets"), path.slice(7), true)) return;
     if (method === "GET" && PAGE.test(path)) return this.page(res, path, url);
@@ -82,16 +97,26 @@ export class Front {
     const copy = !!(root && deck && hasCopy(root, deck));
     return {
       device: device && { id: device.id, name: device.name, kind: device.kind }, phase: this.link.phase, error: device?.error ?? "",
-      copies: !!root && copyTokens(root).length > 0, copy, unsent: copy ? unsentEdits(root!, deck!) : 0, reports: this.keeper.reports.slice(-5),
+      copies: !!root && copyTokens(root).length > 0, copy, unsent: copy ? unsentEdits(root!, deck!) : 0, waiting: root ? this.keeper.waiting(root) + readOutbox(root).length : 0, reports: this.keeper.reports.slice(-5),
     };
+  }
+
+  /** Keep the page's outbox as a file on this disk, one per device; an empty one takes the file away. */
+  private async keepOutbox(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const items = await readBody<unknown>(req);
+    const root = this.link.device?.copies;
+    if (!root || !Array.isArray(items)) return sendProblem(res, 409, "No outbox", "The device shown keeps none.");
+    if (items.length) atomicWrite(outboxFile(root), formatJson(items));
+    else rmSync(outboxFile(root), { force: true });
+    sendJson(res, 200, { kept: items.length });
   }
 
   /** A page: this folio's own, with the bootstrap read from the device; one that says so when the device is away. */
   private async page(res: ServerResponse, path: string, url: URL): Promise<void> {
-    const boot = path === "" ? { view: "landing" } : ((await this.boot(path, url)) ?? { view: "waiting" });
+    const boot = path === "" ? { view: "landing" } : path === "settings" ? { view: "settings" } : ((await this.boot(path, url)) ?? { view: "waiting" });
     const device = this.link.device;
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    res.end(pageHtml("", { ...boot, source: device && { id: device.id, name: device.name, kind: device.kind } }));
+    res.end(pageHtml("", { ...boot, ...(device?.copies ? { outbox: readOutbox(device.copies) } : {}), source: device && { id: device.id, name: device.name, kind: device.kind } }));
   }
 
   private async boot(path: string, url: URL): Promise<Record<string, unknown> | null> {
@@ -140,11 +165,13 @@ export class Front {
     if (this.link.phase === "connected") {
       const answer = await this.forward(req, `${token}/slides/${id}`, ops);
       if (answer) {
-        if (answer.status === 200 && root) noteSaved(root, token, id, from, answer.body as { rev: string; spec: SlideSpec });
+        const kept = root && editRoot(root, token);
+        if (answer.status === 200 && kept) noteSaved(kept, token, id, from, answer.body as { rev: string; spec: SlideSpec });
         return sendJson(res, answer.status, answer.body);
       }
     }
-    const saved = root ? await saveToCopy(root, token, id, ops, from) : null;
+    const place = root && editRoot(root, token);
+    const saved = place ? await saveToCopy(place, token, id, ops, from) : null;
     if (saved) sendJson(res, 200, saved, { "x-folio-saved": "copy" });
     else this.away(res);
   }

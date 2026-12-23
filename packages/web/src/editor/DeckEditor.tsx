@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
+import { useStateSync } from "./stateSync";
 import { installPackFonts } from "../slide/fonts";
 import { openingDeck } from "./openGate";
 import { Notice } from "../ui/notice";
@@ -170,6 +171,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   useElementKeys(store);
   useImagePaste(store);
   useViewingReport(store);
+  useStateSync(store);
   return fontsReady;
 }
 

@@ -29,7 +29,7 @@ import { cn } from "../ui/cn";
 import { InputBar } from "../ui/InputBar";
 import { Tip } from "../ui/tooltip";
 import { QuestionMessage } from "../questions/QuestionMessage";
-import { bubbleClass, Chat, MessageItem, USER } from "./Chat";
+import { bubbleClass, Chat, MessageItem, Refused, USER } from "./Chat";
 import type { CommentsModel, CommentView, Upload } from "./useComments";
 
 /** The card's Resolve icon, revealed by hover or focus within the card. */
@@ -51,6 +51,16 @@ export function UnreadBell() {
         <Bell fill="currentColor" />
       </span>
     </Tip>
+  );
+}
+
+/** A comment the server does not have yet: its bubble, and why when it was refused. It cannot be answered or resolved before it is there. */
+function QueuedIssue({ c, item }: { c: CommentView; item: NonNullable<CommentView["queued"]> }) {
+  return (
+    <li data-comment={c.id} data-pending={item.refused ? "refused" : "sending"} title="Not on the server yet" className="flex min-w-0 flex-col items-end gap-1 rounded-card border border-line p-2.5">
+      <p className={cn(bubbleClass(true), "max-w-[88%] opacity-70")}>{c.thread[0]!.text || item.uploads.map((u) => u.name).join(", ")}</p>
+      <Refused item={item} />
+    </li>
   );
 }
 
@@ -102,7 +112,7 @@ export function CommentsTab({ state, model }: { store: DeckStore; state: DeckSta
     <div className="flex min-h-full flex-col gap-2 pt-2">
       {issues.length ? (
         <ul className="flex flex-col gap-2">
-          {issues.map((c) => <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
+          {issues.map((c) => c.queued ? <QueuedIssue key={c.id} c={c} item={c.queued} /> : <Issue key={c.id} c={c} model={model} selected={model.focus === c.id} readOnly={readOnly} onSelect={() => select(c)} />)}
         </ul>
       ) : null}
       {readOnly || !slide ? null : (

@@ -196,8 +196,17 @@
     backdrop-filter: blur(var(--panel-blur)) saturate(220%);
   }
 
+  /* Matte glass to type on: denser than the pills', so words on it stay legible over a figure or a dark slide (user, 2026-12-24). */
+  .matte-field {
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    box-shadow: var(--glass-lift);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass,
+    .matte-field,
     .matte {
       background: var(--color-surface);
     }
@@ -341,6 +350,11 @@
     .page-in {
       animation: none;
     }
+  }
+
+  /* Selected characters take the row from the box's own options, which come back after. */
+  .mode-pill[data-formatting] > [data-text-options] {
+    display: none;
   }
 
   .mode-pill[data-rail="open"] {
