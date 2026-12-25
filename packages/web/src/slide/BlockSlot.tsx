@@ -11,7 +11,8 @@ import { borderWidth, fontFamilyOf, hookedTextOf, linePitch, placeholderOf, reso
 import { CodeBlock, measureCode } from "./CodeBlock";
 import { useSlideEnv } from "./env";
 import { HookBadge } from "./FigureSlot";
-import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets } from "./markupDom";
+import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets, show, shows } from "./markupDom";
+import { pressIntoText } from "./pressIntoText";
 import { PX_PER_PT } from "./measure";
 import { textStyle } from "./TextSlot";
 import { RichTextToolbar } from "./RichTextToolbar";
@@ -93,6 +94,8 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   // focus that re-enters the block never rewrites the DOM and destroys text
   // the caret is still carrying (as TextSlot's `editingHtml` does).
   const editingHtml = useRef(false);
+  // True from a first press until the button is up, when the editing markup goes in.
+  const pressing = useRef(false);
   const raw = block.content ?? "";
   const hooked = slot.hook && raw ? env.figure(name, { hook: slot.hook, input: raw }) : null;
   const shown = hookedTextOf(raw, hooked?.output);
@@ -120,13 +123,22 @@ function BlockText({ name, slot, block, contentRef, innerPt }: { name: string; s
   return (
     <>
       <div ref={contentRef} className="folio-text" data-placeholder={sample} style={css} contentEditable={env.mode === "edit"} suppressContentEditableWarning spellCheck={false} onInput={(e) => { if ((e.nativeEvent as InputEvent).data === " ") autoConvertList(e.currentTarget); }}
+        onMouseDown={(e) => {
+          if (env.mode !== "edit") return;
+          const el = e.currentTarget;
+          const html = markupToHtml(raw, env.pack.colors, undefined, env.mode, true);
+          pressing.current = pressIntoText(el, e.nativeEvent, () => !editingHtml.current && !shows(el, html), () => {
+            pressing.current = false;
+            if (document.activeElement === el) editingHtml.current = (show(el, html), true);
+          });
+        }}
         onFocus={() => {
           const el = contentRef.current;
-          if (el && !editingHtml.current) {
+          if (el && !editingHtml.current && !pressing.current) {
             const offsets = selectedOffsets(el);
-            el.innerHTML = markupToHtml(raw, env.pack.colors, undefined, env.mode, true);
+            const changed = show(el, markupToHtml(raw, env.pack.colors, undefined, env.mode, true));
             editingHtml.current = true;
-            if (offsets) restore(el, ...offsets);
+            if (changed && offsets) restore(el, ...offsets);
           }
           setEditing(true);
           env.onEditing?.(name);
@@ -147,7 +159,7 @@ function blockTextKey(e: KeyboardEvent<HTMLDivElement>, raw: string, name: strin
     el.blur();
     onHistory?.(name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
   } else if (e.key === "Escape") {
-    el.innerHTML = markupToHtml(raw, undefined, undefined, "edit");
+    el.innerHTML = markupToHtml(raw, undefined, undefined, "edit", true);
     el.blur();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
     e.preventDefault();

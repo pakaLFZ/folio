@@ -109,6 +109,11 @@ function walk(node: Node, state: Omit<Run, "text">, out: Run[]): void {
     strike: state.strike || tag === "S" || tag === "STRIKE",
     link: source.linkTarget ?? state.link,
   };
+  // A drawn formula is read back as its source, never as the letters it is drawn with.
+  if (source.mathSource) {
+    const mark = source.mathSource.startsWith("$$") ? 2 : 1;
+    return void out.push({ ...next, text: source.mathSource.slice(mark, -mark), math: mark === 2 ? "display" : "inline" });
+  }
   const block = (tag === "DIV" || tag === "P") && out.length > 0 && !out[out.length - 1]!.text.endsWith("\n");
   if (block) out.push({ ...state, text: "\n" });
   node.childNodes.forEach((child) => walk(child, next, out));
@@ -137,15 +142,24 @@ export function pasteMarkup(html: string, palette: Record<string, string>): bool
   if (!/data-run-|<(?:b|strong|i|em|u|s|strike|sub|sup)\b/i.test(html)) return false;
   const holder = document.createElement("div");
   holder.innerHTML = html;
-  document.execCommand("insertHTML", false, markupToHtml(domToMarkup(holder), palette));
+  document.execCommand("insertHTML", false, markupToHtml(domToMarkup(holder), palette, undefined, "edit", true));
   return true;
 }
 
+/** How many characters stand before a place in a slot. Outside paragraphs a line just begun is an element of the browser's, not yet a character: it counts as the line break it will be. */
 function offset(root: HTMLElement, node: Node, pos: number): number {
   const range = document.createRange();
   range.selectNodeContents(root);
   range.setEnd(node, pos);
-  return range.toString().length;
+  if (root.querySelector("[data-paragraph]")) return range.toString().length;
+  const runs: Run[] = [];
+  range.cloneContents().childNodes.forEach((child) => walk(child, { bold: false, script: "none" }, runs));
+  return runs.reduce((sum, run) => sum + run.text.length, 0);
+}
+
+/** Give a slot being typed in the nodes its markup makes, so an offset means the same place in both; the selection is the caller's to put back. */
+export function settle(root: HTMLElement, palette: Record<string, string>): void {
+  if (!root.querySelector("[data-paragraph]") && root.querySelector("div, p, br")) root.innerHTML = markupToHtml(domToMarkup(root), palette, undefined, "edit", true);
 }
 
 export function restore(root: HTMLElement, from: number, to: number): void {
@@ -175,18 +189,62 @@ export function selectedOffsets(root: HTMLElement): [number, number] | null {
   return [Math.min(a, b), Math.max(a, b)];
 }
 
+/** The caret's character offset in one editable slot, when it stands there with nothing selected. */
+export function caretOffset(root: HTMLElement): number | null {
+  const sel = getSelection();
+  return sel?.isCollapsed && sel.anchorNode && root.contains(sel.anchorNode) ? offset(root, sel.anchorNode, sel.anchorOffset) : null;
+}
+
+/** How many characters a slot holds, as offsets count them. */
+export const textLength = (root: HTMLElement): number => offset(root, root, root.childNodes.length);
+
+/**
+ * Where the selection of a text as it is shown will be once the text is its
+ * editing markup, a formula being its source and `$` being `\\$` there. An end
+ * inside a drawn formula takes all of it.
+ */
+export function editedOffsets(root: HTMLElement): [number, number] | null {
+  const sel = getSelection();
+  if (!sel?.rangeCount || !root.contains(sel.anchorNode) || !root.contains(sel.focusNode)) return null;
+  const selected = sel.getRangeAt(0);
+  const count = (node: Node, pos: number, end: boolean): number => {
+    const range = document.createRange();
+    range.selectNodeContents(root);
+    const formula = (node instanceof Element ? node : node.parentElement)?.closest("[data-math-source]");
+    if (!formula) range.setEnd(node, pos);
+    else if (end) range.setEndAfter(formula);
+    else range.setEndBefore(formula);
+    const holder = document.createElement("div");
+    holder.append(range.cloneContents());
+    const formulas = [...holder.querySelectorAll<HTMLElement>("[data-math-source]")].map((el) => (el.replaceChildren(), el));
+    const literal = (holder.textContent!.match(/\$/g) ?? []).length;
+    formulas.forEach((el) => el.replaceWith(el.dataset.mathSource!));
+    return holder.textContent!.length + literal;
+  };
+  return [count(selected.startContainer, selected.startOffset, false), count(selected.endContainer, selected.endOffset, !selected.collapsed)];
+}
+
+/** Whether a slot shows just this markup. */
+export function shows(root: HTMLElement, html: string): boolean {
+  const next = document.createElement("div");
+  next.innerHTML = html;
+  return next.innerHTML === root.innerHTML;
+}
+
+/** Put markup into a slot unless it already shows it: replacing the nodes under a press loses the caret it is setting. */
+export function show(root: HTMLElement, html: string): boolean {
+  if (shows(root, html)) return false;
+  root.innerHTML = html;
+  return true;
+}
+
 /** The link target of the whole current selection, or undefined when the runs do not all share it. */
 export function selectedLink(root: HTMLElement): string | undefined {
   const offsets = selectedOffsets(root);
   if (!offsets) return undefined;
   const source = domToMarkup(root);
   const runs = root.querySelector("[data-paragraph]") ? parseParagraphs(source).flatMap((p) => p.runs) : parseMarkup(source);
-  let cursor = 0;
-  const selected = runs.filter((run) => {
-    const hit = cursor < offsets[1] && cursor + run.text.length > offsets[0];
-    cursor += run.text.length;
-    return hit;
-  });
+  const selected = runsIn(runs, ...offsets);
   const first = selected[0]?.link;
   return selected.length > 0 && selected.every((run) => run.link === first) ? first : undefined;
 }
@@ -200,34 +258,58 @@ export function styleSelection(root: HTMLElement, change: Partial<Run>, palette:
     let cursor = 0;
     const next = parseParagraphs(source).map((paragraph, index) => {
       const runs = changeRuns(paragraph.runs, change, offsets, cursor);
-      cursor += paragraph.runs.reduce((sum, run) => sum + run.text.length, 0);
+      cursor += paragraph.runs.reduce((sum, run) => sum + shownLength(run), 0);
       const prefix = paragraph.kind ? `${"  ".repeat(paragraph.level - 1)}${paragraph.kind === "bullet" ? "- " : "1. "}` : "";
       const content = serializeMarkup(runs);
       return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
     }).join("\n");
-    root.innerHTML = markupToHtml(next, palette, undefined, "edit");
+    root.innerHTML = markupToHtml(next, palette, undefined, "edit", true);
     restore(root, ...offsets);
     root.dispatchEvent(new Event("input", { bubbles: true }));
     return true;
   }
   const runs = parseMarkup(source);
   const next = changeRuns(runs, change, offsets, 0);
-  root.innerHTML = markupToHtml(serializeMarkup(next), palette, undefined, "edit");
+  root.innerHTML = markupToHtml(serializeMarkup(next), palette, undefined, "edit", true);
   restore(root, ...offsets);
   root.dispatchEvent(new Event("input", { bubbles: true }));
   return true;
+}
+
+/** How many characters a run takes in a text being edited: a formula shows its delimiters, a line break inside a list item is no character. */
+export const shownLength = (run: Run): number => (run.math ? run.text.length + (run.math === "display" ? 4 : 2) : run.text.replace(/\u2028/g, "").length);
+
+/** The runs that hold any of the characters from one offset to another. */
+export function runsIn(runs: Run[], from: number, to: number): Run[] {
+  let cursor = 0;
+  return runs.filter((run) => {
+    const start = cursor;
+    cursor += shownLength(run);
+    return start < to && cursor > from;
+  });
+}
+
+/** Where a run's text is cut for a number of its shown characters. */
+function cutAt(text: string, shown: number): number {
+  let index = 0;
+  for (let left = shown; index < text.length && (left > 0 || text[index] === "\u2028"); index++) if (text[index] !== "\u2028") left--;
+  return index;
 }
 
 function changeRuns(runs: Run[], change: Partial<Run>, offsets: [number, number], origin: number): Run[] {
   const next: Run[] = [];
   let cursor = origin;
   for (const run of runs) {
-    const start = Math.max(0, offsets[0] - cursor);
-    const end = Math.min(run.text.length, offsets[1] - cursor);
+    const length = shownLength(run);
+    const [from, to] = [Math.max(0, offsets[0] - cursor), Math.min(length, offsets[1] - cursor)];
+    cursor += length;
+    // A formula has one look: part of it selected is all of it.
+    if (run.math) { next.push(to > from ? { ...run, ...change } : run); continue; }
+    const start = from >= length ? run.text.length : from && cutAt(run.text, from);
+    const end = to >= length ? run.text.length : to > 0 ? cutAt(run.text, to) : to;
     if (start > 0) next.push({ ...run, text: run.text.slice(0, start) });
     if (end > start) next.push({ ...run, ...change, text: run.text.slice(start, end) });
     if (end < run.text.length) next.push({ ...run, text: run.text.slice(Math.max(start, end)) });
-    cursor += run.text.length;
   }
   return next;
 }

@@ -15,7 +15,7 @@ const caption = () => JSON.parse(readFileSync(slideFile, 'utf8')).elements.s.pro
 const results = [];
 const check = (name, ok, detail = '') => { results.push(ok); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + '  ' + detail); };
 const base = server.base + '/' + server.token('example-b');
-const slot = page.locator('main [data-slot="caption"] .folio-text');
+const slot = page.locator('main [data-current="true"] [data-slot="caption"] .folio-text');
 const toolbar = page.locator('[data-rich-text-toolbar]');
 const sizeField = toolbar.getByRole('spinbutton', { name: 'Font size' });
 const sizes = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 88, 96];
@@ -56,7 +56,7 @@ try {
   const toolbarBox = await toolbar.boundingBox();
   check('toolbar is anchored above the selection', !!toolbarBox && toolbarBox.y + toolbarBox.height <= selectedBox.top + 2);
   await slot.evaluate((el) => { const selection = getSelection(); selection.collapseToEnd(); document.dispatchEvent(new Event('selectionchange')); });
-  check('toolbar hides when selection collapses', await toolbar.count() === 0);
+  check('toolbar stays with the caret when the selection collapses', await toolbar.count() === 1);
   const wordBox = await slot.evaluate((el) => {
     const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
     const range = document.createRange(); range.setStart(node, 1); range.setEnd(node, 2);

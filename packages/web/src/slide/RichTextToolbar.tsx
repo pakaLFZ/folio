@@ -1,27 +1,43 @@
 /**
- * Character formatting for the selected text: one row in the top row's own
+ * Character formatting for the selected characters, or for the whole text
+ * while the caret stands in it with nothing selected: one row in the top row's own
  * place, right of its left buttons (in the desktop app a second row under the
  * window's top row), so it never lies over the text it changes
  * (spec/slides/rich-text.md). Selected text that sits under the row is
- * scrolled clear of it once, when the row opens.
+ * scrolled clear of it once, when the row opens. A text box and a block have
+ * options of their own for the whole of them (TextTools.tsx), which keep the
+ * row until characters are selected.
  */
 import { useLayoutEffect, useRef, useState, type FocusEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar } from 'radix-ui';
 import { Bold, Italic, Underline, Strikethrough, Superscript, Subscript, Eraser, List, ListOrdered, Link as LinkIcon, Unlink } from 'lucide-react';
-import { cssColor, type Pack } from '@folio/core';
+import { cssColor, type Pack, type Run } from '@folio/core';
 import { inItsBox } from '../comments/bubblePlace';
-import { domToMarkup, restore, selectedLink, selectedOffsets, styleSelection } from './markupDom';
+import { caretOffset, domToMarkup, restore, selectedLink, selectedOffsets, settle, styleSelection, textLength } from './markupDom';
 import { currentSelectionStyle, runChange, type Field, type SelectionStyle } from './characterFormatting';
 import { listSelectionKind, toggleList } from './listEditing';
 import { widestRect } from './measure';
 
-interface Place { offsets: [number, number]; style: SelectionStyle }
+interface Place {
+  /** The selection to come back to; a caret has two equal ends. */
+  offsets: [number, number];
+  /** The characters a control changes: the selected ones, or with a caret all of them. */
+  over: [number, number];
+  style: SelectionStyle;
+}
 
-/** The selected characters of a slot and how they look; null when none are drawn. */
+/** Whether a slot has a row of options for the whole of it. */
+const hasOwnRow = (root: HTMLElement): boolean => /^(text|block):/.test(root.closest<HTMLElement>('[data-slot]')?.dataset.slot ?? '');
+
+/** What the row is about in a slot: its selected characters, or all of them with a caret in it; null when the user is not in it. */
 function placeOf(root: HTMLElement, size: number, color?: string, font?: string): Place | null {
-  const offsets = selectedOffsets(root);
-  return offsets && selectedRect() ? { offsets, style: currentSelectionStyle(root, size, color, font)! } : null;
+  const selected = selectedOffsets(root);
+  const caret = selected || document.activeElement !== root || hasOwnRow(root) ? null : caretOffset(root);
+  const offsets: [number, number] | null = selected && selectedRect() ? selected : caret === null ? null : [caret, caret];
+  if (!offsets) return null;
+  const over: [number, number] = caret === null ? offsets : [0, textLength(root)];
+  return over[1] ? { offsets, over, style: currentSelectionStyle(root, size, color, font, over)! } : null;
 }
 
 /** The selection's widest line on screen. */
@@ -35,7 +51,9 @@ const CLEAR = 12;
 
 /** Scroll the page column so that text under the row comes out below it. */
 function clearOfRow(root: HTMLElement, row: HTMLElement): void {
-  const text = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0).getBoundingClientRect() : null;
+  const range = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0).getBoundingClientRect() : null;
+  // A caret may have no rectangle of its own.
+  const text = range?.height ? range : root.getBoundingClientRect();
   const under = text ? row.getBoundingClientRect().bottom + CLEAR - text.top : 0;
   if (under <= 0) return;
   for (let el = root.parentElement; el; el = el.parentElement) {
@@ -94,15 +112,28 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, sli
     return () => holder.removeAttribute('data-formatting');
   }, [open, root]);
   useLayoutEffect(() => {
+    let pressed = false;
     const update = () => {
       if (document.activeElement?.closest('[data-rich-text-toolbar]')) return;
-      setPlace(root.current ? placeOf(root.current, size, color, font) : null);
+      const next = root.current ? placeOf(root.current, size, color, font) : null;
+      // The row opens once the press is over: it may scroll the page, which would move the text under a drag.
+      setPlace((now) => (pressed && !now ? null : next));
     };
-    document.addEventListener('selectionchange', update);
-    document.addEventListener('mouseup', update);
-    document.addEventListener('keyup', update);
-    return () => { document.removeEventListener('selectionchange', update); document.removeEventListener('mouseup', update); document.removeEventListener('keyup', update); };
+    const down = (e: MouseEvent) => void (pressed = e.button === 0);
+    const up = () => ((pressed = false), update());
+    // Focus leaves without a change of selection: ask again once it has settled.
+    const left = () => void setTimeout(update);
+    const on: [string, EventListener, boolean?][] = [['selectionchange', update], ['mousedown', down as EventListener, true], ['mouseup', up], ['keyup', update], ['focusout', left]];
+    for (const [type, fn, capture] of on) document.addEventListener(type, fn, capture);
+    return () => { for (const [type, fn, capture] of on) document.removeEventListener(type, fn, capture); };
   }, [root, size, color, font]);
+  /** Change the characters the row is about, and put the selection or the caret back. */
+  const change = (el: HTMLElement, at: Place, run: Partial<Run>) => {
+    settle(el, pack.colors);
+    restore(el, ...at.over);
+    if (styleSelection(el, run, pack.colors)) onChange(domToMarkup(el));
+    if (at.offsets[0] === at.offsets[1]) restore(el, ...at.offsets);
+  };
   const apply = (field: Field | 'clear', value?: string | number | boolean) => {
     const el = root.current;
     if (!el || !place) return;
@@ -110,8 +141,7 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, sli
     // it was captured as: a previous apply rewrote innerHTML, detaching the
     // Range's boundary nodes, so a Range restore would fail and the change
     // would be dropped. Offsets re-resolve against the current DOM.
-    restore(el, ...place.offsets);
-    if (styleSelection(el, runChange(field, value, currentSelectionStyle(el, size, color, font)!), pack.colors)) onChange(domToMarkup(el));
+    change(el, place, runChange(field, value, currentSelectionStyle(el, size, color, font, place.over)!));
     // Keep the toolbar open while its own control has focus: the document
     // selection may be briefly out of the slot during the edit, and a null
     // place would unmount the toolbar before the next control can be used.
@@ -121,6 +151,7 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, sli
   const onList = (kind: 'bullet' | 'number') => {
     const el = root.current;
     if (!el || !place) return;
+    settle(el, pack.colors);
     restore(el, ...place.offsets);
     if (toggleList(el, kind)) onChange(domToMarkup(el));
     const next = placeOf(el, size, color, font);
@@ -129,8 +160,7 @@ export function RichTextToolbar({ root, pack, size, color, font, allowLists, sli
   const applyLink = (target: string | undefined) => {
     const el = root.current;
     if (!el || !place) return;
-    restore(el, ...place.offsets);
-    if (styleSelection(el, { link: target }, pack.colors)) onChange(domToMarkup(el));
+    change(el, place, { link: target });
     setLinkOpen(false);
     setUrl('');
     const next = placeOf(el, size, color, font);

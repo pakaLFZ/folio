@@ -1,5 +1,5 @@
 import { parseMarkup, parseParagraphs, type Run } from '@folio/core';
-import { domToMarkup, selectedOffsets, styleSelection } from './markupDom';
+import { domToMarkup, runsIn, selectedOffsets, styleSelection } from './markupDom';
 
 export const POWERPOINT_SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 88, 96] as const;
 
@@ -35,12 +35,7 @@ export function runChange(field: Field | 'clear', value: string | number | boole
 }
 
 export function selectionStyle(runs: Run[], from: number, to: number, baseSize: number, baseColor?: string, baseFont?: string): SelectionStyle {
-  let cursor = 0;
-  const selected = runs.filter((run) => {
-    const hit = cursor < to && cursor + run.text.length > from;
-    cursor += run.text.length;
-    return hit;
-  });
+  const selected = runsIn(runs, from, to);
   const common = (key: 'color' | 'font' | 'highlight', fallback?: string): string | undefined => {
     const first = selected[0]?.[key] ?? fallback;
     return selected.every((run) => (run[key] ?? fallback) === first) ? first : undefined;
@@ -55,8 +50,8 @@ export function selectionStyle(runs: Run[], from: number, to: number, baseSize: 
   };
 }
 
-export function currentSelectionStyle(root: HTMLElement, baseSize: number, baseColor?: string, baseFont?: string): SelectionStyle | null {
-  const offsets = selectedOffsets(root);
+/** @param offsets - the characters asked about; the selected ones by default. */
+export function currentSelectionStyle(root: HTMLElement, baseSize: number, baseColor?: string, baseFont?: string, offsets = selectedOffsets(root)): SelectionStyle | null {
   if (!offsets) return null;
   const source = domToMarkup(root);
   const paragraphs = parseParagraphs(source);

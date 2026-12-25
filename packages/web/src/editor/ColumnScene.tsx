@@ -13,7 +13,7 @@
  * a source of overflow measurement, so scrolling the column never triggers a
  * re-measure. A click on one makes it `current` where it sits.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import type { Pack } from "@folio/core";
 import { SlideView } from "../slide/SlideView";
 import { PX_PER_PT } from "../slide/measure";
@@ -29,6 +29,20 @@ const REACH_SCREENS = 1;
 /** One slide's height in the column, including its trailing gap, at `scale` (`fit * zoom`). */
 export function columnPitch(pack: Pack, scale: number): number {
   return pack.canvas.h * PX_PER_PT * scale + GAP;
+}
+
+const TAKES_PRESS = "[data-slot], [contenteditable], button, input, select, textarea, a, [tabindex]";
+
+/**
+ * A press on blank space, on a page or between pages, leaves the text being
+ * edited. The browser's own answer is to put the caret in the nearest text,
+ * so a click under a page began an edit of its caption.
+ */
+function leaveText(e: MouseEvent): void {
+  if (e.button !== 0 || e.defaultPrevented || !(e.target instanceof Element) || e.target.closest(TAKES_PRESS)) return;
+  e.preventDefault();
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  getSelection()?.removeAllRanges();
 }
 
 /** One slide, drawn with its real content; the window around it decides whether it is mounted at all (a placeholder stands in otherwise). */
@@ -157,7 +171,7 @@ export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay
   useGlide(containerRef, "data-column-slide", ids.map((id, slot) => ({ id, key: keyOf(id), slot })), pitch);
   return (
     <>
-      <div ref={containerRef} className="flex-none overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: `calc(100% + ${2 * pad.side}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px ${-pad.side}px ${-pad.bottom}px`, padding: `${pad.top}px ${pad.side}px ${pad.bottom}px` }} data-column-scene>
+      <div ref={containerRef} onMouseDown={state.mode === "edit" ? leaveText : undefined} className="flex-none overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: `calc(100% + ${2 * pad.side}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px ${-pad.side}px ${-pad.bottom}px`, padding: `${pad.top}px ${pad.side}px ${pad.bottom}px` }} data-column-scene>
         {ids.map((id, i) =>
           i < range.first || i > range.last ? (
             <div key={keyOf(id)} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
