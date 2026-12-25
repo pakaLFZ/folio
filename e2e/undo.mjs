@@ -29,7 +29,7 @@ try {
   await page.goto(`${base}/?slide=s001&mode=edit`);
   await second.goto(`${base}/?slide=s001&mode=edit`);
   await page.getByRole("button", { name: "Toggle slides" }).click();
-  await page.locator("nav button[draggable]").first().click();
+  await page.locator("nav button[data-rail-slide]").first().click();
   await page.keyboard.press("Delete");
   await until(() => !order().includes("s001"));
   check("editor archive removes the slide", !order().includes("s001"));

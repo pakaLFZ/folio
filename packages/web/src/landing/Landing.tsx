@@ -5,8 +5,8 @@
  * folder; opening a folder lists its decks, with an address bar (Up and a
  * breadcrumb) to go back. The open folder is the address's `?folder=`, so the
  * browser's Back and a reload keep it. A search field narrows the rows by title or token as it is
- * typed; the sort, by last edit (newest first) or by name, is remembered per
- * browser. Archiving a deck hides it; the Archived toggle lists the archived
+ * typed; one icon opens the sort menu (`SortMenu.tsx`), which ranks folders and
+ * decks alike and is remembered per browser. Archiving a deck hides it; the Archived toggle lists the archived
  * decks, each with Unarchive. The list follows the workspace live
  * (`liveDecks.ts`), keeping the search, the sort and the scroll; the address
  * bar's Refresh reads it again at once. Also the page
@@ -16,42 +16,22 @@ import { ArrowUp, ChevronRight, Inbox, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { call } from "../api";
 import { at } from "../boot";
+import { pushWithin } from "../nav";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { ThemeSwitch } from "../ui/ThemeSwitch";
 import { Tip } from "../ui/tooltip";
-import { ColumnHeads, DeckItem, DeckToolbar, FolderItem, type DeckRow, type SortKey } from "./DeckRows";
+import { ColumnHeads, DeckItem, DeckToolbar, FolderItem, type DeckRow } from "./DeckRows";
+import { onStatus } from "../stream/client";
+import { sortDecks, sortFolders, storedSort, storeSort, type Sort } from "./deckSort";
 import { useLiveDecks } from "./liveDecks";
 import { NewDeck } from "./NewDeck";
 import { NewFolder } from "./NewFolder";
 
-const SORT_KEY = "folio-landing-sort";
-
-const ORDER: Record<SortKey, (a: DeckRow, b: DeckRow) => number> = {
-  edited: (a, b) => b.editedAt.localeCompare(a.editedAt),
-  name: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base", numeric: true }),
-};
-
-function storedSort(): SortKey {
-  try {
-    return localStorage.getItem(SORT_KEY) === "name" ? "name" : "edited";
-  } catch {
-    return "edited";
-  }
-}
-
-function storeSort(sort: SortKey): void {
-  try {
-    localStorage.setItem(SORT_KEY, sort);
-  } catch {
-    return;
-  }
-}
-
 /** The decks whose title or token holds the query, in the chosen order. */
-function shownDecks(decks: DeckRow[], query: string, sort: SortKey): DeckRow[] {
+function shownDecks(decks: DeckRow[], query: string, sort: Sort): DeckRow[] {
   const q = query.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
-  return decks.filter((d) => d.title.toLowerCase().includes(q) || d.token.includes(q)).sort(ORDER[sort]);
+  return sortDecks(decks.filter((d) => d.title.toLowerCase().includes(q) || d.token.includes(q)), sort);
 }
 
 function folderInAddress(): string | null {
@@ -70,7 +50,7 @@ function useOpenFolder(): [string | null, (name: string | null) => void] {
     const url = new URL(location.href);
     if (name === null) url.searchParams.delete("folder");
     else url.searchParams.set("folder", name);
-    history.pushState(history.state, "", url);
+    pushWithin(url);
     setOpen(name);
   };
   return [open, go];
@@ -110,7 +90,10 @@ function useWorkspace() {
   const { decks, changeDecks, error, setError, folders, refreshFolders, refresh, refreshing } = useLiveDecks();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
-    void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
+    const read = () => void call<{ unread: number }>("api/inbox?view=open").then((r) => setUnread(r.unread), () => {});
+    read();
+    // The desktop app opens this page before its device has answered (spec/live/front.md): read again on every connection.
+    return onStatus((connected) => connected && read());
   }, []);
   const toggleArchived = (deck: DeckRow) => {
     setError(null);
@@ -131,20 +114,20 @@ export function Landing() {
   const { decks, error, unread, folders, refreshFolders, toggleArchived, moveDeck, refresh } = useWorkspace();
   const [openFolder, goFolder] = useOpenFolder();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>(storedSort);
+  const [sort, setSort] = useState<Sort>(storedSort);
   const [showArchived, setShowArchived] = useState(false);
   const pool = useMemo(() => (decks ?? []).filter((d) => d.archived === showArchived), [decks, showArchived]);
   const shown = useMemo(() => shownDecks(pool, query, sort), [pool, query, sort]);
   const archivedCount = decks?.filter((d) => d.archived).length ?? 0;
-  const onSort = (next: SortKey) => (setSort(next), storeSort(next));
+  const onSort = (next: Sort) => (setSort(next), storeSort(next));
   useEffect(() => {
     if (showArchived && decks && !archivedCount) setShowArchived(false);
   }, [showArchived, decks, archivedCount]);
 
   const searching = query.trim().length > 0;
   const names = useMemo(
-    () => [...new Set([...folders, ...pool.flatMap((d) => (d.folder ? [d.folder] : []))])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true })),
-    [pool, folders],
+    () => sortFolders([...new Set([...folders, ...pool.flatMap((d) => (d.folder ? [d.folder] : []))])], pool, sort),
+    [pool, folders, sort],
   );
   const atTop = openFolder === null;
   const folderRows = atTop ? names.filter((n) => !searching || n.toLowerCase().includes(query.trim().toLowerCase())) : [];

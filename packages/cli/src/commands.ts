@@ -38,6 +38,7 @@ import { quickstartCommand, skillCommand } from "./skillcmd.js";
 import { vocabCommand } from "./vocabcmds.js";
 import { undoCommand } from "./undocmd.js";
 import { folderCommand } from "./foldercmds.js";
+import { FRONT_USAGE, frontCommand, OFFLINE_USAGE, offlineCommand } from "./frontcmd.js";
 
 export type Command = (args: string[]) => Promise<number>;
 
@@ -48,6 +49,8 @@ export const COMMANDS: Record<string, Command> = {
   open: openCommand,
   connect: connectCommand,
   opener: openerCommand,
+  front: frontCommand,
+  offline: offlineCommand,
   doctor: doctorCommand,
   "init-deck": initDeckCommand,
   new: newCommand,
@@ -107,6 +110,8 @@ export const USAGES: Record<string, string> = {
   open: "usage: folio open [deck]\n  ask VS Code to forward the server's port and open the deck (or the list) on the user's machine",
   connect: CONNECT_USAGE,
   opener: OPENER_USAGE,
+  front: FRONT_USAGE,
+  offline: OFFLINE_USAGE,
   doctor: "usage: folio doctor [path] [--json]\n  check this machine: Node, web build, Chromium, Python and matplotlib, workspace, port; each failure with the command that fixes it (exit 1)",
   "init-deck": "usage: folio init-deck <dir> [--template PACK@V] [--title T]\n  create a deck; without --template, the built-in pack plain@1",
   new: "usage: folio new <deck> --template LAYOUT [--props FILE|-] [--after ID] [--worker NAME]",

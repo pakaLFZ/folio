@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import { relative } from "@folio/server";
 import { parseArgs } from "node:util";
-import { commentLink, commentTurn, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
-import { findWorkspace, foreignComments, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, staleWebBuild, type DeckStore } from "@folio/server";
+import { commentLink, commentTurn, coverText, filterInbox, rankOf, type FolioComment, type InboxQuery } from "@folio/core";
+import { commentPlace, findWorkspace, foreignComments, FolioApp, inboxRows, listComments, loadConfig, PlaywrightShots, readComment, shotsDir, stageLocalFile, staleWebBuild, type DeckStore } from "@folio/server";
 import { openDeck } from "./deckcmds.js";
 import { draftNotes } from "./draftnotes.js";
 import { startHeadless } from "./headless.js";
@@ -29,6 +29,7 @@ function printComments(app: FolioApp, store: DeckStore, list: FolioComment[], js
   const rows = list.map((c) => ({
     attachments: c.thread.flatMap((m) => (m.attachments ?? []).map((a) => ({ ...a, path: join(shotsDir(store, c.id), a.file) }))),
     id: c.id, slide: c.slide, status: c.status, turn: commentTurn(c.thread, user) === "agent" ? "agent" : "user", assignee: c.assignee,
+    region: c.region, point: c.point ?? null, place: commentPlace(app, store, c), cover: coverText(c),
     components: c.components, last: c.thread[c.thread.length - 1], thread: c.thread, marks: c.marks.length,
     shots: c.shots ? { region: join(shotsDir(store, c.id), c.shots.region), slide: join(shotsDir(store, c.id), c.shots.slide) } : null,
     link: commentLink(`http://localhost:${app.config.port}/`, store.token, c.slide, c.id),
@@ -37,7 +38,7 @@ function printComments(app: FolioApp, store: DeckStore, list: FolioComment[], js
   if (json) return void process.stdout.write(`${JSON.stringify({ deck: store.token, comments: rows })}\n`);
   if (!rows.length) return void process.stdout.write("no open comments\n");
   for (const r of rows) {
-    process.stdout.write(`${r.id}  ${r.slide}  ${r.status}  ${r.turn}'s turn${r.assignee ? `  assigned ${r.assignee}` : ""}  [${r.components.map((k) => k.slot).join(", ") || "whole slide"}]${r.marks ? `  ${r.marks} sketch marks` : ""}\n`);
+    process.stdout.write(`${r.id}  ${r.slide}  ${r.status}  ${r.turn}'s turn${r.assignee ? `  assigned ${r.assignee}` : ""}  [${r.cover}]${r.marks ? `  ${r.marks} sketch marks` : ""}\n    place: ${r.place}\n`);
     for (const m of r.thread) {
       process.stdout.write(`    ${m.author}: ${m.text.replace(/\n/g, "\n      ")}\n`);
       for (const a of m.attachments ?? []) process.stdout.write(`      attached ${a.name} (${a.type}, ${a.bytes} bytes): ${relative(process.cwd(), join(shotsDir(store, r.id), a.file))}\n`);

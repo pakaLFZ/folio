@@ -2,12 +2,13 @@
  * Comment screenshots, rendered server-side by the same print page the PDF
  * uses, with the comment's sketch drawn on top and never the selection border:
  * `shot-slide.png` is the whole slide with faint corner ticks at the region,
- * `shot-region.png` the region at 2x, ticks hidden. Playwright is optional;
+ * `shot-region.png` the region at 2x, ticks hidden; for a comment started at a
+ * point, the part of the slide around it. Playwright is optional;
  * without it a comment is kept without screenshots and the reason is logged.
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { FolioComment } from "@folio/core";
+import { pointedAt, type Box, type FolioComment } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
 import { shotNames, shotsDir } from "./store.js";
 import type { ShotTaker } from "./service.js";
@@ -15,6 +16,17 @@ import type { ShotTaker } from "./service.js";
 type Browser = import("playwright").Browser;
 
 const PX_PER_PT = 4 / 3;
+
+/** What is shown around a point, in pt. */
+const AROUND = { w: 360, h: 220 };
+
+/** The part of the slide a comment's region shot shows. */
+export function shotRegion(comment: Pick<FolioComment, "region" | "point">, canvas: { w: number; h: number }): Box {
+  const at = pointedAt(comment, canvas);
+  if (!at || at[2] || at[3]) return comment.region;
+  const [w, h] = [Math.min(AROUND.w, canvas.w), Math.min(AROUND.h, canvas.h)];
+  return [Math.max(0, Math.min(canvas.w - w, at[0] - w / 2)), Math.max(0, Math.min(canvas.h - h, at[1] - h / 2)), w, h];
+}
 
 export class PlaywrightShots implements ShotTaker {
   private browser: Promise<Browser | null> | null = null;
@@ -57,7 +69,7 @@ export class PlaywrightShots implements ShotTaker {
       const names = shotNames(tag);
       await page.screenshot({ path: join(dir, names.slide), clip: box });
       await page.addStyleTag({ content: ".folio-shot-locator{display:none}" });
-      const [x, y, w, h] = comment.region;
+      const [x, y, w, h] = shotRegion(comment, { w: box.width / PX_PER_PT, h: box.height / PX_PER_PT });
       const pad = 8;
       const clip = { x: box.x + Math.max(0, x * PX_PER_PT - pad), y: box.y + Math.max(0, y * PX_PER_PT - pad), width: Math.min(box.width, w * PX_PER_PT + 2 * pad), height: Math.min(box.height, h * PX_PER_PT + 2 * pad) };
       await page.screenshot({ path: join(dir, names.region), clip });

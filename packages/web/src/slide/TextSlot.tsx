@@ -9,11 +9,12 @@ import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSPropert
 import { cssColor, fontFamilyOf, INK, hookedTextOf, lineLimitOf, linePitch, placeholderOf, type Box, type ResolvedTextSlot } from "@folio/core";
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
-import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets } from "./markupDom";
+import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets, show, shows } from "./markupDom";
 import { copiedWords } from "../editor/clipFormat";
 import { pasteDoi } from "./referenceLookup";
 import { measureText, PX_PER_PT } from "./measure";
 import { BoxBackdrop } from "./BoxBackdrop";
+import { pressIntoText } from "./pressIntoText";
 import { RichTextToolbar } from "./RichTextToolbar";
 import { characterShortcut } from "./characterFormatting";
 import { autoConvertList, listKey } from "./listEditing";
@@ -111,6 +112,8 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
   const editingHtml = useRef(false);
   const latest = useRef(raw);
   latest.current = raw;
+  // True from a first press until the button is up, when the editing markup goes in.
+  const pressing = useRef(false);
   const measure = () => {
     const el = textRef.current;
     markEmpty(el);
@@ -142,16 +145,16 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
   const onFocus = () => {
     const el = textRef.current;
     const entering = !editingHtml.current;
-    if (el && entering) {
+    if (el && entering && !pressing.current) {
       // Switching into edit mode rewrites the displayed markup (a hook's
       // output, rendered math, or an unescaped run) into the raw editable
       // markup. Carry any selection across the rewrite as character offsets,
       // so a toolbar control that restored its saved range right before this
       // focus keeps working on it.
       const offsets = selectedOffsets(el);
-      el.innerHTML = markupToHtml(raw, env.pack.colors, ink, env.mode, true);
+      const changed = show(el, markupToHtml(raw, env.pack.colors, ink, env.mode, true));
       editingHtml.current = true;
-      if (offsets) restore(el, ...offsets);
+      if (changed && offsets) restore(el, ...offsets);
     }
     setEditing(true);
     // A focus that re-enters a slot already in edit (a toolbar control restoring
@@ -159,6 +162,18 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     // land after a commit and store a stale revision.
     if (entering) env.onEditing?.(text.name);
     env.onSelectSlot?.(text.name);
+  };
+  const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    if (env.mode !== "edit") return;
+    const el = e.currentTarget;
+    const html = markupToHtml(raw, env.pack.colors, ink, env.mode, true);
+    pressing.current = pressIntoText(el, e.nativeEvent, () => !editingHtml.current && !shows(el, html), () => {
+      pressing.current = false;
+      if (document.activeElement !== el) return;
+      show(el, html);
+      editingHtml.current = true;
+      measure();
+    });
   };
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -171,7 +186,7 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
     document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, raw, textRef.current, env.overflow[text.name]?.lines ?? 0, env.pack.colors, env.onHistory);
-  return { onFocus, onBlur, onDone, onInput: (e: FormEvent<HTMLDivElement>) => { if (text.style.wrap && text.slot.role !== "title" && (e.nativeEvent as InputEvent).data === " ") autoConvertList(e.currentTarget); measure(); }, onPaste, onKeyDown };
+  return { onMouseDown, onFocus, onBlur, onDone, onInput: (e: FormEvent<HTMLDivElement>) => { if (text.style.wrap && text.slot.role !== "title" && (e.nativeEvent as InputEvent).data === " ") autoConvertList(e.currentTarget); measure(); }, onPaste, onKeyDown };
 }
 
 /**

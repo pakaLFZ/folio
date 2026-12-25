@@ -3,7 +3,7 @@
  * archived, answered as plain JSON rows for the HTTP route and the CLI.
  */
 import { basename } from "node:path";
-import { commentLink, searchComments, SEARCH_STATUSES, type CommentSearchQuery, type MessageHit } from "@folio/core";
+import { commentLink, coverText, searchComments, SEARCH_STATUSES, type CommentSearchQuery, type MessageHit } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
 import { toPosix } from "../posixpath.js";
 import { listComments } from "./store.js";
@@ -15,6 +15,8 @@ export interface SearchRow {
   token: string;
   slide: string;
   slots: string[];
+  /** Where the comment is when it is on no slot. */
+  place?: string;
   status: string;
   view: string;
   author: string;
@@ -59,7 +61,7 @@ export function searchWorkspace(stores: DeckStore[], q: CommentSearchQuery, user
   const hits = all.slice(0, q.limit ?? 50).map(({ record, view, hits, messages }): SearchRow => {
     const { comment: c, store } = record as (typeof records)[number];
     return {
-      id: c.id, deck: basename(store.dir), deckTitle: store.deck.title, token: store.token, slide: c.slide, slots: c.components.map((k) => k.slot),
+      id: c.id, deck: basename(store.dir), deckTitle: store.deck.title, token: store.token, slide: c.slide, slots: c.components.map((k) => k.slot), ...(c.components.length ? {} : { place: coverText(c) }),
       status: c.status, view, author: c.thread[0]?.author ?? user, followers: c.followers ?? [c.thread[0]?.author ?? user], assignee: c.assignee,
       createdAt: c.createdAt, updatedAt: c.updatedAt, hits, messages, excerpt: (c.thread[0]?.text ?? "").replace(/\s+/g, " ").trim().slice(0, 120), url: commentLink("/", store.token, c.slide, c.id),
     };

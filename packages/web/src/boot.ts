@@ -27,7 +27,8 @@ export interface HookSummary {
 }
 
 export interface Boot {
-  view: "landing" | "deck" | "inbox" | "present";
+  /** `waiting` stands for a page whose device is away, `settings` for the desktop app's own page, which it fills itself (spec/live/front.md). */
+  view: "landing" | "deck" | "inbox" | "present" | "waiting" | "settings";
   root: string;
   /** The stream cursor taken before the page's slides were read; the stream starts from it. */
   cursor?: string;
@@ -39,6 +40,12 @@ export interface Boot {
   slides?: SlideRecord[];
   editor?: { showDeckList: boolean };
   inbox?: { onlyDeck: string | null };
+  /** In the desktop app, the device whose decks these are. */
+  source?: { id: string; name: string; kind: "ssh" | "local" | "offline" } | null;
+  /** In the desktop app, what waits to be sent to the device, from its file (`comments/outbox.ts`). */
+  outbox?: unknown[];
+  /** On a waiting page, why there is nothing to wait for. */
+  missing?: string;
 }
 
 /**
@@ -48,7 +55,7 @@ export interface Boot {
  *   (the page was opened from disk or from the Vite dev server).
  */
 export function readBoot(): Boot {
-  const boot = (window as unknown as { __FOLIO__?: Boot }).__FOLIO__;
+  const boot = (globalThis as unknown as { __FOLIO__?: Boot }).__FOLIO__;
   return boot ?? { view: "landing", root: "/" };
 }
 
@@ -66,12 +73,13 @@ export function at(path: string): string {
 
 /**
  * Switch the bootstrap to another page opened in place (no reload): the same
- * object every module reads is refilled, keeping `root`.
+ * object every module reads is refilled, keeping `root` and `source`, and
+ * `editor` where the page (the deck list) does not name it.
  *
  * @param next - the page's bootstrap as the server sends it.
  */
 export function setBoot(next: Boot): void {
-  const root = boot.root;
+  const { root, source, editor } = boot;
   for (const key of Object.keys(boot)) delete (boot as unknown as Record<string, unknown>)[key];
-  Object.assign(boot, next, { root });
+  Object.assign(boot, next, { root, source, editor: next.editor ?? editor });
 }

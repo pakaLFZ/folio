@@ -63,6 +63,8 @@ export interface FolioComment {
   slide: string;
   slideRev: string;
   region: Box;
+  /** Where the pointer was when the comment was started without a box, in canvas units. */
+  point?: [number, number];
   marks: Mark[];
   components: ComponentSnapshot[];
   shots: Shots | null;

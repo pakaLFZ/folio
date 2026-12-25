@@ -7,7 +7,7 @@
 /** The first wait before reopening a closed EventSource, in ms. */
 export const RETRY_MIN_MS = 2_000;
 /** The longest wait before reopening a closed EventSource, in ms. */
-export const RETRY_MAX_MS = 30_000;
+export const RETRY_MAX_MS = 4_000;
 
 /**
  * Calls `onSilence` once when `feed` has not been called for the armed limit.
@@ -52,7 +52,7 @@ export class Watchdog {
  * The next wait before reopening a closed EventSource.
  *
  * @param previous - the last wait in ms, or 0 after a connection opened.
- * @returns 2 s first, then double the last, at most 30 s.
+ * @returns 2 s first, then double the last, at most 4 s: a page is watched by someone, and one small request costs little.
  */
 export function nextRetry(previous: number): number {
   return previous ? Math.min(previous * 2, RETRY_MAX_MS) : RETRY_MIN_MS;

@@ -63,7 +63,8 @@ function useDeckSync({ onList, onError, onBusy, onEvent }: SyncOutputs) {
     s.refresh();
     const offStatus = onStatus((connected) => connected && s.refresh());
     const offStream = subscribe([CHANNEL], (m) => {
-      if (m.type === "resync") return s.refresh();
+      // An offline list is put together from the copies and the host's last list, which a row from the copies' own server does not know.
+      if (m.type === "resync" || boot.source?.kind === "offline") return s.refresh();
       const change: ListChange = (decks) => applyDeckEvent(decks, m);
       s.note(change);
       onEvent(change);
@@ -88,7 +89,7 @@ function useDeckSync({ onList, onError, onBusy, onEvent }: SyncOutputs) {
  * @returns see `LiveDecks`.
  */
 export function useLiveDecks(): LiveDecks {
-  const key = cacheKey(location.origin, boot.root);
+  const key = cacheKey(location.origin, boot.root, boot.source?.id);
   const [cached] = useState(() => readCache(browserStore(), key));
   const [decks, setDecks] = useState<DeckRow[] | null>(cached?.decks ?? null);
   const [folders, setFolders] = useState<string[]>(cached?.folders ?? []);

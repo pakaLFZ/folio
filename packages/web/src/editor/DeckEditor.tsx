@@ -6,12 +6,15 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import type { Pack } from "@folio/core";
 import { boot } from "../boot";
 import { subscribe, onStatus } from "../stream/client";
+import { useStateSync } from "./stateSync";
 import { installPackFonts } from "../slide/fonts";
 import { openingDeck } from "./openGate";
 import { Notice } from "../ui/notice";
 import { TopRow, useRailOpen } from "./chrome";
 import { TextBar } from "./TextTools";
 import { DeckStore, modeFromUrl, useDeck } from "./deckState";
+import { followPages, pageBox } from "./pages";
+import { isNew } from "./pageSends";
 import { Panel, TAB_ICONS, type PanelTab } from "./Panel";
 import { PANE_INSET, WIDE_MIN, usePaneWidths } from "./paneWidths";
 import { Rail } from "./Rail";
@@ -42,7 +45,7 @@ function initialStore(): DeckStore {
   const slides = Object.fromEntries((boot.slides ?? []).map((s) => [s.id, s]));
   const wanted = params.get("slide");
   const current = wanted && deck.slides.some((s) => s.id === wanted) ? wanted : (deck.slides[0]?.id ?? null);
-  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: modeFromUrl(params.get("mode")), selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null, pageNumbers: deck.pageNumbers ?? false });
+  return new DeckStore({ token: deck.token, title: deck.title, manifest: deck.slides, slides, current, mode: modeFromUrl(params.get("mode")), selectedSlot: null, selection: NO_SELECTION, overflow: {}, conflicts: {}, connected: false, notice: null, pageNumbers: deck.pageNumbers ?? false }, pageBox);
 }
 
 /** Follow the window width, in px. */
@@ -151,6 +154,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   const shown = fontsReady && (!state.current || !!state.slides[state.current]);
   useEffect(() => void (pack && installPackFonts(pack).then(() => setFontsReady(true))), [pack]);
   useEffect(() => void (shown && drawn()), [shown, drawn]);
+  useEffect(() => followPages(store), [store]);
   useEffect(() => subscribe([state.token], (m) => store.apply(m), since), [store, state.token, since]);
   useEffect(() => {
     const off = onStatus((connected) => store.set((s) => ({ ...s, connected })));
@@ -159,7 +163,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   useEffect(() => {
     if (state.current) void store.ensure(state.current);
     const url = new URL(location.href);
-    if (state.current) url.searchParams.set("slide", state.current);
+    if (state.current && !isNew(state.current)) url.searchParams.set("slide", state.current);
     if (state.mode === "edit") url.searchParams.delete("mode");
     else url.searchParams.set("mode", state.mode);
     history.replaceState(history.state, "", url);
@@ -170,6 +174,7 @@ function useDeckLive(store: DeckStore, pack: Pack | null): boolean {
   useElementKeys(store);
   useImagePaste(store);
   useViewingReport(store);
+  useStateSync(store);
   return fontsReady;
 }
 

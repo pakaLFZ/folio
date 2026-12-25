@@ -3,6 +3,7 @@
  * on, found by comparing what was seen before with what is there now, and the
  * one line each is printed as. Only the user's own actions count.
  */
+import { coverText } from "./commentplace.js";
 import type { FolioComment } from "./comments.js";
 import type { Questionnaire } from "./questions.js";
 import type { ViewingTab } from "./viewing.js";
@@ -22,6 +23,8 @@ export interface WatchEvent {
   deck: string;
   slide: string | null;
   slots: string[];
+  /** Where a comment is when it is on no slot. */
+  place?: string;
   author: string;
   text: string;
   /** The command that prints it in full. */
@@ -56,7 +59,7 @@ export function clipWatchText(text: string, limit = WATCH_TEXT_LIMIT): string {
 const slotsOf = (c: FolioComment) => c.components.map((k) => k.slot);
 
 function commentEvent(c: FolioComment, deck: string, kind: WatchKind, at: string, author: string, text: string): WatchEvent {
-  return { at, kind, id: c.id, deck, slide: c.slide, slots: slotsOf(c), author, text: clipWatchText(text), read: `folio comment show ${c.id}` };
+  return { at, kind, id: c.id, deck, slide: c.slide, slots: slotsOf(c), ...(c.components.length ? {} : { place: coverText(c) }), author, text: clipWatchText(text), read: `folio comment show ${c.id}` };
 }
 
 /**
@@ -127,6 +130,6 @@ export function watchTopicOf(kind: WatchKind): WatchTopic {
  */
 export function watchLine(e: WatchEvent, json = false): string {
   if (json) return JSON.stringify(e);
-  const slots = e.slots.length ? e.slots.join(", ") : "whole slide";
+  const slots = e.slots.length ? e.slots.join(", ") : (e.place ?? "whole slide");
   return `${e.at} ${e.kind} ${e.id} ${e.deck} ${e.slide ?? "-"} [${slots}] ${e.author}: ${JSON.stringify(e.text)} -> ${e.read}`;
 }

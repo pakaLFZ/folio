@@ -64,6 +64,9 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `workers.md` | Agents writing slides in parallel through the CLI and the HTTP API |
 | | `mcp.md` | The MCP stdio server: CLI verbs as tools for coding agents, same core/server functions |
 | | `viewing.md` | Which deck, slide and selection the user has open now: `folio viewing`, `GET /api/viewing` |
+| | `front.md` | The desktop app's own pages for any device: the front, a dropped link, what the window offers then |
+| | `offline.md` | Saved copies of a device's decks: working on them, and sending the edits back |
+| | `outbox.md` | Comments and edits that show at once, wait on disk without a link, and the warning on closing |
 | | `present.md` | Presenter mode: `/<deck8>/present`, one slide full-screen, speaker notes, timer, keyboard navigation |
 | | `watch.md` | `folio watch`: one line per comment, follow-up or answer the user makes; the folio agent skill, `folio skill install` and `folio quickstart` |
 | `hooks/` | `hooks.md` | A template's script that fills any slot (text, figure, table) from what the slot receives |

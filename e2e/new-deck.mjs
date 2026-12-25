@@ -1,8 +1,8 @@
 // The landing page's New deck button, on its own copy of decks/example: the rows carry no counts, the popover
 // offers the workspace's pack and the built-in plain@1 (chosen by default), Create makes decks/<slug>/ on the
 // running server and lands in its editor, and a second deck of the same title is refused by name in the popover.
-// Then search narrows the rows by title or token, Edited sorts newest first (the default), Name sorts A to Z, and
-// the chosen sort survives a reload. The fixture decks are back-dated so the edited order is known. Last, a row's
+// Then search narrows the rows by title or token; the sort icon's menu ranks by last edit (newest first, the default),
+// by name, by last opening (a deck never opened last) and the other way round, and the choice survives a reload. The fixture decks are back-dated so the edited order is known. Last, a row's
 // Archive button (shown on hover) hides the deck without following the link, which survives a reload; Archived (N)
 // lists it and Unarchive brings it back; folio deck archive / unarchive do the same from the CLI.
 import { chromium } from "playwright";
@@ -64,13 +64,25 @@ await page.goto(`${base}/`, { waitUntil: "load" });
 await page.locator("ul li a").first().waitFor();
 const edited = await titles();
 check("Edited is the default sort, newest first", JSON.stringify(edited) === JSON.stringify(["Group meeting", "Second deck", "Example deck"]), JSON.stringify(edited));
-await page.getByRole("radio", { name: "Name" }).click();
+const sortIcon = page.getByRole("button", { name: /^Sort:/ });
+const sortBy = async (name) => (await sortIcon.click(), await page.getByRole("menuitemradio", { name }).click(), await page.getByRole("menu").waitFor({ state: "detached" }));
+await sortIcon.click();
+const sorts = await page.getByRole("menuitemradio").evaluateAll((rows) => rows.map((r) => `${r.textContent}${r.getAttribute("aria-checked") === "true" ? "*" : ""}`));
+await page.keyboard.press("Escape");
+check("the sort icon lists four rankings and two directions, the chosen ones ticked", JSON.stringify(sorts) === JSON.stringify(["Last edited*", "Last opened", "Date created", "Name", "Newest first*", "Oldest first"]), JSON.stringify(sorts));
+await sortBy("Oldest first");
+const oldest = await titles();
+check("Oldest first turns the order round", JSON.stringify(oldest) === JSON.stringify([...edited].reverse()), JSON.stringify(oldest));
+await sortBy("Last opened");
+const byOpened = await titles();
+check("Last opened leads with the one deck that was opened", byOpened[0] === "Group meeting" && byOpened.length === 3, JSON.stringify(byOpened));
+await sortBy("Name");
 const byName = await titles();
 check("Name sorts A to Z", JSON.stringify(byName) === JSON.stringify(["Example deck", "Group meeting", "Second deck"]), JSON.stringify(byName));
 await page.reload({ waitUntil: "load" });
 await page.locator("ul li a").first().waitFor();
-const kept = [await page.getByRole("radio", { name: "Name" }).getAttribute("aria-checked"), JSON.stringify(await titles())];
-check("the chosen sort survives a reload", kept[0] === "true" && kept[1] === JSON.stringify(byName), JSON.stringify(kept));
+const kept = [await sortIcon.getAttribute("aria-label"), JSON.stringify(await titles())];
+check("the chosen sort survives a reload", kept[0] === "Sort: Name, A to Z" && kept[1] === JSON.stringify(byName), JSON.stringify(kept));
 const search = page.getByRole("searchbox", { name: "Search decks" });
 await search.fill("SECOND");
 const byTitle = await titles();
@@ -112,7 +124,7 @@ check("folio deck archive hides it from the running server's list and unarchive 
 
 await page.goto(`${base}/`, { waitUntil: "load" });
 await page.locator("ul li a").first().waitFor();
-await page.getByRole("radio", { name: "Edited" }).click();
+await sortBy("Last edited");
 await page.getByRole("searchbox", { name: "Search decks" }).fill("deck");
 await page.evaluate(() => (window.__sameDocument = true));
 const listIs = (want) => page.waitForFunction((w) => JSON.stringify([...document.querySelectorAll("ul li a span.font-medium")].map((s) => s.textContent)) === w, JSON.stringify(want), { timeout: 8000 }).then(() => true, () => false);

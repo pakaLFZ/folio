@@ -47,7 +47,7 @@ export function filterFromUrl(search = location.search): URLSearchParams {
 }
 
 /** Single deck mode: folio.toml leaves `[editor] show_deck_list` off (the default). */
-export const singleDeckMode = boot.editor?.showDeckList !== true;
+export const singleDeckMode = (): boolean => boot.editor?.showDeckList !== true;
 
 /**
  * The one deck the board shows in single deck mode: the deck the user came
@@ -57,7 +57,7 @@ export const singleDeckMode = boot.editor?.showDeckList !== true;
  *   in a workspace of several decks).
  */
 export function deckScope(search = location.search): string | null {
-  if (!singleDeckMode) return null;
+  if (!singleDeckMode()) return null;
   return new URLSearchParams(search).get("from") || boot.inbox?.onlyDeck || null;
 }
 

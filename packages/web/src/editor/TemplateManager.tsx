@@ -126,7 +126,7 @@ export function TemplateManager({ store, state, pack, id }: { store: DeckStore; 
       </Collapsible>
       <Collapsible title="Templates" open={open.templates} onToggle={() => toggle("templates")}>
         {own ? (
-          <LayoutCards store={store} state={state} pack={pack} id={id} />
+          <LayoutCards store={store} pack={pack} id={id} />
         ) : (
           <div className="space-y-1.5">
             <p className="text-[11px] text-ink-faint">Slides in this deck use {pack.name}; these are previews.</p>

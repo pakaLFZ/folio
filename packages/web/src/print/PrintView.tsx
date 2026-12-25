@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { cssColor, fitProps, fontFamilyOf, pageNumbersFor, speakerNotes, type FolioComment, type MeasuredSlot, type Pack, type SlideMeasurement, type SlideSpec, type TextStyle } from "@folio/core";
 import { api, call } from "../api";
+import { pointOnly } from "../comments/commentPoint";
 import { MarksLayer, RegionCorners } from "../comments/marks";
 import { boot, type SlideRecord } from "../boot";
 import type { SlideEnv } from "../slide/env";
@@ -205,7 +206,7 @@ function ShotOverlay({ canvas, comment }: { canvas: { w: number; h: number }; co
   return (
     <>
       <RegionCorners canvas={canvas} region={comment.region} />
-      <MarksLayer canvas={canvas} region={null} marks={comment.marks} />
+      <MarksLayer canvas={canvas} region={null} point={pointOnly(comment, canvas)} marks={comment.marks} />
     </>
   );
 }

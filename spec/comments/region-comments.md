@@ -138,13 +138,62 @@
   floating")*; its "Uploading" and error lines sit on the same raised surface.
   The bars docked in the Comments tab, a thread's reply and the inbox panel
   pass no `floating` prop and stay flat. The covered slots are no longer shown; they
-  are still stored with the comment. It sits to the right of the selection's
+  are still stored with the comment. It sits 6 px to the right of the selection's
   top-right corner; if that runs off the scene or under the panel it flips to
-  the left, then below, then above. It never covers the selection. A redrawn
+  the left, then below, then above, at the same 6 px. It is matte glass, 88 %
+  of the surface colour over a blur, so its text stays legible over any slide
+  *(user, 2026-12-24: "the input popover has matt glass background, current
+  one is too transparent, and also it need to stick to the selected area
+  closer as its current position is like floating"; superseded: a plain
+  raised surface, 12 px away)*. It is placed on the slide the comment is
+  about, by its id, and where the page sits in a moved box (the desktop app's
+  body, below its top row) that offset is taken off. It never covers the selection. A redrawn
   region moves it and keeps the typed text; it follows the slide's zoom and
   the window's size. The pen, rectangle and arrow keep drawing while it is
   open, and their marks join this comment. Below 900 px it docks to the foot
   of the window, 12 px in from the edges.
+- **Start by typing** *(user, 2026-12-24: "edit crop comment tool, so that the
+  input part is right next to the cursor, so that user, once in the comment
+  mode, can just strat commenting")*. With the Region tool chosen and nothing
+  drafted, the same bar follows the pointer over the slides, 16 px right of
+  and 14 px below it (on the other side at the window's end), and holds the
+  caret. It takes no pointer itself, so a box is drawn or a slot clicked
+  through it as before, and it is out of sight while a button is held and off
+  the slides. The first letter (or a pasted picture) starts the comment on the
+  slot under the pointer, or on the whole slide where there is none; on
+  another page of the column that page becomes the current one. The bar then
+  stays at that point, so Send can be reached, until a box is drawn. After
+  Send the next one is ready at the pointer. Esc drops a draft; with none it
+  leaves the tool, as the tools' letters are typed into the bar meanwhile. It
+  never takes the caret from another text field, but for the panel's empty
+  "New comment on this slide", which says the same less exactly.
+- **The page meant is the one the pointer is at** *(user, 2026-12-24: "without
+  dragging, ideally it should be directly automatically send comment to the
+  mouse hovingn page")*: the page under it, and beside or between the pages the
+  nearest one, commented on as a whole.
+- **Where it is** *(user, 2026-12-24: "drag and comment can it also attach
+  coordinate information so that even if its on blank u can know where is
+  it")*. Every comment says where on the slide it is, in pt on the canvas:
+  - A dragged box keeps its region, as before. A comment started by typing or
+    by a click keeps the pointer's place as `point` (`[x, y]`), on a slot as
+    well as on blank space; drawing a box or a mark afterwards takes its
+    place. A click on blank space, which did nothing before, opens the bar
+    there. The point is drawn as a small ring on the slide and in the
+    screenshots, whose region shot then shows the 360 x 220 pt around it.
+  - On blank space a comment covers no slot; it no longer lists every slot of
+    the slide.
+  - What agents read (`placeText`, `packages/core/src/commentplace.ts`) is a
+    `place:` line in `folio comment show`, `next` and `folio comments`, with
+    `region`, `point` and `place` in their JSON and in the MCP tools: the box
+    or point, the part of the slide, the slots under it with their own boxes
+    and whether they are empty, and on blank space the three nearest slots
+    with their distance and side. `folio watch`, the search and the list
+    before warnings say "blank space, upper right, x 600 to 780, y 40 to 120
+    pt" where they said "whole slide". Comments made before this read the
+    same, from the region they always had.
+- **The bar belongs to its draft, not to the current slide**: scrolling to
+  another page while writing keeps the bar and its words, and Send still
+  comments on the page it was started on.
 - **Leaving the bar.** Enter or Send sends the comment and closes the bar;
   Esc discards the draft. A press anywhere else (a primary-button pointerdown
   outside the bar) leaves it *(user, 2026-10-12)*:

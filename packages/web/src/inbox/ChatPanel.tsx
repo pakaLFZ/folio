@@ -6,11 +6,13 @@
  */
 import { Check, ExternalLink, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import type { FolioComment, InboxRow } from "@folio/core";
 import { call } from "../api";
 import { at } from "../boot";
 import { Chat } from "../comments/Chat";
 import { CiteText, type CiteDeck } from "../comments/CiteText";
+import { outbox } from "../comments/outbox";
 import { subscribe } from "../stream/client";
 import { Button } from "../ui/button";
 import { Tip } from "../ui/tooltip";
@@ -27,10 +29,12 @@ function useLiveComment(deck: string, id: string): FolioComment | null {
   useEffect(() => {
     setComment(null);
     void call<FolioComment>(`${deck}/comments/${id}`).then(setComment, () => {});
-    return subscribe([deck], (m) => {
+    const off = subscribe([deck], (m) => {
       const c = m.type === "comment" ? (m.data as { comment: FolioComment }).comment : null;
       if (c?.id === id) setComment(c);
     });
+    const offAnswers = outbox.onAnswer((c) => c.id === id && flushSync(() => setComment(c)));
+    return () => (off(), offAnswers());
   }, [deck, id]);
   return comment;
 }

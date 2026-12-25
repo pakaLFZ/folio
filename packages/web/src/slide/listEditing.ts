@@ -34,7 +34,7 @@ function caretInLine(root: HTMLElement, index: number, atEnd = false): void {
 
 function replace(root: HTMLElement, lines: string[], index: number, atEnd = false, asLiteral = false): void {
   root.removeAttribute('data-list-literal');
-  root.innerHTML = markupToHtml(lines.join('\n'));
+  root.innerHTML = markupToHtml(lines.join('\n'), undefined, undefined, 'edit', true);
   if (asLiteral) root.setAttribute('data-list-literal', '');
   caretInLine(root, index, atEnd);
   root.dispatchEvent(new Event('input', { bubbles: true }));

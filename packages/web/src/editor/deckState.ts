@@ -10,6 +10,9 @@ import type { ManifestEntry, SlideRecord } from "../boot";
 import type { RailSelection } from "./railSelection";
 import type { ShapeContent } from "./shapeModel";
 import type { BlockNext } from "./blockModel";
+import type { Outbox } from "../comments/outbox";
+import { Pages } from "./pages";
+import { picturesOf } from "./stateSync";
 import type { TextLook } from "./textBoxModel";
 import type { NoticeMessage, NoticeTone } from "../ui/notice";
 
@@ -103,8 +106,19 @@ export class DeckStore {
   /** Bumped by a beginEdit and by a commit for a slot, so a beginEdit in flight can tell its reply is stale. */
   private readonly beginSeq = new Map<string, number>();
 
-  constructor(initial: DeckState) {
-    this.state = initial;
+  /** The deck's pages: the server's list, and what waits to be done to it. */
+  readonly pages: Pages;
+
+  /** @param box - where new pages and moves wait to be sent; without one the deck only follows the server. */
+  constructor(initial: DeckState, box: Outbox | null = null) {
+    this.pages = new Pages(initial.token, initial.manifest, box);
+    this.state = this.pages.over(initial);
+  }
+
+  /** The list to show for the one the server gave. */
+  private place(raw: ManifestEntry[]): ManifestEntry[] {
+    this.pages.told(raw);
+    return this.pages.shown();
   }
 
   get = (): DeckState => this.state;
@@ -129,7 +143,9 @@ export class DeckStore {
    * Make sure a slide's spec is loaded.
    *
    * @param id - the slide id.
-   * @returns once the slide is loaded, joining a load already under way.
+   * @returns once the slide is loaded, joining a load already under way. A
+   *   slide that changed again while it was being read is read again, until it
+   *   is at the manifest's revision or the server has nothing newer.
    */
   ensure(id: string): Promise<void> {
     const entry = this.state.manifest.find((m) => m.id === id);
@@ -137,18 +153,40 @@ export class DeckStore {
     if (have && (!entry || have.rev === entry.rev)) return Promise.resolve();
     const pending = this.loading.get(id);
     if (pending) return pending;
-    const load = api.slide(this.state.token, id)
-      .then((record) => this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } })))
-      .finally(() => this.loading.delete(id));
+    const load = this.read(id).finally(() => this.loading.delete(id));
     this.loading.set(id, load);
     return load;
   }
 
-  /** Re-read the manifest and every loaded slide whose revision moved. */
+  private async read(id: string, last?: string): Promise<void> {
+    const record = this.pages.withEdits(await api.slide(this.state.token, id));
+    this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } }));
+    const wanted = this.state.manifest.find((m) => m.id === id)?.rev;
+    if (wanted && wanted !== record.rev && record.rev !== last) await this.read(id, record.rev);
+  }
+
+  /** Re-read the manifest, every loaded slide whose revision moved, and every picture: which ones changed meanwhile is not known. */
   async resync(): Promise<void> {
-    const m = await api.manifest(this.state.token);
-    this.set((s) => ({ ...s, manifest: m.slides, title: m.title }));
-    await Promise.all(m.slides.filter((e) => this.state.slides[e.id] && this.state.slides[e.id]!.rev !== e.rev).map((e) => this.ensure(e.id)));
+    await this.moveTo(await api.manifest(this.state.token));
+    this.picturesUnknown();
+  }
+
+  /** Take the deck as the server has it: the order, the title and every loaded slide at its revision. */
+  async moveTo(now: { title: string; slides: ManifestEntry[] }): Promise<void> {
+    this.set((s) => ({ ...s, manifest: this.place(now.slides), title: now.title }));
+    await Promise.all(now.slides.filter((e) => this.state.slides[e.id] && this.state.slides[e.id]!.rev !== e.rev).map((e) => this.ensure(e.id)));
+  }
+
+  /** A picture has other bytes than the page last drew: draw it from a new address. */
+  pictureChanged(path: string, tag: string): void {
+    this.applyFile(path, `t${tag.replace(/[^a-z0-9]/gi, "")}`);
+  }
+
+  /** Draw every picture of the loaded slides from a new address; one that did not change is answered from the server's validator. */
+  private picturesUnknown(): void {
+    const stamp = `s${Date.now().toString(36)}`;
+    const paths = Object.keys(this.state.slides).flatMap((id) => picturesOf(this.state, id));
+    if (paths.length) this.set((s) => ({ ...s, files: { ...s.files, ...Object.fromEntries(paths.map((path) => [path, stamp])) } }));
   }
 
   /** Fetch the deck's pack again, after a layout was added or changed. */
@@ -183,16 +221,17 @@ export class DeckStore {
   }
 
   private applyOrder(order: string[], title: string, pageNumbers?: DeckState["pageNumbers"]): void {
-    const known = new Map(this.state.manifest.map((e) => [e.id, e]));
+    const known = new Map(this.pages.raw.map((e) => [e.id, e]));
     if (order.some((id) => !known.has(id))) return void this.resync();
-    this.set((s) => ({ ...s, title, pageNumbers: pageNumbers === undefined ? s.pageNumbers : pageNumbers, manifest: order.map((id) => known.get(id)!) }));
+    this.set((s) => ({ ...s, title, pageNumbers: pageNumbers === undefined ? s.pageNumbers : pageNumbers, manifest: this.place(order.map((id) => known.get(id)!)) }));
   }
 
   private applySlide(change: { id: string; rev: string; baseRev: string | null; patch: PatchOp[] | null; removed: boolean; entry: ManifestEntry | null }): void {
     if (change.removed) {
       this.set((s) => {
         const at = s.manifest.findIndex((e) => e.id === change.id);
-        const manifest = s.manifest.filter((e) => e.id !== change.id);
+        this.pages.gone(change.id);
+        const manifest = this.place(this.pages.raw.filter((e) => e.id !== change.id));
         const wasCurrent = s.current === change.id;
         const current = wasCurrent ? (manifest[Math.min(at, manifest.length - 1)]?.id ?? null) : s.current;
         const { [change.id]: _slide, ...slides } = s.slides;
@@ -220,8 +259,9 @@ export class DeckStore {
       return;
     }
     const entry = change.entry!;
-    const exists = this.state.manifest.some((e) => e.id === change.id);
-    this.set((s) => ({ ...s, manifest: exists ? s.manifest.map((e) => (e.id === change.id ? entry : e)) : [...s.manifest, entry] }));
+    const { raw } = this.pages;
+    const exists = raw.some((e) => e.id === change.id);
+    this.set((s) => ({ ...s, manifest: this.place(exists ? raw.map((e) => (e.id === change.id ? entry : e)) : [...raw, entry]) }));
     const local = this.state.slides[change.id];
     if (!local) return;
     if (local.rev === change.rev) return;
@@ -248,6 +288,7 @@ export class DeckStore {
     this.beginSeq.set(key, seq);
     const revAtIssue = this.state.slides[id]?.rev;
     try {
+      if (this.pages.waits(id)) throw new Error("the page as it is here is all there is of it");
       const record = await api.slide(this.state.token, id);
       // A commit for this slot started, or the record's rev moved, while the
       // fetch was in flight: the fetched rev is older than what we now hold,
@@ -283,7 +324,9 @@ export class DeckStore {
     try { await next; } finally { if (this.commits.get(key) === next) this.commits.delete(key); }
   }
 
-  private async commitNow(id: string, slot: string, value: unknown, path: string): Promise<void> {
+  private async commitNow(called: string, slot: string, value: unknown, path: string): Promise<void> {
+    // The server may have named the page since it was typed on.
+    const id = this.pages.box?.nameOf(called) ?? called;
     const record = this.state.slides[id];
     if (!record?.spec) return;
     const current = record.spec.elements[record.spec.root]?.props[slot] ?? null;
@@ -315,14 +358,46 @@ export class DeckStore {
   }
 
   /**
+   * Save an edit of a slide: it shows at once and gives way to the server's
+   * answer, so a slow link never holds it up. A failed one is taken back.
+   *
+   * @returns the saved slide; throws as the request does.
+   */
+  async save(id: string, ops: PatchOp[], rev: string): Promise<SlideRecord> {
+    if (this.pages.waits(id)) return this.saveLater(this.pages.box!.nameOf(id), ops);
+    const before = this.state.slides[id];
+    const ahead = before?.spec && before.rev === rev ? applySlidePatch(before.spec, ops) : null;
+    if (before && ahead?.ok) this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { ...before, spec: ahead.spec } } }));
+    try {
+      const saved = await api.patch(this.state.token, id, ops, rev);
+      const record: SlideRecord = { id, rev: saved.rev, spec: saved.spec, error: null };
+      this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } }));
+      return record;
+    } catch (error) {
+      if (before && ahead?.ok && this.state.slides[id]?.spec === ahead.spec) this.set((s) => ({ ...s, slides: { ...s.slides, [id]: before } }));
+      throw error;
+    }
+  }
+
+  /** Edit a page the server does not have yet: it shows at once and is sent after the page. */
+  private saveLater(id: string, ops: PatchOp[]): SlideRecord {
+    const before = this.state.slides[id];
+    const next = before?.spec ? applySlidePatch(before.spec, ops) : null;
+    if (!before || !next?.ok) throw new Error("the page is gone");
+    const record = { ...before, spec: next.spec };
+    this.set((s) => ({ ...s, slides: { ...s.slides, [id]: record } }));
+    this.pages.box!.add({ kind: "edit", deck: this.state.token, slide: id, ops });
+    return record;
+  }
+
+  /**
    * Send a patch and record the result.
    *
    * @param conflictInfo - what to keep when the revision has moved.
    */
   async patch(id: string, ops: PatchOp[], rev: string, conflictInfo?: { slot: string; path?: string; mine: unknown; base?: unknown }): Promise<void> {
     try {
-      const saved = await api.patch(this.state.token, id, ops, rev);
-      this.set((s) => ({ ...s, slides: { ...s.slides, [id]: { id, rev: saved.rev, spec: saved.spec, error: null } } }));
+      await this.save(id, ops, rev);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409 && conflictInfo) {
         const theirs = error.problem.current as SlideRecord;

@@ -13,12 +13,13 @@
  * a source of overflow measurement, so scrolling the column never triggers a
  * re-measure. A click on one makes it `current` where it sits.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import type { Pack } from "@folio/core";
 import { SlideView } from "../slide/SlideView";
 import { PX_PER_PT } from "../slide/measure";
 import { slideModeOf, type DeckState, type DeckStore } from "./deckState";
-import { slideEnv, type FigureResolver } from "./slideEnv";
+import { useSlideEnvOf, type FigureResolver } from "./slideEnv";
+import { useGlide } from "./useGlide";
 import { PageNumber } from "./PageNumber";
 import { ColumnScrollbars } from "./ColumnScrollbars";
 
@@ -30,14 +31,29 @@ export function columnPitch(pack: Pack, scale: number): number {
   return pack.canvas.h * PX_PER_PT * scale + GAP;
 }
 
+const TAKES_PRESS = "[data-slot], [contenteditable], button, input, select, textarea, a, [tabindex]";
+
+/**
+ * A press on blank space, on a page or between pages, leaves the text being
+ * edited. The browser's own answer is to put the caret in the nearest text,
+ * so a click under a page began an edit of its caption.
+ */
+function leaveText(e: MouseEvent): void {
+  if (e.button !== 0 || e.defaultPrevented || !(e.target instanceof Element) || e.target.closest(TAKES_PRESS)) return;
+  e.preventDefault();
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  getSelection()?.removeAllRanges();
+}
+
 /** One slide, drawn with its real content; the window around it decides whether it is mounted at all (a placeholder stands in otherwise). */
 function Slot({ store, state, pack, figure, id, page, numberRoom, width, height, cursor, overlay }: { store: DeckStore; state: DeckState; pack: Pack; figure: FigureResolver; id: string; page: number; numberRoom: number; width: number; height: number; cursor?: string; overlay?: ReactNode }) {
   const record = state.slides[id];
   const live = state.current === id;
+  const env = useSlideEnvOf(store, state, pack, id, live ? slideModeOf(state.mode) : "thumb", figure);
   useEffect(() => void store.ensure(id), [id, store]);
   return (
     <div data-column-slide={id} data-current={live || undefined} className={`relative mx-auto flex-none bg-paper shadow-[var(--sheet-lift)] outline outline-1 outline-line${live ? "" : " select-none"}`} style={{ width, height, marginBottom: GAP, cursor: live ? undefined : (cursor ?? "default") }} onClick={() => live || store.set((s) => ({ ...s, current: id }))}>
-      {record ? <SlideView spec={live && state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={slideEnv(store, state, pack, id, live ? slideModeOf(state.mode) : "thumb", figure)} overlay={live ? overlay : undefined} /> : null}
+      {record ? <SlideView spec={live && state.preview?.id === id ? state.preview.spec : record.spec} error={record.error} scale={width / (pack.canvas.w * PX_PER_PT)} env={env} overlay={live ? overlay : undefined} /> : null}
       <PageNumber page={page} room={numberRoom} />
     </div>
   );
@@ -151,14 +167,16 @@ export function ColumnScene({ store, state, pack, figure, scale, cursor, overlay
   const onCurrent = (id: string) => store.set((s) => ({ ...s, current: id }));
   useZoomAnchor(containerRef, zoomAt, zoom, width, height, pad, ids.indexOf(state.current ?? ""));
   const range = useColumnWindow(containerRef, ids, pitch, height, pad, state.current, onCurrent);
+  const { keyOf } = store.pages;
+  useGlide(containerRef, "data-column-slide", ids.map((id, slot) => ({ id, key: keyOf(id), slot })), pitch);
   return (
     <>
-      <div ref={containerRef} className="flex-none overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: `calc(100% + ${2 * pad.side}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px ${-pad.side}px ${-pad.bottom}px`, padding: `${pad.top}px ${pad.side}px ${pad.bottom}px` }} data-column-scene>
+      <div ref={containerRef} onMouseDown={state.mode === "edit" ? leaveText : undefined} className="flex-none overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: `calc(100% + ${2 * pad.side}px)`, height: `calc(100% + ${pad.top + pad.bottom}px)`, margin: `${-pad.top}px ${-pad.side}px ${-pad.bottom}px`, padding: `${pad.top}px ${pad.side}px ${pad.bottom}px` }} data-column-scene>
         {ids.map((id, i) =>
           i < range.first || i > range.last ? (
-            <div key={id} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
+            <div key={keyOf(id)} className="mx-auto" style={{ width, height, marginBottom: GAP }} />
           ) : (
-            <Slot key={id} store={store} state={state} pack={pack} figure={figure} id={id} page={i + 1} numberRoom={numberRoom} width={width} height={height} cursor={cursor} overlay={overlay} />
+            <Slot key={keyOf(id)} store={store} state={state} pack={pack} figure={figure} id={id} page={i + 1} numberRoom={numberRoom} width={width} height={height} cursor={cursor} overlay={overlay} />
           ),
         )}
       </div>

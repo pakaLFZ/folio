@@ -7,12 +7,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Pack } from "@folio/core";
 import { makeSlideSpec, textSlots } from "@folio/core";
-import { api } from "../api";
 import type { FigureState, SlideEnv } from "../slide/env";
 import { PX_PER_PT } from "../slide/measure";
 import { SlideView } from "../slide/SlideView";
 import { cn } from "../ui/cn";
-import type { DeckState, DeckStore } from "./deckState";
+import type { DeckStore } from "./deckState";
+import { addPages } from "./pages";
 
 /**
  * A figure slot's stand-in: a dashed box carrying the slot's name.
@@ -79,14 +79,13 @@ const CARD = "grid min-w-0 content-start gap-1.5 rounded-card p-1.5 text-left";
 const CARD_NAME = "num truncate px-0.5 text-[11px] text-ink-muted";
 
 /** One card: the preview and the layout name. */
-function LayoutCard({ pack, layout, busy, onInsert }: { pack: Pack; layout: string; busy: boolean; onInsert: () => void }) {
+function LayoutCard({ pack, layout, onInsert }: { pack: Pack; layout: string; onInsert: () => void }) {
   return (
     <button
       type="button"
-      disabled={busy}
       onClick={onInsert}
       aria-label={`Insert ${layout} slide`}
-      className={cn(CARD, "group transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash disabled:opacity-40")}
+      className={cn(CARD, "group transition-colors duration-[120ms] hover:bg-whisper focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink active:bg-ash")}
     >
       <LayoutPreview pack={pack} layout={layout} className="group-hover:outline-line-strong" />
       <span className={cn(CARD_NAME, "group-hover:text-ink")}>{layout}</span>
@@ -113,18 +112,10 @@ export function LayoutGallery({ pack }: { pack: Pack }) {
  *
  * @param props.id - the current slide; a new slide goes right after it.
  */
-export function LayoutCards({ store, state, pack, id }: { store: DeckStore; state: DeckState; pack: Pack; id: string }) {
-  const [busy, setBusy] = useState(false);
-  const insert = (layout: string) => {
-    setBusy(true);
-    void api
-      .newSlide(state.token, layout, id)
-      .then((r) => store.set((s) => ({ ...s, current: r.id, selectedSlot: null })))
-      .finally(() => setBusy(false));
-  };
+export function LayoutCards({ store, pack, id }: { store: DeckStore; pack: Pack; id: string }) {
   return (
     <div className="-mx-1.5 grid grid-cols-2 gap-1">
-      {Object.keys(pack.layouts).map((l) => <LayoutCard key={l} pack={pack} layout={l} busy={busy} onInsert={() => insert(l)} />)}
+      {Object.keys(pack.layouts).map((l) => <LayoutCard key={l} pack={pack} layout={l} onInsert={() => addPages(store, [makeSlideSpec(l, {})], store.get().current ?? id)} />)}
     </div>
   );
 }

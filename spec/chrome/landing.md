@@ -11,6 +11,7 @@
   template pack and makes the deck the way `folio init-deck` does, then opens
   it *(user, 2026-10-13)*.
 - "add search, rank by name or edited time" *(user, 2026-10-13)*.
+- "in the home, listign project folder and inside a folder the deck list, learn how paper bank does it: show one icon, which list different ways to rank the item" *(user, 2026-12-23)*. Chosen with the user the same day: Last edited, Last opened, Date created and Name; the server records the two new dates.
 - Screenshot circling the empty space just left of a row's `/token/`: "when
   hover, add a archive button here, which then makes it invisible" *(user,
   2026-10-13)*.
@@ -66,11 +67,30 @@
     typed to the decks whose title or token contains the text, ignoring
     case; slashes around a pasted `/<deck8>/` are ignored. With no match the
     list is replaced by "No deck matches <text>.";
-  - a two-choice segmented control, "Sort decks": **Edited** (newest edit
-    first, the default) and **Name** (A to Z, ignoring case, numbers in
-    numeric order). The choice is kept in `localStorage` under
-    `folio-landing-sort`, read and written inside try/catch; with storage
-    blocked the default holds.
+  - **Sort** *(2026-12-23)*: one icon button (lucide `ArrowDownUp`, tooltip
+    "Sort", accessible name "Sort: <ranking>, <direction>") opens a menu:
+    Last edited, Last opened, Date created, Name, a line, then the two
+    directions, the chosen ones ticked: Newest first / Oldest first for a
+    date, A to Z / Z to A for a name (case ignored, numbers in numeric
+    order). Another ranking starts in its first direction. The design is
+    paperbank's (`web/src/library/SortMenu.tsx`). It replaces the
+    Edited / Name segmented control.
+  - Folders and decks follow the same order, folders still above decks. A
+    folder's date is the newest among the decks it shows. A row with no date
+    (a deck never opened, an empty folder) comes last in both directions;
+    equal dates stay in name order.
+  - The choice is kept in `localStorage` under `folio-landing-sort` as
+    `{by, reverse}`, read and written inside try/catch; the bare `edited` or
+    `name` of older versions is still read. The default is Last edited,
+    newest first.
+  - `createdAt` in `GET /api/decks` is the birth time of the deck's folder,
+    or the last edit when that is older (a copied or cloned folder is born
+    after its files were written). Nothing is written for it.
+  - `openedAt` is when an editor tab last started showing the deck, or null:
+    a tab's viewing report (`spec/live/viewing.md`) that is visible and new,
+    was hidden, or showed another deck. It is kept in the deck's
+    `.folio/opened.json` and announced as `deck.changed`. Reading the page
+    without a tab (exports, shots, agents) does not count.
   - A deck's edited time is `editedAt` in `GET /api/decks`, ISO 8601,
     computed by the server as the newest modification time of the deck's
     `deck.json` and `slides/*.json` (`DeckStore.editedAt`). Only content
@@ -118,7 +138,8 @@
     workspace channel (stream key `workspace`, subscribed as
     `/events?decks=workspace`, beside any deck tokens the same browser
     follows): `deck.added` and `deck.changed` carry the deck's light row
-    (`token`, `title`, `template`, `dir`, `archived`, `editedAt`), and
+    (`token`, `title`, `template`, `dir`, `archived`, `editedAt`, `createdAt`,
+    `openedAt`), and
     `deck.removed` carries `token` and `dir`. The inbox's every-deck stream
     receives them too and ignores them.
   - The page reads `GET /api/decks?archived=1` and `GET /api/folders`
@@ -168,6 +189,8 @@
 ## Where it lives
 
 `packages/web/src/landing/Landing.tsx`, `packages/web/src/landing/DeckRows.tsx`,
+`packages/web/src/landing/SortMenu.tsx`, `packages/web/src/landing/deckSort.ts`,
+`packages/server/src/deckdates.ts` (`createdAt`, `openedAt`),
 `packages/web/src/landing/liveDecks.ts`, `packages/web/src/landing/deckEvents.ts`,
 `packages/web/src/landing/deckSync.ts` (one read at a time, events over
 reads), `packages/web/src/landing/syncTriggers.ts` (the 30 s timer and the
@@ -182,6 +205,7 @@ channel), `packages/server/src/workspace.ts` (`unmount`),
 
 ## Checks
 
+- `packages/web/test/deckSort.test.ts`: the four rankings both ways, undated rows last, a folder dated by its newest deck, the kept choice read back; `packages/server/test/deckdates.test.ts`: both dates, and that only a tab showing the deck moves `openedAt`.
 - `packages/server/test/newdeck.test.ts`: create under the slug with the pack
   installed and the deck mounted; a duplicate title refused by name; an empty
   title and an unknown pack refused; `editedAt` is the newest of `deck.json`

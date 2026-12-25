@@ -52,7 +52,8 @@
 
 - A request held open per tab: browsers allow six HTTP/1.1 connections per
   origin (see `streams.md`).
-- Writing what the user looks at to disk.
+- Writing what the user looks at to disk, except the time a deck was last
+  opened (`spec/chrome/landing.md`, "Sort"; user, 2026-12-23).
 - Giving the deck as a token alone: a token does not paste into a command.
 
 ## Where it lives

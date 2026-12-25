@@ -64,7 +64,9 @@ slide. `--json` gives one JSON object per line instead.
 ## 2. On each line
 
 1. Read it in full: `folio comment show <cid>` (thread, the slots the region
-   covered, the sketch marks, the screenshot paths). The region, the sketch
+   covered, the sketch marks, the screenshot paths, and a `place:` line: the
+   box or point in pt on the canvas, what is under it, and on blank space the
+   slots nearest to it; use those numbers when something is to go there). The region, the sketch
    and the screenshots are part of the instruction; look at the screenshot.
    For an `answers` line, run the command it names: `folio answers <deck> <id>`.
 2. Take it: `folio comment assign <cid> <your worker name>`, so a parallel

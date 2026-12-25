@@ -4,12 +4,16 @@
  * server about a second after each change so nothing is lost.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Box, FolioComment, Mark } from "@folio/core";
 import { call } from "../api";
 import { whenDeckDrawn } from "../editor/openGate";
-import { at } from "../boot";
+import { at, boot } from "../boot";
 import { useDeck, type DeckStore } from "../editor/deckState";
+import { startSyncTriggers } from "../landing/syncTriggers";
 import { subscribe } from "../stream/client";
+import { outbox, type QueuedComment } from "./outbox";
+import { useOutgoing, withQueued } from "./useOutbox";
 
 /** The sketch toolbar's tools: `cursor` edits text, the others draw a comment. */
 export type Tool = "cursor" | "region" | "pen" | "rect" | "arrow" | "eraser";
@@ -27,12 +31,14 @@ export interface DraftState {
   slide: string;
   slideRev: string;
   region: Box | null;
+  /** Where it was started; gone once a box or a mark says where it is. */
+  point?: [number, number];
   marks: Mark[];
   text: string;
   uploads: Upload[];
 }
 
-export type CommentView = FolioComment & { orphaned?: string | null; unread?: number };
+export type CommentView = FolioComment & { orphaned?: string | null; unread?: number; /** Not on the server yet. */ queued?: QueuedComment };
 
 export interface CommentsModel {
   comments: CommentView[];
@@ -41,7 +47,8 @@ export interface CommentsModel {
   tool: Tool;
   setTool: (t: Tool) => void;
   draft: DraftState | null;
-  editDraft: (update: (d: DraftState) => DraftState) => void;
+  /** `own` changes the open draft wherever the deck has been scrolled to; without it another slide's draft is left for a new one here. */
+  editDraft: (update: (d: DraftState) => DraftState, own?: boolean) => void;
   discardDraft: () => Promise<void>;
   send: () => Promise<void>;
   sendSlide: (slide: string, text: string, uploads: Upload[]) => Promise<void>;
@@ -60,10 +67,19 @@ export interface CommentsModel {
  */
 export function useComments(store: DeckStore): CommentsModel {
   const token = useDeck(store).token;
-  const [comments, setComments] = useCommentList(token);
+  const comments = useCommentList(token);
   const [focus, setFocusState] = useFocus();
   const [tool, setTool] = useState<Tool>("cursor");
-  const { draft, setDraft, editDraft } = useDraft(store, token);
+  const known = useRef(comments);
+  known.current = comments;
+  /** Say something about a slide: it shows at once and is sent when the server can be reached (`outbox.ts`). */
+  const say = useCallback((slide: string, d: Pick<DraftState, "region" | "point" | "marks" | "text" | "uploads"> & { id?: string }) => {
+    const text = d.text.trim();
+    outbox.add({ kind: "create", deck: token, slide, region: d.region, ...(d.point ? { point: d.point } : {}), marks: d.marks, text, uploads: d.uploads, ...(d.id ? { draft: d.id } : {}), known: known.current.filter((c) => c.slide === slide && c.thread[0]?.text === text).map((c) => c.id) });
+  }, [token]);
+  const { draft, clearDraft, editDraft } = useDraft(store, token, say);
+  const outgoing = useOutgoing();
+  const canvas = useDeck(store).pack?.canvas ?? boot.pack?.canvas;
   const [unread, clearUnread] = useUnread(token);
   const setFocus = useCallback(
     (cid: string | null) => {
@@ -73,34 +89,29 @@ export function useComments(store: DeckStore): CommentsModel {
     [clearUnread, setFocusState],
   );
   return useMemo(() => {
+    // The draft goes first and the server is told after: one begun meanwhile is another draft, which no late answer may take away.
     const discardDraft = async () => {
+      clearDraft();
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
-      setDraft(null);
     };
     const send = async () => {
-      if (!draft || (!draft.text.trim() && !draft.uploads.length)) return;
-      const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide: draft.slide, region: draft.region, marks: draft.marks, text: draft.text, draft: draft.id, uploads: draft.uploads.map((u) => u.id) } });
-      setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
-      setDraft(null);
-      store.notify("Comment sent; agents see it in folio status and folio comments");
+      if (!draft || !hasContent(draft)) return;
+      clearDraft();
+      say(draft.slide, draft);
     };
-    const sendSlide = async (slide: string, text: string, uploads: Upload[]) => {
-      const made = await call<CommentView>(`${token}/comments`, { method: "POST", json: { slide, region: null, marks: [], text, uploads: uploads.map((u) => u.id) } });
-      setComments((prev) => (prev.some((x) => x.id === made.id) ? prev : [...prev, made]));
-      store.notify("Comment sent; agents see it in folio status and folio comments");
-    };
-    const reply = async (cid: string, text: string, uploads: Upload[]) => void (await call(`${token}/comments/${cid}/reply`, { method: "POST", json: { text, uploads: uploads.map((u) => u.id) } }));
+    const sendSlide = async (slide: string, text: string, uploads: Upload[]) => say(slide, { region: null, marks: [], text, uploads });
+    const reply = async (cid: string, text: string, uploads: Upload[]) => outbox.add({ kind: "reply", deck: token, cid, text: text.trim(), uploads, from: known.current.find((c) => c.id === cid)?.thread.length ?? 0 });
     const setStatus = async (cid: string, status: "open" | "resolved") => {
-      await call(`${token}/comments/${cid}/status`, { method: "POST", json: { status } });
+      outbox.add({ kind: "status", deck: token, cid, status });
       if (status === "resolved" && focus === cid) setFocus(null);
       store.notify(status === "resolved" ? "Resolved and moved to the archive" : "Reopened");
     };
     const upload = (file: File) => uploadFile(token, file);
     const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
     const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
-    const views = comments.map((c) => (unread[c.id] ? { ...c, unread: unread[c.id] } : c));
+    const views = withQueued(comments, outgoing, token, canvas ?? { w: 960, h: 540 }).map((c) => (unread[c.id] ? { ...c, unread: unread[c.id] } : c));
     return { comments: views, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl };
-  }, [comments, setComments, focus, setFocus, tool, draft, setDraft, editDraft, token, store, unread]);
+  }, [comments, outgoing, canvas, focus, setFocus, tool, draft, clearDraft, editDraft, say, token, store, unread]);
 }
 
 /**
@@ -126,25 +137,53 @@ function useUnread(token: string): [Record<string, number>, (cid: string) => voi
   return [unread, clear];
 }
 
+/** How often the list is read again while the page is visible: a live message can be lost, and a comment may not wait for the next one. */
+const REREAD_MS = 10_000;
+
+/** A list with one comment put in: added when it is new, and never over a later state of itself. */
+export function withComment(all: CommentView[], c: CommentView): CommentView[] {
+  if (!all.some((x) => x.id === c.id)) return [...all, c];
+  return all.map((x) => (x.id === c.id && !(x.updatedAt > c.updatedAt) ? c : x));
+}
+
 /**
- * A deck's comments, archived ones included, kept live.
+ * A deck's comments, archived ones included, kept live: by the stream, by the
+ * server's own answers to what was sent from here, and by a read every
+ * `REREAD_MS` and when the window comes back.
  *
- * @returns the list and its setter.
+ * @returns the list.
  */
 function useCommentList(token: string) {
   const [comments, setComments] = useState<CommentView[]>([]);
   useEffect(() => {
-    const load = () => void call<{ comments: CommentView[] }>(`${token}/comments?archived=1`).then((r) => setComments(r.comments));
+    let live = true;
+    let reading = false;
+    let changes = 0;
+    const put = (c: CommentView) => ((changes += 1), setComments((prev) => withComment(prev, c)));
+    /** A list read while a comment changed may be older than it: read again. */
+    const read = async (): Promise<void> => {
+      const before = changes;
+      const { comments: next } = await call<{ comments: CommentView[] }>(`${token}/comments?archived=1`);
+      if (!live) return;
+      if (changes !== before) return read();
+      setComments((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    };
+    const load = () => {
+      if (reading) return;
+      reading = true;
+      void read().catch(() => {}).finally(() => (reading = false));
+    };
     const stop = whenDeckDrawn(load);
     const off = subscribe([token], (m) => {
       if (m.type === "resync") load();
-      if (m.type !== "comment") return;
-      const c = (m.data as { comment: CommentView }).comment;
-      setComments((prev) => (prev.some((x) => x.id === c.id) ? prev.map((x) => (x.id === c.id ? c : x)) : [...prev, c]));
+      if (m.type === "comment") put((m.data as { comment: CommentView }).comment);
     });
-    return () => (stop(), off());
+    // Drawn before the queued item goes, so the message never leaves the thread in between.
+    const offAnswers = outbox.onAnswer((c) => c.deck === token && flushSync(() => put(c)));
+    const offTriggers = startSyncTriggers(load, window, document, REREAD_MS);
+    return () => ((live = false), stop(), off(), offAnswers(), offTriggers());
   }, [token]);
-  return [comments, setComments] as const;
+  return comments;
 }
 
 /**
@@ -168,9 +207,11 @@ function useFocus() {
  * The draft being written, saved a second after each change and restored
  * from `?draft=<id>`.
  *
- * @returns the draft, its setter, and `editDraft` which marks it for saving.
+ * @param leave - takes a draft with something in it that is left for another slide: it is sent, as by any press elsewhere.
+ * @returns the draft, what takes it away, and `editDraft`, which edits the
+ *   current slide's draft, beginning one when there is none, and marks it for saving.
  */
-function useDraft(store: DeckStore, token: string) {
+function useDraft(store: DeckStore, token: string, leave: (slide: string, d: DraftState) => void) {
   const [draft, setDraft] = useState<DraftState | null>(null);
   const dirty = useRef(false);
   const draftRef = useRef<DraftState | null>(null);
@@ -233,14 +274,35 @@ function useDraft(store: DeckStore, token: string) {
   }, [flush]);
 
   const editDraft = useCallback(
-    (update: (d: DraftState) => DraftState) => {
+    (update: (d: DraftState) => DraftState, own = false) => {
+      const here = (d: DraftState) => own || d.slide === store.get().current;
+      const other = draftRef.current;
+      if (other && !here(other)) {
+        draftRef.current = null;
+        if (hasContent(other)) leave(other.slide, other);
+      }
       dirty.current = true;
-      setDraft((d) => update(d ?? newDraft(store)));
+      setDraft((d) => withoutOldPoint(d && here(d) ? d : newDraft(store), update));
     },
-    [store],
+    [store, leave],
   );
-  return { draft, setDraft, editDraft };
+  const clearDraft = useCallback(() => {
+    draftRef.current = null;
+    dirty.current = false;
+    setDraft(null);
+  }, []);
+  return { draft, clearDraft, editDraft };
 }
+
+/** An edited draft: a box or a mark made since it was started at a point says where it is now. */
+function withoutOldPoint(before: DraftState, update: (d: DraftState) => DraftState): DraftState {
+  const after = update(before);
+  const placed = after.region !== before.region || after.marks !== before.marks;
+  return before.point && after.point === before.point && placed ? { ...after, point: undefined } : after;
+}
+
+/** Whether a draft says anything yet. */
+const hasContent = (d: DraftState): boolean => !!d.text.trim() || d.uploads.length > 0;
 
 /**
  * A new draft on the current slide.

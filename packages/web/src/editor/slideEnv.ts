@@ -1,6 +1,7 @@
 /**
  * Build the environment a slide renders with, from the deck state.
  */
+import { useMemo } from "react";
 import type { Pack } from "@folio/core";
 import { pageNumbersFor, parseLinkTarget, shapeTextSlots, slideLayout, tableCellPath, textSlots } from "@folio/core";
 import { at } from "../boot";
@@ -80,10 +81,22 @@ export function slideEnv(store: DeckStore, state: DeckState, pack: Pack, id: str
     openLink: (target) => {
       const parsed = parseLinkTarget(target);
       if (parsed?.kind !== "slide") return;
-      if (!state.manifest.some((m) => m.id === parsed.id)) return;
+      if (!store.get().manifest.some((m) => m.id === parsed.id)) return;
       store.set((s) => ({ ...s, current: parsed.id, selectedSlot: null, selection: NO_SELECTION }));
       void store.ensure(parsed.id);
     },
     slideTitles: state.manifest.map((m) => ({ id: m.id, title: m.title })),
   };
+}
+
+/**
+ * `slideEnv`, the same object until something the slide is drawn from changes,
+ * so a slide nothing happened to is not drawn again (`SlideView` is a memo).
+ * The rest of the deck counts for the slide being edited (link targets), and
+ * elsewhere only through a page number drawn on it.
+ */
+export function useSlideEnvOf(store: DeckStore, state: DeckState, pack: Pack, id: string, mode: SlideMode, figure: FigureResolver): SlideEnv {
+  const selected = mode === "edit" ? state.selectedSlot : null;
+  const deck = mode === "edit" ? state.manifest : state.pageNumbers ? `${state.manifest.findIndex((m) => m.id === id)}/${state.manifest.length}` : null;
+  return useMemo(() => slideEnv(store, state, pack, id, mode, figure), [store, pack, id, mode, figure, selected, state.token, state.slides[id], state.overflow[id], deck, state.pageNumbers, state.files]);
 }

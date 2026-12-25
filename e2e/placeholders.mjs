@@ -27,7 +27,7 @@ if ((await railToggle.getAttribute("aria-expanded")) !== "true") await railToggl
 await page.locator("nav button[data-rail-slide]").first().waitFor();
 const before = orderOf();
 await page.getByRole("button", { name: "Insert three-figures slide" }).click();
-await page.waitForFunction((n) => document.querySelectorAll("nav button[draggable]").length === n, before.length + 1, { timeout: 5000 }).catch(() => {});
+await page.waitForFunction((n) => document.querySelectorAll("nav button[data-rail-slide]").length === n, before.length + 1, { timeout: 5000 }).catch(() => {});
 const id = await until(() => orderOf().find((s) => !before.includes(s)));
 await page.locator(`nav button[data-rail-slide="${id}"][aria-current="page"]`).waitFor({ state: "attached" });
 await page.locator('main [data-slot="title"] .folio-text[data-empty]').waitFor();

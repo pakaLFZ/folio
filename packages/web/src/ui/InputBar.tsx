@@ -4,8 +4,8 @@
  * Shift+Enter breaks the line. Files attach by the paperclip, by paste and by
  * drop, and wait above the row as chips. Text and files are kept here unless
  * the caller holds them (`text`/`onText`, `files`/`onFiles`). `floating` adds
- * the `--glass-lift` shadow for a bar that sits over the slide rather than
- * docked in a panel.
+ * matte glass and the `--glass-lift` shadow for a bar that sits over the slide
+ * rather than docked in a panel.
  */
 import { FileText, Paperclip, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
@@ -137,8 +137,9 @@ export interface InputBarProps {
   onText?: (t: string) => void;
   files?: Upload[];
   onFiles?: (u: Upload[]) => void;
-  /** True when the bar floats over the slide (the on-slide bubble): it takes
-   * the theme's `--glass-lift` shadow so it reads as lifted above the slide.
+  /** True when the bar floats over the slide (the on-slide bubble): it is
+   * matte glass with the theme's `--glass-lift` shadow, so it reads as lifted
+   * above the slide and its text stays legible over any slide.
    * A docked bar (the Comments tab, a thread's reply, the inbox panel) stays
    * flat. */
   floating?: boolean;
@@ -151,7 +152,7 @@ export interface InputBarProps {
  *   resolves, a bar that holds its own text clears itself.
  * @param props.upload - uploads one attached file.
  * @param props.uploadUrl - where an uploaded file is shown from.
- * @param props.floating - true for the shadow that reads as floating.
+ * @param props.floating - true for the matte glass and shadow of a floating bar.
  */
 export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, disabled, floating, ...held }: InputBarProps) {
   const [text, setText] = useHeld(held.text, held.onText, "");
@@ -171,7 +172,7 @@ export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, di
       {files.length ? <FileChips files={files} url={uploadUrl} onRemove={(id) => setFiles(files.filter((f) => f.id !== id))} /> : null}
       {busy ? <p className="num px-2 text-[11px] text-ink-faint">Uploading {busy}</p> : null}
       {error ? <p className="px-2 text-[12px] text-danger">{error}</p> : null}
-      <div className={cn("flex min-w-0 items-end gap-1 rounded-control border border-line bg-raised p-[3px] focus-within:border-ink", over && "border-line-strong bg-whisper", floating && "shadow-[var(--glass-lift)]")}>
+      <div data-floating={floating || undefined} className={cn("flex min-w-0 items-end gap-1 rounded-control border border-line p-[3px] focus-within:border-ink", floating ? "matte-field" : "bg-raised", over && "border-line-strong", over && !floating && "bg-whisper")}>
         <input ref={picker} type="file" multiple hidden onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ""))} />
         <Tip label="Attach files">
           <Button size="iconSm" className="shrink-0" aria-label="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>

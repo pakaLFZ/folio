@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EXPORT_FOLIO_TOML, makeSlideSpec, parseCites, rankOf, slotPointer, summarize, type Box, type PatchOp, type SlideSpec } from "@folio/core";
 import {
-  archive, CommentService, createDeck, createReview, listReviews, createFolder, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
+  archive, commentPlace, CommentService, createDeck, createReview, listReviews, createFolder, deckRow, DEFAULT_PACK, defaultDeckArchive, findWorkspace,
   listComments, listFolders, loadConfig, loadPackDir, manifestEntry, moveDeckIntoFolder, readComment, slideWriteGuard, toPosix,
 } from "@folio/server";
 import { deckIn, deckOfComment, openApp, openDeck } from "./resolve.js";
@@ -140,7 +140,7 @@ async function listCommentsHandler(args: Record<string, unknown>): Promise<unkno
     const comments = listComments(store, withArchived)
       .filter((c) => withArchived || c.status !== "resolved")
       .sort((a, b) => rankOf(a) - rankOf(b));
-    return { deck: store.token, comments };
+    return { deck: store.token, comments: comments.map((c) => ({ ...c, place: commentPlace(app, store, c) })) };
   } finally {
     await app.close();
   }
@@ -151,7 +151,9 @@ async function readCommentHandler(args: Record<string, unknown>): Promise<unknow
   const app = openApp(str(args.workspace));
   try {
     const cid = str(args.comment);
-    return readComment(deckOfComment(app, cid), cid);
+    const store = deckOfComment(app, cid);
+    const comment = readComment(store, cid);
+    return comment && { ...comment, place: commentPlace(app, store, comment) };
   } finally {
     await app.close();
   }
