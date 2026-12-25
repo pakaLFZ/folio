@@ -315,8 +315,9 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   element when the last thing copied was an element, slides when it was
   slides; a paste carrying an image file pastes the image instead
   (`images.md`, *user, 2026-11-24*). Copying an element also writes the
-  system clipboard (its plain text, or `{"folio": "element", ...}`), so
-  an image there is always newer than the copy.
+  system clipboard (its plain text, or `{"folio": "element", ...}`, and the
+  forms other programs read, `live/clipboard.md`), so an image there is
+  always newer than the copy.
 - **Right-click** on an element selects it and opens a small menu in the
   rail menu's glass and rows: Copy, Cut, Paste and Delete, each with its key
   at the right. A

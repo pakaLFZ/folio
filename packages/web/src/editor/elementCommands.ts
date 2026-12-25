@@ -10,14 +10,18 @@
  * there is newer than it; Ctrl+V waits for its paste event, and one carrying
  * an image pastes the image instead (spec/slides/images.md).
  */
-import { isTextRole, plainText, slideLayout, type Pack, type Role } from "@folio/core";
+import { doiIn, isTextRole, plainText, slideLayout, type Pack, type Role } from "@folio/core";
 import { useEffect } from "react";
 import { boot } from "../boot";
 import type { DeckState, DeckStore } from "./deckState";
 import { copyElement, pasteOps, removeOps, type ElementClip } from "./elementClip";
 import type { Pt } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
-import { clipboardImage, putImages, selectedFigure, unlessImagePasted } from "./imagePaste";
+import { readClipboard, putImages, selectedFigure, unlessImagePasted } from "./imagePaste";
+import { clipsIn } from "./clipFormat";
+import { isOwnCopy, offerElement } from "./clipOffer";
+import { pasteClips } from "./clipPaste";
+import { pasteReference } from "./referencePaste";
 
 const CLIP_KEY = "folio.element-clip";
 const LAST_KEY = "folio.last-copied";
@@ -66,7 +70,7 @@ export function copySelected(store: DeckStore, name = selectedElement(store.get(
   }
   markCopied("element");
   const text = isTextRole(clip.role as Role) && typeof clip.content === "string" ? plainText(clip.content) : JSON.stringify({ folio: "element", name: clip.name, role: clip.role, content: clip.content });
-  void navigator.clipboard?.writeText(text).catch(() => {});
+  offerElement(s.token, s.current!, pack!, clip, text);
   store.notify(`Copied ${name}`);
   return true;
 }
@@ -99,11 +103,17 @@ export function pasteElement(store: DeckStore, at: Pt | null = null): void {
 }
 
 /**
- * The element menu's Paste: an image on the system clipboard is put at the
- * menu's point (onto the figure it was opened on); otherwise the element copy.
+ * The element menu's Paste: what another program copied, an image, or a paper's DOI on the
+ * system clipboard is put at the menu's point (onto the element it was opened on, when of
+ * the same kind); otherwise the element copy.
  */
 export async function pasteFromMenu(store: DeckStore, name: string | null, at: Pt | null): Promise<void> {
-  const image = await clipboardImage();
+  const { html, plain, image } = await readClipboard();
+  if (isOwnCopy(html) && elementClip()) return pasteElement(store, name ? null : at);
+  const clips = clipsIn(html);
+  if (clips.length) return pasteClips(store, clips, name, name ? null : at);
+  const doi = image ? null : doiIn(plain);
+  if (doi) return pasteReference(store, doi);
   const onto = name && selectedFigure(store.get()) === name ? name : null;
   if (image) return putImages(store, [image], onto, onto ? null : at);
   if (elementClip()) return pasteElement(store, name ? null : at);

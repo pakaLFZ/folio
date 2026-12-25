@@ -28,7 +28,8 @@ element copy, cut, paste and delete, as it nears 500 lines.
   the image. Pasting into a text slot keeps the text behaviour
   (`editing.md`: plain text); a paste with no image file keeps today's
   element and slide paste (`drawing.md`).
-- **Which paste wins.** A paste carrying an image file pastes the image;
+- **Which paste wins** (after folio's own last copy and items another
+  program copied, `live/clipboard.md`). A paste carrying an image file pastes the image;
   otherwise folio's own copy (element or slides) is pasted as before. So that
   an image on the system clipboard is always newer than folio's last copy,
   every copy in the editor also writes the system clipboard: slides as their
@@ -181,6 +182,6 @@ drawn size on the slide, a stretched picture in the PPTX and its PDF page).
 
 ## Status
 
-- Checked in Chromium only. Safari fires no paste event outside a text
-  field, so there Ctrl+V pastes folio's copy and an image is pasted with the
-  element menu's Paste or by dropping the file.
+- Checked in Chromium. In Safari's engine the paste event outside a text
+  field arrives (tried on macOS, 2026-12-26); the page asks for it with
+  `beforepaste`.

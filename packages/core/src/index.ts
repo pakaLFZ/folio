@@ -62,3 +62,4 @@ export * from "./vocabops.js";
 export * from "./vocabwarn.js";
 export * from "./editorcli.js";
 export * from "./picturefit.js";
+export * from "./citation.js";

@@ -3,13 +3,15 @@
  * copy, paste, duplicate and delete. Delete archives (the files move to
  * `slides/.archive/<date>/`), so it can be undone by hand; cut copies then
  * archives, so nothing is erased either. Copied slides are held here, in the
- * page, and also written to the system clipboard as JSON.
+ * page, and also put on the system clipboard as JSON and, for other programs,
+ * as pictures (clipOffer.ts).
  */
 import type { SlideSpec } from "@folio/core";
 import { api } from "../api";
 import { boot } from "../boot";
 import type { DeckStore } from "./deckState";
 import { markCopied } from "./elementCommands";
+import { offerSlides } from "./clipOffer";
 import { selectedIds, selectSlides } from "./railSelection";
 
 /** Copied slides and the pack they were made in. */
@@ -40,13 +42,10 @@ async function insert(store: DeckStore, specs: SlideSpec[], after: string | null
 async function copyIds(store: DeckStore, ids: string[]): Promise<SlideSpec[]> {
   const specs = await specsOf(store, ids);
   if (!specs.length) return specs;
+  const slides = ids.flatMap((id) => (store.get().slides[id]?.spec ? [{ id, spec: store.get().slides[id]!.spec! }] : []));
   clip = { template: template(), specs };
   markCopied("slides");
-  try {
-    await navigator.clipboard?.writeText(JSON.stringify({ folio: "slides", template: clip.template, slides: specs }, null, 2));
-  } catch {
-    /* The in-page copy is the one paste reads; the system clipboard is a courtesy. */
-  }
+  offerSlides(store.get().token, store.get().pack ?? boot.pack ?? null, slides, JSON.stringify({ folio: "slides", template: clip.template, slides: specs }, null, 2));
   return specs;
 }
 

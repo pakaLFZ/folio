@@ -29,6 +29,7 @@ import { openCommand, restartCommand } from "./opencmd.js";
 import { shapeCommand } from "./shapecmd.js";
 import { textCommand } from "./textcmd.js";
 import { linkCommand } from "./linkcmd.js";
+import { citeCommand } from "./citecmd.js";
 import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
@@ -62,6 +63,7 @@ export const COMMANDS: Record<string, Command> = {
   slot: slotCommand,
   text: textCommand,
   link: linkCommand,
+  cite: citeCommand,
   prompt: promptCommand,
   layouts: layoutsCommand,
   vocab: vocabCommand,
@@ -120,6 +122,7 @@ export const USAGES: Record<string, string> = {
   slot: "usage: folio slot rm <deck>/<id> <slot>\n       folio slot restore <deck>/<id> <slot>\n       folio slot list <deck>/<id> [--json]\n  remove a slot of the slide's layout from this slide (nothing is drawn or checked for it), put it back, or list the slots with the removed ones marked",
   text: "usage: folio text add <deck>/<id> --box x,y,w,h [--text T] [--size PT] [--font F] [--color C] [--fill C] [--border C]\n       folio text rm <deck>/<id> text:a",
   link: "usage: folio link <deck>/<slide> <slot> [--to sNNN|URL] [--clear] [--rev R] [--worker NAME] [--json]\n  read, set or clear a slot's whole-slot link (a slide id or a URL); inline links are written in the text with [text](#sNNN) or [text](https://...)",
+  cite: "usage: folio cite <DOI|doi.org address|arXiv id> ... [--json]\n  a paper's short reference as slide markup, linked to its DOI, e.g. [Evans et al., Sci. Adv. 8, eade1473 (2022)](https://doi.org/...)",
   prompt: "usage: folio prompt <deck>\n  print the agent instructions for the deck's pack, and its vocabulary bank",
   layouts: "usage: folio layouts <deck> [--json] [LAYOUT ...]\n  every layout of the deck's pack: slide size, each slot's box in pt, role and limits",
   vocab: "usage: folio vocab show <deck> [--resolved] [--json]\n       folio vocab init <deck> [--from <deck|pack>]\n       folio vocab inherit <deck> <deck|pack>\n       folio vocab import <deck> <file.md|deck|pack>\n       folio vocab add <deck> --use T --never \"a, b\" [--quote Q] [--slide sNNN]\n       folio vocab edit <deck> --use T [--never \"a, b\"] [--quote Q]\n       folio vocab edits <deck> [--since DATE] [--json]\n       folio vocab export <deck>",

@@ -42,6 +42,8 @@ export * from "./pptx/deck.js";
 export * from "./pptx/write.js";
 export * from "./questions/service.js";
 export * from "./questions/routes.js";
+export * from "./references.js";
+export * from "./slidepicture.js";
 export * from "./promote.js";
 export * from "./packedit.js";
 export * from "./layoutedits.js";

@@ -66,7 +66,7 @@ function cellKey(e: KeyboardEvent<HTMLDivElement>, el: HTMLDivElement, slot: str
     e.preventDefault();
     stepCell(el, e.shiftKey ? -1 : 1);
   } else if (e.key === "Escape") {
-    el.innerHTML = markupToHtml(source, palette, undefined, "edit");
+    el.innerHTML = markupToHtml(source, palette, undefined, "edit", true);
     el.blur();
   } else if (mod && (key === "z" || key === "y") && domToMarkup(el) === source) {
     e.preventDefault();

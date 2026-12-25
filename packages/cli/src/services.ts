@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { relative } from "@folio/server";
 import { commentLink, commentTurn, rankOf } from "@folio/core";
 import {
-  CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, exportDeckPptx, hookRoutes, listComments, pdfRoutes, pptxRoutes, printDeck, printDeckNotes, questionRoutes, shotsDir,
+  CommentService, FIGURE_WAIT_MS, HookService, PdfBrowser, PlaywrightShots, QuestionService, commentRoutes, exportDeckPdf, exportDeckPptx, hookRoutes, listComments, pdfRoutes, pptxRoutes, slidePictureRoutes, printDeck, printDeckNotes, questionRoutes, shotsDir,
   type DeckStore, type FolioApp, type Router,
 } from "@folio/server";
 
@@ -58,6 +58,7 @@ export function attachServices(app: FolioApp, run: boolean): Services {
         for (const slide of Object.keys(measured)) app.notify(store.token, "measured", { slide });
         await hooks.idle(store.token, FIGURE_WAIT_MS);
       };
+      if (pdfBrowser) slidePictureRoutes(router, app, pdfBrowser, base);
       if (pdfBrowser) pdfRoutes(router, app, (store) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeck(app, s, await pdfBrowser.get(), base), remeasure(store)), (store) => exportDeckPdf(store, (token) => hooks.idle(token, FIGURE_WAIT_MS), async (s) => printDeckNotes(app, s, await pdfBrowser.get(), base), remeasure(store), true));
       if (pdfBrowser) pptxRoutes(router, app, async (store) => {
         await hooks.idle(store.token, FIGURE_WAIT_MS);

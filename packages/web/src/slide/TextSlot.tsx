@@ -10,6 +10,8 @@ import { cssColor, fontFamilyOf, INK, hookedTextOf, lineLimitOf, linePitch, plac
 import { useSlideEnv, type FigureState } from "./env";
 import { HookBadge } from "./FigureSlot";
 import { domToMarkup, markupToHtml, pasteMarkup, restore, selectedOffsets } from "./markupDom";
+import { copiedWords } from "../editor/clipFormat";
+import { pasteDoi } from "./referenceLookup";
 import { measureText, PX_PER_PT } from "./measure";
 import { BoxBackdrop } from "./BoxBackdrop";
 import { RichTextToolbar } from "./RichTextToolbar";
@@ -107,6 +109,8 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
   // focus that re-enters the slot never rewrites the DOM and destroys the
   // selection a rich-text toolbar control just restored.
   const editingHtml = useRef(false);
+  const latest = useRef(raw);
+  latest.current = raw;
   const measure = () => {
     const el = textRef.current;
     markEmpty(el);
@@ -159,8 +163,11 @@ function useSlotEditing(text: ResolvedTextSlot, raw: string, shown: string, text
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     const html = e.clipboardData.getData("text/html");
-    if (pasteMarkup(html, env.pack.colors)) return;
     const plain = e.clipboardData.getData("text/plain");
+    if (pasteDoi(e.currentTarget, plain, env.pack.colors, (address, markup) => latest.current.includes(address) && env.onCommit?.(text.name, latest.current.replace(address, () => markup)))) return;
+    const words = copiedWords(html);
+    if (words) return void document.execCommand("insertHTML", false, markupToHtml(text.style.wrap ? words : words.replace(/\s*\n\s*/g, " "), env.pack.colors, ink, "edit", true));
+    if (pasteMarkup(html, env.pack.colors)) return;
     document.execCommand("insertText", false, text.style.wrap ? plain : plain.replace(/\s*\n\s*/g, " "));
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => slotKey(e, text, raw, textRef.current, env.overflow[text.name]?.lines ?? 0, env.pack.colors, env.onHistory);
@@ -201,7 +208,7 @@ function slotKey(e: KeyboardEvent<HTMLDivElement>, text: ResolvedTextSlot, shown
     el.blur();
     onHistory?.(text.name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
   } else if (e.key === "Escape") {
-    if (el) el.innerHTML = markupToHtml(shown, palette, undefined, "edit");
+    if (el) el.innerHTML = markupToHtml(shown, palette, undefined, "edit", true);
     el?.blur();
   } else if (mod && e.key.toLowerCase() === "s") {
     e.preventDefault();

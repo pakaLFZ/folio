@@ -33,6 +33,8 @@ export const pastedFigureTraceSchema = z.strictObject({
   type: z.string().min(1),
   by: z.string().min(1),
   at: z.string().min(1),
+  /** What the program it was copied from said of it (spec/live/clipboard.md): kept as given, and given back when the figure is copied. */
+  origin: z.record(z.string(), z.unknown()).optional(),
   output: z.strictObject({ sha256: SHA256, bytes: z.number().int().nonnegative() }),
 });
 export type PastedFigureRecord = z.infer<typeof pastedFigureTraceSchema>;

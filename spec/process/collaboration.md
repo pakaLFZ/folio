@@ -128,6 +128,9 @@ user says otherwise.
   (`e2e/lib/page.mjs`), since `download.path()` throws on a connected
   browser. The browser stops when the run ends, or within a second of the
   run being killed.
+- A check that uses `navigator.clipboard` launches its own browser even in a
+  full run: one browser has one clipboard for all its contexts, and two such
+  checks overwrote each other's copies (2026-12-26).
 - `node e2e/<name>.mjs` alone still uses `tsx` and launches its own browser.
 - The summary repeats every check's line sorted slowest first, after the
   per-check lines as they end.

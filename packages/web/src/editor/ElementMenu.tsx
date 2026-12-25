@@ -41,7 +41,7 @@ function useRightClick(store: DeckStore, pack: Pack, onOpen: (o: Open) => void):
     const up = (e: PointerEvent) => {
       const p = press.current;
       press.current = null;
-      const slide = document.querySelector("main .folio-slide");
+      const slide = document.querySelector("main [data-current] .folio-slide");
       if (!p || e.button !== 2 || !slide || Math.hypot(e.clientX - p.x, e.clientY - p.y) >= CLICK_PX) return;
       if (p.name) store.set((s) => ({ ...s, selectedSlot: p.name }));
       onOpen({ x: e.clientX, y: e.clientY, name: p.name, at: slidePoint(slide, e, pack) });

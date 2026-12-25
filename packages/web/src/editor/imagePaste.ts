@@ -6,11 +6,16 @@
  * folio's own copy; Ctrl+V's element and slide paste wait for the paste
  * event to say whether it carried one.
  */
+import { doiIn } from "@folio/core";
 import { useEffect } from "react";
 import { boot, at as rooted } from "../boot";
 import type { DeckState, DeckStore } from "./deckState";
 import { elementAt, slidePoint } from "./elementGeometry";
 import { imageFigureOps, isFigureSlot } from "./imageFigure";
+import { clipsIn, loneTable } from "./clipFormat";
+import { isOwnCopy } from "./clipOffer";
+import { pasteClips } from "./clipPaste";
+import { pasteReference } from "./referencePaste";
 import { PASTE_OFFSET } from "./elementClip";
 import type { Pt } from "./shapeModel";
 import { writeShape } from "./shapeWrites";
@@ -104,20 +109,35 @@ function textTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName) || !!target.closest('[role="menu"],[role="dialog"]');
 }
 
-/** A paste: an image in Edit is put on the slide; otherwise the Ctrl+V that waited runs folio's own paste. */
+/**
+ * A paste in Edit, outside text: what another program copied (clipFormat.ts), an image, a paper's DOI or a table is put on the slide; folio's own copy, or anything else, is left to the Ctrl+V that waited.
+ */
 function onPaste(store: DeckStore, e: ClipboardEvent): void {
   const pending = waiting;
   if (pending) clearTimeout(pending.timer);
   waiting = null;
-  const files = store.get().mode === "edit" && !textTarget(e.target) ? imageFiles(e.clipboardData) : [];
-  if (!files.length) return pending?.run();
+  if (store.get().mode !== "edit" || textTarget(e.target)) return pending?.run();
+  const html = e.clipboardData?.getData("text/html") ?? "";
+  if (isOwnCopy(html)) return pending?.run();
+  const clips = clipsIn(html);
+  const files = clips.length ? [] : imageFiles(e.clipboardData);
+  const doi = clips.length || files.length ? null : doiIn(e.clipboardData?.getData("text/plain") ?? "");
+  const table = clips.length || files.length || doi ? null : loneTable(html);
+  if (!clips.length && !files.length && !doi && !table) return pending?.run();
   e.preventDefault();
-  void putImages(store, files, selectedFigure(store.get()), null);
+  if (doi) return void pasteReference(store, doi);
+  if (files.length) return void putImages(store, files, selectedFigure(store.get()), null);
+  void pasteClips(store, table ? [table] : clips, store.get().selectedSlot, null);
+}
+
+/** Safari offers a paste outside a text field only to a page that asks for it here. */
+function allowPaste(store: DeckStore, e: Event): void {
+  if (store.get().mode === "edit" && !textTarget(e.target)) e.preventDefault();
 }
 
 /** Whether a drag over the page carries files onto the slide in Edit: inside the slide's rectangle, whichever overlay is on top. */
 function filesOverSlide(store: DeckStore, e: DragEvent): boolean {
-  const r = document.querySelector("main .folio-slide")?.getBoundingClientRect();
+  const r = document.querySelector("main [data-current] .folio-slide")?.getBoundingClientRect();
   const inMain = e.target instanceof Element && !!e.target.closest("main");
   const onSlide = !!r && inMain && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   return store.get().mode === "edit" && onSlide && !e.defaultPrevented && !!e.dataTransfer?.types.includes("Files");
@@ -129,7 +149,7 @@ function onDrop(store: DeckStore, e: DragEvent): void {
   e.preventDefault();
   const s = store.get();
   const pack = s.pack ?? boot.pack ?? null;
-  const slide = document.querySelector("main .folio-slide");
+  const slide = document.querySelector("main [data-current] .folio-slide");
   const files = imageFiles(e.dataTransfer);
   if (!pack || !slide) return;
   if (!files.length) return store.notify("Only images can be dropped onto a slide", "error");
@@ -143,24 +163,29 @@ function onDrop(store: DeckStore, e: DragEvent): void {
 export function useImagePaste(store: DeckStore): void {
   useEffect(() => {
     const paste = (e: ClipboardEvent) => onPaste(store, e);
+    const before = (e: Event) => allowPaste(store, e);
     const over = (e: DragEvent) => filesOverSlide(store, e) && (e.preventDefault(), (e.dataTransfer!.dropEffect = "copy"));
     const drop = (e: DragEvent) => onDrop(store, e);
+    addEventListener("beforepaste", before);
     addEventListener("paste", paste);
     addEventListener("dragover", over);
     addEventListener("drop", drop);
-    return () => (removeEventListener("paste", paste), removeEventListener("dragover", over), removeEventListener("drop", drop));
+    return () => (removeEventListener("beforepaste", before), removeEventListener("paste", paste), removeEventListener("dragover", over), removeEventListener("drop", drop));
   }, [store]);
 }
 
-/** The image on the system clipboard, read for the element menu's Paste; null when none or the browser refuses. */
-export async function clipboardImage(): Promise<File | null> {
+/** What the system clipboard holds, read for the element menu's Paste; empty where the browser refuses. */
+export async function readClipboard(): Promise<{ html: string; plain: string; image: File | null }> {
+  const found = { html: "", plain: "", image: null as File | null };
   try {
     for (const item of await navigator.clipboard.read()) {
+      if (item.types.includes("text/html")) found.html ||= await (await item.getType("text/html")).text();
+      if (item.types.includes("text/plain")) found.plain ||= await (await item.getType("text/plain")).text();
       const type = item.types.find((t) => t.startsWith("image/"));
-      if (type) return new File([await item.getType(type)], `image.${type.slice(6).replace("svg+xml", "svg").replace("jpeg", "jpg")}`, { type });
+      if (type) found.image ??= new File([await item.getType(type)], `image.${type.slice(6).replace("svg+xml", "svg").replace("jpeg", "jpg")}`, { type });
     }
   } catch {
-    return null;
+    return found;
   }
-  return null;
+  return found;
 }

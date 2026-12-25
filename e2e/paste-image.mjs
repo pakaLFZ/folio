@@ -49,7 +49,7 @@ const pastedFile = (path) => typeof path === "string" && /^fig\/pasted-\d{8}-\d{
 
 await page.goto(`${editor}s001`, { waitUntil: "load" });
 await still(page);
-const slide = await page.locator("main .folio-slide").boundingBox();
+const slide = await page.locator("main [data-current] .folio-slide").boundingBox();
 await page.mouse.click(slide.x + slide.width * 0.8, slide.y + slide.height * 0.8);
 await copyImage(400, 200);
 await page.keyboard.press(`${mod}+v`);
@@ -68,7 +68,7 @@ await page.keyboard.press(`${mod}+v`);
 const replaced = await until(() => props("s002")["fig:a"] !== "plot.svg" && props("s002")["fig:a"]);
 check("pasted onto a selected figure it replaces the picture, no slot added", pastedFile(replaced) && !slots("s002")["fig:a"], `${replaced} ${JSON.stringify(slots("s002"))}`);
 
-await page.locator('main [data-slot="title"] .folio-text').click();
+await page.locator('main [data-current] [data-slot="title"] .folio-text').click();
 await page.keyboard.press("End");
 await page.keyboard.press(`${mod}+v`);
 await page.keyboard.press("Escape");
@@ -93,13 +93,14 @@ await page.goto(`${editor}s001`, { waitUntil: "load" });
 await still(page);
 await page.locator('[data-shape-hit="shape:a"]').click();
 await page.keyboard.press(`${mod}+c`);
-const onClipboard = await page.evaluate(() => navigator.clipboard.readText());
+const readText = () => page.evaluate(() => navigator.clipboard.readText());
+const onClipboard = (await until(async () => ((await readText()).includes('"folio"') ? readText() : null))) ?? "";
 await page.mouse.click(slide.x + slide.width * 0.9, slide.y + slide.height * 0.1);
 await page.keyboard.press(`${mod}+v`);
 const shape = await until(() => slots("s001")["shape:b"]);
 check("copying a shape writes it to the system clipboard, and Ctrl+V then pastes the shape, not the older image", !!shape && !props("s001")["fig:b"] && onClipboard.includes('"folio":"element"'), `${JSON.stringify(shape)} clipboard ${onClipboard.slice(0, 60)}`);
 
-const target = await page.locator("main .folio-slide").boundingBox();
+const target = await page.locator("main [data-current] .folio-slide").boundingBox();
 const dropAt = { x: target.x + target.width * 0.05, y: target.y + target.height * 0.85 };
 await dropFile(dropAt);
 const dropped = await until(() => props("s001")["fig:b"]);

@@ -16,6 +16,7 @@ import { deckExportRoutes } from "./deckexport.js";
 import { downloadRoutes, downloadsOf } from "./downloads.js";
 import { deckRoutes, workerOf } from "./routes-deck.js";
 import { figurePasteRoutes } from "./figurepaste.js";
+import { referenceRoutes } from "./references.js";
 import { newDeckRoutes } from "./newdeck.js";
 import { packRoutes } from "./routes-packs.js";
 import { folderRoutes } from "./routes-folders.js";
@@ -158,6 +159,7 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   viewingRoutes(router, app);
   deckRoutes(router, app);
   figurePasteRoutes(router, app);
+  referenceRoutes(router);
   deckExportRoutes(router, app);
   downloadRoutes(router, app);
   options.extraRoutes?.(router, app);

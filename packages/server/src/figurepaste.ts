@@ -47,15 +47,16 @@ function freePath(store: DeckStore, kind: ImageKind): string {
  *
  * @param name - the file name the browser gave (`image.png` for a screenshot).
  * @param by - who pasted it.
+ * @param origin - what the program it was copied from said of it.
  * @returns the path the figure slot takes, relative to the deck, and the record.
  */
-export function savePastedImage(store: DeckStore, bytes: Uint8Array, name: string, by: string): { path: string; record: PastedFigureRecord } {
+export function savePastedImage(store: DeckStore, bytes: Uint8Array, name: string, by: string, origin?: Record<string, unknown>): { path: string; record: PastedFigureRecord } {
   const kind = imageKindOf(bytes);
   if (!kind) throw new Refused(415, "only PNG, JPEG, GIF, WebP and SVG images can be put on a slide");
   if (bytes.length > MAX_ATTACHMENT_BYTES) throw new Refused(413, "an image may be at most 25 MB");
   const path = freePath(store, kind);
   const record: PastedFigureRecord = {
-    trace: 1, kind: "pasted", file: basename(path), name, type: kind.type, by, at: new Date().toISOString(),
+    trace: 1, kind: "pasted", file: basename(path), name, type: kind.type, by, at: new Date().toISOString(), ...(origin ? { origin } : {}),
     output: { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length },
   };
   atomicWrite(join(store.dir, path), bytes);
@@ -63,14 +64,26 @@ export function savePastedImage(store: DeckStore, bytes: Uint8Array, name: strin
   return { path, record };
 }
 
-/** `POST /<deck8>/figures`: the raw image as the body, its name in `X-File-Name`. */
+/** An image sent as JSON because it comes with its origin: `{"image": <base64>, "origin": {...}}`. */
+function withOrigin(body: Buffer): { bytes: Buffer; origin?: Record<string, unknown> } {
+  try {
+    const { image, origin } = JSON.parse(body.toString("utf8")) as { image: string; origin?: Record<string, unknown> };
+    return { bytes: Buffer.from(image, "base64"), origin: origin && typeof origin === "object" ? origin : undefined };
+  } catch {
+    throw new Refused(400, 'a JSON image is {"image": "<base64>", "origin": {...}}');
+  }
+}
+
+/** `POST /<deck8>/figures`: the raw image as the body, its name in `X-File-Name`; or JSON, for an image with an origin. */
 export function figurePasteRoutes(router: Router, app: FolioApp): void {
   router.on("POST", "/:deck/figures", async (req, res, p) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
     const name = decodeURIComponent(String(req.headers["x-file-name"] ?? ""));
     try {
-      const saved = savePastedImage(store, await readBytes(req), name, workerOf(req));
+      const body = await readBytes(req);
+      const { bytes, origin } = req.headers["content-type"]?.startsWith("application/json") ? withOrigin(body) : { bytes: body, origin: undefined };
+      const saved = savePastedImage(store, bytes, name, workerOf(req), origin);
       sendJson(res, 201, { path: saved.path, type: saved.record.type, bytes: saved.record.output.bytes });
     } catch (error) {
       if (!(error instanceof Refused)) throw error;

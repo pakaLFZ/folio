@@ -238,6 +238,7 @@ function pageNumberLines(pack: Pack): string[] {
 const LINK_LINES = [
   "Links: a link goes to another slide by its id, never by position, so it survives reordering. Inline in text: `[text](#s012)` for a slide, `[text](https://...)` for a URL; the link text may be bold, sub or superscript. A whole slot (text, figure, shape or text box) links with its override: `folio link <deck>/<slide> <slot> --to sNNN|URL`, removed with `--clear`.",
   "  Targets are `#sNNN` slide ids or http(s) URLs. A link to a slide that no longer exists is drawn inert and `folio check` reports it (FOLIO-LNK-001) naming the slot and the missing id.",
+  "References: `folio cite <DOI> ...` prints each paper's short reference as markup linked to its DOI, `[Evans et al., Sci. Adv. 8, eade1473 (2022)](https://doi.org/...)`; write that line, never a reference from memory. Several on one line are separated by `; `.",
 ];
 
 /**

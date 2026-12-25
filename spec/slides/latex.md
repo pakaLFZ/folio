@@ -20,6 +20,8 @@
 - The server embeds slide JSON in the page bootstrap using a replacement callback: JavaScript replacement strings treat `$$` as one dollar. The slide view also passes original props through its context so json-render's value interpretation cannot change markup strings.
 - `folio prompt` documents both delimiters and `\$` beside the existing markup syntax.
 
+- Escape in a text, block or cell being edited puts back its source, formulas as `$...$`. It used to put back the drawn formula, and leaving the text then saved its letters without the formula (found and fixed 2026-12-26; `e2e/clipboard.mjs`).
+
 ## Never
 
 - A CDN dependency, a rasterized equation in an otherwise editable text box, or font shrinking to fit.

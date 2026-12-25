@@ -13,7 +13,7 @@ import { sha256File } from "./trace.js";
 export interface FigureFileTrace extends TableFileTrace {
   kind: "figure-file";
   /** For an image pasted or dropped in the editor: who, when and the file name the browser gave. */
-  pasted: { by: string; at: string; name: string } | null;
+  pasted: { by: string; at: string; name: string; origin?: Record<string, unknown> } | null;
   box: { w: number; h: number } | null;
   boxNow: { w: number; h: number } | null;
   dpi: number | null;
@@ -60,7 +60,7 @@ export function figureFileTrace(store: DeckStore, path: string, boxNow: { w: num
     drawn: record ? { sha256: record.output.sha256, at: (pasted ? pasted.at : script?.source.at) ?? "" } : null,
     matches: record && sha256 ? record.output.sha256 === sha256 : null,
     source: script?.source ?? null,
-    pasted: pasted ? { by: pasted.by, at: pasted.at, name: pasted.name } : null,
+    pasted: pasted ? { by: pasted.by, at: pasted.at, name: pasted.name, ...(pasted.origin ? { origin: pasted.origin } : {}) } : null,
     problem: problemOf(path, sha256, read),
     box: script?.box ?? null, dpi: script?.dpi ?? null,
     command: script ? redrawLine(script) : null,

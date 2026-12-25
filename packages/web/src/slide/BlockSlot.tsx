@@ -147,7 +147,7 @@ function blockTextKey(e: KeyboardEvent<HTMLDivElement>, raw: string, name: strin
     el.blur();
     onHistory?.(name, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
   } else if (e.key === "Escape") {
-    el.innerHTML = markupToHtml(raw, undefined, undefined, "edit");
+    el.innerHTML = markupToHtml(raw, undefined, undefined, "edit", true);
     el.blur();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
     e.preventDefault();
