@@ -76,6 +76,14 @@ export class Link {
     });
   }
 
+  /** Resolves once the device answers, however long that takes; true then, false when `gone` came first. */
+  async answers(gone: Promise<void>): Promise<boolean> {
+    let left = false;
+    void gone.then(() => (left = true));
+    while (this.phase !== "connected" && !left) await Promise.race([gone, new Promise<void>((done) => this.waiting.push(done))]);
+    return !left;
+  }
+
   private move(phase: Phase): void {
     if (phase === this.phase) return;
     this.phase = phase;

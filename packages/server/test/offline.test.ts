@@ -242,6 +242,22 @@ describe("the front", () => {
     expect((await fetch(`${f.at}api/decks`)).status).toBe(503);
   });
 
+  it("holds the page's stream while the device is away and opens it at the moment it answers", async () => {
+    const f = await fronted();
+    f.front.show({ ...f.device, state: "failed" as never });
+    const stream = fetch(`${f.at}events?decks=workspace`);
+    const left = new AbortController();
+    const gone = fetch(`${f.at}events?decks=workspace`, { signal: left.signal }).catch(() => "left");
+    f.front.show({ ...f.device, state: "connecting" as never });
+    expect(await Promise.race([stream.then(() => "opened"), new Promise((r) => setTimeout(r, 200, "held"))])).toBe("held");
+    left.abort();
+    expect(await gone).toBe("left");
+    f.front.show(f.device);
+    const opened = await stream;
+    expect([opened.status, opened.headers.get("content-type")]).toEqual([200, expect.stringContaining("event-stream")]);
+    await opened.body!.cancel();
+  });
+
   it("stays alive when the link freezes: open requests end, pages still answer, and it comes back", async () => {
     const f = await fronted();
     f.wire.set("frozen");
