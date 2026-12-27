@@ -10,6 +10,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { pointedAt, type Box, type FolioComment } from "@folio/core";
 import type { DeckStore } from "../deckstore.js";
+import { ensureChromium, loadPlaywright } from "../playwright.js";
 import { shotNames, shotsDir } from "./store.js";
 import type { ShotTaker } from "./service.js";
 
@@ -39,8 +40,9 @@ export class PlaywrightShots implements ShotTaker {
 
   private async launch(): Promise<Browser | null> {
     try {
-      const { chromium } = await import("playwright");
-      return await chromium.launch();
+      const pw = await loadPlaywright();
+      await ensureChromium(pw);
+      return await pw.chromium.launch();
     } catch (error) {
       this.missing = `comment screenshots need Playwright: pnpm add -w playwright@1.62.1 && pnpm exec playwright install chromium (${(error as Error).message.split("\n")[0]})`;
       process.stderr.write(`${this.missing}\n`);

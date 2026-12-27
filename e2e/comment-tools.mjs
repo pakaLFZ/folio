@@ -1,8 +1,11 @@
 // The sketch tools do not open the composer; Region does. Eraser removes only touched draft marks.
 import { chromium } from "playwright";
-import { serve } from "./lib/server.mjs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { serve, until } from "./lib/server.mjs";
 
 const server = await serve({ decks: ["example-b"] });
+const deck = server.deckDir("example-b");
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const failures = [];
@@ -12,17 +15,21 @@ const bar = page.locator('[role="dialog"][aria-label="New comment"]');
 
 try {
   await page.goto(`${server.base}/${server.token("example-b")}/?slide=s001`, { waitUntil: "load" });
-  const slide = await page.locator("main .folio-slide").boundingBox();
-  const scale = slide.width / 960;
-  const point = ([x, y]) => [slide.x + x * scale, slide.y + y * scale];
+  const current = page.locator('main [data-current="true"] .folio-slide');
+  const point = async ([x, y]) => {
+    const box = await current.boundingBox();
+    return [box.x + (x * box.width) / 960, box.y + (y * box.width) / 960];
+  };
   const drag = async (a, b) => {
-    await page.mouse.move(...point(a));
+    const [from, to] = [await point(a), await point(b)];
+    await page.mouse.move(...from);
     await page.mouse.down();
-    await page.mouse.move(...point(b), { steps: 8 });
+    await page.mouse.move(...to, { steps: 8 });
     await page.mouse.up();
   };
-  const count = () => page.locator("main .folio-slide svg polyline[stroke], main .folio-slide svg rect[stroke], main .folio-slide svg line[stroke]").count();
-  const iconCursor = async () => (await page.locator("main .folio-slide [data-sketch-input]").evaluate((svg) => getComputedStyle(svg).cursor)).includes("url(");
+  const sketch = () => current.locator("[data-sketch-input]").locator("xpath=..");
+  const count = () => sketch().locator("svg polyline[stroke], svg rect[stroke], svg line[stroke]").count();
+  const iconCursor = async () => (await current.locator("[data-sketch-input]").evaluate((svg) => getComputedStyle(svg).cursor)).includes("url(");
   check((await radio(/^Edit text/).locator("svg.lucide-mouse-pointer").count()) === 1, "Cursor button uses MousePointer");
   check((await radio(/^Region/).locator("svg.lucide-square-mouse-pointer").count()) === 1, "Select button uses SquareMousePointer");
   check((await radio(/^Pen/).locator("svg.lucide-pen").count()) === 1, "Pen button uses Pen");
@@ -44,20 +51,58 @@ try {
 
   await radio(/^Eraser/).click();
   check(await iconCursor(), "Eraser uses its white-backed icon as the cursor");
-  await page.mouse.click(...point([375, 225]));
+  await page.mouse.click(...(await point([375, 225])));
   const after = await count();
   check(after >= 2 && (await bar.count()) === 0, "Eraser removes the touched rectangle without clearing the other marks");
 
   await radio(/^Region/).click();
-  const regionCursor = await page.locator("main .folio-slide [data-sketch-input]").evaluate((svg) => getComputedStyle(svg).cursor);
+  const regionCursor = await current.locator("[data-sketch-input]").evaluate((svg) => getComputedStyle(svg).cursor);
   check(regionCursor.includes("url(") && regionCursor.includes("8 8"), "Select uses MousePointer2 as the canvas cursor");
   await bar.waitFor();
   check((await bar.isVisible()) && (await count()) >= 2, "Region selection opens the input bar for the remaining sketch");
 
   await radio(/^Edit text/).click();
-  const cursors = await page.locator("main .folio-slide").evaluate((slide) => ({ slide: getComputedStyle(slide).cursor, text: getComputedStyle(slide.querySelector('[contenteditable="true"]')).cursor }));
+  const cursors = await current.evaluate((slide) => ({ slide: getComputedStyle(slide).cursor, text: getComputedStyle(slide.querySelector('[contenteditable="true"]')).cursor }));
   check(!cursors.slide.includes("url(") && (cursors.text === "text" || cursors.text === "auto"), `Cursor tool keeps native pointer/text behavior (${JSON.stringify(cursors)})`);
   check(await bar.isVisible(), "Cursor tool keeps the draft input available");
+
+  // Switching slides must not lose, or silently merge into, a mark drawn before the switch
+  // (spec/comments/region-comments.md: "A draft belongs to one slide").
+  await radio(/^Pen/).click();
+  const beforeSwitch = await count();
+  await page.keyboard.press("PageDown");
+  await page.waitForFunction(() => new URLSearchParams(location.search).get("slide") === "s003");
+  await page.waitForTimeout(300);
+  const onS003Before = await count();
+  check(onS003Before === 0, `switching to another slide shows none of the first slide's marks (got ${onS003Before}, had ${beforeSwitch})`);
+  await drag([120, 150], [300, 150]);
+  const onS003After = await count();
+  check(onS003After === onS003Before + 1, `a mark drawn on the new slide shows on it at once (${onS003Before} -> ${onS003After})`);
+
+  // A rectangle drawn with the Rectangle tool, then sent from the Comments tab's own bottom
+  // composer (not the on-slide bubble), must carry the rectangle: "I draw a box ... this is the
+  // box, if the box is not showing, bug" (user, 2026-10-15, s028). Before the fix, CommentsModel's
+  // `sendSlide` always sent `region: null, marks: []`, ignoring the open draft entirely.
+  await page.goto(`${server.base}/${server.token("example-b")}/?slide=s003`, { waitUntil: "load" });
+  await radio(/^Rectangle/).click();
+  await drag([600, 420], [700, 470]);
+  const marksBeforeSend = await count();
+  check(marksBeforeSend >= 1, "the rectangle is drawn before sending");
+  if ((await page.getByLabel("Toggle panel").getAttribute("aria-expanded")) === "false") await page.getByLabel("Toggle panel").click();
+  await page.getByRole("tab", { name: "Comments" }).click();
+  const tab = page.locator("aside").filter({ has: page.getByPlaceholder("New comment on this slide") });
+  await tab.getByPlaceholder("New comment on this slide").fill("I draw a box consider move the legend there");
+  await tab.getByRole("button", { name: "Send", exact: true }).first().click();
+  const savedFile = await until(() => {
+    if (!existsSync(join(deck, "comments"))) return null;
+    const files = readdirSync(join(deck, "comments")).filter((f) => f.endsWith(".json"));
+    return files.length ? files.sort().pop() : null;
+  });
+  const saved = JSON.parse(readFileSync(join(deck, "comments", savedFile), "utf8"));
+  check(saved.marks.length === 1 && saved.marks[0].tool === "rect", `sending from the tab composer carries the drawn rectangle as the comment's marks: ${JSON.stringify(saved.marks)}`);
+  check(!(saved.region?.[0] === 0 && saved.region?.[1] === 0 && saved.region?.[2] === 960 && saved.region?.[3] === 540), `the region is the rectangle's own box, not the whole-slide fallback: ${JSON.stringify(saved.region)}`);
+  check((await radio(/^Rectangle/).getAttribute("aria-checked")) === "true", "the tool stays chosen after sending");
+  check((await count()) === 0, "the draft's marks are gone from the slide once the comment is sent");
 } finally {
   await browser.close();
   await server.stop();

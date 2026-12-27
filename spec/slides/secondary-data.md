@@ -72,7 +72,7 @@
 - A hook whose inputs name a data file follows the same rule: the file it
   reads is the secondary one in the deck.
 - `folio prompt` prints the rule in its Figures lines; the folio skill
-  (`skills/folio/SKILL.md`) states it among its first rules.
+  (`skills/folio-deck/SKILL.md`) states it among its first rules.
 
 ### `folio check`: FOLIO-DAT-001
 

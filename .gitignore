@@ -21,3 +21,13 @@ tsconfig.tsbuildinfo
 # Slide pictures from folio shot
 .shots/
 .venv/
+
+# Release builds (scripts/release.mjs)
+/release/
+
+# The pip wheel build (scripts/wheel.mjs)
+/python/folio_deck/_dist/
+/dist-pip/
+*.whl
+*.tar.gz
+

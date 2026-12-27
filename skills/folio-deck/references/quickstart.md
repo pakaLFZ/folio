@@ -1,7 +1,7 @@
 # folio quickstart: from nothing to a pptx
 
 Run every command from the workspace root, the folder holding folio.toml.
-The example uses the pack nus-icl@2; with another pack, take the layout and
+The example uses the pack lectern@1; with another pack, take the layout and
 slot names from `folio layouts`. Pick one worker name (here `me`) and put
 `--worker me` on every write. On PowerShell, put each JSON below in a file
 and pass `--props p.json` instead of `--props -` and the heredoc.
@@ -16,7 +16,7 @@ and pass `--props p.json` instead of `--props -` and the heredoc.
    hooks). With neither, text shows as written and folio shot reports
    FOLIO-HOOK-006 on each slot.
 
-2. folio init-deck decks/talk --template nus-icl@2 --title "My talk"
+2. folio init-deck decks/talk --template lectern@1 --title "My talk"
    Makes the deck on a pack found in the workspace's templates/ folder.
 
 3. folio watch --deck decks/talk --for comments,answers

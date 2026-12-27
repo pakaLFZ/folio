@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-import { installSkill, lineDiff, quickstartCommand, SHIPPED_SKILL, skillDir, skillHint } from "../src/skillcmd.js";
+import { installSkill, lineDiff, quickstartCommand, SHIPPED_SKILL, skillDir, skillFiles, skillHint } from "../src/skillcmd.js";
 
 const temp = () => {
   const root = mkdtempSync(join(tmpdir(), "folio-skill-"));
@@ -14,9 +14,9 @@ const temp = () => {
 };
 
 describe("folio skill", () => {
-  it("ships a skill named folio that arms the watch", () => {
+  it("ships a skill named folio-deck that arms the watch", () => {
     const text = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8");
-    expect(text).toMatch(/^---\nname: folio\ndescription: /);
+    expect(text).toMatch(/^---\nname: folio-deck\ndescription: /);
     expect(text).toContain("folio watch --deck");
     expect(text.split("\n").length).toBeLessThan(130);
   });
@@ -33,7 +33,7 @@ describe("folio skill", () => {
     spy.mockRestore();
     const text = out.join("");
     expect(text.split("\n").length).toBeLessThan(80);
-    const steps = ["[runtimes]", "folio init-deck decks/talk --template nus-icl@2", "folio watch --deck decks/talk", "folio layouts decks/talk",
+    const steps = ["[runtimes]", "folio init-deck decks/talk --template lectern@1", "folio watch --deck decks/talk", "folio layouts decks/talk",
       "folio new decks/talk --template title --worker me --props -", "decks/talk/fig/", "--template note-figure", "folio box decks/talk",
       "--template plot-table", '"columns"', "folio shot decks/talk --sheet", "folio check decks/talk", "folio pptx decks/talk --out"];
     const at = steps.map((s) => text.indexOf(s));
@@ -45,10 +45,11 @@ describe("folio skill", () => {
     const home = temp();
     expect(skillHint(ws, home)).toMatch(/folio skill install/);
     expect(installSkill(skillDir("project", ws, home), false).status).toBe("installed");
-    expect(readFileSync(join(ws, ".claude/skills/folio/SKILL.md"), "utf8")).toBe(readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8"));
+    expect(readFileSync(join(ws, ".claude/skills/folio-deck/SKILL.md"), "utf8")).toBe(readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8"));
+    expect(readFileSync(join(ws, ".claude/skills/folio-deck/references/quickstart.md"), "utf8")).toBe(readFileSync(join(SHIPPED_SKILL, "references/quickstart.md"), "utf8"));
     expect(installSkill(skillDir("project", ws, home), false).status).toBe("unchanged");
     expect(skillHint(ws, home)).toBeNull();
-    expect(installSkill(skillDir("user", ws, home), false).dir).toBe(join(home, ".claude/skills/folio"));
+    expect(installSkill(skillDir("user", ws, home), false).dir).toBe(join(home, ".claude/skills/folio-deck"));
     expect(skillHint(temp(), home)).toBeNull();
   });
   it("refuses a changed copy naming the diff, and replaces it with force", () => {
@@ -64,6 +65,12 @@ describe("folio skill", () => {
     expect(readFileSync(file, "utf8")).toContain("My own heading");
     expect(installSkill(dir, true).status).toBe("replaced");
     expect(readFileSync(file, "utf8")).not.toContain("My own heading");
+  });
+  it("links only reference files it ships", () => {
+    const text = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8");
+    const linked = [...text.matchAll(/\]\((references\/[^)]+)\)/g)].map((m) => m[1]!);
+    expect(linked.length).toBeGreaterThan(0);
+    expect(linked.filter((f) => !skillFiles(SHIPPED_SKILL).includes(f))).toEqual([]);
   });
   it("diffs by line", () => {
     expect(lineDiff("a\nb", "a\nb")).toEqual([]);

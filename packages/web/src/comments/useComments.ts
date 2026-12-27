@@ -99,7 +99,12 @@ export function useComments(store: DeckStore): CommentsModel {
       clearDraft();
       say(draft.slide, draft);
     };
-    const sendSlide = async (slide: string, text: string, uploads: Upload[]) => say(slide, { region: null, marks: [], text, uploads });
+    /** The tab's own bar says something about the slide; a box or marks drawn on it go along. */
+    const sendSlide = async (slide: string, text: string, uploads: Upload[]) => {
+      const drawn = draft?.slide === slide && !draft.text.trim() ? draft : null;
+      if (drawn) clearDraft();
+      say(slide, { region: null, marks: [], ...drawn, text, uploads: [...(drawn?.uploads ?? []), ...uploads] });
+    };
     const reply = async (cid: string, text: string, uploads: Upload[]) => outbox.add({ kind: "reply", deck: token, cid, text: text.trim(), uploads, from: known.current.find((c) => c.id === cid)?.thread.length ?? 0 });
     const setStatus = async (cid: string, status: "open" | "resolved") => {
       outbox.add({ kind: "status", deck: token, cid, status });

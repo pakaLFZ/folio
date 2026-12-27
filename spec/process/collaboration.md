@@ -83,7 +83,7 @@ user says otherwise.
   there.
 - **Whoever works on a deck keeps a watch on the user.** Claude, or any agent
   writing or fixing slides (not folio's own code), follows the folio skill
-  (`skills/folio/SKILL.md`, installed with `folio skill install`): its first
+  (`skills/folio-deck/SKILL.md`, installed with `folio skill install`): its first
   step is `folio watch --deck <deck>` under the Monitor tool (or `--once` in
   the background, re-armed with `--since`), and every line it prints, a
   comment, a follow-up or submitted answers, is read, assigned, done and
