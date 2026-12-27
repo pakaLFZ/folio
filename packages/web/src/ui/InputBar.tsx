@@ -105,11 +105,14 @@ function FileChips({ files, url, onRemove }: { files: Upload[]; url: (u: Upload)
   );
 }
 
-/** The text field: Enter sends, Shift+Enter breaks the line. */
-function Field({ field, text, onText, onEnter, ...rest }: { field: React.RefObject<HTMLTextAreaElement | null>; text: string; onText: (t: string) => void; onEnter: () => void; onPaste: (e: ClipboardEvent) => void; placeholder: string; autoFocus?: boolean; disabled?: boolean }) {
+/** The text field: Enter sends, Shift+Enter breaks the line, and Space in an empty one leaves, where there is something to leave. */
+function Field({ field, text, onText, onEnter, onLeave, ...rest }: { field: React.RefObject<HTMLTextAreaElement | null>; text: string; onText: (t: string) => void; onEnter: () => void; onLeave?: () => void; onPaste: (e: ClipboardEvent) => void; placeholder: string; autoFocus?: boolean; disabled?: boolean }) {
   useFitToText(field, text);
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    /* An input method picks a word with Space and Enter; 229 is its key before the word has begun. */
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === " " && !text && onLeave) return (e.preventDefault(), onLeave());
+    if (e.key !== "Enter" || e.shiftKey) return;
     e.preventDefault();
     onEnter();
   };
@@ -133,6 +136,10 @@ export interface InputBarProps {
   uploadUrl: (u: Upload) => string;
   autoFocus?: boolean;
   disabled?: boolean;
+  /** Whether it may be sent with nothing in it: marks on the slide say enough. */
+  bare?: boolean;
+  /** What Space does in an empty bar, where a space says nothing. */
+  onLeave?: () => void;
   text?: string;
   onText?: (t: string) => void;
   files?: Upload[];
@@ -154,13 +161,13 @@ export interface InputBarProps {
  * @param props.uploadUrl - where an uploaded file is shown from.
  * @param props.floating - true for the matte glass and shadow of a floating bar.
  */
-export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, disabled, floating, ...held }: InputBarProps) {
+export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, disabled, bare = false, onLeave, floating, ...held }: InputBarProps) {
   const [text, setText] = useHeld(held.text, held.onText, "");
   const [files, setFiles] = useHeld(held.files, held.onFiles, [] as Upload[]);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const { add, busy, error, over, onPaste, drop } = useUploads(files, setFiles, upload);
-  const ready = !disabled && !busy && (!!text.trim() || files.length > 0);
+  const ready = !disabled && !busy && (bare || !!text.trim() || files.length > 0);
   const send = async () => {
     if (!ready) return;
     await onSend(text, files);
@@ -177,7 +184,7 @@ export function InputBar({ placeholder, onSend, upload, uploadUrl, autoFocus, di
         <Tip label="Attach files">
           <Button size="iconSm" className="shrink-0" aria-label="Attach files" disabled={disabled} onClick={() => picker.current?.click()}><Paperclip /></Button>
         </Tip>
-        <Field field={field} text={text} onText={setText} onEnter={() => void send()} onPaste={onPaste} placeholder={placeholder} autoFocus={autoFocus} disabled={disabled} />
+        <Field field={field} text={text} onText={setText} onEnter={() => void send()} onLeave={files.length ? undefined : onLeave} onPaste={onPaste} placeholder={placeholder} autoFocus={autoFocus} disabled={disabled} />
         <Tip label={<>Send (<span className="font-mono">Enter</span>) · <span className="font-mono">Shift+Enter</span> for a new line</>}>
           <Button size="sm" variant="solid" className="shrink-0" disabled={!ready} onClick={() => void send()}>Send</Button>
         </Tip>

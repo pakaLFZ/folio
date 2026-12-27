@@ -8,6 +8,10 @@ import type { Box, Layout } from "./pack.js";
 export interface Mark {
   tool: "pen" | "rect" | "arrow";
   points: [number, number][];
+  /** Its colour, `#rrggbb`; without one it is drawn in ink. */
+  colour?: string;
+  /** Its line's thickness in screen px; 2 without one. */
+  width?: number;
 }
 
 export interface Shots {

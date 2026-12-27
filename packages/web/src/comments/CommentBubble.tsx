@@ -3,22 +3,27 @@
  * region it is about, with no card, head line, close button or pointer. It
  * follows the slide as the window and panels change; below 900 px it docks to
  * the foot of the window. Esc discards the draft. A press anywhere else
- * leaves it: an empty draft is discarded, one with text or files is sent. It
+ * leaves it: an empty draft is discarded, one with text or files is sent; one
+ * with marks stays until it is sent or the tool is put down. It
  * passes `floating` so the bar itself is matte glass, with the `--glass-lift`
  * shadow, and reads as lifted above the slide; the Comments tab and thread reply bars
  * stay flat. With the Region tool and nothing drafted the same bar follows the
  * pointer, ready to type in (`cursorBar.ts`); a comment started so stays at the
- * point it was started on until a region is drawn. The bar belongs to its
+ * point it was started on until a region is drawn, and then where the pointer
+ * left the region. There is one bar for all the marks of a draft: it stands at
+ * the first and moves only when a mark comes to lie under it (`useStand`). The bar belongs to its
  * draft, not to the current slide: scrolling to another page keeps it.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { marksBounds, type Box, type Pack } from "@folio/core";
 import type { DeckState } from "../editor/deckState";
 import { cn } from "../ui/cn";
 import { besideCursor, freeScene, inItsBox, placeBubble, type Placement, type Rect } from "./bubblePlace";
 import { Composer } from "./Composer";
-import { spotAt, useFollowPointer, usePointer, type Spot } from "./cursorBar";
-import type { CommentsModel, DraftState } from "./useComments";
+import { spotAt, useFirstLetter, useFollowPointer, usePointer, useRegionDrag, type Spot } from "./cursorBar";
+import { WRITES } from "./toolKeys";
+import { canSend, type CommentsModel, type DraftState } from "./useComments";
 
 const BUBBLE_WIDTH = 320;
 const DOCK_BELOW_PX = 900;
@@ -118,7 +123,8 @@ function useClickAway(ref: RefObject<HTMLElement | null>, leave: (target: Elemen
 
 /**
  * The bubble, shown in Edit while there is a draft, and beside the
- * pointer while the Region tool waits for one.
+ * pointer while the Region tool waits for one, or while a drawing tool does and
+ * a letter has been typed.
  *
  * @param props.model - the comments model; the draft is its draft.
  * @param props.onSlide - makes a slide the current one, for a comment started on another page of the column.
@@ -129,8 +135,12 @@ export function CommentBubble({ model, state, pack, onSlide }: { model: Comments
   const draft = edit ? model.draft : null;
   const point = draft && !draft.region && !draft.marks.length ? draft.point : undefined;
   const anchor: Box | null = draft ? (draft.region ?? marksBounds(draft.marks) ?? (point ? [...point, 0, 0] : null)) : null;
-  const composing = !!draft && (model.tool === "region" || (model.tool === "cursor" && (!!draft.marks.length || !!draft.region || !!point || !!draft.text || !!draft.uploads.length))) && (!!anchor || !!draft.text || !!draft.uploads.length);
-  const waiting = edit && model.tool === "region" && !draft && !state.shapeTool && !state.textTool;
+  const composing = !!draft && (!!anchor || !!draft.text || !!draft.uploads.length);
+  const idle = edit && WRITES.has(model.tool) && !draft && !state.shapeTool && !state.textTool;
+  const [called, setCalled] = useState(false);
+  useEffect(() => setCalled(false), [model.tool, draft]);
+  useFirstLetter(idle && model.tool !== "region" && !called, () => flushSync(() => setCalled(true)));
+  const waiting = idle && (model.tool === "region" || called);
   if (!composing && !waiting) return null;
   return <Bubble model={model} draft={draft} anchor={anchor} pack={pack} slides={state.slides} pointer={pointer} onSlide={onSlide} />;
 }
@@ -163,23 +173,76 @@ function useSpot({ model, draft, pack, slides, pointer, onSlide }: BubbleProps):
   return [about ? spot : null, edit];
 }
 
+interface Stand {
+  /** The box the bar stands at, in canvas units. */
+  box: Box;
+  /** Beside a point, as beside the pointer; else at the box's side. */
+  beside: boolean;
+}
+
+/** Whether a mark lies under the bar as it stands. */
+function covers(bar: HTMLElement, slide: string, marks: DraftState["marks"], canvas: Pack["canvas"]): boolean {
+  const b = bar.getBoundingClientRect();
+  return marks.some((mark) => {
+    const bounds = marksBounds([mark]);
+    const m = bounds && onScreen(slide, bounds, canvas);
+    return !!m && m.left < b.right && m.right > b.left && m.top < b.bottom && m.bottom > b.top;
+  });
+}
+
+/** The pointer's place on a slide, in canvas units. */
+function pointerOn(slide: string, at: { x: number; y: number }, canvas: Pack["canvas"]): Box | null {
+  const r = slideOf(slide)?.getBoundingClientRect();
+  if (!r || at.x < 0) return null;
+  const k = canvas.w / r.width;
+  return [(at.x - r.left) * k, (at.y - r.top) * k, 0, 0];
+}
+
+/**
+ * Where the bar of a draft stands: where the pointer left a region; for marks,
+ * at the first of them, and at the newest once one lies under the bar.
+ *
+ * @returns the stand, or null while the draft is about a point alone.
+ */
+function useStand(ref: RefObject<HTMLElement | null>, draft: DraftState | null, canvas: Pack["canvas"], pointer: RefObject<{ x: number; y: number }>): Stand | null {
+  const [stand, setStand] = useState<Stand | null>(null);
+  const region = draft?.region?.join(",") ?? "";
+  const count = draft?.marks.length ?? 0;
+  useLayoutEffect(() => {
+    const at = draft && region && !draft.point ? pointerOn(draft.slide, pointer.current, canvas) : null;
+    if (at) setStand({ box: at, beside: true });
+    else if (!region) setStand(null);
+  }, [draft?.id, region]);
+  useLayoutEffect(() => {
+    if (!draft || !count) return;
+    const bar = ref.current;
+    const newest = marksBounds(draft.marks.slice(-1));
+    setStand((now) => (newest && (!now || (bar && covers(bar, draft.slide, draft.marks, canvas))) ? { box: newest, beside: false } : now));
+  }, [draft?.id, count]);
+  return stand;
+}
+
 /** The bar itself; takes focus whenever its selection changes. */
 function Bubble(props: BubbleProps) {
   const { model, draft, anchor, pack, pointer } = props;
   const ref = useRef<HTMLElement>(null);
   const narrow = useDocked();
   const [spot, edit] = useSpot(props);
-  const following = !draft;
+  const dragging = useRegionDrag(model.tool === "region");
+  const following = !draft || dragging;
+  const stand = useStand(ref, draft, pack.canvas, pointer);
   const docked = narrow && !following && !spot;
-  const box: Box = spot ? [...spot.point, 0, 0] : (anchor ?? [pack.canvas.w, 0, 0, 0]);
-  const place = usePlacement(ref, draft?.slide ?? "", box, pack.canvas, !!spot || (!!draft?.point && !box[2] && !box[3]), docked || following);
+  const box: Box = spot ? [...spot.point, 0, 0] : (stand?.box ?? anchor ?? [pack.canvas.w, 0, 0, 0]);
+  const beside = !!spot || (stand ? stand.beside : !!draft?.point && !box[2] && !box[3]);
+  const place = usePlacement(ref, draft?.slide ?? "", box, pack.canvas, beside, docked || following);
   useFollowPointer(ref, following, pointer);
-  const focusKey = draft ? `${draft.id}:${box.join(",")}:${draft.marks.length}` : "";
+  const focusKey = draft ? `${draft.id}:${box.join(",")}:${draft.marks.length}:${dragging}` : "";
   useLayoutEffect(() => void (focusKey && ref.current?.querySelector<HTMLElement>("textarea, input:not([type=file])")?.focus({ preventScroll: true })), [focusKey]);
   const leaving = useRef(false);
-  useEscape(() => (draft ? void model.discardDraft() : model.setTool("cursor")));
+  const empty = !draft || (!draft.text && !draft.uploads.length);
+  useEscape(() => (empty ? model.leaveTool() : void model.discardDraft()));
   useClickAway(ref, () => {
-    if (leaving.current || !draft) return;
+    if (leaving.current || !draft || draft.marks.length) return;
     leaving.current = true;
     const kept = !!draft.text.trim() || draft.uploads.length > 0;
     void (kept ? model.send() : model.discardDraft()).finally(() => (leaving.current = false));
@@ -202,7 +265,9 @@ function Bubble(props: BubbleProps) {
         uploadUrl={model.uploadUrl}
         onSend={() => void model.send()}
         sendLabel="Send"
-        placeholder={following ? "Type a comment, or drag a box" : "What should change here?"}
+        bare={!!draft && canSend(draft)}
+        onLeave={model.leaveTool}
+        placeholder={!draft ? "Type a comment, or drag a box" : "What should change here?"}
         floating
       />
     </section>

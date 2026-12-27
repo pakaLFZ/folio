@@ -9,21 +9,24 @@
  * Slide content never reads these tokens; it is styled by the deck's pack.
  */
 @theme {
-  --color-canvas: #fafafa;
-  --color-surface: #ffffff;
+  --color-canvas: var(--an-ground);
+  --color-surface: var(--an-sheet);
   --color-raised: #ffffff;
   --color-ash: #f0f0f0;
   --color-sunken: #f0f0f0;
   --color-column: rgb(0 0 0 / 0.035);
   --color-paper: #ffffff;
-  --color-whisper: rgb(0 0 0 / 0.04);
-  --color-line: rgb(0 0 0 / 0.12);
-  --color-line-soft: rgb(0 0 0 / 0.07);
+  --color-whisper: var(--an-field);
+  --color-chosen: var(--an-chosen);
+  --color-chosen-hover: var(--an-chosen-hover);
+  --color-chosen-ink: var(--an-chosen-ink);
+  --color-line: var(--an-line);
+  --color-line-soft: var(--an-line-soft);
   --color-line-strong: rgb(0 0 0 / 0.24);
-  --color-ink: #000000;
-  --color-on-ink: #ffffff;
-  --color-ink-muted: #4d4d4d;
-  --color-ink-faint: #616161;
+  --color-ink: var(--an-ink);
+  --color-on-ink: var(--an-on-ink);
+  --color-ink-muted: var(--an-ink-muted);
+  --color-ink-faint: var(--an-ink-faint);
   --color-ink-strong-hover: #282828;
   --color-focus: #000000;
   --color-danger: #a12b26;
@@ -85,20 +88,11 @@
 }
 
 :root[data-theme="dark"] {
-  --color-canvas: #181818;
-  --color-surface: #232325;
   --color-raised: #2e2e31;
   --color-ash: #333336;
   --color-sunken: #111113;
   --color-column: rgb(255 255 255 / 0.04);
-  --color-whisper: rgb(255 255 255 / 0.06);
-  --color-line: rgb(255 255 255 / 0.14);
-  --color-line-soft: rgb(255 255 255 / 0.08);
   --color-line-strong: rgb(255 255 255 / 0.28);
-  --color-ink: #f2f2f2;
-  --color-on-ink: #111111;
-  --color-ink-muted: #bdbdbd;
-  --color-ink-faint: #a1a1a1;
   --color-ink-strong-hover: #d4d4d4;
   --color-focus: #f2f2f2;
   --color-danger: #ff8a80;
@@ -615,4 +609,40 @@
     text-align: right;
     user-select: none;
   }
+}
+
+/* The tool in use, as in the sibling apps: a soft blue ground and a filled blue icon. */
+[data-chrome="sketch-toolbar"] [role="radio"][data-state="on"] {
+  background: var(--color-chosen);
+  color: var(--color-chosen-ink);
+  box-shadow: none;
+}
+
+[data-chrome="sketch-toolbar"] [role="radio"][data-state="on"]:hover {
+  background: var(--color-chosen-hover);
+}
+
+[data-chrome="sketch-toolbar"] [role="radio"][data-state="on"] :is(.lucide-mouse-pointer, .lucide-pen) {
+  fill: currentColor;
+}
+
+[data-chrome="sketch-toolbar"] [role="radio"][data-state="on"] :is(.lucide-square, .lucide-shapes, .lucide-eraser) {
+  fill: currentColor;
+  fill-opacity: 0.22;
+}
+
+/* The options of the pen and the box, over the tools they belong to. In the desktop app they are the second row under the top one. */
+[data-chrome="sketch-toolbar"] adnotae-options:not([hidden]) {
+  position: static;
+  order: -1;
+  container-type: normal;
+  height: 40px;
+  border-radius: var(--radius-control);
+  box-shadow: var(--glass-lift);
+  pointer-events: auto;
+}
+
+[data-copied] {
+  background: var(--color-chosen);
+  color: var(--color-chosen-ink);
 }

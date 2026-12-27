@@ -18,6 +18,12 @@ import { useOutgoing, withQueued } from "./useOutbox";
 /** The sketch toolbar's tools: `cursor` edits text, the others draw a comment. */
 export type Tool = "cursor" | "region" | "pen" | "rect" | "arrow" | "eraser";
 
+/** The colour and thickness the next mark takes. */
+export interface Ink {
+  colour: string;
+  width: number;
+}
+
 export interface Upload {
   id: string;
   file: string;
@@ -46,6 +52,10 @@ export interface CommentsModel {
   setFocus: (cid: string | null) => void;
   tool: Tool;
   setTool: (t: Tool) => void;
+  ink: Ink;
+  setInk: (ink: Ink) => void;
+  /** Puts the tool down and drops what was not sent. */
+  leaveTool: () => void;
   draft: DraftState | null;
   /** `own` changes the open draft wherever the deck has been scrolled to; without it another slide's draft is left for a new one here. */
   editDraft: (update: (d: DraftState) => DraftState, own?: boolean) => void;
@@ -70,6 +80,7 @@ export function useComments(store: DeckStore): CommentsModel {
   const comments = useCommentList(token);
   const [focus, setFocusState] = useFocus();
   const [tool, setTool] = useState<Tool>("cursor");
+  const [ink, setInk] = useState<Ink>({ colour: "#cc7c5e", width: 4 });
   const known = useRef(comments);
   known.current = comments;
   /** Say something about a slide: it shows at once and is sent when the server can be reached (`outbox.ts`). */
@@ -94,8 +105,12 @@ export function useComments(store: DeckStore): CommentsModel {
       clearDraft();
       if (draft) await call(`${token}/drafts/${draft.id}/discard`, { method: "POST", json: {} }).catch(() => {});
     };
+    const leaveTool = () => {
+      setTool("cursor");
+      if (draft) void discardDraft();
+    };
     const send = async () => {
-      if (!draft || !hasContent(draft)) return;
+      if (!draft || !canSend(draft)) return;
       clearDraft();
       say(draft.slide, draft);
     };
@@ -115,8 +130,8 @@ export function useComments(store: DeckStore): CommentsModel {
     const shotUrl = (cid: string, file: string) => at(`${token}/comments/${cid}/${file}`);
     const uploadUrl = (u: Upload) => at(`${token}/uploads/${u.file}`);
     const views = withQueued(comments, outgoing, token, canvas ?? { w: 960, h: 540 }).map((c) => (unread[c.id] ? { ...c, unread: unread[c.id] } : c));
-    return { comments: views, focus, setFocus, tool, setTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl };
-  }, [comments, outgoing, canvas, focus, setFocus, tool, draft, clearDraft, editDraft, say, token, store, unread]);
+    return { comments: views, focus, setFocus, tool, setTool, ink, setInk, leaveTool, draft, editDraft, discardDraft, send, sendSlide, reply, setStatus, upload, shotUrl, uploadUrl };
+  }, [comments, outgoing, canvas, focus, setFocus, tool, ink, draft, clearDraft, editDraft, say, token, store, unread]);
 }
 
 /**
@@ -306,7 +321,10 @@ function withoutOldPoint(before: DraftState, update: (d: DraftState) => DraftSta
   return before.point && after.point === before.point && placed ? { ...after, point: undefined } : after;
 }
 
-/** Whether a draft says anything yet. */
+/** Whether a draft can go: marks and a region say enough without words. */
+export const canSend = (d: DraftState): boolean => hasContent(d) || d.marks.length > 0 || !!d.region;
+
+/** Whether a draft has words or files. */
 const hasContent = (d: DraftState): boolean => !!d.text.trim() || d.uploads.length > 0;
 
 /**
