@@ -105,9 +105,17 @@
   differ (`-` installed, `+` shipped) and the command that replaces it. An
   identical copy is reported as already installed. `folio skill show` prints
   the shipped skill.
+- **No skill file is needed** ("ideally all app have skills built inside them so
+  that no skills file is enough", user, 2026-12-28). `folio skill` prints
+  `SKILL.md` without its front matter, at most 8 KB, ending with the list of
+  topics; `folio skill TOPIC` prints one file of `references/`, `folio skill all`
+  everything; links to those files read as the commands. `folio --help` says
+  `Agents: run "folio skill" first` on its second line. A refusal, and a comment
+  shown by `folio comment show`, end with `guide: folio skill <topic>`; `--json`
+  output and `folio watch` stay as they were.
 - `folio init-deck` and `folio serve` print one line when neither the
   workspace nor the user's home holds the skill:
-  `agents: install the folio skill so they keep a watch on your comments: folio skill install`.
+  `agents: run "folio skill" first, and keep a watch on the user's comments (folio skill install keeps the skill as files)`.
 - The skill opens with a short **Starting a deck** section: run `folio
   quickstart` first, and the five things agents get wrong: run folio from the
   workspace root (the folder holding `folio.toml`); a figure is a path
@@ -117,7 +125,7 @@
   or python on PATH; with neither every hooked text slot reports
   FOLIO-HOOK-006, 2026-10-14); keep only secondary data in the deck; write
   each slide in one call with `folio new ... --props`. The skill stays under
-  about 120 lines.
+  8 KB.
 - `folio prompt` ends with: "Keep a watch on the user's comments: `folio
   watch --deck <deck>` (see the folio skill)."
 
@@ -131,7 +139,7 @@
   for tightening; `description` still triggers on folio and slide-deck
   tasks.
 - Installing: `folio` missing is an ask-first step, never a silent install.
-  The skill's own text (`SKILL.md`, `references/install.md`) names only the
+  The skill's own text (`SKILL.md`, `references/setup.md`) names only the
   PyPI package, `pip install "folio-deck==0.1.4"` (or newer) — no
   `github.com` URL, no npm tgz route, no `git clone`; those stay in the
   repository's own `README.md` for a human to read, not for an agent to run
@@ -153,8 +161,8 @@
   shell is stopped (or, for `--once`, simply not re-armed) once the task
   ends, not left running unattended. `SKILL.md` and `references/comments.md`
   both say so.
-- Layout: no `scripts/` folder, no executables, `SKILL.md` stays under about
-  120 lines; every relative link in it resolves to a shipped reference file
+- Layout: no `scripts/` folder, no executables, `SKILL.md` stays under
+  8 KB; every relative link in it resolves to a shipped reference file
   (`packages/cli/test/skillcmd.test.ts`).
 - Separately: `npx skills add pakaLFZ/folio -g -y` printed `✗ folio-deck →
   PromptScript: PromptScript does not support global skill installation`.
@@ -174,7 +182,7 @@
 - Gen (Agent Trust Hub), HIGH: EXTERNAL_DOWNLOADS (the GitHub release URL,
   `pip install`, `npx playwright install chromium`, fetched at runtime);
   REMOTE_CODE_EXECUTION (`folio pack import <git-url>`; a pack's Python
-  hooks run locally); PERSISTENCE (`references/install.md` editing
+  hooks run locally); PERSISTENCE (`references/setup.md` editing
   `~/.bashrc`/`~/.zshrc`/`$PROFILE`); INDIRECT_PROMPT_INJECTION (the watch,
   then "Read it in full" and "Do it", no boundary markers, no sanitisation);
   DYNAMIC_EXECUTION (hooks running Python via `folio py`; the
@@ -190,7 +198,7 @@
     Chromium is Playwright's own first-use download (`FOLIO_NO_BROWSER_
     DOWNLOAD=1` opts out), with at most one line, consent-gated, for
     fetching it ahead of time.
-  - **No build from source, no shell profiles**: `references/install.md`
+  - **No build from source, no shell profiles**: `references/setup.md`
     drops the clone, `pnpm install`, `pnpm build:web` and the alias/
     `$PROFILE` sections entirely; one line says building from source is for
     contributing to folio and is in the repository's README. The pip
@@ -198,7 +206,7 @@
   - **Packs and hooks**: use only a pack already in the workspace's
     `templates/` or a local folder the user names; `folio pack import
     <git-url>` is gone from `SKILL.md`, `references/packs.md` and
-    `references/install.md` alike — only `folio pack import <dir>`, local.
+    `references/setup.md` alike — only `folio pack import <dir>`, local.
     A pack's hooks run Python on this machine: before running a pack the
     agent did not write, tell the user its hooks run code, and run only
     with agreement (`SKILL.md` section 3, `references/figures.md`). `folio

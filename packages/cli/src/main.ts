@@ -5,6 +5,7 @@
  */
 import { COMMANDS, usage, usageFor } from "./commands.js";
 import { homeCommand } from "./homecmd.js";
+import { guideLine } from "./skillcmd.js";
 
 /**
  * Run the command named in argv.
@@ -27,7 +28,7 @@ async function main(argv: string[]): Promise<number> {
   try {
     return await command(rest);
   } catch (error) {
-    process.stderr.write(`folio ${name}: ${(error as Error).message}\n`);
+    process.stderr.write(`folio ${name}: ${(error as Error).message}\n${guideLine(name!)}`);
     return 2;
   }
 }

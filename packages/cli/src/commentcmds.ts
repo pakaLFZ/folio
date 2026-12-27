@@ -17,6 +17,7 @@ import { findServer } from "./queuecmds.js";
 import { reshootCommand } from "./reshootcmd.js";
 import { searchCommand } from "./searchcmd.js";
 import { attachServices } from "./services.js";
+import { guideLine } from "./skillcmd.js";
 import { watchCommand } from "./watchcmd.js";
 
 /**
@@ -129,6 +130,7 @@ async function showCommentCommand(args: string[]): Promise<number> {
   try {
     const store = deckOfComment(app, positionals[0]);
     printComments(app, store, [readComment(store, positionals[0])!], !!values.json);
+    if (!values.json) process.stdout.write(guideLine("comment"));
   } finally {
     await app.close();
   }

@@ -34,7 +34,7 @@ workspace root. Every write takes `--worker <name>`.
 | Ask the user | `folio ask decks/D [--comment C] --file q.json`, `folio answers decks/D ID --wait` |
 | Vocabulary | `folio vocab show\|add\|edits decks/D ...` |
 | Packs | `folio pack guide\|schema\|check\|import\|edit\|merge\|export ...` |
-| This skill | `folio skill show`, `folio skill install [--user] [--force]`, `folio quickstart` |
+| This skill | `folio skill`, `folio skill TOPIC\|all`, `folio skill show`, `folio skill install [--user] [--force]`, `folio quickstart` |
 
 A slide file is `{"root": "s", "elements": {"s": {"type": LAYOUT, "props":
 {SLOT: CONTENT}, "children": []}}}`. Text markup: `**bold**`, `X_{sub}`,

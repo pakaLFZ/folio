@@ -80,7 +80,7 @@ python = "/path/to/python"
 
 ## For agents
 
-An agent needs only the folio skill, `skills/folio-deck/`: it says how to install folio, set up a workspace, write slides and answer the user's comments. Install it into a workspace with `folio skill install` (or `--user`), or from this repository with any Agent Skills installer: `npx skills add pakaLFZ/folio` ([skills.sh/pakalfz/folio](https://www.skills.sh/pakalfz/folio)).
+Tell your agent: use folio, run `folio skill` first. It says how to set up a workspace, write slides and answer the user's comments, and it comes with the command, so there is no skill to install. As files, if you want them: `folio skill install` (or `--user`), or from this repository with any Agent Skills installer: `npx skills add pakaLFZ/folio` ([skills.sh/pakalfz/folio](https://www.skills.sh/pakalfz/folio)).
 
 Start with the instructions generated from the deck's pack; they list every layout, slot, line limit, character rule and hook input:
 
