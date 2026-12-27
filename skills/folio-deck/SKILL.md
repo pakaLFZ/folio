@@ -35,7 +35,10 @@ Run `folio quickstart` first: a worked example from `init-deck` to a pptx,
 one command per step ([references/quickstart.md](references/quickstart.md)).
 The five things agents get wrong:
 
-- Run folio from the workspace root, the folder holding `folio.toml`.
+- Run folio from the workspace root, the folder holding `folio.toml`. The desktop
+  app shows the workspace `~/Documents/folio`, unless the user chose another in its
+  Settings: go there first, since `folio init-deck` in any other folder makes a second
+  workspace there, which the app does not show.
 - A figure is a path relative to the deck: copy a picture from elsewhere
   into `decks/<deck>/fig/` and write `"fig/name.png"`, never an absolute path.
 - Keep only the small data a figure is drawn from in the deck. Raw data stays
