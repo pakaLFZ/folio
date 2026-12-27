@@ -1,5 +1,5 @@
-// Browser check: an old ?mode=comment link opens in Edit (three mode segments: Edit, View, Review); in Edit the sketch toolbar is centred on the deck display area (between
-// the rail and the panel, as the scene fits the slide) with the rail and panel each open or shut,
+// Browser check: an old ?mode=comment link opens in Edit (three mode segments: Edit, View, Review); in Edit the sketch toolbar is centred on the window
+// with the rail and panel each open or shut (spec/chrome/floating-chrome.md),
 // and carries no shell (no painted wrapper around the button group). At 390x844 it is centred on
 // the screen and stands above the bottom sheet. Serves its own copy of decks/example-b.
 import { chromium } from "playwright";
@@ -43,11 +43,9 @@ async function wide() {
   for (const [rail, panel] of [[true, true], [false, true], [true, false], [false, false]]) {
     await setOpen(page, "Toggle slides", rail);
     await setOpen(page, "Toggle panel", panel);
-    const left = rail ? (await rect(page, 'nav[aria-label="Slides"]')).right : 0;
-    const right = panel ? (await rect(page, 'aside[aria-label="Deck panel"]')).x : 1440;
     const bar = await rect(page, group);
-    const off = bar.x + bar.w / 2 - (left + right) / 2;
-    expect(Math.abs(off) < 1, `1440: rail ${rail} panel ${panel}, toolbar centre ${off.toFixed(1)} px off the scene's centre`);
+    const off = bar.x + bar.w / 2 - 720;
+    expect(Math.abs(off) < 1, `1440: rail ${rail} panel ${panel}, toolbar centre ${off.toFixed(1)} px off the window's centre`);
     const shell = await shells(page);
     expect(shell.length === 0, `1440: toolbar inside a shell: ${shell.join(", ")}`);
   }
@@ -68,5 +66,5 @@ await wide();
 await phone();
 await browser.close();
 await server.stop();
-console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS ?mode=comment lands in Edit; sketch toolbar centred on the deck display area, no shell, above the phone sheet");
+console.log(failures.length ? `FAIL ${failures.join("; ")}` : "PASS ?mode=comment lands in Edit; sketch toolbar centred on the window, no shell, above the phone sheet");
 process.exit(failures.length ? 1 : 0);

@@ -58,7 +58,7 @@ async function runAt(p, box, label) {
   await closeBubble(p);
 }
 
-const slide = await page.locator("main .folio-slide").boundingBox();
+const slide = await page.locator("main [data-current] .folio-slide").boundingBox();
 await runAt(page, slide, "at 100%");
 
 // Zoom out into the scrolling column view, then redo both checks on the current slide there.
