@@ -18,6 +18,7 @@ What a copy in the editor puts on the system clipboard, and what a paste from an
   | `clip` | `1`, the version of this form |
   | `from` | the program's name |
   | `kind` | `text`, `table`, `picture` or `paper` |
+  | `place` | where the item stands in that program, as it writes it (canvae: `<board>/<page>/<card>`) |
   | `id` | which copy this is, so the program that made it knows its own |
   | `title`, `w`, `h` | the item's title, and its size in CSS pixels |
   | `cite` | for a paper, `doi:...` or `arxiv:...` |
@@ -47,7 +48,7 @@ What a copy in the editor puts on the system clipboard, and what a paste from an
 |---|---|
 | words | a text box; headings are bold lines, lists keep three levels |
 | a table | a table in the pack's `default` table style; its first row is the header |
-| a picture | a figure at its own size, saved under `fig/`, its `origin` in the trace file; `folio trace` prints the program, script and inputs |
+| a picture | a figure at its own size, saved under `fig/`, its `origin` in the trace file; `folio trace` prints the program, the place there, the script and inputs |
 | a paper | its reference (`slides/references.md`) |
 
 - It lands in the middle of the slide, or at the right-click point; onto a selected element of the same kind it replaces the content. Several items pasted at a point go 12 pt right and down of each other. A pasted item is a copy: nothing in it follows the original.

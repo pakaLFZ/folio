@@ -70,14 +70,14 @@ check("a table from any program becomes a table", JSON.stringify(table) === JSON
 
 await onSlide("s001", 940, 20);
 const png = await page.evaluate(() => Object.assign(document.createElement("canvas"), { width: 40, height: 20 }).toDataURL());
-const origin = { title: "Hop", source: { script: "hop.py", sha256: "ab", inputs: [{ file: "hop.csv", sha256: "cd" }] }, chart: { kind: "line" } };
+const origin = { title: "Hop", place: "1a2b3c4d/main/hop", source: { script: "hop.py", sha256: "ab", inputs: [{ file: "hop.csv", sha256: "cd" }] }, chart: { kind: "line" } };
 await put(`<div data-clip="${note({ kind: "picture", ...origin })}"><img src="${png}"></div>`);
 await press("v");
 const figure = await until(() => props("s001")["fig:a"]);
 const trace = figure && existsSync(join(deck, `${figure}.trace.json`)) ? JSON.parse(readFileSync(join(deck, `${figure}.trace.json`), "utf8")) : {};
 check("a copied picture becomes a figure at its size that keeps where it came from", trace.origin?.chart?.kind === "line" && trace.origin.from === "elsewhere" && props("s001").overrides.slots["fig:a"].box[2] === 300, JSON.stringify(trace.origin));
 const told = folio("trace", "decks/d/s001", "fig:a");
-check("folio trace names that program, its script and its data", /copied from: elsewhere "Hop"/.test(told) && /hop\.py sha256 ab/.test(told) && /hop\.csv sha256 cd/.test(told), told.split("\n").slice(0, 5).join(" | "));
+check("folio trace names that program, the place there, its script and its data", /copied from: elsewhere "Hop", 1a2b3c4d\/main\/hop$/m.test(told) && /hop\.py sha256 ab/.test(told) && /hop\.csv sha256 cd/.test(told), told.split("\n").slice(0, 5).join(" | "));
 
 await settle(page);
 await press("c");
