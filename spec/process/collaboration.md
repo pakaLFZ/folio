@@ -87,8 +87,9 @@ user says otherwise.
   step is `folio watch --deck <deck>` under the Monitor tool (or `--once` in
   the background, re-armed with `--since`), and every line it prints, a
   comment, a follow-up or submitted answers, is read, assigned, done and
-  replied to before the task goes on, or answered "seen, will do after X"
-  when it is long (`spec/live/watch.md`).
+  replied to before the task goes on. A long one is assigned for later
+  (`folio comment assign <cid> <worker>`) and replied to only when it is done:
+  any reply moves it to Your turn (`spec/live/watch.md`).
 
 ### How an agent checks its work
 
