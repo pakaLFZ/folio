@@ -144,6 +144,13 @@ function useWheel(scene: El, sheet: El, current: RefObject<number>, zoomAbout: (
         if (steps) zoomAbout(STEP ** steps, e.clientX, e.clientY);
         return;
       }
+      if (!sheet.current && e.shiftKey) {
+        // The hand shown while Shift is held lies over the column, so its own scroll never sees the wheel.
+        e.preventDefault();
+        const [dx, dy] = wheelPixels(e, el.clientHeight);
+        el.querySelector("[data-column-scene]")?.scrollBy(dx || dy, 0);
+        return;
+      }
       if (current.current <= 1 || !sheet.current) return;
       e.preventDefault();
       const [dx, dy] = wheelPixels(e, el.clientHeight);
