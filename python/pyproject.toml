@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "folio: an agent-first slide deck framework. Installs the folio CLI, folio_hook (plot hooks) and folio_client (the HTTP client)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["playwright>=1.62"]
 
 [project.urls]

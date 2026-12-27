@@ -18,21 +18,11 @@ A new folio opens empty, and this is where you start:
 | Windows 10 and 11 (x64) | Save `folio-<version>-windows-portable.exe` anywhere and open it: portable, nothing to install. The first start unpacks it, which takes some seconds. It is not signed, so Windows may warn at first: choose More info, then Run anyway. |
 | The command line, with Node 20 or later | `npm install -g https://github.com/pakaLFZ/folio/releases/latest/download/folio.tgz`, then `folio` |
 
-`pip install folio-deck` works too, and brings the earlier 0.1.4. The first PDF, PPTX or screenshot downloads a browser of about 150 MB, once.
+With pip, take `folio_deck-<version>-py3-none-any.whl` from the latest release; `pip install folio-deck` alone brings the earlier 0.1.4 from PyPI. The first PDF, PPTX or screenshot downloads a browser of about 150 MB, once.
 
 ## Use it with your agent
 
-1. Give your agent the command. On a Mac with the app, once:
-
-   ```bash
-   mkdir -p ~/.local/bin && cat > ~/.local/bin/folio <<'END' && chmod +x ~/.local/bin/folio
-   #!/bin/sh
-   app=/Applications/folio.app/Contents/Resources/app
-   exec "$app/node" "$app/packages/cli/bin/folio.mjs" "$@"
-   END
-   ```
-
-   Then tell it: use folio, run `folio skill` first. The guide comes with the command, so there is no skill to install.
+1. Tell your agent: use folio, run `folio skill` first. The guide comes with the command, so there is no skill to install. The app puts the command in place when it opens, as `~/.local/bin/folio` on a Mac and in `%LOCALAPPDATA%\Microsoft\WindowsApps` on Windows, and leaves a `folio` of your own alone. "Copy a line for your agent" (the folio menu on a Mac, Settings on Windows) gives the line with the path your agent needs.
 2. Ask it for a deck. You see each slide as it is written.
 3. Choose Region (R), drag a box on the slide or click a part of it, and say what should change. The agent changes the slide itself and answers in the thread.
 
@@ -45,7 +35,8 @@ A new folio opens empty, and this is where you start:
 | Draws your figures | Plot scripts run for a slot and draw at its size. |
 | Goes out | PDF, and PPTX you can edit in PowerPoint. A PowerPoint template becomes a pack. |
 | Copies to and from other programs | canvae, PowerPoint, Word and Excel, with the source of each picture. |
-| Works without a connection | Comments and moves wait on your disk until the link is back. |
+| Works without a connection | Comments and moves wait on your disk until the link is back. The window says why a device is away and offers Reconnect and Change device. |
+| Reaches your servers | Pick a host from your ssh settings in the device list. folio sets itself up there after one question. |
 
 Every command, and folio from a clone: [develop](docs/develop.md). Make a template: [pack guide](docs/pack-guide.md). Every warning: [warnings](docs/warnings.md).
 

@@ -2,10 +2,10 @@
 name: folio-deck
 description: Make, fix and review slide decks with folio, an agent-first slide framework (JSON slides in template packs, a live browser editor, PDF and editable PPTX out). Use whenever the user asks for slides, a deck, a talk or a presentation built with folio, mentions folio.toml, decks/<name>/slides/*.json, the folio CLI, its editor, comments, the inbox or questionnaires, or wants a PowerPoint turned into a folio template. Covers installing folio, writing slides, figures, templates and answering the user's comments live.
 license: Apache-2.0
-compatibility: Needs the folio CLI (Node 20+, or `pip install folio-deck` which bundles its own Node) and Chromium for PDF, PPTX and screenshot output. Network access is used only to install folio and Chromium, never by deck work itself.
+compatibility: Needs the folio CLI (it comes with the desktop app, or as a pip package that bundles its own Node; from source it needs Node 20+) and Chromium for PDF, PPTX and screenshot output. Network access is used only to install folio and Chromium, never by deck work itself.
 metadata:
   repository: https://github.com/pakaLFZ/folio
-  version: "0.1.4"
+  version: "0.2.0"
 ---
 
 # folio
@@ -22,8 +22,9 @@ its end, `folio skill all` everything, always for the folio that is installed.
 ## 0. Get folio running
 
 Run `folio doctor`. If `folio` is not found, ask the user before installing
-anything, then `pip install "folio-deck==0.1.4"` (this exact version): this puts
-`folio` on PATH. The first command that needs a browser (PDF, PPTX, a shot)
+anything. The desktop app brings the command with it; without the app, install the
+0.2.0 package from folio's release page as [references/setup.md](references/setup.md)
+says, checksum included: this puts `folio` on PATH. The first command that needs a browser (PDF, PPTX, a shot)
 downloads Chromium once ([references/setup.md](references/setup.md) has
 that, Python and workspace details). Run `folio doctor` again and fix each
 FAIL with the command printed under it. The user opens the editor with `folio`.

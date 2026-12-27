@@ -4,7 +4,10 @@ If `folio` is already on PATH, nothing here is needed. Otherwise, before
 installing anything, tell the user what you are about to install and ask
 them to confirm — do not install on your own say-so.
 
-folio is on PyPI as `folio-deck`. The pip install bundles its own Node
+The desktop app for the Mac and Windows brings the `folio` command with it: if the user has
+or wants the app (https://github.com/pakaLFZ/folio/releases/latest), nothing
+else has to be installed. Without the app, folio is one pip package, `folio-deck`, attached to
+the GitHub release. The pip install bundles its own Node
 through Playwright, so no separate Node install is needed; for plot hooks
 you also need a Python 3.9 or later with matplotlib. The install itself
 never downloads Chromium: the first folio command that needs a browser
@@ -15,15 +18,21 @@ that download instead and names the manual command.
 ## 1. One command, once the user agrees
 
 ```sh
-pip install "folio-deck==0.1.4"                   # this exact version
+cd "$(mktemp -d)"
+at=https://github.com/pakaLFZ/folio/releases/download/v0.2.0
+curl -fsSLO "$at/folio_deck-0.2.0-py3-none-any.whl" -O "$at/SHA256SUMS"
+grep whl SHA256SUMS | shasum -a 256 -c -         # stops here unless it says OK (Linux: sha256sum -c -)
+pip install ./folio_deck-0.2.0-py3-none-any.whl
 folio                                             # opens the deck list; downloads Chromium on first use
 ```
 
-The version is pinned and comes from PyPI only, never from a GitHub URL.
-The 0.1.4 wheel `folio_deck-0.1.4-py3-none-any.whl` has sha256
-`8e39648dd63f9e59af28ef15d4adcb13d8498fc47a04b3ea2c29e59a13325fc1`;
-`pip download --no-deps "folio-deck==0.1.4"` then `sha256sum` (or
-`pip hash`) checks it before installing.
+The package needs Python 3.10 or newer. A Mac's own `python3` is 3.9: use the
+desktop app there, or `uv tool install ./folio_deck-0.2.0-py3-none-any.whl`,
+which brings a Python of its own.
+
+This is the exact version this guide belongs to, from folio's own release
+page and nowhere else. PyPI still has the older 0.1.4 (`pip install
+folio-deck`), which knows neither `folio skill` nor much of what is written here.
 
 To fetch Chromium ahead of time instead (optional, with the user's consent):
 `python -m playwright install chromium`.
