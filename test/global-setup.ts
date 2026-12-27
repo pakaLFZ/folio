@@ -9,9 +9,11 @@ import { join } from "node:path";
  * `TMP` point at it, so `os.tmpdir()` in every worker and every spawned CLI child resolves into
  * the run root rather than the shared `/tmp`. The returned teardown fails the run listing any
  * `folio-*` mkdtemp folder left inside the run root, then removes the run root itself.
+ *
+ * It stands in `/tmp`, not in macOS's long `$TMPDIR`: a Unix socket's path holds at most 103 characters there.
  */
 export default function globalSetup(): () => void {
-  const runRoot = mkdtempSync(join(tmpdir(), "folio-run-"));
+  const runRoot = mkdtempSync(join(process.platform === "win32" ? tmpdir() : "/tmp", "folio-run-"));
   process.env.TMPDIR = runRoot;
   process.env.TEMP = runRoot;
   process.env.TMP = runRoot;
