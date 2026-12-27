@@ -3,8 +3,8 @@
 // scale with the slide, measurement does not change, Shift is a grab hand and Shift-drag pans (not inside
 // a text slot), a right-button drag pans the same way and the scene never opens the browser's own context
 // menu (plain right-click or dragged), 0 and the chip return to fit, a region drawn at 2x is stored in the
-// same pt as at fit, zoom and pan survive switching slides, and below 100% the scene shows the deck's
-// slides in one scrolling, virtualized column.
+// same pt as at fit, zoom survives switching slides, and at every zoom the scene shows the deck's
+// slides in one scrolling, virtualized column, which the pans scroll.
 // Serves its own copy of decks/example-b, extended with extra slides for the column checks.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,15 +33,15 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 page.on("pageerror", (e) => check("no page error", false, e.message));
 await page.goto(`${server.base}/${server.token("example-b")}/?slide=s001&mode=edit`, { waitUntil: "load" });
-await page.waitForSelector('main [data-slot="note"] .folio-text');
+await page.waitForSelector('main [data-current] [data-slot="note"] .folio-text');
 await page.evaluate(() => document.fonts.ready);
 await still(page);
 
 const chip = page.locator('[data-chrome="zoom"]');
-const slideBox = () => page.locator("main .folio-slide").boundingBox();
-const canvasW = await page.locator("main .folio-slide").evaluate((el) => parseFloat(el.style.width));
-const scroll = () => page.locator("main").evaluate((el) => [parseFloat(el.dataset.panX || "0"), parseFloat(el.dataset.panY || "0")]);
-const noteFacts = () => page.locator('main [data-slot="note"]').evaluate((slot) => ({ text: slot.querySelector(".folio-text").offsetHeight, overflow: slot.getAttribute("data-overflow"), width: slot.getBoundingClientRect().width }));
+const slideBox = () => page.locator("main [data-current] .folio-slide").boundingBox();
+const canvasW = await page.locator("main [data-current] .folio-slide").evaluate((el) => parseFloat(el.style.width));
+const scroll = () => page.locator("main [data-column-scene]").evaluate((el) => [el.scrollLeft, el.scrollTop]);
+const noteFacts = () => page.locator('main [data-current] [data-slot="note"]').evaluate((slot) => ({ text: slot.querySelector(".folio-text").offsetHeight, overflow: slot.getAttribute("data-overflow"), width: slot.getBoundingClientRect().width }));
 const urlSlide = () => new URL(page.url()).searchParams.get("slide");
 
 /** Listen for the next contextmenu event; armed and awaited before the mouse acts, as input and script race. */
@@ -160,7 +160,7 @@ const menuPlain = await menuPrevented();
 check("a plain right-click over the scene also opens no native context menu", menuPlain === true, menuPlain);
 
 await page.getByRole("radio", { name: /^Edit text/ }).click();
-const note = page.locator('main [data-slot="note"] .folio-text');
+const note = page.locator('main [data-current] [data-slot="note"] .folio-text');
 const noteAt = await note.boundingBox();
 await page.mouse.move(...centre);
 await page.keyboard.down("Shift");
@@ -176,7 +176,7 @@ await still(page);
 // deltas if anything moves by more than 0.01 px, so the slide must truly settle, not just pass
 // still()'s three identical frames.
 const noteJitter = await page.evaluate(() => new Promise((resolve) => {
-  const el = document.querySelector('main [data-slot="note"] .folio-text');
+  const el = document.querySelector('main [data-current] [data-slot="note"] .folio-text');
   if (!el) return resolve([]);
   const deltas = [];
   let prev = null;
@@ -248,7 +248,7 @@ await page.keyboard.press("PageDown");
 await page.waitForFunction(() => new URLSearchParams(location.search).get("slide") !== "s001");
 await still(page);
 check("zoom survives switching to the next slide", (await chip.textContent())?.trim() === beforeSwitch.zoom, `${beforeSwitch.zoom} -> ${(await chip.textContent())?.trim()}`);
-check("pan survives switching to the next slide", (await scroll()).join() === beforeSwitch.pan.join(), `${beforeSwitch.pan} -> ${await scroll()}`);
+check("the sideways scroll survives switching to the next slide", (await scroll())[0] === beforeSwitch.pan[0], `${beforeSwitch.pan} -> ${await scroll()}`);
 await page.evaluate(() => document.activeElement?.blur());
 await page.keyboard.press("0");
 await still(page);
@@ -291,17 +291,21 @@ const cursorOnSlide = () => page.evaluate(() => {
 const selectCursor = await cursorOnSlide();
 await page.keyboard.press("p");
 const penCursor = await cursorOnSlide();
-await page.keyboard.press("v");
+await page.getByRole("radio", { name: /^Edit text/ }).click();
 check("a column slide shows the arrow with Select and the pen with Pen, never the hand", ["auto", "default"].includes(selectCursor) && penCursor.startsWith("url("), `${selectCursor} / ${penCursor.slice(0, 60)}`);
 
 // The current slide in the column is live, so the tools work there ("at < 100% zoom the tools are not
 // working and they directly select stuff", user, 2026-10-13): a click on another slide in view makes it
 // current where it sits, Region draws a box on it, and the Cursor tool edits its text.
+await ctrlWheel(...centre, 900);
+await settle(page);
 const neighbour = await page.evaluate(() => {
-  const scene = document.querySelector("main [data-column-scene]").getBoundingClientRect();
+  const column = document.querySelector("main [data-column-scene]");
+  const scene = column.getBoundingClientRect();
+  const { paddingTop, paddingBottom } = getComputedStyle(column);
   const whole = [...document.querySelectorAll("main [data-column-slide]:not([data-current])")].filter((el) => {
     const r = el.getBoundingClientRect();
-    return r.top >= scene.top && r.bottom <= scene.bottom && el.querySelector(".folio-slide");
+    return r.top >= scene.top + parseFloat(paddingTop) && r.bottom <= scene.bottom - parseFloat(paddingBottom) && el.querySelector(".folio-slide");
   });
   return whole[0]?.dataset.columnSlide;
 });
@@ -322,7 +326,7 @@ const drawn = await live.locator("svg rect[stroke-dasharray]").count();
 const textPicked = await page.evaluate(() => getSelection()?.toString() ?? "");
 check("Region draws a box on the current column slide, and selects no text", drawn > 0 && textPicked === "", `${drawn} region boxes, selection "${textPicked.slice(0, 30)}"`);
 await page.keyboard.press("Escape");
-await page.keyboard.press("v");
+await page.getByRole("radio", { name: /^Edit text/ }).click();
 await settle(page);
 await live.locator('[data-slot="note"] .folio-text').click();
 await page.keyboard.press("End");
@@ -336,6 +340,8 @@ await settle(page);
 // A wheel scroll in the column is never pulled back to centre a slide ("when I scroll in this mode,
 // the main page jump", user, 2026-10-13): each step leaves the column where the wheel put it.
 const columnTop = () => page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);
+await page.locator(`nav button[data-rail-slide="${railIds[1]}"]`).evaluate((b) => b.click());
+await settle(page);
 await page.locator("main [data-column-scene]").hover();
 const steps = [];
 for (let i = 0; i < 6; i++) {

@@ -44,7 +44,8 @@ const mod = process.platform === "darwin" ? "Meta" : "Control";
 
 await page.goto(`${editor}s001`, { waitUntil: "load" });
 await still(page);
-await page.locator('[data-shape-hit="table:a"]').click({ position: { x: 20, y: 8 } });
+const tableBox = await page.locator('[data-shape-hit="table:a"]').boundingBox();
+await page.mouse.click(tableBox.x + 20, tableBox.y + 8);
 check("a click selects a table and frames it with handles, as every slot (2026-10-13)", (await page.locator('[data-shape-selected="table:a"] [data-shape-handle]').count()) === 8, "frame");
 await page.keyboard.press(`${mod}+c`);
 await page.goto(`${editor}s002`, { waitUntil: "load" });
@@ -70,13 +71,13 @@ await menu.getByRole("menuitem", { name: /Delete/ }).click();
 const gone = await until(() => !slots("s002")["shape:a"] && !("shape:a" in props("s002")));
 check("Delete from the menu removes the added shape", !!gone, JSON.stringify(Object.keys(slots("s002"))));
 
-await page.locator('main [data-slot="note"]').click({ button: "right", position: { x: 20, y: 5 } });
+await page.locator('main [data-current] [data-slot="note"]').click({ button: "right", position: { x: 20, y: 5 } });
 const clearRow = await menu.getByRole("menuitem").allInnerTexts().catch(() => []);
 check("on a slot of the layout the menu says Delete, as for every element", clearRow.some((r) => /^Delete/.test(r)) && !clearRow.some((r) => /^Clear/.test(r)), clearRow.join(" | "));
 await page.keyboard.press("Escape");
 await settle(page);
 
-await page.locator('[data-shape-hit="set-id"]').click();
+await page.locator('[data-shape-hit="set-id"]').click({ position: { x: 40, y: 1 } });
 await page.keyboard.press("Delete");
 const idGone = await until(() => slots("s002")["set-id"]?.hidden === true);
 check("Delete on the empty set-id slot of the layout removes it from the slide (2026-11-28)", !!idGone && (await page.locator('[data-shape-hit="set-id"]').count()) === 0, JSON.stringify(slots("s002")["set-id"]));
@@ -85,18 +86,18 @@ folio("undo", "decks/d");
 const idBack = await until(() => slots("s002")["set-id"]?.hidden !== true);
 check("folio undo puts the removed slot back", !!idBack, JSON.stringify(slots("s002")["set-id"]));
 
-const main = page.locator("main");
-const panBefore = await main.getAttribute("data-pan-x");
-const slide = await page.locator("main .folio-slide").boundingBox();
+const scrolled = () => page.locator("main [data-column-scene]").evaluate((el) => el.scrollTop);
+const panBefore = await scrolled();
+const slide = await page.locator("main [data-current] .folio-slide").boundingBox();
 await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height / 2);
 await page.mouse.down({ button: "right" });
-await page.mouse.move(slide.x + slide.width / 2 - 120, slide.y + slide.height / 2, { steps: 8 });
+await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height / 2 - 64, { steps: 8 });
 await page.mouse.up({ button: "right" });
 await settle(page);
-check("a right drag pans and opens no menu", (await main.getAttribute("data-pan-x")) !== panBefore && (await menu.count()) === 0, `pan ${panBefore} -> ${await main.getAttribute("data-pan-x")}`);
+check("a right drag pans and opens no menu", Math.abs((await scrolled()) - panBefore - 64) <= 2 && (await menu.count()) === 0, `scroll ${panBefore} -> ${await scrolled()}`);
 await page.keyboard.press("0");
 
-await page.locator('main [data-slot="title"] .folio-text').click();
+await page.locator('main [data-current] [data-slot="title"] .folio-text').click();
 await page.keyboard.press(`${mod}+a`);
 await page.keyboard.press(`${mod}+c`);
 const words = await page.evaluate(() => navigator.clipboard.readText());
@@ -106,7 +107,7 @@ check("Ctrl+C inside text copies the words, not the element", words.trim() === "
 await page.goto(`${editor}s003`, { waitUntil: "load" });
 await still(page);
 const selected = () => page.evaluate(() => [...document.querySelectorAll("[data-element-selected],[data-shape-selected]")].map((e) => e.getAttribute("data-element-selected") ?? e.getAttribute("data-shape-selected")).join(",") || "none");
-const inBox = await page.locator('main [data-slot="text:a"] .folio-text').boundingBox();
+const inBox = await page.locator('main [data-current] [data-slot="text:a"] .folio-text').boundingBox();
 const stays = [];
 for (let i = 0; i < 3; i++) {
   await page.mouse.click(inBox.x + 20 + i * 20, inBox.y + 6);
@@ -114,14 +115,14 @@ for (let i = 0; i < 3; i++) {
   stays.push(await selected());
 }
 check("repeated single clicks inside a text box keep it selected (bug 2026-10-13)", stays.every((k) => k === "text:a"), stays.join(" "));
-const blank = await page.locator("main .folio-slide").boundingBox();
+const blank = await page.locator("main [data-current] .folio-slide").boundingBox();
 await page.mouse.click(blank.x + blank.width * 0.8, blank.y + blank.height * 0.8);
 await settle(page);
 check("a click on the empty slide deselects", (await selected()) === "none", await selected());
 await page.getByRole("radio", { name: /^Region/ }).click();
 for (const [fx, fy] of [[0.7, 0.7], [0.2, 0.2], [0.6, 0.3]]) await page.mouse.click(blank.x + blank.width * fx, blank.y + blank.height * fy);
 await settle(page);
-check("the Region tool stays chosen through single clicks on the slide", (await page.locator('[aria-label="Comment tool"] [aria-checked="true"]').getAttribute("title"))?.startsWith("Region"), await page.locator('[aria-label="Comment tool"] [aria-checked="true"]').getAttribute("title"));
+check("the Region tool stays chosen through single clicks on the slide", (await page.getByRole("radio", { name: /^Region/ }).getAttribute("aria-checked")) === "true", "aria-checked");
 
 await browser.close();
 await server.stop();

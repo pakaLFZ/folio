@@ -52,4 +52,4 @@
 
 ## Checks
 
-Not run (browser checks run off the login node). Updated: `e2e/chrome-toggles.mjs` (Copy deck and page, its clipboard text), `e2e/inbox.mjs` and `e2e/comment-toolbar.mjs` (the mode read from the selector's `data-mode`). Still to update: `e2e/chrome-toggles.mjs`'s header-row geometry and `e2e/zoom.mjs`'s single-slide checks at 100%, which now meet the column.
+`e2e/chrome-toggles.mjs` (the pills, their buttons and the panes under them), `e2e/zoom.mjs` (the column at every zoom, Shift+wheel sideways), `e2e/comment-toolbar.mjs` (centred on the window) and `e2e/inbox.mjs`.
