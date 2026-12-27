@@ -32,8 +32,8 @@ export async function boxCommand(args: string[]): Promise<number> {
 /** What `folio trace` says of an image pasted or dropped in the editor: no regenerate line, nothing can draw it again. */
 function pastedLines(f: FigureFileTrace, pasted: NonNullable<FigureFileTrace["pasted"]>): string[] {
   const lines = [`file: ${f.path} (pasted by ${pasted.by} in the editor at ${pasted.at}${pasted.name ? ` (from ${pasted.name})` : ""})`, `sha256: ${f.sha256 ?? "(missing)"}${f.matches ? ": the image pasted" : ""}`];
-  const origin = pasted.origin as { from?: unknown; title?: unknown; source?: { script?: string; sha256?: string; inputs?: { file: string; sha256: string | null }[] } } | undefined;
-  if (origin?.from) lines.push(`copied from: ${String(origin.from)}${origin.title ? ` "${String(origin.title)}"` : ""}`);
+  const origin = pasted.origin as { from?: unknown; place?: unknown; title?: unknown; source?: { script?: string; sha256?: string; inputs?: { file: string; sha256: string | null }[] } } | undefined;
+  if (origin?.from) lines.push(`copied from: ${String(origin.from)}${origin.title ? ` "${String(origin.title)}"` : ""}${origin.place ? `, ${String(origin.place)}` : ""}`);
   if (origin?.source?.script) lines.push(`  script: ${origin.source.script} sha256 ${origin.source.sha256 ?? "unknown"}`);
   for (const input of origin?.source?.inputs ?? []) lines.push(`  input: ${input.file} sha256 ${input.sha256 ?? "missing"}`);
   if (f.problem) lines.push(`problem: ${f.problem}`);

@@ -20,6 +20,12 @@ describe("folio skill", () => {
     expect(text).toContain("folio watch --deck");
     expect(text.split("\n").length).toBeLessThan(130);
   });
+  it("has a long comment assigned for later, not acknowledged by a reply", () => {
+    const steps = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8").split("## 2. On each line")[1]!.split("## 3.")[0]!;
+    expect(steps).toContain("folio comment assign <cid>");
+    expect(steps).toMatch(/assign it to yourself \(step 2\) and reply when it is done/);
+    expect(steps).not.toMatch(/seen, will do/);
+  });
   it("opens with Starting a deck: quickstart and the five things agents get wrong", () => {
     const text = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8");
     const start = text.slice(text.indexOf("## Starting a deck"), text.indexOf("## 1. First"));

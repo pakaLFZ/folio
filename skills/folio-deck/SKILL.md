@@ -68,8 +68,8 @@ steps) for this task, then stop it ([references/comments.md](references/comments
 4. Reply: `folio comment reply <cid> "what changed" --answered --worker <name>`.
    `--answered` moves it to Your turn. Only the user resolves.
 
-A comment that arrives mid-task comes first unless it is long; then reply
-"seen, will do after <step>" without `--answered`. Never answer a `held` one.
+A comment that arrives mid-task comes first unless it is long; then only
+assign it to yourself (step 2) and reply when it is done: any reply moves it to Your turn. Never answer a `held` one.
 
 Asked to review a deck, write reviews instead of chatting: `folio review add
 decks/<deck> --worker <name> "text"`, one per point, citing pages as `@s012`
