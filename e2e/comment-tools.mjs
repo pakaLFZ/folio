@@ -1,4 +1,4 @@
-// The sketch tools do not open the composer; Region does. Eraser removes only touched draft marks.
+// Every sketch tool opens the composer with its first mark, and all marks share it. Eraser removes only touched draft marks.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -37,29 +37,29 @@ try {
   await radio(/^Pen/).click();
   check(await iconCursor(), "Pen uses its icon as the cursor");
   await drag([90, 220], [210, 240]);
-  check((await count()) >= 1 && (await bar.count()) === 0, "Pen draws without opening the input bar");
+  check((await count()) >= 1 && (await bar.isVisible()), "Pen draws and opens the input bar");
 
   await radio(/^Rectangle/).click();
   check(await iconCursor(), "Rectangle uses its icon as the cursor");
   await drag([320, 180], [430, 270]);
-  check((await count()) >= 2 && (await bar.count()) === 0, "Rectangle draws without opening the input bar");
+  check((await count()) >= 2 && (await bar.count()) === 1, "Rectangle joins the same input bar");
 
   await radio(/^Arrow/).click();
   check(await iconCursor(), "Arrow uses its icon as the cursor");
-  await drag([550, 180], [690, 260]);
-  check((await count()) >= 3 && (await bar.count()) === 0, "Arrow draws without opening the input bar");
+  await drag([550, 330], [690, 410]);
+  check((await count()) >= 3 && (await bar.count()) === 1, "Arrow joins the same input bar");
 
   await radio(/^Eraser/).click();
   check(await iconCursor(), "Eraser uses its white-backed icon as the cursor");
   await page.mouse.click(...(await point([375, 225])));
   const after = await count();
-  check(after >= 2 && (await bar.count()) === 0, "Eraser removes the touched rectangle without clearing the other marks");
+  check(after >= 2 && (await bar.count()) === 1, "Eraser removes the touched rectangle without clearing the other marks");
 
   await radio(/^Region/).click();
   const regionCursor = await current.locator("[data-sketch-input]").evaluate((svg) => getComputedStyle(svg).cursor);
   check(regionCursor.includes("url(") && regionCursor.includes("8 8"), "Select uses MousePointer2 as the canvas cursor");
   await bar.waitFor();
-  check((await bar.isVisible()) && (await count()) >= 2, "Region selection opens the input bar for the remaining sketch");
+  check((await bar.isVisible()) && (await count()) >= 2, "Region keeps the input bar for the remaining sketch");
 
   await radio(/^Edit text/).click();
   const cursors = await current.evaluate((slide) => ({ slide: getComputedStyle(slide).cursor, text: getComputedStyle(slide.querySelector('[contenteditable="true"]')).cursor }));

@@ -3,9 +3,11 @@
  * by typing"): with the Region tool chosen and nothing drafted, the bar goes
  * where the pointer goes over the slides and holds the caret, so typing is
  * enough to start a comment on what the pointer is at. Beside or between the
- * pages it is the nearest one.
+ * pages it is the nearest one; over the chrome it stays at its last place on
+ * them. It keeps its place beside the pointer while a region is dragged, too.
+ * With the pen, the rectangle or the arrow it comes with the first letter.
  */
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { slideLayout, type Box, type Pack } from "@folio/core";
 import type { SlideRecord } from "../boot";
 import { besideCursor, inItsBox } from "./bubblePlace";
@@ -37,11 +39,14 @@ function typingElsewhere(bar: HTMLElement): boolean {
   return el instanceof HTMLElement && !bar.contains(el) && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
-/** The pointer's last place in the window, kept from before the bar is shown: a tool chosen by its key has had no move yet. */
+/** Whether a pointer event is over the pages, or belongs to a drag begun on them. */
+const overPages = (e: PointerEvent): boolean => e.target instanceof Element && !!e.target.closest("main");
+
+/** The pointer's last place on the pages, kept from before the bar is shown: a tool chosen by its key has had no move yet. */
 export function usePointer(): RefObject<{ x: number; y: number }> {
   const at = useRef({ x: -1, y: -1 });
   useEffect(() => {
-    const on = (e: PointerEvent) => void (at.current = { x: e.clientX, y: e.clientY });
+    const on = (e: PointerEvent) => void (overPages(e) && (at.current = { x: e.clientX, y: e.clientY }));
     addEventListener("pointermove", on, true);
     return () => removeEventListener("pointermove", on, true);
   }, []);
@@ -49,17 +54,17 @@ export function usePointer(): RefObject<{ x: number; y: number }> {
 }
 
 /**
- * Keep the bar beside the pointer while `on`: hidden off the slides and while
- * a button is held (a region being drawn), the caret in it whenever it shows.
- * It moves by its own style, not through React, so it keeps up with the pointer.
+ * Keep the bar beside the pointer while `on`, the caret in it from when it
+ * shows. It moves by its own style in the pointer's own event, not through
+ * React, so it is never behind.
  */
 export function useFollowPointer(ref: RefObject<HTMLElement | null>, on: boolean, pointer: RefObject<{ x: number; y: number }>): void {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!on || !el) return;
-    const place = (held: boolean) => {
+    const place = () => {
       const { x, y } = pointer.current;
-      const shown = !held && !!slideAt(x, y);
+      const shown = x >= 0;
       const was = el.style.visibility === "visible";
       el.style.visibility = shown ? "visible" : "hidden";
       if (!shown) return;
@@ -68,14 +73,15 @@ export function useFollowPointer(ref: RefObject<HTMLElement | null>, on: boolean
       el.style.top = `${at.y}px`;
       if (!was && !typingElsewhere(el)) el.querySelector("textarea")?.focus({ preventScroll: true });
     };
-    const move = (e: PointerEvent) => ((pointer.current = { x: e.clientX, y: e.clientY }), place((e.buttons & 1) === 1));
-    const scroll = () => place(false);
-    place(false);
+    const move = (e: PointerEvent) => {
+      if (!overPages(e)) return;
+      pointer.current = { x: e.clientX, y: e.clientY };
+      place();
+    };
+    place();
     for (const type of ["pointermove", "pointerdown", "pointerup"] as const) addEventListener(type, move, true);
-    addEventListener("scroll", scroll, true);
     return () => {
       for (const type of ["pointermove", "pointerdown", "pointerup"] as const) removeEventListener(type, move, true);
-      removeEventListener("scroll", scroll, true);
       for (const name of ["visibility", "left", "top"]) el.style.removeProperty(name);
     };
   }, [ref, on, pointer]);
@@ -100,4 +106,49 @@ export function spotAt({ x, y }: { x: number; y: number }, slides: Record<string
   const slot = layout && topmostSlotAt(layout, point);
   const on = point[0] >= 0 && point[1] >= 0 && point[0] <= pack.canvas.w && point[1] <= pack.canvas.h;
   return { slide, point, on, region: slot ? ([...slot.box] as Box) : null };
+}
+
+/** Whether a key press writes a letter; 229 is an input method's, before its word has begun. */
+const writes = (e: KeyboardEvent): boolean => !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " " && (e.key.length === 1 || e.keyCode === 229);
+
+/**
+ * With a drawing tool on and nothing drafted, the first letter opens the bar
+ * at the pointer. The bar is there and has the caret before the press is
+ * over, so the letter goes into it.
+ *
+ * @param on - whether such a tool waits.
+ * @param open - shows the bar and gives it the caret, at once.
+ */
+export function useFirstLetter(on: boolean, open: () => void): void {
+  const latest = useRef(open);
+  latest.current = open;
+  useEffect(() => {
+    if (!on) return;
+    const press = (e: KeyboardEvent) => {
+      const el = e.target;
+      const elsewhere = el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || !!el.closest('[role="menu"],[role="dialog"]'));
+      if (elsewhere || !writes(e)) return;
+      e.stopImmediatePropagation();
+      latest.current();
+    };
+    addEventListener("keydown", press, true);
+    return () => removeEventListener("keydown", press, true);
+  }, [on]);
+}
+
+/** Whether a region is being dragged now, with the Region tool on. */
+export function useRegionDrag(on: boolean): boolean {
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!on) return setDragging(false);
+    const down = (e: PointerEvent) => e.button === 0 && e.target instanceof Element && e.target.closest("[data-sketch-input]") && setDragging(true);
+    const up = () => setDragging(false);
+    addEventListener("pointerdown", down, true);
+    for (const type of ["pointerup", "pointercancel"] as const) addEventListener(type, up);
+    return () => {
+      removeEventListener("pointerdown", down, true);
+      for (const type of ["pointerup", "pointercancel"] as const) removeEventListener(type, up);
+    };
+  }, [on]);
+  return dragging;
 }

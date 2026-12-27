@@ -1,5 +1,7 @@
 # Comments: a region, a sketch and a message
 
+The tools, their second row and the bar beside the pointer are now as in `shared-tools.md`; where the two differ, that file holds.
+
 ## Demand
 
 - "select regions in the ppt, and leave comments, and agent will have access to
