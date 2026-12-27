@@ -11,7 +11,7 @@
  * pointer, ready to type in (`cursorBar.ts`); a comment started so stays at the
  * point it was started on until a region is drawn, and then where the pointer
  * left the region. There is one bar for all the marks of a draft: it stands at
- * the first and moves only when a mark comes to lie under it (`useStand`). The bar belongs to its
+ * the pointer that drew the first and moves only when a new mark comes to lie under it (`useStand`). The bar belongs to its
  * draft, not to the current slide: scrolling to another page keeps it.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
@@ -199,8 +199,9 @@ function pointerOn(slide: string, at: { x: number; y: number }, canvas: Pack["ca
 }
 
 /**
- * Where the bar of a draft stands: where the pointer left a region; for marks,
- * at the first of them, and at the newest once one lies under the bar.
+ * Where the bar of a draft stands: beside the point where the pointer left a
+ * region or the first mark, and where it left the newest once that one lies
+ * under the bar. Marks no pointer was seen drawing have it at their side.
  *
  * @returns the stand, or null while the draft is about a point alone.
  */
@@ -216,8 +217,10 @@ function useStand(ref: RefObject<HTMLElement | null>, draft: DraftState | null, 
   useLayoutEffect(() => {
     if (!draft || !count) return;
     const bar = ref.current;
-    const newest = marksBounds(draft.marks.slice(-1));
-    setStand((now) => (newest && (!now || (bar && covers(bar, draft.slide, draft.marks, canvas))) ? { box: newest, beside: false } : now));
+    const newest = draft.marks.slice(-1);
+    const at = pointerOn(draft.slide, pointer.current, canvas);
+    const side = marksBounds(newest);
+    setStand((now) => (now && !(bar && covers(bar, draft.slide, newest, canvas)) ? now : at ? { box: at, beside: true } : side ? { box: side, beside: false } : now));
   }, [draft?.id, count]);
   return stand;
 }
