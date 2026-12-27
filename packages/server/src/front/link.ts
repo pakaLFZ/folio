@@ -30,6 +30,8 @@ export class Link {
   device: FrontDevice | null = null;
   phase: Phase = "connecting";
   private missed = 0;
+  /** Requests that wait for the phase to change. */
+  private waiting: (() => void)[] = [];
   private timer: NodeJS.Timeout | null = null;
   /** Counts devices set, so an answer for the one before is ignored. */
   private turn = 0;
@@ -64,9 +66,20 @@ export class Link {
     if (this.timer) clearTimeout(this.timer);
   }
 
+  /** Resolves once the device is no longer connecting, or after `ms`. */
+  settled(ms: number): Promise<void> {
+    if (this.phase !== "connecting") return Promise.resolve();
+    return new Promise((done) => {
+      const timer = setTimeout(done, ms);
+      timer.unref();
+      this.waiting.push(() => (clearTimeout(timer), done()));
+    });
+  }
+
   private move(phase: Phase): void {
     if (phase === this.phase) return;
     this.phase = phase;
+    for (const go of this.waiting.splice(0)) go();
     this.changed(phase);
   }
 

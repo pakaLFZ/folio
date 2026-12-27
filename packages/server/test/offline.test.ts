@@ -231,6 +231,17 @@ describe("the front", () => {
     await stream.body!.cancel();
   });
 
+  it("holds a question while the device connects, and refuses it once the device has failed", async () => {
+    const f = await fronted();
+    f.front.show({ ...f.device, state: "connecting" as never, url: null as never });
+    const asked = fetch(`${f.at}api/decks`);
+    expect(await Promise.race([asked.then(() => "answered"), new Promise((r) => setTimeout(r, 150, "held"))])).toBe("held");
+    f.front.show(f.device);
+    expect((await (await asked).json()).decks).toHaveLength(1);
+    f.front.show({ ...f.device, state: "failed" as never });
+    expect((await fetch(`${f.at}api/decks`)).status).toBe(503);
+  });
+
   it("stays alive when the link freezes: open requests end, pages still answer, and it comes back", async () => {
     const f = await fronted();
     f.wire.set("frozen");
