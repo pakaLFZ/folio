@@ -55,7 +55,7 @@ export function runtimeVersion(exe: string | null): string | null {
   if (!exe) return null;
   if (!versions.has(exe)) {
     try {
-      versions.set(exe, execFileSync(exe, ["--version"], { encoding: "utf8", timeout: 10_000, stdio: ["ignore", "pipe", "pipe"] }).trim() || null);
+      versions.set(exe, execFileSync(exe, ["--version"], { encoding: "utf8", timeout: 10_000, stdio: ["ignore", "pipe", "pipe"], windowsHide: true }).trim() || null);
     } catch {
       versions.set(exe, null);
     }

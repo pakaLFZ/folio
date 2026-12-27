@@ -23,7 +23,9 @@ const STOP_MS = 10_000;
 
 /** Start an app process for the holder; resolves once it is listening. */
 function launchApp(spec: AppSpec): Promise<Launched> {
-  const child = fork(process.argv[1]!, ["serve", "--app"], { env: { ...process.env, FOLIO_SERVE_APP: JSON.stringify(spec) } });
+  // node passes windowsHide on to the app, though the type of fork does not name it.
+  const options = { env: { ...process.env, FOLIO_SERVE_APP: JSON.stringify(spec) }, windowsHide: true };
+  const child = fork(process.argv[1]!, ["serve", "--app"], options);
   return new Promise((resolve, reject) => {
     const exited = (code: number | null) => reject(new Error(`the new app exited (${code ?? "signal"}) before it was listening`));
     const ready = (message: AppMessage) => {
