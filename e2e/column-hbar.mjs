@@ -16,8 +16,9 @@ try {
   await settle(page);
   for (let i = 0; i < 6; i++) await page.keyboard.press("+");
   await page.waitForSelector('[data-chrome="column-scrollbar-x"]');
-  const gap = () => page.evaluate(() => {
+  const gap = () => page.evaluate(async () => {
     window.dispatchEvent(new Event("resize"));
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
     const bar = document.querySelector('[data-chrome="column-scrollbar-x"]').getBoundingClientRect();
     const col = document.querySelector("[data-column-scene]").getBoundingClientRect();
     return { below: col.bottom - bar.bottom, height: bar.height };

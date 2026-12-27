@@ -30,9 +30,9 @@ page.on("pageerror", (e) => console.log("pageerror", e.message));
 await page.goto(`${base}/${token}/?slide=s001&mode=review`, { waitUntil: "load" });
 const card = page.locator(`li[data-review="${rid}"]`);
 const shown = await card.waitFor({ timeout: 10000 }).then(() => true, () => false);
-const reviewOn = await page.locator('[data-chrome="mode"]').getByRole("radio", { name: "Review" }).getAttribute("aria-checked");
+const reviewOn = await page.locator('[data-chrome="mode-select"]').getAttribute("data-mode");
 const group = await page.getByRole("region", { name: "Reviews by w1" }).locator("h3").innerText().catch(() => "");
-check("?mode=review opens Review with the review listed on another slide, grouped by agent", shown && reviewOn === "true" && /w1\s*1/.test(group) && !(await card.getAttribute("aria-current")), `shown ${shown}, Review checked ${reviewOn}, group ${JSON.stringify(group)}`);
+check("?mode=review opens Review with the review listed on another slide, grouped by agent", shown && reviewOn === "review" && /w1\s*1/.test(group) && !(await card.getAttribute("aria-current")), `shown ${shown}, mode ${reviewOn}, group ${JSON.stringify(group)}`);
 const chips = await card.locator("[data-cite]").evaluateAll((els) => els.map((e) => `${e.dataset.cite}:${e.textContent}`));
 check("cites are page chips", chips.join(",") === "s002:p. 2,s001:p. 1", chips.join(","));
 const editable = await page.locator("main .folio-slide [contenteditable=true]").count();
@@ -55,7 +55,8 @@ const after = await get("api/inbox?view=board");
 const row = after.rows.find((r) => r.id === rid);
 check("the user's reply lands in the review's thread and hands the turn to its agent", !!replied && row?.view === "progress" && row?.turn === "agent", `replied ${!!replied}, view ${row?.view}, turn ${row?.turn}`);
 
-await page.locator('[data-chrome="mode"]').getByRole("radio", { name: "Edit" }).click();
+await page.locator('[data-chrome="mode-select"]').click();
+await page.getByRole("menuitemradio", { name: /^Edit/ }).click();
 await page.goto(`${base}/${token}/?slide=s001&comment=${comment.id}`, { waitUntil: "load" });
 await page.locator(`li[data-comment="${comment.id}"]`).waitFor({ timeout: 10000 }).catch(() => {});
 const inTab = await page.locator(`li[data-comment="${rid}"]`).count();
@@ -88,8 +89,8 @@ check("kind=comment in the address shows comments only", commentsOnly, page.url(
 await page.goto(`${base}/inbox?kind=review`, { waitUntil: "load" });
 await page.locator(`li[data-card="${rid}"] [data-cite="s001"]`).click();
 const jumped = await until(() => { const u = new URL(page.url()); return u.pathname === `/${token}/` && u.searchParams.get("slide") === "s001" && u.searchParams.get("mode") === "review"; }, 8000);
-const reviewMode = jumped ? await page.locator('[data-chrome="mode"]').getByRole("radio", { name: "Review" }).getAttribute("aria-checked").catch(() => null) : null;
-check("a chip on a board card opens the cited slide in Review mode", !!jumped && reviewMode === "true", `${page.url()}, Review checked ${reviewMode}`);
+const reviewMode = jumped ? await page.locator('[data-chrome="mode-select"]').getAttribute("data-mode").catch(() => null) : null;
+check("a chip on a board card opens the cited slide in Review mode", !!jumped && reviewMode === "review", `${page.url()}, mode ${reviewMode}`);
 
 await browser.close();
 await server.stop();

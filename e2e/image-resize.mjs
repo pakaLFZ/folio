@@ -113,7 +113,8 @@ check("the PPTX carries the original picture stretched to the box", !!ext && sam
 
 const pdfPath = join(root, "d.pdf");
 folio("pdf", "decks/d", "--out", pdfPath);
-execFileSync("pdftoppm", ["-r", "72", "-png", "-f", "1", "-l", "1", pdfPath, join(root, "page")]);
+if (process.platform === "darwin") execFileSync("sips", ["-s", "format", "png", pdfPath, "--out", join(root, "page-1.png")]);
+else execFileSync("pdftoppm", ["-r", "72", "-png", "-f", "1", "-l", "1", pdfPath, join(root, "page")]);
 const pagePng = readFileSync(join(root, "page-1.png")).toString("base64");
 const pixels = await page.evaluate(async ({ data, box }) => {
   const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
