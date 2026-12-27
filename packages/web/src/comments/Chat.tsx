@@ -1,7 +1,7 @@
 /**
  * A comment as a tiny chat: bubbles in order, the user's on the right and the
  * agents' on the left, files and screenshots inline, the input bar at the foot.
- * Who wrote a message and when is the bubble's tooltip. A message that asks a
+ * An agent's name stands above its bubble. A message that asks a
  * questionnaire is drawn as its form, the width of the thread.
  * The bell follows the thread: its new messages count as unread and can raise
  * a browser notification.
@@ -22,9 +22,9 @@ export const USER = "user";
 
 type Message = FolioComment["thread"][number];
 
-/** The bubble's look: the user's in ink on the right, an agent's in white on the left. */
+/** The bubble's look: the user's in ink on the right, an agent's on a light ground on the left. They stand by their ground, with no line round them. */
 export function bubbleClass(mine: boolean): string {
-  return cn("whitespace-pre-wrap rounded-menu px-3 py-1.5 text-left text-[12px] leading-snug [overflow-wrap:anywhere]", mine ? "rounded-br-chip bg-ink text-on-ink" : "rounded-bl-chip bg-surface outline outline-1 outline-line");
+  return cn("whitespace-pre-wrap rounded-menu px-3 py-1.5 text-left text-[12px] leading-snug [overflow-wrap:anywhere]", mine ? "rounded-br-chip bg-ink text-on-ink" : "rounded-bl-chip bg-ash text-ink group-aria-[current]:bg-surface");
 }
 
 /**
@@ -40,7 +40,8 @@ export function MessageItem({ comment, message: m, index, bubble, openOnClick = 
   const file = (name: string) => at(`${comment.deck}/comments/${comment.id}/${name}`);
   if (m.question && !bubble) return <li className="flex min-w-0 self-stretch"><QuestionMessage deck={comment.deck} question={m.question} /></li>;
   return (
-    <li title={`${m.author}, ${new Date(m.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`} className={cn("flex min-w-0 max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
+    <li className={cn("flex min-w-0 max-w-[88%] flex-col gap-1", mine ? "items-end self-end" : "items-start self-start")}>
+      {mine ? null : <span className="-mb-0.5 px-1 text-[11px] leading-4 text-ink-faint">{m.author}</span>}
       {bubble ?? (m.text ? <p className={bubbleClass(mine)}>{renderText ? renderText(m.text) : m.text}</p> : null)}
       <AttachmentList
         openOnClick={openOnClick}

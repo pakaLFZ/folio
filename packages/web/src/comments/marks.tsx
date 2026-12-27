@@ -37,7 +37,8 @@ export function RegionOverlay({ canvas, region: [x, y, w, h] }: { canvas: { w: n
  * ink over a light one, so a pen stroke or a rectangle stays visible on a
  * black title slide as on a white one. *(Superseded 2026-10-14: a fixed ink
  * stroke, `MARK_INK`, invisible against a near-black background since
- * difference against black returns the same colour.)*
+ * difference against black returns the same colour.)* A mark with a colour
+ * and a thickness of its own, chosen in the second row, is drawn in them.
  *
  * @param mark - the mark.
  * @param weight - stroke width in pt.
@@ -45,7 +46,7 @@ export function RegionOverlay({ canvas, region: [x, y, w, h] }: { canvas: { w: n
  */
 export function MarkShape({ mark, weight = 2 }: { mark: Mark; weight?: number }) {
   const pts = mark.points;
-  const common = { fill: "none", stroke: "#ffffff", strokeWidth: weight, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, vectorEffect: "non-scaling-stroke" as const, style: { mixBlendMode: "difference" as const } };
+  const common = { fill: "none", stroke: mark.colour ?? "#ffffff", strokeWidth: mark.width ?? weight, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, vectorEffect: "non-scaling-stroke" as const, style: mark.colour ? undefined : { mixBlendMode: "difference" as const } };
   if (mark.tool === "pen") return pts.length > 1 ? <polyline points={pts.map((p) => p.join(",")).join(" ")} {...common} /> : null;
   if (pts.length < 2) return null;
   const [[x1, y1], [x2, y2]] = [pts[0]!, pts[pts.length - 1]!];

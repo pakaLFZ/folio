@@ -1,29 +1,35 @@
 /**
  * The floating sketch toolbar at the foot of the scene in Edit, centred on
- * the window whether the rail or the panel is open (user, 2026-12-13):
- * the Cursor tool (text editing, the default), then a divider, then one
- * unbroken draft tools group (region, pen, rectangle, arrow, undo, eraser),
- * then, after another divider, the editor's Shape and Text tools (slide
- * content, not a comment mark), when given. While a draft tool other than
+ * the window whether the rail or the panel is open (user, 2026-12-13). The
+ * first five tools stand in the order the sibling apps share: Cursor (text
+ * editing, the default), Region, Pen, Rectangle and Text box; after a divider
+ * Arrow, Shape, Eraser and Undo. While a draft tool other than
  * Undo is current, a note above the toolbar says the marks it draws are
- * drafts for comments, not slide edits.
+ * drafts for comments, not slide edits. With the pen, the rectangle or the
+ * arrow, a row over the tools holds colour, thickness, Send to agent and ×
+ * (in the desktop app, the second row under the top one).
  */
 import { MousePointer, MoveUpRight, Pen, Square, SquareMousePointer, Undo2, Eraser } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 import { Tip } from "../ui/tooltip";
+import "../shared-window/elements";
 import type { DeckState } from "../editor/deckState";
 import { TOOL_KEYS, useToolKeys } from "./toolKeys";
 import type { CommentsModel, Tool } from "./useComments";
 
 const DRAFT_TOOLS = new Set<Tool>(["region", "pen", "rect", "arrow", "eraser"]);
 
-/** The editor's Shape tool, as the toolbar carries it. */
+const DRAWS = new Set<Tool>(["pen", "rect", "arrow"]);
+const ITEM = "size-[var(--corner-hit)] flex-none px-0";
+
+/** The editor's own tools, as the toolbar carries them. */
 export interface ShapeToolSlot {
   active: boolean;
   drop: () => void;
-  button: ReactNode;
+  text: ReactNode;
+  shapes: ReactNode;
 }
 
 /**
@@ -36,7 +42,7 @@ export interface ShapeToolSlot {
  */
 export function CommentToolbar({ model, state, shape }: { model: CommentsModel; state: DeckState; shape?: ShapeToolSlot }) {
   const draft = model.draft?.slide === state.current ? model.draft : null;
-  useToolKeys(state.mode === "edit", !!draft, model.setTool);
+  useToolKeys(state.mode === "edit", !!draft, shape?.active ? "cursor" : model.tool, model.setTool);
   useEffect(() => model.setTool("cursor"), [state.mode, model.setTool]);
   const tool = shape?.active ? ("" as Tool) : model.tool;
   const setTool = (t: Tool) => (shape?.drop(), model.setTool(t));
@@ -50,41 +56,47 @@ export function CommentToolbar({ model, state, shape }: { model: CommentsModel; 
         </div>
       ) : null}
       {state.mode === "edit" ? (
-        <div role="toolbar" aria-label="Tools" className="glass pointer-events-auto flex items-center gap-0.5 rounded-control bg-sunken p-0.5">
-          <ToolChoice tool={tool} setTool={setTool} />
+        <div role="toolbar" aria-label="Tools" className="an-tools glass pointer-events-auto flex items-center gap-0.5 rounded-control bg-sunken p-0.5">
+          <Segmented<Tool> label="Cursor tool" className="bg-transparent p-0" itemClassName={ITEM} value={tool} onChange={setTool} options={[{ value: "cursor", label: <MousePointer />, name: `Edit text (${TOOL_KEYS.cursor})` }]} />
+          <Segmented<Tool>
+            label="Comment tool"
+            className="bg-transparent p-0"
+            itemClassName={ITEM}
+            value={tool}
+            onChange={setTool}
+            options={[
+              { value: "region", label: <SquareMousePointer />, name: `Region: drag a box, or click a slot, to comment (${TOOL_KEYS.region})` },
+              { value: "pen", label: <Pen />, name: `Pen (${TOOL_KEYS.pen})` },
+              { value: "rect", label: <Square />, name: `Rectangle (${TOOL_KEYS.rect})` },
+            ]}
+          />
+          {shape?.text}
+          <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
+          <Segmented<Tool> label="Arrow tool" className="bg-transparent p-0" itemClassName={ITEM} value={tool} onChange={setTool} options={[{ value: "arrow", label: <MoveUpRight />, name: `Arrow (${TOOL_KEYS.arrow})` }]} />
+          {shape?.shapes}
+          <Segmented<Tool> label="Eraser tool" className="bg-transparent p-0" itemClassName={ITEM} value={tool} onChange={setTool} options={[{ value: "eraser", label: <Eraser />, name: `Eraser: touch a mark to remove it (${TOOL_KEYS.eraser})` }]} />
           <Tip label="Undo the last mark"><Button size="icon" className="rounded-chip! text-ink-muted hover:text-ink" aria-label="Undo" disabled={!draft || (!draft.marks.length && !draft.region)} onClick={undo}><Undo2 /></Button></Tip>
-          <Segmented<Tool> label="Eraser tool" className="bg-transparent p-0" itemClassName="size-[var(--corner-hit)] flex-none px-0" value={tool} onChange={setTool} options={[{ value: "eraser", label: <Eraser />, title: `Eraser: touch a mark to remove it (${TOOL_KEYS.eraser})` }]} />
-          {shape ? (
-            <>
-              <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
-              {shape.button}
-            </>
-          ) : null}
         </div>
       ) : null}
+      <DrawOptions model={model} on={state.mode === "edit" && DRAWS.has(tool)} ready={!!draft?.marks.length} />
     </div>
   );
 }
 
-/** The Cursor tool, a divider, then the four selectable draft tools (region, pen, rectangle, arrow): one choice across two groups, continuing into Undo and Eraser with no divider between. */
-function ToolChoice({ tool, setTool }: { tool: Tool; setTool: (t: Tool) => void }) {
+/** Colour, thickness, Send to agent and × for the tools that draw: the row the sibling apps share. A choice goes to the last mark too. */
+function DrawOptions({ model, on, ready }: { model: CommentsModel; on: boolean; ready: boolean }) {
+  const { ink, setInk } = model;
+  const choose = ({ detail }: CustomEvent<{ name: string; value: string | number }>) => {
+    const change = { [detail.name]: detail.value };
+    setInk({ ...ink, ...change });
+    if (ready) model.editDraft((d) => ({ ...d, marks: d.marks.map((m, i) => (i === d.marks.length - 1 ? { ...m, ...change } : m)) }), true);
+  };
   return (
-    <>
-      <Segmented<Tool> label="Cursor tool" className="bg-transparent p-0" itemClassName="size-[var(--corner-hit)] flex-none px-0" value={tool} onChange={setTool} options={[{ value: "cursor", label: <MousePointer />, title: `Edit text (${TOOL_KEYS.cursor})` }]} />
-      <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
-      <Segmented<Tool>
-        label="Comment tool"
-        className="bg-transparent p-0"
-        itemClassName="size-[var(--corner-hit)] flex-none px-0"
-        value={tool}
-        onChange={setTool}
-        options={[
-          { value: "region", label: <SquareMousePointer />, title: `Region: drag a box, or click a slot, to comment (${TOOL_KEYS.region})` },
-          { value: "pen", label: <Pen />, title: `Pen (${TOOL_KEYS.pen})` },
-          { value: "rect", label: <Square />, title: `Rectangle (${TOOL_KEYS.rect})` },
-          { value: "arrow", label: <MoveUpRight />, title: `Arrow (${TOOL_KEYS.arrow})` },
-        ]}
-      />
-    </>
+    <adnotae-options
+      shown={on ? { label: "Drawing options", items: [{ kind: "colour", value: ink.colour }, { kind: "width", value: ink.width }], send: ready } : null}
+      onadnotae-option={choose}
+      onadnotae-send-now={() => void model.send()}
+      onadnotae-finish={model.leaveTool}
+    />
   );
 }

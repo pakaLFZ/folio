@@ -74,6 +74,7 @@ with the survey and the order of work, is `PLAN.md`; the warning model is
 | | `python.md` | Python in a TypeScript package: runtimes, `folio_hook`, warm workers, `folio_client` |
 | | `provenance.md` | Every hook figure traced (`folio trace`, the PDF entry, "Made by"), called without a deck (`folio hook run`, `folio_hook.call`), redrawn at every box size |
 | `comments/` | `region-comments.md` | A region, a sketch and a message on a slide; screenshots and components |
+| | `shared-tools.md` | The tools, second row and input bar folio has in common with canvae and narro |
 | | `attachments.md` | Files uploaded with any message |
 | | `board.md` | The inbox as a task board: Queue, In progress, Your turn, Held, Done; the Comments, Reviews, All switch |
 | | `reviews.md` | Reviews: an agent speaks first, cites pages with `@s012`; the editor's Review mode; `folio review add` |

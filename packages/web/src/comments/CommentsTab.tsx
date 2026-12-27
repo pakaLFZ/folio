@@ -3,7 +3,8 @@
  * order agents will work them (`executionOrder`: the board's Queue top first,
  * then In progress, Review and Held). Resolved issues live on the board's Done
  * column and in `folio comment search`. Every issue shows its first message as
- * a chat bubble inside a hairline card; pressing anywhere on the card toggles
+ * a chat bubble on a card with no line round it, a ground under the pointer
+ * and when selected; one sent with marks and no words shows the mark's icon; pressing anywhere on the card toggles
  * the issue's selection (the bubble, the region screenshot, or empty card
  * space), which adds the rest of the thread and the input bar. Image
  * thumbnails in the card never open on click, only toggle, like the rest of
@@ -21,7 +22,7 @@
  * questionnaire, opening the card adds its form under the bubble. Reviews
  * (`kind: "review"`) are not listed here; they live in Review mode's panel.
  */
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, MoveUpRight, Pen, Square, SquareMousePointer } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { executionOrder, type Pack } from "@folio/core";
 import type { DeckState, DeckStore } from "../editor/deckState";
@@ -58,11 +59,17 @@ export function UnreadBell() {
 /** A comment the server does not have yet: its bubble, and why when it was refused. It cannot be answered or resolved before it is there. */
 function QueuedIssue({ c, item }: { c: CommentView; item: NonNullable<CommentView["queued"]> }) {
   return (
-    <li data-comment={c.id} data-pending={item.refused ? "refused" : "sending"} title="Not on the server yet" className="flex min-w-0 flex-col items-end gap-1 rounded-card border border-line p-2.5">
-      <p className={cn(bubbleClass(true), "max-w-[88%] opacity-70")}>{c.thread[0]!.text || item.uploads.map((u) => u.name).join(", ")}</p>
+    <li data-comment={c.id} data-pending={item.refused ? "refused" : "sending"} className="flex min-w-0 flex-col items-end gap-1 rounded-menu p-2.5">
+      <p className={cn(bubbleClass(true), "max-w-[88%] opacity-70")}>{c.thread[0]!.text || item.uploads.map((u) => u.name).join(", ") || <Wordless c={c} />}</p>
       <Refused item={item} />
     </li>
   );
+}
+
+/** What stands for the words of a comment that has none: the icon of what was drawn, or of a region. */
+function Wordless({ c }: { c: CommentView }) {
+  const Icon = { pen: Pen, rect: Square, arrow: MoveUpRight, region: SquareMousePointer }[c.marks[0]?.tool ?? "region"];
+  return <Icon role="img" aria-label="Marked, without words" className="my-px size-4" />;
 }
 
 /** One issue: its first message, and the whole thread once selected. */
@@ -70,9 +77,9 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
   const first = c.thread[0];
   const unread = !selected && !!c.unread;
   const corner = !readOnly || unread;
-  const bubble = first?.text ? (
+  const bubble = first && (first.text || !first.attachments?.length) ? (
     <button type="button" aria-expanded={selected} onClick={(e) => (e.stopPropagation(), onSelect())} className={cn(bubbleClass(first.author === USER), "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink")}>
-      {first.text}
+      {first.text || <Wordless c={c} />}
     </button>
   ) : undefined;
   const onKeyDown = (e: KeyboardEvent) => {
@@ -81,7 +88,7 @@ function Issue({ c, model, selected, readOnly, onSelect }: { c: CommentView; mod
     onSelect();
   };
   return (
-    <li data-comment={c.id} aria-current={selected || undefined} tabIndex={0} onClick={onSelect} onKeyDown={onKeyDown} className={cn("group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-card border p-2.5 transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink", selected ? "border-line-strong bg-whisper" : "border-line hover:border-line-strong")}>
+    <li data-comment={c.id} aria-current={selected || undefined} tabIndex={0} onClick={onSelect} onKeyDown={onKeyDown} className={cn("group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-menu p-2.5 transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink", selected ? "bg-ash" : "hover:bg-whisper")}>
       {readOnly ? null : <ResolveButton c={c} model={model} />}
       {unread ? <UnreadBell /> : null}
       <ol className={cn("flex min-w-0 flex-col", corner ? "pl-8" : "")}>{first ? <MessageItem comment={c} message={first} index={0} bubble={bubble} openOnClick={false} /> : null}</ol>

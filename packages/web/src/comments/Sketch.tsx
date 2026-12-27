@@ -81,7 +81,7 @@ export function Sketch({ model, state, pack }: { model: CommentsModel; state: De
       {focused ? <MarksLayer canvas={pack.canvas} region={pointOnly(focused, pack.canvas) ? null : focused.region} point={pointOnly(focused, pack.canvas)} marks={focused.marks} /> : null}
       {draft ? <MarksLayer canvas={pack.canvas} region={draft.region} point={draft.region ? undefined : draft.point} marks={draft.marks} /> : null}
       <svg ref={svg} data-sketch-input={sketching || undefined} viewBox={`0 0 ${pack.canvas.w} ${pack.canvas.h}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setLive(null)}>
-        {live && live.tool !== "region" && live.tool !== "eraser" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points }} /> : null}
+        {live && live.tool !== "region" && live.tool !== "eraser" ? <MarkShape mark={{ tool: live.tool as Mark["tool"], points: live.points, ...model.ink }} /> : null}
       </svg>
       {live && live.tool === "region" && live.points.length > 1 ? <RegionOverlay canvas={pack.canvas} region={spanBox(live.points[0]!, live.points[live.points.length - 1]!)} /> : null}
     </div>
@@ -117,7 +117,7 @@ function usePointerSketch(svg: RefObject<SVGSVGElement | null>, model: CommentsM
       const hit = tiny && layout ? topmostSlotAt(layout, a) : undefined;
       const region = tiny ? (hit ? hit.box : null) : spanBox(a, b);
       model.editDraft((d) => ({ ...d, region: region && ([...region] as Box), ...(tiny ? { point: a } : {}) }));
-    } else if (!tiny || live.tool === "pen") model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points }] }));
+    } else if (!tiny || live.tool === "pen") model.editDraft((d) => ({ ...d, marks: [...d.marks, { tool: live.tool as Mark["tool"], points: live.points, ...model.ink }] }));
   };
   return { live, setLive, down, move, up };
 }

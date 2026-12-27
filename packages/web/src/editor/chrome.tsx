@@ -55,8 +55,8 @@ export function useRailOpen(): [boolean, (open: boolean) => void] {
   return [open, choose];
 }
 
-/** How long the Copy button's icon shows Check before it reverts to Copy. */
-const COPY_FLASH_MS = 1200;
+/** How long the Copy button stays lit once it has copied. */
+const COPY_FLASH_MS = 900;
 
 /**
  * Copy text to the clipboard: the async API where it exists, else a hidden
@@ -92,7 +92,7 @@ export function deckPageText(dir: string, state: Pick<DeckState, "manifest" | "c
   return index < 0 ? dir : `${dir} page ${index + 1} (${state.current})`;
 }
 
-/** Copies the deck and the page in view; the icon turns into a check for `COPY_FLASH_MS`, and the notice names what was copied. */
+/** Copies the deck and the page in view; the button lights up for `COPY_FLASH_MS`, and the notice names what was copied. */
 function CopyDeckPageButton({ store, state }: { store: DeckStore; state: DeckState }) {
   const [copied, setCopied] = useState(false);
   const run = async () => {
@@ -106,7 +106,7 @@ function CopyDeckPageButton({ store, state }: { store: DeckStore; state: DeckSta
   };
   return (
     <Tip label="Copy deck and page" side="bottom">
-      <Button size="corner" className="hover:bg-whisper" onClick={run} aria-label="Copy deck and page">{copied ? <Check /> : <Copy />}</Button>
+      <Button size="corner" className="hover:bg-whisper active:scale-90" onClick={run} aria-label="Copy deck and page" data-copied={copied || undefined}><Copy /></Button>
     </Tip>
   );
 }

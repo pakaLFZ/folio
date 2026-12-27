@@ -25,11 +25,11 @@ export function AttachmentList({ items, onRemove, openOnClick = true }: { items:
         <li key={a.key} className="group relative min-w-0 max-w-full">
           {isImageAttachment(a) ? (
             openOnClick ? (
-              <a href={a.url} target="_blank" rel="noreferrer" title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full overflow-hidden rounded-card outline outline-1 -outline-offset-1 outline-line">
+              <a href={a.url} target="_blank" rel="noreferrer" title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full w-fit overflow-hidden rounded-card">
                 <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-[min(10rem,100%)] object-cover" />
               </a>
             ) : (
-              <div title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full overflow-hidden rounded-card outline outline-1 -outline-offset-1 outline-line">
+              <div title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full w-fit overflow-hidden rounded-card">
                 <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-[min(10rem,100%)] object-cover" />
               </div>
             )
@@ -60,16 +60,18 @@ export function AttachmentList({ items, onRemove, openOnClick = true }: { items:
  * @param props.onUploads - replaces the upload list.
  * @param props.onSend - sends the message.
  * @param props.extra - shown above the bar.
+ * @param props.bare - whether it may be sent without words or files.
+ * @param props.onLeave - Space in the empty bar.
  * @param props.floating - true for the `--glass-lift` shadow (the on-slide bubble).
  */
-export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, onSend, placeholder, extra, floating }: {
+export function Composer({ text, onText, uploads, onUploads, upload, uploadUrl, onSend, placeholder, extra, floating, bare, onLeave }: {
   text: string; onText: (t: string) => void; uploads: Upload[]; onUploads: (u: Upload[]) => void; upload: (f: File) => Promise<Upload>;
-  uploadUrl: (u: Upload) => string; onSend: () => void; sendLabel?: string; placeholder: string; extra?: React.ReactNode; floating?: boolean;
+  uploadUrl: (u: Upload) => string; onSend: () => void; sendLabel?: string; placeholder: string; extra?: React.ReactNode; floating?: boolean; bare?: boolean; onLeave?: () => void;
 }) {
   return (
     <div className="space-y-1.5">
       {extra}
-      <InputBar text={text} onText={onText} files={uploads} onFiles={onUploads} upload={upload} uploadUrl={uploadUrl} onSend={onSend} placeholder={placeholder} floating={floating} />
+      <InputBar text={text} onText={onText} files={uploads} onFiles={onUploads} upload={upload} uploadUrl={uploadUrl} onSend={onSend} placeholder={placeholder} floating={floating} bare={bare} onLeave={onLeave} />
     </div>
   );
 }
