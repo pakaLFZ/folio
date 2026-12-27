@@ -34,7 +34,7 @@ import { shotCommand } from "./shot.js";
 import { statusCommand } from "./status.js";
 import { viewingCommand } from "./viewingcmd.js";
 import { eventWatchCommand } from "./eventwatch.js";
-import { quickstartCommand, skillCommand } from "./skillcmd.js";
+import { quickstartCommand, SKILL_FIRST, skillCommand } from "./skillcmd.js";
 import { vocabCommand } from "./vocabcmds.js";
 import { undoCommand } from "./undocmd.js";
 import { folderCommand } from "./foldercmds.js";
@@ -143,7 +143,7 @@ export const USAGES: Record<string, string> = {
   status: "usage: folio status [path] [--json]\n  open comments, counts and stored warnings, no rendering",
   viewing: "usage: folio viewing [path] [--json] [--wait-change [--since V]] [--timeout S]\n  the deck, slide and selection open in the editor now",
   watch: "usage: folio watch [path] [--deck D] [--for comments,answers,viewing] [--since TIME] [--once] [--timeout S] [--json]\n  one line per comment, thread message, reopen, hold or answer from the user",
-  skill: "usage: folio skill show | install [--project | --user] [--force]\n  the folio agent skill: print it, or copy its folder to .claude/skills/folio-deck/",
+  skill: "usage: folio skill [TOPIC | all] | show | install [--project | --user] [--force]\n  what an agent needs to use folio: the start and its list of topics, one topic, or everything;\n  show prints SKILL.md as it stands, install (optional) copies the folder to .claude/skills/folio-deck/",
   quickstart: "usage: folio quickstart\n  a worked example: init-deck, slides with a picture and a table, shot, check, pptx",
   queue: "usage: folio queue [path] [--json] | folio queue resume <hook>\n  hook jobs running, queued, paused and failed; queue resume re-arms a paused hook",
   comments: "usage: folio comments <deck> [--json] [--all]\n  open comments: slots, thread, turn, screenshot paths",
@@ -178,6 +178,7 @@ export function usageFor(name: string): string {
 export function usage(): string {
   return [
     "usage: folio <command> [options]",
+    SKILL_FIRST,
     "",
     "  (no command)                                   in a terminal: open the deck list, starting the server in the background;",
     "                                                 outside a workspace, the default one ($FOLIO_HOME, ~/Documents/folio)",
@@ -258,7 +259,8 @@ export function usage(): string {
     "                                                 one line per comment, thread message, reopen, hold or answer from the user,",
     "                                                 never an agent's own; runs until killed; --once exits 0 after the first line;",
     "                                                 --since TIME (a line's first field) prints what came after it first; exit 4 at --timeout",
-    "  skill show | install [--project | --user] [--force]  the folio agent skill: print it, or copy its folder to .claude/skills/folio-deck/",
+    "  skill [TOPIC | all]                            what an agent needs to use folio: the start and its topics, one topic, or everything",
+    "  skill show | install [--project | --user] [--force]  SKILL.md as it stands, or (optional) its folder copied to .claude/skills/folio-deck/",
     "  quickstart                                     a worked example: init-deck, slides with a picture and a table, shot, check, pptx",
     "  comments <deck> [--json] [--all]               open comments: slots, thread, turn, screenshot paths",
     "  comment reply <cid> \"text\" [--attach F]...   reply as --worker W (default agent); --answered marks it done",

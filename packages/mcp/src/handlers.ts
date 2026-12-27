@@ -216,7 +216,7 @@ function fetchPack(source: string): string {
   if (!/^(https?|git|ssh):\/\/|^git@/.test(source)) return resolve(source);
   const dir = mkdtempSync(join(tmpdir(), "folio-pack-"));
   try {
-    execFileSync("git", ["clone", "--depth", "1", source, dir], { stdio: "pipe" });
+    execFileSync("git", ["clone", "--depth", "1", source, dir], { stdio: "pipe", windowsHide: true });
   } catch (error) {
     const detail = (error as { stderr?: Buffer }).stderr?.toString().trim() || (error as Error).message;
     throw new Error(`git clone ${source} failed: ${detail}`);

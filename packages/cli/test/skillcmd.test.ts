@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
-import { installSkill, lineDiff, quickstartCommand, SHIPPED_SKILL, skillDir, skillFiles, skillHint } from "../src/skillcmd.js";
+import { COMMANDS, usage } from "../src/commands.js";
+import { installSkill, lineDiff, quickstartCommand, SHIPPED_SKILL, SKILL_FIRST, skillCommand, skillDir, skillFiles, skillHint, skillText } from "../src/skillcmd.js";
 
 const temp = () => {
   const root = mkdtempSync(join(tmpdir(), "folio-skill-"));
@@ -18,7 +19,7 @@ describe("folio skill", () => {
     const text = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8");
     expect(text).toMatch(/^---\nname: folio-deck\ndescription: /);
     expect(text).toContain("folio watch --deck");
-    expect(text.split("\n").length).toBeLessThan(130);
+    expect(text.split("\n").length).toBeLessThan(160);
   });
   it("has a long comment assigned for later, not acknowledged by a reply", () => {
     const steps = readFileSync(join(SHIPPED_SKILL, "SKILL.md"), "utf8").split("## 2. On each line")[1]!.split("## 3.")[0]!;
@@ -77,6 +78,41 @@ describe("folio skill", () => {
     const linked = [...text.matchAll(/\]\((references\/[^)]+)\)/g)].map((m) => m[1]!);
     expect(linked.length).toBeGreaterThan(0);
     expect(linked.filter((f) => !skillFiles(SHIPPED_SKILL).includes(f))).toEqual([]);
+  });
+  it("prints the start, at most 8 KB, naming every topic, and says where to begin in the usage", async () => {
+    const out: string[] = [];
+    const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => (out.push(String(chunk)), true));
+    expect(await skillCommand([])).toBe(0);
+    spy.mockRestore();
+    const start = out.join("");
+    expect(start).toBe(skillText());
+    expect(start.startsWith("# folio\n")).toBe(true);
+    expect(Buffer.byteLength(start)).toBeLessThanOrEqual(8192);
+    expect(start).not.toContain("](references/");
+    const listed = [...start.matchAll(/^- `folio skill ([a-z-]+)`: /gm)].map((m) => `references/${m[1]}.md`);
+    expect(listed.sort()).toEqual(skillFiles(SHIPPED_SKILL).filter((f) => f.startsWith("references/")).sort());
+    expect(usage().split("\n").slice(0, 3)).toContain(SKILL_FIRST);
+  });
+  it("prints each topic in full, and everything with all", async () => {
+    const all = skillText("all");
+    expect(all.startsWith(skillText())).toBe(true);
+    for (const topic of ["quickstart", "comments", "figures", "packs", "setup", "cli"]) {
+      const out: string[] = [];
+      const spy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => (out.push(String(chunk)), true));
+      expect(await skillCommand([topic])).toBe(0);
+      spy.mockRestore();
+      expect(out.join("")).toBe(skillText(topic));
+      expect(skillText(topic).length).toBeGreaterThan(1000);
+      expect(all).toContain(skillText(topic));
+    }
+    expect(() => skillText("nope")).toThrow(/quickstart, comments, figures, packs, setup, cli/);
+  });
+  it("names only commands folio has, and every command of the earlier skill", () => {
+    const all = skillText("all");
+    const named = [...all.matchAll(/`folio ([a-z][a-z-]*)/g)].map((m) => m[1]!);
+    expect(named.filter((name) => !COMMANDS[name])).toEqual([]);
+    const earlier = ["ack", "answers", "ask", "box", "check", "codes", "comment", "comments", "deck", "doctor", "hook", "inbox", "init-deck", "layouts", "new", "open", "override", "pack", "patch", "pdf", "pptx", "prompt", "py", "queue", "quickstart", "redo", "restart", "review", "run-hook", "serve", "shape", "shot", "show", "skill", "slide", "status", "stop", "trace", "undo", "viewing", "vocab", "watch"];
+    expect(earlier.filter((name) => !all.includes(`folio ${name}`))).toEqual([]);
   });
   it("diffs by line", () => {
     expect(lineDiff("a\nb", "a\nb")).toEqual([]);

@@ -159,7 +159,7 @@ export async function ensureChromium(pw: PlaywrightModule, opts: EnsureChromiumO
       withInstallLock(dir, async () => {
         if (exists(p)) return true;
         const pkgDir = resolvePackageDir(env.FOLIO_PLAYWRIGHT);
-        const result = spawnSync(process.execPath, [join(pkgDir, "cli.js"), "install", "chromium"], { stdio: "inherit" });
+        const result = spawnSync(process.execPath, [join(pkgDir, "cli.js"), "install", "chromium"], { stdio: "inherit", windowsHide: true });
         return result.status === 0;
       }));
   const ok = await install(pw);

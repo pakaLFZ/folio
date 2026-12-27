@@ -24,6 +24,9 @@ import { Proxy } from "./proxy.js";
 const SLIDE = /^([^/]+)\/slides\/([^/]+)$/;
 const PAGE = /^(inbox|settings|[^/]+\/|[^/]+\/present)?$/;
 
+/** How long a page's question waits for a device that is still connecting, so a start does not read as a lost link. */
+const PATIENCE_MS = 8000;
+
 /** What the user said to a device that it does not have yet (packages/web/src/comments/outbox.ts). */
 const outboxFile = (root: string): string => join(root, "outbox.json");
 
@@ -137,6 +140,10 @@ export class Front {
 
   /** Everything but pages: to the device, or what can be answered without it. */
   private async data(req: IncomingMessage, res: ServerResponse, path: string, url: URL): Promise<void> {
+    if (req.method === "GET" && path === "events") {
+      // The page's stream waits here for as long as the device is away: it opens at the moment the device answers, and the page reads again then.
+      if (!(await this.link.answers(new Promise((left) => res.once("close", left))))) return;
+    } else if (req.method === "GET") await this.link.settled(PATIENCE_MS);
     const { device, base, phase } = this.link;
     const slide = req.method === "PATCH" ? SLIDE.exec(path) : null;
     if (slide && device?.kind === "ssh") return this.saveSlide(req, res, slide[1]!, slide[2]!);

@@ -20,7 +20,7 @@ folio, canvae and narro have the same first five tools, the same second row and 
 ## The bar
 
 - **Every mark opens it**, not Region alone. *(Superseded: the pen, the rectangle and the arrow drew without a bar until the Cursor was chosen.)*
-- **There is one for all marks of a comment.** It stands at the first and moves only when a mark comes to lie under it (`useStand` in `CommentBubble.tsx`). *(Superseded: it went to the newest mark.)* A press elsewhere leaves marks and bar as they are; they go when they are sent, or when the tool is put down.
+- **There is one for all marks of a comment.** It stands beside the pointer that drew the first, 16 px right and 14 px below, and moves only when a new mark comes to lie under it (`useStand` in `CommentBubble.tsx`). *(Superseded: it went to the newest mark.)* A press elsewhere leaves marks and bar as they are; they go when they are sent, or when the tool is put down.
 - **With Region it stays beside the pointer through the whole drag** and rests where the pointer left the region. *(Superseded: it was out of sight while a button was held, and stood at the region's corner after it.)* Over the chrome it stays at its last place on the pages.
 - **Typing** with the pen, the rectangle or the arrow and nothing drawn opens the bar at the pointer, and the letter goes into it (`useFirstLetter` in `cursorBar.ts`). While one of these tools or Region is on, letters choose no other tool.
 - **Space** in an empty bar, or with none, puts the tool down and saves nothing, as Esc does; never while an input method composes.

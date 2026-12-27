@@ -66,7 +66,7 @@ mkdir talks && cd talks
 printf '[workspace]\ndecks = "decks"\ntemplates = "templates"\n' > folio.toml
 folio pack import /path/to/a/local/pack           # install a pack already on disk into this workspace
 folio init-deck decks/my-talk --template mypack@1 --title "My talk"
-folio skill install                               # this skill, into .claude/skills/folio-deck/
+folio skill install                               # optional: this skill as files, in .claude/skills/folio-deck/
 ```
 
 Without `--template`, `init-deck` uses the built-in pack `plain@1`.
@@ -91,4 +91,5 @@ pip install --upgrade "folio-deck==<version>"     # the exact version the user n
 folio restart
 ```
 
-Then `folio skill install --force` refreshes this skill in each workspace.
+`folio skill` then prints the new version's text; `folio skill install --force`
+refreshes a copy kept in a workspace.
