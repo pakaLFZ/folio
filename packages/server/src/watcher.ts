@@ -25,7 +25,7 @@ export const ignoredInDeck = (path: string): boolean => /\/\.(folio|shots)(\/|$)
  *
  * @param dir - the deck folder.
  * @param handlers - called with a slide id for `slides/<id>.json`, for
- *   `deck.json`, and with the path for anything else (comments, figures),
+ *   `deck.json` while it is there, and with the path for anything else (comments, figures),
  *   each once its file is settled (`settle.ts`). Paths are matched in their
  *   forward-slash form, so the routing is the same on every OS.
  * @returns the watcher; close it to stop.
@@ -38,7 +38,9 @@ export function watchDeck(dir: string, handlers: DeckWatchHandlers): TreeWatcher
   });
   const root = toPosix(dir);
   const touch = settler(({ path, version }) => {
-    if (path === `${root}/deck.json`) handlers.deckChanged();
+    if (path === `${root}/deck.json`) {
+      if (version !== null) handlers.deckChanged();
+    }
     else if (posix.dirname(path) === `${root}/slides` && path.endsWith(".json")) handlers.slideChanged(posix.basename(path, ".json"));
     else handlers.otherChanged(path, version);
   });

@@ -41,4 +41,23 @@ describe("a deck folder's watcher", () => {
       await watcher.close();
     }
   });
+
+  it("says nothing of a deck.json that is gone, since there is no deck left to read", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "folio-watcher-"));
+    roots.push(dir);
+    writeFileSync(join(dir, "deck.json"), "{}");
+    const others: string[] = [];
+    let decks = 0;
+    const watcher = watchDeck(dir, { slideChanged: () => undefined, deckChanged: () => decks++, otherChanged: (p) => others.push(relative(dir, p)) });
+    await new Promise<void>((r) => watcher.once("ready", () => r()));
+    try {
+      rmSync(join(dir, "deck.json"));
+      await new Promise((r) => setTimeout(r, 1500));
+      writeFileSync(join(dir, "note.txt"), "x");
+      await until("the file written after it", () => others.includes("note.txt"));
+      expect(decks).toBe(0);
+    } finally {
+      await watcher.close();
+    }
+  }, 10_000);
 });
