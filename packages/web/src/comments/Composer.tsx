@@ -25,12 +25,12 @@ export function AttachmentList({ items, onRemove, openOnClick = true }: { items:
         <li key={a.key} className="group relative min-w-0 max-w-full">
           {isImageAttachment(a) ? (
             openOnClick ? (
-              <a href={a.url} target="_blank" rel="noreferrer" title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full w-fit overflow-hidden rounded-card">
-                <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-[min(10rem,100%)] object-cover" />
+              <a href={a.url} target="_blank" rel="noreferrer" className="block w-fit max-w-40 overflow-hidden rounded-card">
+                <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-full object-cover" />
               </a>
             ) : (
-              <div title={`${a.name}, ${fileSize(a.bytes)}`} className="block max-w-full w-fit overflow-hidden rounded-card">
-                <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-[min(10rem,100%)] object-cover" />
+              <div className="block w-fit max-w-40 overflow-hidden rounded-card">
+                <img src={a.url} alt={a.name} className="block h-16 w-auto max-w-full object-cover" />
               </div>
             )
           ) : (

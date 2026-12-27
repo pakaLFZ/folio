@@ -74,6 +74,8 @@ try {
   await page.locator('adnotae-options [data-option="colour"]').nth(2).click();
   await drag(at(0.1, 0.2), at(0.3, 0.22));
   const first = await bar.boundingBox();
+  const [px, py] = at(0.3, 0.22);
+  check(near(first.x, px + 16) && near(first.y, py + 14), `the bar rests beside the pointer that drew the mark: ${JSON.stringify(first)} for ${px}, ${py}`);
   await drag(at(0.1, 0.8), at(0.3, 0.82));
   await radio(/^Rectangle/).click();
   await drag(at(0.6, 0.75), at(0.8, 0.9));
@@ -95,6 +97,16 @@ try {
   const lines = await cards.evaluateAll((all) => all.filter((card) => [card, ...card.querySelectorAll("p, button")].some((each) => parseFloat(getComputedStyle(each).borderTopWidth) > 0)).length);
   check((await cards.count()) === 2 && lines === 0, "both conversations are listed, with no line round them");
   check((await page.getByLabel("Marked, without words").count()) === 1, "the one without words shows its mark's icon");
+  const marked = cards.filter({ has: page.getByLabel("Marked, without words") });
+  const picture = marked.locator("img").first();
+  await picture.waitFor({ timeout: 20_000 });
+  await until(() => picture.evaluate((img) => img.complete && img.naturalWidth > 0));
+  const edges = await picture.evaluate((img) => {
+    const right = (el) => el.getBoundingClientRect().right;
+    const holder = img.parentElement;
+    return { picture: right(img), holder: right(holder), list: right(img.closest("ul").parentElement), corners: getComputedStyle(holder).borderRadius, clipped: getComputedStyle(holder).overflow };
+  });
+  check(near(edges.picture, edges.holder, 0.6) && near(edges.picture, edges.list, 0.6) && edges.clipped === "hidden" && edges.corners !== "0px", `the picture ends at the bubbles' right edge with four round corners: ${JSON.stringify(edges)}`);
 } finally {
   await browser.close();
   await server.stop();
