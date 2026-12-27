@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync, type FSWatcher } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { RecursiveWatcher, reconcileStamps, stampOf, startRestat } from "../src/treewatch.js";
+import { GONE_MS, RecursiveWatcher, reconcileStamps, stampOf, startRestat, watchTree } from "../src/treewatch.js";
 
 const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
@@ -98,7 +98,7 @@ describe("startRestat", () => {
     await sleep(5);
     writeFileSync(file, "two!"); // a different size, so the stamp moves even on a coarse clock
     const reported: string[] = [];
-    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    const stop = startRestat(() => reconcileStamps(known, (p) => reported.push(p)), () => false, 20);
     try {
       await until("the re-stat", () => reported.length > 0);
       expect(reported).toEqual([file]);
@@ -114,7 +114,7 @@ describe("startRestat", () => {
     writeFileSync(file, "one");
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
     const reported: string[] = [];
-    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    const stop = startRestat(() => reconcileStamps(known, (p) => reported.push(p)), () => false, 20);
     stop();
     await sleep(5);
     writeFileSync(file, "two!");
@@ -131,7 +131,7 @@ describe("startRestat", () => {
     writeFileSync(file, "two!");
     const reported: string[] = [];
     let pending = true;
-    const stop = startRestat(known, (p) => reported.push(p), () => pending, 20);
+    const stop = startRestat(() => reconcileStamps(known, (p) => reported.push(p)), () => pending, 20);
     try {
       await sleep(60); // several intervals pass while a reconcile is pending
       expect(reported).toEqual([]);
@@ -150,7 +150,7 @@ describe("startRestat", () => {
     const known: Map<string, string | null> = new Map([[file, stampOf(file)!]]);
     rmSync(file);
     const reported: string[] = [];
-    const stop = startRestat(known, (p) => reported.push(p), () => false, 20);
+    const stop = startRestat(() => reconcileStamps(known, (p) => reported.push(p)), () => false, 20);
     try {
       await sleep(60);
       expect(reported).toEqual([]);
@@ -180,4 +180,108 @@ describe("RecursiveWatcher", () => {
       await watcher.close();
     }
   });
+
+  /** A watcher that compares every 20 ms, with what it reported; `deaf` closes its native watch, as if the OS dropped every event. */
+  async function watching(root: string, deaf: boolean) {
+    const watcher = new RecursiveWatcher(root, { ignoreInitial: true, depth: 3, ignored: (p) => p.endsWith(".tmp") }, 20);
+    const seen: string[] = [];
+    watcher.on("all", (event, path) => seen.push(`${event} ${path.slice(root.length + 1).replaceAll("\\", "/")}`));
+    await new Promise<void>((r) => watcher.once("ready", () => r()));
+    if (deaf) (watcher as unknown as { native: FSWatcher }).native.close();
+    return { watcher, seen };
+  }
+
+  it("reports a new folder, what is in it, and its move, when every raw event was dropped", async () => {
+    const root = dir();
+    const { watcher, seen } = await watching(root, true);
+    try {
+      mkdirSync(join(root, "talk/slides"), { recursive: true });
+      writeFileSync(join(root, "talk/deck.json"), "{}");
+      writeFileSync(join(root, "talk/deck.json.tmp"), "{}");
+      await until("the folder", () => seen.includes("add talk/deck.json"));
+      expect([...seen].sort()).toEqual(["add talk/deck.json", "addDir talk", "addDir talk/slides"]);
+      seen.length = 0;
+      renameSync(join(root, "talk"), join(root, "moved"));
+      await until("the move", () => seen.includes("unlinkDir talk"));
+      expect([...seen].sort()).toEqual(["add moved/deck.json", "addDir moved", "addDir moved/slides", "unlink talk/deck.json", "unlinkDir talk", "unlinkDir talk/slides"]);
+    } finally {
+      await watcher.close();
+    }
+  });
+
+  it("reports nothing for a file that is absent for less than GONE_MS", async () => {
+    const root = dir();
+    const file = join(root, "s001.json");
+    writeFileSync(file, "{}");
+    const { watcher, seen } = await watching(root, true);
+    try {
+      renameSync(file, `${file}.tmp`);
+      await sleep(GONE_MS / 3);
+      renameSync(`${file}.tmp`, file);
+      await sleep(GONE_MS + 100);
+      expect(seen).toEqual([]);
+    } finally {
+      await watcher.close();
+    }
+  });
+
+  it("starts watching a root made after it", async () => {
+    const root = join(dir(), "templates");
+    const watcher = new RecursiveWatcher(root, { ignoreInitial: true, depth: 3, ignored: () => false }, 20);
+    const added: string[] = [];
+    watcher.on("add", (path) => added.push(path));
+    try {
+      mkdirSync(root);
+      writeFileSync(join(root, "pack.json"), "{}");
+      await until("the file", () => added.length > 0);
+      expect(added).toEqual([join(root, "pack.json")]);
+      expect((watcher as unknown as { native?: FSWatcher }).native).toBeDefined();
+    } finally {
+      await watcher.close();
+    }
+  });
+
+  it.skipIf(process.platform === "win32")("follows a linked folder, and keeps what it knows below a folder it cannot read", async () => {
+    const root = dir();
+    const target = dir();
+    symlinkSync(target, join(root, "linked"));
+    mkdirSync(join(root, "locked"));
+    writeFileSync(join(root, "locked/deck.json"), "{}");
+    const { watcher, seen } = await watching(root, false);
+    try {
+      chmodSync(join(root, "locked"), 0o311);
+      writeFileSync(join(target, "deck.json"), "{}");
+      await until("the linked file", () => seen.length > 0);
+      await sleep(GONE_MS + 100);
+      expect(seen).toEqual(["add linked/deck.json"]);
+    } finally {
+      chmodSync(join(root, "locked"), 0o755);
+      await watcher.close();
+    }
+  });
+});
+
+describe("watchTree", () => {
+  it("reports a folder made in one tree while new folders are being taken up in another", async () => {
+    const decks = dir();
+    const templates = dir();
+    const options = { ignoreInitial: true as const, depth: 4, ignored: () => false };
+    const watchers = [watchTree(decks, options), watchTree(templates, options)];
+    const seen: string[] = [];
+    watchers[0]!.on("addDir", (path) => seen.push(path));
+    watchers[1]!.on("addDir", (path) => {
+      const pack = relative(templates, path);
+      if (!pack.includes(sep)) mkdirSync(join(decks, pack));
+    });
+    try {
+      await Promise.all(watchers.map((w) => new Promise<void>((r) => w.once("ready", () => r()))));
+      for (let i = 0; i < 10; i++) {
+        await sleep(200);
+        for (const part of ["fonts/sans/bold", "images/marks", "hooks/line-plot"]) mkdirSync(join(templates, `p${i}`, part), { recursive: true });
+        await until(`the folder p${i}`, () => seen.includes(join(decks, `p${i}`)));
+      }
+    } finally {
+      await Promise.all(watchers.map((w) => w.close()));
+    }
+  }, 40_000);
 });

@@ -4,9 +4,9 @@
  * per-user budget (`fs.inotify.max_user_watches`) shared with every other
  * program the user runs; an editor watching a large home folder can take it
  * all, and then chokidar reports `ENOSPC` and silently stops seeing changes.
- * macOS reports `EMFILE` when it runs out of file handles the same way. On
- * either, the watcher is replaced by a polling one over the same tree, which
- * needs no watch handles, and one line on stderr says so.
+ * `EMFILE` and `ENFILE` mean the same for file handles. On any of them the
+ * watcher is replaced by a polling one over the same tree, which needs no watch
+ * handles, and one line on stderr says so.
  */
 import { EventEmitter } from "node:events";
 import { watch as chokidarWatch, type FSWatcher, type FSWatcherEventMap } from "chokidar";

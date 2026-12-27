@@ -157,7 +157,7 @@ The pure core function `overflowWarnings(measured, limits)` turns the measuremen
 - VS Code Remote-SSH, which forwards the port by itself.
 
 The server's job:
-- A file watcher (chokidar) pushes changes over Server-Sent Events, so an edit from any worker appears in the browser in about 100 ms. On Windows the watcher is one recursive `fs.watch` per tree instead (`packages/server/src/treewatch.ts`, same events): chokidar holds a handle on every watched subfolder there, and Windows then refuses to rename or remove the folder above it, so a deck folder could not be renamed while the server ran.
+- A file watcher (chokidar) pushes changes over Server-Sent Events, so an edit from any worker appears in the browser in about 100 ms. On Windows and macOS the watcher is one recursive `fs.watch` per tree instead, compared with the disk every second (`packages/server/src/treewatch.ts`, same events). On macOS chokidar's watch per new folder made libuv replace its one FSEvents stream and lose changes made beside it (`spec/live/streams.md`). On Windows chokidar holds a handle on every watched subfolder there, and Windows then refuses to rename or remove the folder above it, so a deck folder could not be renamed while the server ran.
 - `PATCH /api/slides/:id` takes an RFC 6902 patch with `If-Match: <rev>`. A stale revision returns 409 and nothing is lost.
 - Writes are atomic: a temporary file, then a rename.
 - Every write is appended to `decks/<deck>/.folio/log/YYYY-MM-DD.jsonl` with the worker name.

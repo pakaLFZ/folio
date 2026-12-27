@@ -93,18 +93,40 @@
 - chokidar drops a `change` that follows another on the same path within
   50 ms and never sends it later, so every event's file is read once more
   60 ms after it: the last of two quick writes is never lost.
-- On Windows the recursive watcher re-stats the files it already knows
-  every ~1 s independent of any event, so a lone in-place overwrite whose
-  raw event the OS dropped is still seen within about a second.
+- **On Windows and macOS every folder or file made, changed or removed under a
+  watched tree is seen** *(from code, 2026-12-28)*. There a tree
+  has one recursive watch on its root, so a new folder opens no further watch.
+  Beside its events the tree is compared with the disk every ~1 s, and 60 ms
+  after a burst of events settles: a new, changed or removed path whose event
+  the OS dropped is reported within about a second (a removal within two, once
+  it has been absent for 250 ms). About 6 ms per comparison for 1,240 paths on
+  an M1. A deck folder made by the CLI is in the deck list in about 120 ms.
+- Why macOS needs both: libuv serves every folder watch of the process from one
+  FSEvents stream that delivers events up to 50 ms late, and replaces it with
+  one starting from "now" whenever a folder watch opens or closes
+  ([`uv__fsevents_reschedule` and `uv__fsevents_create_stream` in libuv
+  1.52.1](https://github.com/libuv/libuv/blob/v1.52.1/src/unix/fsevents.c);
+  [`kFSEventStreamEventIdSinceNow`](https://developer.apple.com/documentation/coreservices/kfseventstreameventidsincenow)).
+  Events still waiting in the old stream are lost, whichever tree they belong
+  to. The first deck of a workspace installs the `plain` pack just before the
+  deck folder is written; chokidar opened a watch on each new pack folder, and
+  the deck was never mounted in 15 of 20 runs. One watch per tree removes that
+  case; the comparison covers the watches that still open and close (a deck
+  opened in a browser).
+- A folder reached through a symbolic link is outside the recursive watch, so
+  what changes in it is seen by the comparison, within about a second. A deck
+  opened in a browser is watched at its real folder and stays immediate.
 - **Edits keep arriving when the system runs out of file watches**
   *(user, 2026-10-28: "when ever vs code shows this folio stop to update",
   VS Code's "Unable to watch for file changes")*. On Linux every watched
   folder takes one inotify watch from a budget shared by all of the user's
   programs; an editor watching a whole home folder can take it all, and
-  chokidar then reports `ENOSPC` and sees nothing more (macOS: `EMFILE`).
-  On such an error the server's watcher is replaced by a polling one over
-  the same tree (stat every 1 s, no watch handles), keeps its listeners,
-  and prints one line on stderr. Other watcher errors never crash the
+  chokidar then reports `ENOSPC` and sees nothing more. On such an error the
+  server's watcher is replaced by a polling one over the same tree (stat every
+  1 s, no watch handles), keeps its listeners, and prints one line on stderr.
+  On Windows and macOS (`EMFILE`) the ~1 s comparison goes on without the
+  recursive watch, prints the same kind of line, and opens the watch again
+  once it can. Other watcher errors never crash the
   server.
 - A pack file edited by hand reloads the pack 150 ms after its last settled
   write and tells each deck that uses it; the editor fetches the pack and
@@ -117,7 +139,11 @@
 
 - One EventSource per tab first: browsers allow 6 HTTP/1.1 connections per
   origin and an SSH forward cannot carry HTTP/2, so the seventh tab hangs.
-- Polling for edits.
+- Polling for edits. (The ~1 s comparison above is a safety net beside the
+  events, not how an edit normally arrives.)
+- A watch per subfolder on macOS (chokidar): each new folder replaced the
+  process's one FSEvents stream and lost what was written beside it (found
+  2026-12-28 by `e2e/deck-list-live.mjs`).
 - Trusting an open stream that has gone silent: a half-dead forward, a
   replaced port forward or a laptop waking from sleep kept the EventSource
   open with nothing arriving, and the deck list stayed stale until a
@@ -135,7 +161,8 @@
 
 ## Where it lives
 
-`packages/server/src/hub.ts`, `watcher.ts`, `settle.ts` (settled changes and
+`packages/server/src/hub.ts`, `watcher.ts`, `treewatch.ts` and
+`watchfallback.ts` (one tree watcher per OS), `settle.ts` (settled changes and
 content versions), `manifest.ts`, `routes-deck.ts` (versioned files),
 `packages/web/src/stream/` (`core.ts`, `worker.ts`, `client.ts`),
 `packages/core/src/stream.ts`.
@@ -154,5 +181,9 @@ names the interval; the heartbeat frame is a comment and an id-less `ping`
 without a `data: ` line). `e2e/live-refresh.mjs` (a `folio patch` of the slide in view shows
 within 1.5 s; a figure overwritten in place with another picture shows within
 1.5 s; the current slide and the scroll are unchanged after both);
-`packages/server/test/settle.test.ts` (whole-file checks, the unlink-then-add
+`packages/server/test/treewatch.test.ts` (with every raw event dropped, a new
+folder, its files and its move are still reported; a file absent for less than
+250 ms is not; a folder made while another tree takes up new folders is seen;
+linked, unreadable and late-made folders); `e2e/deck-list-live.mjs` (a deck
+made by the CLI is mounted); `packages/server/test/settle.test.ts` (whole-file checks, the unlink-then-add
 replace is one change, a real removal is published, Windows paths).

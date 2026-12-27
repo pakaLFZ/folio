@@ -107,8 +107,8 @@
 
 - macOS has not been run by hand: the workflow is the proof, and the user
   triggers it. Not yet confirmed there: the e2e checks' pixel measurements
-  with macOS Chromium's font rendering of the editor chrome, and chokidar's
-  watching on macOS's FSEvents.
+  with macOS Chromium's font rendering of the editor chrome. File watching on
+  macOS is confirmed by hand (2026-12-28, `spec/live/streams.md`).
 - The hook memory cap (`[queue] memory_mb`) uses `prlimit`, which macOS and
   Windows lack; there the cap is not applied.
 
