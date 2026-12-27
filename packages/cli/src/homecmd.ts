@@ -90,7 +90,7 @@ export async function homeCommand(): Promise<number> {
   if (ensureWorkspace(root)) process.stdout.write(`made the folio workspace ${root} with the lectern pack\n`);
   const config = loadConfig(root);
   const running = await findServer({ config });
-  if (!running) await downloadChromiumHere();
+  if (!running && !process.env.FOLIO_NO_OPEN) await downloadChromiumHere();
   const base = running ?? (await startServer(config));
   process.stdout.write(`${running ? "folio is serving" : "started folio for"} ${root} at ${base}/\n`);
   await openHome(base);

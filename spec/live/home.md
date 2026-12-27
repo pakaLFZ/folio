@@ -31,7 +31,10 @@
      (`release.md`), so the first PDF, PPTX or shot export does not have to
      do it inside the background server. A refusal (`FOLIO_NO_BROWSER_DOWNLOAD`,
      or the download failing) only prints its message and continues: browsing
-     the deck list needs no browser;
+     the deck list needs no browser. With `FOLIO_NO_OPEN`
+     (the desktop app and `folio connect` start folio with it) nothing is
+     downloaded here: no one sees a progress bar, and the wait would look like
+     an app that does not start; the first export downloads it instead;
   2. reuses the server already running for that workspace, or starts
      `folio serve <workspace>` in the background, its output in
      `<workspace>/.folio/serve.log`, and waits until it answers (at most
