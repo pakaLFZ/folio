@@ -49,12 +49,14 @@ async function downloadChromiumHere(): Promise<void> {
   }
 }
 
-/** Start `folio serve <root>` detached, its output in `.folio/serve.log`; resolves with the base URL once it answers. */
+/** Start `folio serve <root>` detached, its output in `.folio/serve.log`; resolves with the base URL once it answers. With `FOLIO_SAY_PID` its process id is printed at once, so the desktop app can end a server that is still starting. */
 async function startServer(config: { root: string; port: number }): Promise<string> {
   mkdirSync(join(config.root, ".folio"), { recursive: true });
   const log = join(config.root, ".folio", "serve.log");
   const out = openSync(log, "w");
-  spawn(process.execPath, [process.argv[1]!, "serve", config.root], { detached: true, stdio: ["ignore", out, out], windowsHide: true }).unref();
+  const server = spawn(process.execPath, [process.argv[1]!, "serve", config.root], { detached: true, stdio: ["ignore", out, out], windowsHide: true });
+  server.unref();
+  if (process.env.FOLIO_SAY_PID) process.stdout.write(`folio starting ${config.root} (pid ${server.pid})\n`);
   for (const deadline = Date.now() + START_MS; Date.now() < deadline; await sleep(300)) {
     const base = await findServer({ config });
     if (base) return base;

@@ -34,7 +34,9 @@
      the deck list needs no browser. With `FOLIO_NO_OPEN`
      (the desktop app and `folio connect` start folio with it) nothing is
      downloaded here: no one sees a progress bar, and the wait would look like
-     an app that does not start; the first export downloads it instead;
+     an app that does not start; the first export downloads it instead.
+     With `FOLIO_SAY_PID` the server's process id is printed as soon as it
+     is launched, so the desktop app can end a server that is still starting;
   2. reuses the server already running for that workspace, or starts
      `folio serve <workspace>` in the background, its output in
      `<workspace>/.folio/serve.log`, and waits until it answers (at most
