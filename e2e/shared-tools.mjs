@@ -1,4 +1,4 @@
-// The tools as canvae, folio and narro share them (spec/comments/shared-tools.md): the order of the first five, the bar
+// The tools as canvae, folio and narro share them (spec/comments/shared-tools.md): the order and groups of folio's tools, the bar
 // that stays beside the pointer through a region's drag and rests there, one bar for all marks, colour and thickness,
 // typing without a drag with a drawing tool, Space that puts a tool down, and a mark sent without words.
 import { chromium } from "playwright";
@@ -39,7 +39,7 @@ try {
   };
 
   const names = await page.locator('[data-chrome="sketch-toolbar"] [role="radio"]').evaluateAll((all) => all.map((each) => each.getAttribute("aria-label").split(/[ :]/)[0]));
-  check(names.join(" ") === "Edit Region Pen Rectangle Text Arrow Shape Eraser:".replace("Eraser:", "Eraser"), `the first five tools, then folio's own: ${names.join(" ")}`);
+  check(names.join(" ") === "Edit Region Pen Rectangle Arrow Eraser Shape Text", `the cursor, the marks of a comment together, then what makes content: ${names.join(" ")}`);
 
   await radio(/^Region/).click();
   await page.mouse.move(...at(0.2, 0.3));

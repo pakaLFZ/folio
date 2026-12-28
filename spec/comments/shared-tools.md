@@ -1,6 +1,6 @@
 # The tools the sibling apps share
 
-folio, canvae and narro have the same first five tools, the same second row and the same input bar (user, 2026-12-28). The shared design and its reasons are kept in the repository adnotae-ui; what it changes in folio is here. Where this file and `region-comments.md` differ, this one holds.
+folio, canvae and narro share the look of their tools, the second row and the input bar (user, 2026-12-28); each keeps its own tools, in its own order. The shared design and its reasons are kept in the repository adnotae-ui; what it changes in folio is here. Where this file and `region-comments.md` differ, this one holds.
 
 ## Asked for
 
@@ -10,10 +10,11 @@ folio, canvae and narro have the same first five tools, the same second row and 
 - "I also want the space button to be the escape thing as well. Like if the input bar is empty and I press space, that basically means exiting the thing" *(user, 2026-12-28)*
 - "reuse the original comment design. But match the thing. For example, remove the border" *(user, 2026-12-28)*
 - "They should have the copy button on the top row" *(user, 2026-12-28)*
+- "Check before everything what tools each app originally have. I asked to you unify the theme not to break the features" *(user, 2026-12-28)*
 
 ## The tools
 
-- **Order**: Cursor, Region, Pen, Rectangle, Text box; a divider; Arrow, Shape, Eraser, Undo (`CommentToolbar.tsx`). Text box still makes a text box on the slide.
+- **Order**: Cursor; a divider; the marks of a comment, Region, Pen, Rectangle, Arrow, Undo, Eraser; a divider; what makes content of the slide, Shape and Text box (`CommentToolbar.tsx`). *(Superseded, in 0.2.0 and 0.2.1: Text box stood among the marks and Arrow, Eraser and Undo after them, for one order in three apps.)*
 - **The tool in use** has a soft blue ground and a blue icon, the pointer and the pen filled. Its values, and the greys, come from `packages/web/src/shared-window/`, a copy of adnotae-ui's files that is never edited here.
 - **Colour and thickness** for the pen, the rectangle and the arrow stand in a row with Send to agent and × (`DrawOptions`): over the tools in the browser, the second row in the desktop app. They are kept on the mark (`colour`, `width` in `packages/core/src/comments.ts`) and drawn in the screenshots too. A mark without them, from before, is drawn in the inverse of what lies under it, as it was.
 
