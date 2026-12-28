@@ -249,30 +249,28 @@ export function selectedLink(root: HTMLElement): string | undefined {
   return selected.length > 0 && selected.every((run) => run.link === first) ? first : undefined;
 }
 
-/** Apply one character style to the current selection and keep the range selected. */
+/** Apply one character style to a markup string from one shown character to another, returning the new markup. */
+export function applyStyleToMarkup(source: string, change: Partial<Run>, offsets: [number, number], paragraphs: boolean): string {
+  if (!paragraphs) return serializeMarkup(changeRuns(parseMarkup(source), change, offsets, 0));
+  let cursor = 0;
+  return parseParagraphs(source).map((paragraph, index) => {
+    const runs = changeRuns(paragraph.runs, change, offsets, cursor);
+    cursor += paragraph.runs.reduce((sum, run) => sum + shownLength(run), 0);
+    const prefix = paragraph.kind ? `${"  ".repeat(paragraph.level - 1)}${paragraph.kind === "bullet" ? "- " : "1. "}` : "";
+    const content = serializeMarkup(runs);
+    return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
+  }).join("\n");
+}
+
+/** Apply one character style to the current selection and keep the range selected. A change that alters nothing leaves the slot's nodes alone: replacing them would end a text being composed (IME). */
 export function styleSelection(root: HTMLElement, change: Partial<Run>, palette: Record<string, string> = {}): boolean {
   const offsets = selectedOffsets(root);
   if (!offsets) return false;
   const source = domToMarkup(root);
-  if (root.querySelector('[data-paragraph]')) {
-    let cursor = 0;
-    const next = parseParagraphs(source).map((paragraph, index) => {
-      const runs = changeRuns(paragraph.runs, change, offsets, cursor);
-      cursor += paragraph.runs.reduce((sum, run) => sum + shownLength(run), 0);
-      const prefix = paragraph.kind ? `${"  ".repeat(paragraph.level - 1)}${paragraph.kind === "bullet" ? "- " : "1. "}` : "";
-      const content = serializeMarkup(runs);
-      return prefix + (!paragraph.kind && /^\\(?:- |\d+\. )/.test(source.split("\n")[index] ?? "") ? `\\${content}` : content);
-    }).join("\n");
-    root.innerHTML = markupToHtml(next, palette, undefined, "edit", true);
-    restore(root, ...offsets);
-    root.dispatchEvent(new Event("input", { bubbles: true }));
-    return true;
-  }
-  const runs = parseMarkup(source);
-  const next = changeRuns(runs, change, offsets, 0);
-  root.innerHTML = markupToHtml(serializeMarkup(next), palette, undefined, "edit", true);
+  const next = applyStyleToMarkup(source, change, offsets, root.querySelector("[data-paragraph]") !== null);
+  if (next !== source) root.innerHTML = markupToHtml(next, palette, undefined, "edit", true);
   restore(root, ...offsets);
-  root.dispatchEvent(new Event("input", { bubbles: true }));
+  if (next !== source) root.dispatchEvent(new Event("input", { bubbles: true }));
   return true;
 }
 
