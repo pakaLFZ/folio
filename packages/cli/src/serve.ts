@@ -7,7 +7,7 @@ import { fork, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { join } from "node:path";
-import { atomicWrite, findWorkspace, formatJson, holdPort, loadConfig, type PortHolder } from "@folio/server";
+import { atomicWrite, findWorkspace, formatJson, holdPort, loadConfig, type PortHolder, folioVersion } from "@folio/server";
 import { warnIfStale } from "./headless.js";
 import { openChecked, restartedLine } from "./opencmd.js";
 import { serveApp, type AppMessage, type AppSpec, type HolderMessage, type OpenPortAsk } from "./serveapp.js";
@@ -130,7 +130,7 @@ export async function serveCommand(args: string[]): Promise<number> {
     throw error;
   });
   holder.setTarget(first.port);
-  const record = (app: Launched) => atomicWrite(join(config.root, ".folio", "server.json"), formatJson({ port: holder.port, prefix, pid: process.pid, app: app.child.pid, host: config.host, hosts: holder.hosts, at: new Date().toISOString() }));
+  const record = (app: Launched) => atomicWrite(join(config.root, ".folio", "server.json"), formatJson({ port: holder.port, prefix, version: folioVersion(), pid: process.pid, app: app.child.pid, host: config.host, hosts: holder.hosts, at: new Date().toISOString() }));
   record(first);
   supervise(holder, spec, first, record);
   const shown = config.host === "0.0.0.0" ? "<this-host>" : config.host === "127.0.0.1" ? "localhost" : config.host;

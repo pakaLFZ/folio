@@ -128,7 +128,7 @@ function collectFiles(store: DeckStore, pack: LoadedPack, options: DeckExportOpt
 }
 
 /** The folio version, from this package. */
-function folioVersion(): string {
+export function folioVersion(): string {
   return (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 }
 

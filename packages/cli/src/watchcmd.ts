@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { FolioComment } from "@folio/core";
 import { findWorkspace, FolioApp, listComments, loadConfig, readComment, shotsDir } from "@folio/server";
+import { movedOn } from "./homecmd.js";
 import { findServer } from "./queuecmds.js";
 
 interface WatchOptions {
@@ -53,6 +54,10 @@ function emitNew(app: FolioApp, c: FolioComment, seen: Map<string, number>, o: W
 async function watchStream(app: FolioApp, base: string, seen: Map<string, number>, o: WatchOptions): Promise<number> {
   const controller = new AbortController();
   const timer = o.timeoutMs ? setTimeout(() => controller.abort(), o.timeoutMs) : null;
+  const goOn = async () => {
+    const next = await movedOn(app.config.root);
+    return next ? watchStream(app, next, seen, o) : null;
+  };
   try {
     const res = await fetch(`${base}/inbox/events`, { signal: controller.signal });
     const decoder = new TextDecoder();
@@ -68,9 +73,9 @@ async function watchStream(app: FolioApp, base: string, seen: Map<string, number
         if (c && covered(c, o) && emitNew(app, c, seen, o) && o.untilReply) return 0;
       }
     }
-    return 0;
+    return (await goOn()) ?? 0;
   } catch (error) {
-    return (error as Error).name === "AbortError" ? 4 : 2;
+    return (error as Error).name === "AbortError" ? 4 : ((await goOn()) ?? 2);
   } finally {
     if (timer) clearTimeout(timer);
   }

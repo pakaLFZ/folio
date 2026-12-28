@@ -148,7 +148,7 @@ export function Landing() {
         </header>
         {error ? <p role="alert" className="mb-3 text-danger">{error}</p> : null}
         {decks === null && !error ? <p className="text-ink-faint">Reading the workspace</p> : null}
-        {decks?.length === 0 && folders.length === 0 ? <p className="text-ink-muted">No decks yet. Make one with New deck, or: folio init-deck decks/NAME --template PACK</p> : null}
+        {decks?.length === 0 && folders.length === 0 ? <p className="text-ink-muted">No decks yet. Make one with New deck.</p> : null}
         {decks?.length || folders.length ? (
           <>
             <AddressBar folder={openFolder} onGo={goFolder} refresh={refresh} />

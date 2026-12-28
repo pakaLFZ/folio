@@ -36,7 +36,16 @@
      downloaded here: no one sees a progress bar, and the wait would look like
      an app that does not start; the first export downloads it instead.
      With `FOLIO_SAY_PID` the server's process id is printed as soon as it
-     is launched, so the desktop app can end a server that is still starting;
+     is launched, so the desktop app can end a server that is still starting.
+     With `FOLIO_FIND` (the desktop app on a host) it takes the workspace that
+     has decks: `FOLIO_HOME` when it has some, else the fullest one in the
+     home folder, two folders deep, else the fullest one a server of the user
+     serves elsewhere, never one in a temporary folder; only when there are no
+     decks anywhere is one made (user, 2026-12-28: an empty list was shown
+     where 55 decks lay in `~/folio-decks`). With `FOLIO_TAKE_OVER` a server
+     of an older folio gives its place to this one on the same port; `folio
+     watch` and `folio comment watch` go on, and the older one is started
+     again if this one does not start (`hostworkspace.ts`, `takeOver`);
   2. reuses the server already running for that workspace, or starts
      `folio serve <workspace>` in the background, its output in
      `<workspace>/.folio/serve.log`, and waits until it answers (at most
