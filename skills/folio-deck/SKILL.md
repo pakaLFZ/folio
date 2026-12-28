@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: Needs the folio CLI (it comes with the desktop app, or as a pip package that bundles its own Node; from source it needs Node 20+) and Chromium for PDF, PPTX and screenshot output. Network access is used only to install folio and Chromium, never by deck work itself.
 metadata:
   repository: https://github.com/pakaLFZ/folio
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # folio
@@ -23,7 +23,7 @@ its end, `folio skill all` everything, always for the folio that is installed.
 
 Run `folio doctor`. If `folio` is not found, ask the user before installing
 anything. The desktop app brings the command with it; without the app, install the
-0.2.1 package from folio's release page as [references/setup.md](references/setup.md)
+0.2.2 package from folio's release page as [references/setup.md](references/setup.md)
 says, checksum included: this puts `folio` on PATH. The first command that needs a browser (PDF, PPTX, a shot)
 downloads Chromium once ([references/setup.md](references/setup.md) has
 that, Python and workspace details). Run `folio doctor` again and fix each
