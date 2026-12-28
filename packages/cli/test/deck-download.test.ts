@@ -9,6 +9,7 @@ const roots: string[] = [];
 afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
 import { makeSlideSpec } from "@folio/core";
 import { deckExportRoutes, FolioApp, loadConfig, Router } from "@folio/server";
+import { strFromU8, unzipSync } from "fflate";
 import { importDeckCommand } from "../src/deckimport.js";
 import { fileURLToPath } from "node:url";
 
@@ -72,4 +73,64 @@ describe("POST /<deck>/export-folio", () => {
       await app.close();
     }
   }, 30_000); // zips the pack's fonts and unzips them again: about 3.5 s alone, past the 5 s default under a full parallel run
+});
+
+describe("POST /<deck>/export-folio options", () => {
+  const comment = { id: "c1", deck: "talk", slide: "s001", slideRev: "1", region: [0, 0, 0, 0], marks: [], components: [], shots: null, thread: [{ author: "user", at: "2026-10-28T00:00:00.000Z", text: "with-comments export check" }], status: "open", assignee: null, createdAt: "2026-10-28T00:00:00.000Z", updatedAt: "2026-10-28T00:00:00.000Z" };
+
+  const serve = async (root: string, exportPdf?: Parameters<typeof deckExportRoutes>[2]) => {
+    const app = new FolioApp(loadConfig(root));
+    const router = new Router();
+    deckExportRoutes(router, app, exportPdf);
+    const server = createServer((req, res) => void router.handle(req, res, new URL(req.url!, "http://x"), new URL(req.url!, "http://x").pathname));
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const store = app.workspace.findDeck("talk")!;
+    return { app, server, base, store };
+  };
+
+  it("carries comments with ?comments=1 and leaves them out by default", async () => {
+    const root = workspace();
+    mkdirSync(join(root, "decks/talk/comments"), { recursive: true });
+    writeFileSync(join(root, "decks/talk/comments/c1.json"), JSON.stringify(comment));
+    const { app, server, base, store } = await serve(root);
+    try {
+      const zip = async (query: string) => {
+        const res = await fetch(`${base}/${store.token}/export-folio${query}`, { method: "POST" });
+        expect(res.status).toBe(200);
+        return unzipSync(new Uint8Array(await res.arrayBuffer()));
+      };
+      const plain = await zip("");
+      const withComments = await zip("?comments=1");
+      expect(Object.keys(plain).some((p) => p.startsWith("decks/talk/comments/"))).toBe(false);
+      expect(withComments["decks/talk/comments/c1.json"]).toBeTruthy();
+    } finally {
+      server.close();
+      await app.close();
+    }
+  });
+
+  it("refuses ?pdf=1 without a PDF exporter and embeds the bytes with one", async () => {
+    const root = workspace();
+    const without = await serve(root);
+    try {
+      const refused = await fetch(`${without.base}/${without.store.token}/export-folio?pdf=1`, { method: "POST" });
+      expect(refused.status).toBe(501);
+    } finally {
+      without.server.close();
+      await without.app.close();
+    }
+    const withPdf = await serve(root, async () => Buffer.from("%PDF-1.4 test"));
+    try {
+      const res = await fetch(`${withPdf.base}/${withPdf.store.token}/export-folio?pdf=1`, { method: "POST" });
+      expect(res.status).toBe(200);
+      const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+      expect(files["talk.pdf"]).toBeTruthy();
+      const manifest = JSON.parse(strFromU8(files["manifest.json"]!));
+      expect(manifest.options.pdf).toBe("talk.pdf");
+    } finally {
+      withPdf.server.close();
+      await withPdf.app.close();
+    }
+  });
 });

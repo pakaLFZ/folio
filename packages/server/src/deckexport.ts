@@ -173,23 +173,34 @@ export function deckArchive(input: DeckArchiveInput): DeckArchive {
 
 /** A deck's archive as `folio deck export <deck>` writes it by default: hook cache in, comments and PDF out. */
 export function defaultDeckArchive(app: FolioApp, store: DeckStore): DeckArchive {
+  return deckArchiveFor(app, store, { comments: false, cache: true }, null);
+}
+
+/** The archive `folio deck export` writes for a deck with these options; `pdf` is the deck printed before. */
+export function deckArchiveFor(app: FolioApp, store: DeckStore, options: DeckExportOptions, pdf: Buffer | null): DeckArchive {
   const pack = app.workspace.packOf(store);
   if (!pack) throw new Error(`pack ${store.deck.template} is not installed in ${app.config.templatesDir}; an export carries the pack, so it must load`);
   const warnings = manifestWarnings(app.warnings.deckWarnings(store));
-  return deckArchive({ store, pack, options: { comments: false, cache: true }, warnings, pdf: null });
+  return deckArchive({ store, pack, options, warnings, pdf });
 }
 
 /**
  * The Download menu's folio deck item: `POST /<deck>/export-folio` answers
  * the archive through `sendExport` (a download link with `?link=1`, else the
- * bytes); nothing is written to the workspace.
+ * bytes); nothing is written to the workspace. `?comments=1` carries the
+ * comments, `?pdf=1` the printed deck.
+ *
+ * @param printPdf - prints a deck; absent where the server has no Chromium.
  */
-export function deckExportRoutes(router: Router, app: FolioApp): void {
-  router.on("POST", "/:deck/export-folio", (_req, res, p, url) => {
+export function deckExportRoutes(router: Router, app: FolioApp, printPdf?: (store: DeckStore) => Promise<Buffer>): void {
+  router.on("POST", "/:deck/export-folio", async (_req, res, p, url) => {
     const store = deckOr404(app, res, p.deck!);
     if (!store) return;
+    const withPdf = url.searchParams.get("pdf") === "1";
+    if (withPdf && !printPdf) return sendProblem(res, 501, "Folio deck export failed", "this server has no Chromium, so the archive cannot carry a PDF");
     try {
-      const { bytes, manifest, file } = defaultDeckArchive(app, store);
+      const pdf = withPdf ? await printPdf!(store) : null;
+      const { bytes, manifest, file } = deckArchiveFor(app, store, { comments: url.searchParams.get("comments") === "1", cache: true }, pdf);
       sendExport(app, store, res, url, { file, type: "application/zip", bytes, summary: { slides: manifest.slides.length } });
     } catch (error) {
       sendProblem(res, 500, "Folio deck export failed", (error as Error).message.split("\n")[0]!);

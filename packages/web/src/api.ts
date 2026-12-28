@@ -43,10 +43,11 @@ export interface ExportDone { file: string; bytes: number; warnings: number; sta
  * the server to disk with the browser's progress, never through this page.
  *
  * @param path - the export route under the deck, e.g. `<deck>/export-pdf`.
+ * @param carried - what else the file carries, as the route's query names it.
  * @returns the file's name, size and the counts the toast names.
  */
-async function downloadFile(path: string): Promise<ExportDone> {
-  const link = await call<ExportLink>(`${path}?link=1`, { method: "POST" });
+async function downloadFile(path: string, carried: Record<string, string> = {}): Promise<ExportDone> {
+  const link = await call<ExportLink>(`${path}?${new URLSearchParams({ ...carried, link: "1" })}`, { method: "POST" });
   const a = document.createElement("a");
   a.href = at(link.url);
   a.download = link.file;
@@ -69,6 +70,8 @@ export const api = {
   exportPdfNotes: (deck: string) => downloadFile(`${deck}/export-pdf-notes`),
   exportPptx: (deck: string) => downloadFile(`${deck}/export-pptx`),
   exportFolio: (deck: string) => downloadFile(`${deck}/export-folio`),
+  exportFolioComments: (deck: string) => downloadFile(`${deck}/export-folio`, { comments: "1" }),
+  exportFolioPdf: (deck: string) => downloadFile(`${deck}/export-folio`, { pdf: "1" }),
   packs: () => call<{ packs: Pack[] }>("api/packs"),
   deckPack: (deck: string) => call<{ pack: Pack }>(`${deck}/pack`),
   archiveMany: (deck: string, ids: string[]) => call<{ archived: string[] }>(`${deck}/slides/archive`, { method: "POST", json: { ids } }),

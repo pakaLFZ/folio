@@ -12,7 +12,6 @@ import { deckRow, WORKSPACE_CHANNEL } from "./deckwatch.js";
 import type { DeckStore } from "./deckstore.js";
 import type { FolioApp } from "./app.js";
 import { originAllowed, Router, sendFile, sendJson, sendProblem } from "./httpkit.js";
-import { deckExportRoutes } from "./deckexport.js";
 import { downloadRoutes, downloadsOf } from "./downloads.js";
 import { deckRoutes, workerOf } from "./routes-deck.js";
 import { figurePasteRoutes } from "./figurepaste.js";
@@ -160,7 +159,6 @@ export function buildRouter(app: FolioApp, options: ServeOptions): Router {
   deckRoutes(router, app);
   figurePasteRoutes(router, app);
   referenceRoutes(router);
-  deckExportRoutes(router, app);
   downloadRoutes(router, app);
   options.extraRoutes?.(router, app);
   for (const direction of ["undo", "redo"] as const) router.on("POST", `/:deck/${direction}`, async (_req, res, p) => {

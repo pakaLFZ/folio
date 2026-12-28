@@ -1,7 +1,7 @@
 // The Download menu serves one PowerPoint slide per deck slide, and the folio deck archive, without workspace writes.
 import { chromium } from "playwright";
 import { createRequire } from "node:module";
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { serve } from "./lib/server.mjs";
 import { downloadBytes } from "./lib/page.mjs";
@@ -18,6 +18,9 @@ const server = await serve({ decks: ["example-b"] });
 const code = 'def greet(name):\n    return "A&B < C"\n\ndef finish():\n    return 42';
 const codeFile = join(server.root, "pptx-block-fixture.py");
 writeFileSync(codeFile, code);
+const commentDir = join(server.deckDir("example-b"), "comments");
+mkdirSync(commentDir, { recursive: true });
+writeFileSync(join(commentDir, "c0000000.json"), JSON.stringify({ id: "c0000000", deck: "example-b", slide: "s001", slideRev: "1", region: [0, 0, 0, 0], marks: [], components: [], shots: null, thread: [{ author: "user", at: "2026-10-28T00:00:00.000Z", text: "with-comments export check" }], status: "open", assignee: null, createdAt: "2026-10-28T00:00:00.000Z", updatedAt: "2026-10-28T00:00:00.000Z" }));
 server.cli(["block", "add", "decks/example-b/s001", "--style", "code", "--box", "80,320,760,180", "--code-file", codeFile, "--columns", "2"]);
 // A rounded rect: the editor draws it inset by half its 2 pt stroke, so PowerPoint gets 198 x 58 pt and adj = 12 / 58 x 100000.
 server.cli(["shape", "add", "decks/example-b/s001", "rect", "--box", "700,40,200,60", "--radius", "12", "--stroke-width", "2"]);
@@ -31,7 +34,7 @@ try {
   await page.goto(`${server.base}/${server.token("example-b")}/`, { waitUntil: "load" });
   const trigger = page.getByRole("button", { name: "Download", exact: true });
   await trigger.click();
-  check("the menu offers PDF, PowerPoint, the folio deck and PDF with notes in that order", JSON.stringify(await page.getByRole("menuitem").allTextContents()) === JSON.stringify(["PDF", "PowerPoint (.pptx)", "Folio deck (.folio.zip)", "PDF with notes"]), (await page.getByRole("menuitem").allTextContents()).join(", "));
+  check("the menu offers PDF, PowerPoint, the folio deck choices and PDF with notes in that order", JSON.stringify(await page.getByRole("menuitem").allTextContents()) === JSON.stringify(["PDF", "PowerPoint (.pptx)", "Folio deck (.folio.zip)", "Folio deck with comments (.folio.zip)", "Folio deck with PDF (.folio.zip)", "PDF with notes"]), (await page.getByRole("menuitem").allTextContents()).join(", "));
   await page.keyboard.press("Escape");
   check("Escape closes the menu", await page.getByRole("menuitem", { name: "PDF", exact: true }).count() === 0);
   await trigger.click();
@@ -82,6 +85,24 @@ try {
   const archived = archive["manifest.json"] ? JSON.parse(strFromU8(archive["manifest.json"])) : null;
   check("folio deck attachment has the deck name", folioDownload.suggestedFilename() === "example-b.folio.zip", folioDownload.suggestedFilename());
   check("the folio deck zip holds deck.json, the pack and a manifest of every slide", !!archive["decks/example-b/deck.json"] && Object.keys(archive).some((p) => /^templates\/[^/]+\/pack\.json$/.test(p)) && archived?.slides.length === manifest.slides.length, `${Object.keys(archive).length} entries`);
+  check("the default folio deck leaves comments out", archived?.options?.comments === false && !Object.keys(archive).some((p) => p.startsWith("decks/example-b/comments/")), JSON.stringify(archived?.options));
+
+  await trigger.click();
+  const withCommentsPromise = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByRole("menuitem", { name: "Folio deck with comments (.folio.zip)" }).click();
+  const withCommentsDownload = await withCommentsPromise;
+  const withComments = unzipSync(await downloadBytes(withCommentsDownload));
+  const withCommentsManifest = withComments["manifest.json"] ? JSON.parse(strFromU8(withComments["manifest.json"])) : null;
+  check("with-comments folio deck carries the comment thread", withCommentsManifest?.options?.comments === true && Object.keys(withComments).some((p) => p.startsWith("decks/example-b/comments/")), withCommentsManifest?.options?.comments);
+
+  await trigger.click();
+  const withPdfPromise = page.waitForEvent("download", { timeout: 180_000 });
+  await page.getByRole("menuitem", { name: "Folio deck with PDF (.folio.zip)" }).click();
+  const withPdfDownload = await withPdfPromise;
+  const withPdf = unzipSync(await downloadBytes(withPdfDownload));
+  const withPdfManifest = withPdf["manifest.json"] ? JSON.parse(strFromU8(withPdf["manifest.json"])) : null;
+  check("with-PDF folio deck carries the printed deck", withPdfManifest?.options?.pdf === "example-b.pdf" && !!withPdf["example-b.pdf"], withPdfManifest?.options?.pdf);
+
   check("nothing was written to the workspace decks folder", JSON.stringify(readdirSync(folder).sort()) === before && !readdirSync(server.deckDir("example-b")).some((f) => f.endsWith(".folio.zip")));
 } finally {
   await browser.close();
