@@ -416,6 +416,10 @@ delete. Split from `editing.md` (2026-10-13) when it passed 500 lines.
   toolbar, absolutely positioned beside its button (2026-10-28).
 - A popover for the Text tool's options (2026-11-12): they are the top-row
   toolbar.
+- An options popover that steals the pointer during a draw, move or
+  resize drag: while a drag runs the popover lets the pointer through
+  (`data-shape-drag` drops its pointer-events), so a draw or a resize can
+  pass over it and the pointer keeps driving the drag.
 - A right-click that opens the element menu at the end of a right drag:
   a right drag pans.
 - Snapping that cannot be turned off, or guides that stay after the drag.

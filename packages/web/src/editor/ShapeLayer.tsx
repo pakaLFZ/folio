@@ -202,6 +202,13 @@ export function ShapeLayer({ store, state }: { store: DeckStore; state: DeckStat
   }, [fallbackUnit]);
   const context = (drag: Drag): SnapContext => ({ targets: snapTargets(boxes.filter(([name]) => drag.kind === "draw" || name !== drag.name).map(([, b]) => b), env.pack.canvas), tol: SNAP_PX * unit });
   const { drag, begin } = useShapeDrag(svg, store, env.pack, id, context);
+  // While a drag runs, the floating options panel must not steal the pointer
+  // (a resize or draw drag can pass over it); the stylesheet drops its
+  // pointer-events for the drag's duration.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-shape-drag", drag !== null);
+    return () => document.documentElement.removeAttribute("data-shape-drag");
+  }, [drag]);
   useDeselectOutside(store, state.selectedSlot !== null);
   const shown = drag ? preview(drag, items, context(drag)) : null;
   useLivePreview(store, env.pack, id, drag && drag.kind !== "draw" ? (shown?.shape ?? null) : null);
