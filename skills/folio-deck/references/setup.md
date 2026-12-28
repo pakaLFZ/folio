@@ -19,15 +19,15 @@ that download instead and names the manual command.
 
 ```sh
 cd "$(mktemp -d)"
-at=https://github.com/pakaLFZ/folio/releases/download/v0.2.0
-curl -fsSLO "$at/folio_deck-0.2.0-py3-none-any.whl" -O "$at/SHA256SUMS"
+at=https://github.com/pakaLFZ/folio/releases/download/v0.2.1
+curl -fsSLO "$at/folio_deck-0.2.1-py3-none-any.whl" -O "$at/SHA256SUMS"
 grep whl SHA256SUMS | shasum -a 256 -c -         # stops here unless it says OK (Linux: sha256sum -c -)
-pip install ./folio_deck-0.2.0-py3-none-any.whl
+pip install ./folio_deck-0.2.1-py3-none-any.whl
 folio                                             # opens the deck list; downloads Chromium on first use
 ```
 
 The package needs Python 3.10 or newer. A Mac's own `python3` is 3.9: use the
-desktop app there, or `uv tool install ./folio_deck-0.2.0-py3-none-any.whl`,
+desktop app there, or `uv tool install ./folio_deck-0.2.1-py3-none-any.whl`,
 which brings a Python of its own.
 
 This is the exact version this guide belongs to, from folio's own release
